@@ -38,4 +38,3 @@ Rafına koyacağın eşyaları istiyorsan kutuyu kendi başına değerlendir. Oy
 Benim önerim: **Özellikle istediğin bir Ultimate içeriği yoksa Standard'dan başla.** İstediğin içerik belliyse yerel fiyat farkını tart. Koleksiyon kutusunu da bu karara karıştırma. Vice City'ye gitmekle oradan hediyelik eşya almak ayrı masraf.
 
 #GTA6 #OyunFiyatları #Rehber
-
