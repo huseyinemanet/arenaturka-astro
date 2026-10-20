@@ -171,6 +171,7 @@
 .admin-surface .editor-title-row>astro-island{display:block;flex-shrink:0}
 .admin-surface .editor-permalink-trigger{padding:0;border:0;background:none;color:var(--muted-foreground);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .admin-surface .editor-permalink-trigger:hover{color:var(--foreground)}
+
 .admin-surface .editor-metabox.editor-settings{padding:0}
 .admin-surface .editor-metabox-body label{margin:0}
 .admin-surface .editor-metabox-body p{margin:0;line-height:1.6}
