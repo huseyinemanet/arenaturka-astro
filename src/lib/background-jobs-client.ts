@@ -1,4 +1,4 @@
-type Job={id:number;status:string;phase:string;processed:number;total:number;errorCode:string};
+type Job={id:number;status:string;phase:string;processed:number;total:number;errorCode:string;result?:{ok?:boolean;details?:string[];updatedPosts?:number}};
 export function initBackgroundJobs(){
  document.querySelectorAll<HTMLElement>('[data-background-jobs]').forEach(root=>{
   if(root.dataset.ready)return;root.dataset.ready='true';
@@ -20,11 +20,14 @@ export function initBackgroundJobs(){
     const labels:Record<string,string>={queued:'Sırada',running:'Çalışıyor',succeeded:'Tamamlandı',failed:'Başarısız'};
     for(const job of data.jobs as Job[]){
      const row=root.querySelector<HTMLElement>(`[data-job-id="${Number(job.id)}"]`);if(!row)continue;
-     row.querySelector('[data-job-status]')!.textContent=labels[job.status]||'Bilinmiyor';
+     row.querySelector('[data-job-status]')!.textContent=job.status==='succeeded'&&job.result?.ok===false?'Sorun bulundu':labels[job.status]||'Bilinmiyor';
      const phase=row.querySelector('[data-job-phase]')!;if(phase.textContent!==job.phase)phase.textContent=job.phase;
      const progress=row.querySelector<HTMLProgressElement>('progress')!;progress.max=Math.max(job.total,1);progress.value=job.processed;
      row.querySelector('[data-job-count]')!.textContent=job.total?`${job.processed} / ${job.total}`:'';
      const error=row.querySelector<HTMLElement>('[data-job-error]')!;error.hidden=!job.errorCode;error.textContent=job.errorCode?'İşlem tamamlanamadı. Son kaydedilen noktadan yeniden deneyebilirsiniz.':'';
+     const details=row.querySelector<HTMLElement>('[data-job-details]')!;
+     const lines=[...(job.result?.details||[]),...(typeof job.result?.updatedPosts==='number'?[`İçeriği güncellenen haber: ${job.result.updatedPosts}`]:[])].slice(0,20);
+     const signature=JSON.stringify(lines);if(details.dataset.signature!==signature){details.replaceChildren(...lines.map(line=>{const item=document.createElement('li');item.textContent=String(line);return item;}));details.dataset.signature=signature;}
      row.querySelector<HTMLElement>('[data-job-retry]')!.hidden=job.status!=='failed';
     }
     if(data.jobs.every((job:Job)=>!['queued','running'].includes(job.status))){stop();return;}
