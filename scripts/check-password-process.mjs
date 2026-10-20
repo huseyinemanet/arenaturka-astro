@@ -8,6 +8,8 @@ assert(command(state.pid).some(arg=>arg.endsWith('/scripts/password-worker.mjs')
 assert(command(state.webPid).includes('dist/server/entry.mjs'));
 const parent=Number(readFileSync('/proc/'+state.pid+'/status','utf8').match(/^PPid:\s+(\d+)/m)?.[1]);assert.equal(parent,state.webPid);
 const keys=readFileSync('/proc/'+state.pid+'/environ','utf8').split('\0').filter(Boolean).map(entry=>entry.split('=',1)[0]);
-assert(keys.every(key=>key==='NODE_ENV'));
+// Node adds these IPC bookkeeping keys to the explicitly supplied environment.
+const allowed=new Set(['NODE_ENV','NODE_CHANNEL_FD','NODE_CHANNEL_SERIALIZATION_MODE']);
+assert(keys.includes('NODE_ENV')&&keys.every(key=>allowed.has(key)));
 assert.equal(state.limits.active,1);assert.equal(state.limits.waiting,8);assert(state.active<=1&&state.waiting<=8);
 console.log('PASS isolated password process, shared capacity bounds and credential-free environment');
