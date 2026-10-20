@@ -16,21 +16,19 @@ export function initArticleMedia(){
   if(figure.closest('form,[contenteditable],#visual-editor')||figure.dataset.mediaReady)return;
   const media=parseMediaUrl(figure.dataset.mediaUrl);if(!media)return;
   figure.dataset.mediaReady='true';
-  const button=document.createElement('button');button.type='button';button.className='arena-embed-load';
-  button.textContent=media.provider==='x'?'X paylaşımını göster':'Videoyu oynat';
-  const slot=document.createElement('div');slot.className='arena-embed-player';
-  figure.prepend(slot);slot.append(button);
-  if(media.provider==='youtube'){const image=document.createElement('img');image.src=`https://i.ytimg.com/vi/${media.id}/hqdefault.jpg`;image.alt='';image.loading='lazy';button.prepend(image);}
-  button.addEventListener('click',async()=>{
-   button.disabled=true;
-   if(media.src){
-    const frame=document.createElement('iframe');frame.src=media.src;frame.title=media.provider==='youtube'?'YouTube videosu':'Vimeo videosu';frame.allow='fullscreen; picture-in-picture; encrypted-media';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';slot.replaceChildren(frame);
-   }else{
-    button.textContent='Yükleniyor…';const target=document.createElement('div');slot.append(target);
-    try{await loadTwitter();const result=await (window as TweetWindow).twttr?.widgets.createTweet(media.id,target,{dnt:true,lang:'tr',align:'center'});if(!result)throw new Error('unavailable');button.remove();}
-    catch{target.remove();button.disabled=false;button.textContent='Yüklenemedi. Yeniden dene';}
-   }
-  });
+  const slot=document.createElement('div');slot.className='arena-embed-player';figure.prepend(slot);
+  if(media.src){
+   const frame=document.createElement('iframe');frame.src=media.src;frame.title=media.provider==='youtube'?'YouTube videosu':'Vimeo videosu';frame.allow='fullscreen; picture-in-picture; encrypted-media';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';slot.append(frame);
+  }else{
+   void (async()=>{
+    let timeout:ReturnType<typeof setTimeout>|undefined;
+    try{
+     await loadTwitter();if(!slot.isConnected)return;
+     const result=await Promise.race([(window as TweetWindow).twttr?.widgets.createTweet(media.id,slot,{dnt:true,lang:'tr',align:'center'}),new Promise<never>((_,reject)=>{timeout=setTimeout(()=>reject(new Error('timeout')),15000);})]);
+     if(!result)throw new Error('unavailable');
+    }catch{slot.remove();}finally{clearTimeout(timeout);}
+   })();
+  }
  });
  document.querySelectorAll<HTMLImageElement>('.arena-gallery img').forEach(image=>{
   if(image.closest('form,[contenteditable],#visual-editor')||image.dataset.galleryReady)return;
