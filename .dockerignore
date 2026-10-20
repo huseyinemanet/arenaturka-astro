@@ -14,3 +14,6 @@ __pycache__
 .npmrc
 .stage-*
 deploy/release-state.json
+deploy/runtime.env
+.DS_Store
+._*

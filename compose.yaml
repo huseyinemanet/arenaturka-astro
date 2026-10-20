@@ -1,7 +1,7 @@
 name: arenaturka-astro
 services:
   web:
-    image: arenaturka-astro-web:release-20261020T142353Z-1e4c3b
+    image: ${ARENA_RUNTIME_IMAGE:?Use --env-file deploy/runtime.env}
     build:
       context: .
       args:

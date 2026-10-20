@@ -9,3 +9,6 @@
 - Do not retain site backups on the server. Keep SERVER_BACKUPS=off; export directly to Mac. Do not recreate a server backup timer or maintenance snapshot retention.
 
 - Deploy only with `python3 /opt/arenaturka-astro/deploy/release.py` after reviewing the current server source. Never derive a new release FROM an existing application image. Both Dockerfiles must remain equivalent independent builds. Do not use historical per-change deploy scripts.
+
+- `astro-cms` is the application Git repository. Canonical origin is `arenaturka:/opt/arenaturka-astro.git`; local and production main must agree. Preserve both baseline branches. Never force-push, overwrite uncommitted production edits, or commit data/private env files.
+- Before release, commit and push reviewed source; only fast-forward a clean production checkout. Release requires full tests, typecheck and production build via `npm run verify:release` plus Python deployment tests. Never bypass failing gates. Image selection is ignored deploy/runtime.env; do not rewrite tracked compose.yaml for releases.

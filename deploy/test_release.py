@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -33,12 +34,14 @@ class ReleaseSafetyTests(unittest.TestCase):
             root = Path(temporary)
             compose = 'services:\n  web:\n    image: arenaturka-astro-web:previous\n'
             (root / 'compose.yaml').write_text(compose)
+            (root / 'deploy').mkdir()
+            release.write_runtime_image(root, 'arenaturka-astro-web:previous')
             (root / 'data').mkdir()
             database = root / 'data/arena.sqlite'
             database.write_bytes(b'current live database placeholder')
             transitions = []
             def up(path):
-                transitions.append((path / 'compose.yaml').read_text())
+                transitions.append(release.runtime_image(path))
             with patch.object(release, 'compose_up', side_effect=up), \
                     patch.object(release, 'ready'), \
                     patch.object(release, 'inspect', side_effect=[{'Image': 'new-id'}, {'Image': 'sha256:old'}]):
@@ -46,7 +49,8 @@ class ReleaseSafetyTests(unittest.TestCase):
                     release.switch(root, compose, 'arenaturka-astro-web:new', 'new-id', 'sha256:old',
                                    lambda: (_ for _ in ()).throw(RuntimeError('smoke failed')))
             self.assertEqual(len(transitions), 2)
-            self.assertIn('image: sha256:old', transitions[-1])
+            self.assertEqual(transitions[-1], 'sha256:old')
+            self.assertEqual((root / 'compose.yaml').read_text(), compose)
             self.assertEqual(database.read_bytes(), b'current live database placeholder')
 
     def test_source_fingerprint_detects_modified_added_and_removed_files(self):
@@ -72,6 +76,60 @@ class ReleaseSafetyTests(unittest.TestCase):
                 (root / name).write_text('FROM arenaturka-astro-web:previous\n')
             with self.assertRaises(RuntimeError):
                 release.validate_dockerfiles(root)
+
+
+    def test_git_gate_rejects_dirty_untracked_and_unpushed_source(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            base = Path(temporary)
+            remote, root = base / 'origin.git', base / 'app'
+            def git(*args):
+                return subprocess.run(['git', '-C', str(root), *args], check=True,
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True).stdout.strip()
+            subprocess.run(['git', 'init', '--bare', str(remote)], check=True,
+                           stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+            root.mkdir()
+            git('init', '-b', 'main')
+            git('config', 'user.name', 'Release test')
+            git('config', 'user.email', 'release@example.invalid')
+            (root / 'package.json').write_text('{}')
+            git('add', '.')
+            git('commit', '-m', 'initial')
+            git('remote', 'add', 'origin', str(remote))
+            git('push', '-u', 'origin', 'main')
+            expected = git('rev-parse', 'HEAD')
+            self.assertEqual(release.reviewed_commit(root), expected)
+            (root / 'package.json').write_text('{"changed":true}')
+            with self.assertRaisesRegex(RuntimeError, 'Uncommitted'):
+                release.reviewed_commit(root)
+            git('add', '.')
+            git('commit', '-m', 'unpushed')
+            with self.assertRaisesRegex(RuntimeError, 'canonical'):
+                release.reviewed_commit(root)
+            git('push')
+            (root / 'unexpected.ts').write_text('new source')
+            with self.assertRaisesRegex(RuntimeError, 'Uncommitted'):
+                release.reviewed_commit(root)
+
+    def test_build_without_full_release_gates_is_rejected(self):
+        root = Path(__file__).resolve().parent.parent
+        with tempfile.TemporaryDirectory() as temporary:
+            copy = Path(temporary)
+            old = (root / 'Dockerfile').read_text().replace('RUN npm run verify:release',
+                                                          'RUN npm run build:production')
+            for name in ('Dockerfile', 'Dockerfile.release'):
+                (copy / name).write_text(old)
+            with self.assertRaisesRegex(RuntimeError, 'full release gates'):
+                release.validate_dockerfiles(copy)
+
+    def test_runtime_image_rejects_extra_environment_or_shell_content(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'deploy').mkdir()
+            for image in ('image;echo bad', 'image\nOTHER=value', '$(whoami)'):
+                with self.assertRaises(RuntimeError):
+                    release.write_runtime_image(root, image)
+            release.write_runtime_image(root, 'sha256:abc123')
+            self.assertEqual(release.runtime_image(root), 'sha256:abc123')
 
     def test_actual_dockerfiles_are_independent_and_equivalent(self):
         release.validate_dockerfiles(Path(__file__).resolve().parent.parent)

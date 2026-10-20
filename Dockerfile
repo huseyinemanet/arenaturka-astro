@@ -11,7 +11,7 @@ COPY astro.config.mjs tsconfig.json ./
 COPY src ./src
 COPY public ./public
 COPY scripts ./scripts
-RUN npm run build:production
+RUN npm run verify:release
 FROM node:24-bookworm-slim
 LABEL ai.arenaturka.application="astro"
 WORKDIR /app

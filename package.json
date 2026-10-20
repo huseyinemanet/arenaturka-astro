@@ -14,7 +14,8 @@
     "typecheck": "astro-check --root . --tsconfig tsconfig.json",
     "test:routes": "node scripts/check-refactor-routes.mjs",
     "build:production": "SITE_ENV=production PUBLIC_SITE_URL=https://arenaturka.com npm run build && node scripts/check-production-build.mjs",
-    "origin:check": "node scripts/check-current-origin.mjs"
+    "origin:check": "node scripts/check-current-origin.mjs",
+    "verify:release": "node scripts/verify-release.mjs"
   },
   "dependencies": {
     "@astrojs/node": "11.1.9",

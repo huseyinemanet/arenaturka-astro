@@ -3,6 +3,8 @@ import {tmpdir} from 'node:os';
 import {join,resolve,dirname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import ts from 'typescript';
+import React from 'react';
+import {renderToStaticMarkup} from 'react-dom/server';
 import {existsSync} from 'node:fs';
 import {transform} from '@astrojs/compiler-rs';
 import {experimental_AstroContainer} from 'astro/container';
@@ -13,6 +15,16 @@ export async function astroRenderer(){
  const directory=await mkdtemp(join(tmpdir(),'arena-astro-controls-'));
  const compiled=new Map();
  const container=await experimental_AstroContainer.create();
+ // Contract tests compare server markup, including the real React tag component.
+ // Hydration and the integration renderer are exercised by the production build.
+ container.addServerRenderer({name:'@astrojs/react',renderer:{
+  name:'@astrojs/react',
+  check:Component=>typeof Component==='function',
+  renderToStaticMarkup:async(Component,props,slots)=>{
+   if(slots&&Object.keys(slots).length)throw new Error('React slots require an integration render test');
+   return {html:renderToStaticMarkup(React.createElement(Component,props))};
+  },
+ }});
  async function compile(filename){
   filename=resolve(filename);
   if(compiled.has(filename))return compiled.get(filename);

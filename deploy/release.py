@@ -23,7 +23,9 @@ CONTAINER = 'arenaturka-astro-web-1'
 OWNER = 'ai.arenaturka.application=astro'
 INPUTS = ('src', 'public', 'scripts', 'deploy', 'package.json', 'package-lock.json',
           'astro.config.mjs', 'tsconfig.json', 'Dockerfile', 'Dockerfile.release',
-          '.dockerignore', 'Dockerfile.release.dockerignore')
+          '.dockerignore', 'Dockerfile.release.dockerignore', 'compose.yaml', '.gitignore',
+          'AGENTS.md', 'OPERATIONS.md', 'PERFORMANCE.md', 'REFACTOR_PLAN.md',
+          'components.json', 'nginx.conf', 'docs')
 
 
 def command(*args, stream=False):
@@ -43,7 +45,7 @@ def fingerprint(root):
         for item in sorted(path.rglob('*')) if path.is_dir() else [path]:
             if item.is_symlink():
                 raise RuntimeError('Build input symlinks are not permitted: ' + str(item))
-            if item.is_file() and '__pycache__' not in item.parts and item.name != 'release-state.json':
+            if item.is_file() and '__pycache__' not in item.parts and item.name not in ('release-state.json', 'runtime.env', '.DS_Store') and not item.name.startswith('._'):
                 result[str(item.relative_to(root))] = hashlib.sha256(item.read_bytes()).hexdigest()
     return result
 
@@ -55,15 +57,46 @@ def validate_dockerfiles(root):
         raise RuntimeError('Both stages must start from the official Node base, never a release')
     if (root / 'Dockerfile.release').read_text() != dockerfile:
         raise RuntimeError('Dockerfile.release must match the independent Dockerfile')
-    if 'npm ci' not in dockerfile or 'RUN npm run build:production' not in dockerfile:
-        raise RuntimeError('Independent dependency installation and production build required')
+    if 'npm ci' not in dockerfile or 'RUN npm run verify:release' not in dockerfile:
+        raise RuntimeError('Independent dependency installation and full release gates required')
+    scripts = json.loads((root / 'package.json').read_text())['scripts']
+    if scripts.get('verify:release') != 'node scripts/verify-release.mjs':
+        raise RuntimeError('Required release gate runner is missing')
 
 
-def image_compose(content, image):
-    updated, count = re.subn(r'(?m)^    image: .+$', '    image: ' + image, content)
-    if count != 1:
-        raise RuntimeError('Expected exactly one web image in compose.yaml')
-    return updated
+def reviewed_commit(root):
+    """Only clean main at the canonical remote's current main may be released."""
+    def git(*args):
+        return command('git', '-C', str(root), *args)
+    if Path(git('rev-parse', '--show-toplevel')).resolve() != root.resolve():
+        raise RuntimeError('Application must be its own Git repository')
+    if git('symbolic-ref', '--short', 'HEAD') != 'main':
+        raise RuntimeError('Release requires the main branch')
+    if git('status', '--porcelain', '--untracked-files=all'):
+        raise RuntimeError('Uncommitted or untracked source; commit and push before release')
+    commit = git('rev-parse', 'HEAD')
+    remote = git('ls-remote', '--exit-code', 'origin', 'refs/heads/main').split()[0]
+    if remote != commit:
+        raise RuntimeError('HEAD differs from canonical origin/main; reconcile before release')
+    tracked = set(git('ls-files').splitlines())
+    missing = set(fingerprint(root)) - tracked
+    if missing:
+        raise RuntimeError('Unversioned release inputs: ' + ', '.join(sorted(missing)))
+    return commit
+
+
+def runtime_image(root):
+    content = (root / 'deploy/runtime.env').read_text()
+    match = re.fullmatch(r'ARENA_RUNTIME_IMAGE=([A-Za-z0-9_./:@-]+)\n?', content)
+    if not match:
+        raise RuntimeError('Invalid deployment runtime image reference')
+    return match[1]
+
+
+def write_runtime_image(root, image):
+    if not re.fullmatch(r'[A-Za-z0-9_./:@-]+', image):
+        raise RuntimeError('Invalid image reference')
+    atomic_write(root / 'deploy/runtime.env', 'ARENA_RUNTIME_IMAGE=' + image + '\n')
 
 
 def atomic_write(path, content):
@@ -76,7 +109,8 @@ def atomic_write(path, content):
 def compose_up(root):
     # Compose validates the build-secret environment even with --no-build.
     env = dict(os.environ, NUCLEO_LICENSE_KEY='unused-with-no-build')
-    subprocess.run(['docker', 'compose', '-f', str(root / 'compose.yaml'),
+    subprocess.run(['docker', 'compose', '--env-file', str(root / 'deploy/runtime.env'),
+                    '-f', str(root / 'compose.yaml'),
                     'up', '-d', '--no-build', '--no-deps', 'web'],
                    cwd=root, env=env, check=True)
 
@@ -216,8 +250,10 @@ def cleanup(current, previous):
 
 
 def switch(root, old_compose, new_image, new_id, old_id, verify):
-    path = root / 'compose.yaml'
-    atomic_write(path, image_compose(old_compose, new_image))
+    # Runtime image selection is deliberately outside the versioned source tree.
+    if (root / 'compose.yaml').read_text() != old_compose:
+        raise RuntimeError('Compose changed before switch')
+    write_runtime_image(root, new_image)
     try:
         compose_up(root)
         if inspect('container', CONTAINER)['Image'] != new_id:
@@ -225,7 +261,7 @@ def switch(root, old_compose, new_image, new_id, old_id, verify):
         verify()
     except BaseException:
         # Pin rollback to the immutable image ID, even if its old tag was moved.
-        atomic_write(path, image_compose(old_compose, old_id))
+        write_runtime_image(root, old_id)
         compose_up(root)
         ready('http://127.0.0.1:14321')
         if inspect('container', CONTAINER)['Image'] != old_id:
@@ -237,6 +273,9 @@ def switch(root, old_compose, new_image, new_id, old_id, verify):
 def deploy(root, secret):
     lock = open('/tmp/arenaturka-deployment.lock', 'a')
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    commit = reviewed_commit(root)
+    command('python3', '-m', 'unittest', 'discover', '-s', str(root / 'deploy'),
+            '-p', 'test_*.py', stream=True)
     initial = inspect('container', CONTAINER)
     previous = initial['Image']
     labels = initial['Config']['Labels']
@@ -246,7 +285,9 @@ def deploy(root, secret):
     if not any(m['Source'] == str(root / 'data') and m['Destination'] == '/data' for m in mounts):
         raise RuntimeError('Unexpected production data mount')
     compose = (root / 'compose.yaml').read_text()
-    if inspect('image', re.search(r'(?m)^    image: (.+)$', compose)[1])['Id'] != previous:
+    if '    image: ${ARENA_RUNTIME_IMAGE:?Use --env-file deploy/runtime.env}' not in compose:
+        raise RuntimeError('Compose must use the ignored runtime image selector')
+    if inspect('image', runtime_image(root))['Id'] != previous:
         raise RuntimeError('Compose and running image disagree')
     expected = fingerprint(root)
     validate_dockerfiles(root)
@@ -273,6 +314,7 @@ def deploy(root, secret):
             raise RuntimeError('Source changed during snapshot; retry with reviewed source')
         command('docker', 'build', '--pull', '--label', OWNER,
                 '--label', 'ai.arenaturka.release=' + release,
+                '--label', 'org.opencontainers.image.revision=' + commit,
                 '--secret', 'id=nucleo_license_key,src=' + str(secret),
                 '--build-arg', 'SITE_ENV=production', '--build-arg',
                 'PUBLIC_SITE_URL=https://arenaturka.com', '-t', image, str(stage), stream=True)
@@ -280,7 +322,8 @@ def deploy(root, secret):
         if len(candidate['RootFS']['Layers']) > 32:
             raise RuntimeError('Candidate has unexpected layer depth')
         isolated_verify(image, root)
-        if (fingerprint(root) != expected or (root / 'compose.yaml').read_text() != compose
+        if (reviewed_commit(root) != commit or fingerprint(root) != expected
+                or (root / 'compose.yaml').read_text() != compose
                 or inspect('container', CONTAINER)['Id'] != initial['Id']):
             raise RuntimeError('Concurrent source/deployment change; production not replaced')
 
@@ -300,11 +343,14 @@ def deploy(root, secret):
         switch(root, compose, image, candidate['Id'], previous, verify)
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
-                 'previous_tag': initial['Config']['Image'], 'source_hashes': expected}
+                 'previous_tag': initial['Config']['Image'], 'source_commit': commit,
+                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime'],
+                 'source_hashes': expected}
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')
         cleanup(candidate['Id'], previous)
         print(json.dumps({'status': 'verified', 'image': image,
-                          'layers': len(candidate['RootFS']['Layers']), 'previous': previous}), flush=True)
+                          'layers': len(candidate['RootFS']['Layers']), 'previous': previous,
+                          'source_commit': commit}), flush=True)
 
 
 if __name__ == '__main__':
