@@ -1,3 +1,4 @@
+import {retryDatabaseWrite} from '../database-admission.mjs';
 import {contentErrorResponse} from '../content-history.mjs';
 import {one} from '../db.mjs';
 import {savePage} from '../pages.mjs';
@@ -17,7 +18,7 @@ export async function revisionsAction(input:ManagementActionInput):Promise<Respo
   restored.set('action','save-post');restored.set('tag_picker','1');for(const tag of snapshot.tags||[])restored.append('tag_ids',String(tag));
   return contentAction({...input,action:'save-post',form:restored},{restoring:true});
  }
- const result=savePage(Object.fromEntries(restored),{restoring:true,actor:admin?.username});
+ const result=await retryDatabaseWrite(()=>savePage(Object.fromEntries(restored),{restoring:true,actor:admin?.username}));
  if(result.error)return contentErrorResponse(result);
  const location='/admin/sayfalar/'+id+'?kaydedildi=1';
  return request.headers.get('accept')?.includes('application/json')?Response.json({ok:true,saved:true,location,version:result.version,message:'Önceki sürüm yeni taslak olarak geri yüklendi.'}):redirect(location,303);

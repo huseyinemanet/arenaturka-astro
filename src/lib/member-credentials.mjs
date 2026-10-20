@@ -1,3 +1,5 @@
+import {databaseFailure,retryDatabaseWrite} from './database-admission.mjs';
+import {writeDatabase} from './db-write.mjs';
 import {runPassword,passwordFailure,checkPasswordRequest} from './password-pool.mjs';
 import {identityActor,clearIdentityActor} from './member-identity.mjs';
 import {db,one,all,run,setting} from './db.mjs';
@@ -44,7 +46,8 @@ function issueToken(purpose,email,memberId,payload,now){
 }
 const notice={status:303,to:'/giris?durum=eposta'};
 const mailUnavailable={status:503,error:'E-posta isteği kaydedilemedi. Lütfen daha sonra yeniden dene.'};
-function saveEntryMail(purpose,email,payload,eligible,send,now,passwordOptions={}){
+async function saveEntryMail(purpose,email,payload,eligible,send,now,passwordOptions={}){
+ return retryDatabaseWrite(()=>{
  db.exec('BEGIN IMMEDIATE');
  try{
   checkPasswordRequest(passwordOptions.signal,passwordOptions.deadline);
@@ -56,11 +59,12 @@ function saveEntryMail(purpose,email,payload,eligible,send,now,passwordOptions={
   // then discard it before commit. No account-enumeration or unwanted email.
   if(!target&&send===queueMemberEmail)run('DELETE FROM member_mail_outbox WHERE id=?',queued);
   db.exec('COMMIT');return notice;
- }catch(error){db.exec('ROLLBACK');if(passwordFailure(error))throw error;console.error('Üyelik e-posta isteği kaydedilemedi.');return mailUnavailable;}
+ }catch(error){db.exec('ROLLBACK');if(passwordFailure(error)||databaseFailure(error))throw error;console.error('Üyelik e-posta isteği kaydedilemedi.');return mailUnavailable;}
+ },passwordOptions);
 }
 
 export async function submitMemberEntry(context,form,options={}){
- try{return await handleMemberEntry(context,form,options);}catch(error){const result=passwordFailure(error);if(result)return result;throw error;}
+ try{return await handleMemberEntry(context,form,options);}catch(error){const result=passwordFailure(error)||databaseFailure(error);if(result)return result;throw error;}
 }
 async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=memberMailConfigured(),now=Math.floor(Date.now()/1000)}={}){
  const {request,url,cookies}=context,csrf=cookies.get('arena_auth_form')?.value;
@@ -68,15 +72,16 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
  const passwordOptions={signal:request.signal,deadline:Date.now()+3000};
  checkPasswordRequest(request.signal);
  const action=String(form.get('action')||''),email=normalizeMemberEmail(form.get('email')),password=String(form.get('password')||'');
- if(!limitMemberAuth('ip:'+(request.headers.get('x-real-ip')||'local'),30,900,now))return {status:429,error:'Çok fazla deneme yapıldı. 15 dakika sonra tekrar dene.'};
+ if(!await writeDatabase(()=>limitMemberAuth('ip:'+(request.headers.get('x-real-ip')||'local'),30,900,now),passwordOptions))return {status:429,error:'Çok fazla deneme yapıldı. 15 dakika sonra tekrar dene.'};
  if(['login','register','forgot'].includes(action)&&!validMemberEmail(email))return {status:400,error:'Geçerli bir e-posta adresi gir.'};
- if(['login','register','forgot'].includes(action)&&!limitMemberAuth(action+':'+email,action==='login'?10:5,900,now))return {status:429,error:'Çok fazla deneme yapıldı. 15 dakika sonra tekrar dene.'};
+ if(['login','register','forgot'].includes(action)&&!await writeDatabase(()=>limitMemberAuth(action+':'+email,action==='login'?10:5,900,now),passwordOptions))return {status:429,error:'Çok fazla deneme yapıldı. 15 dakika sonra tekrar dene.'};
  if(action==='google-register'){
   const pending=googleSignup(cookies.get('arena_google_signup')?.value,now);
   if(!registrationOpen()||!pending)return {status:400,error:'Google doğrulamanın süresi doldu. Google ile yeniden devam et.'};
   const login=String(form.get('login')||'').trim(),name=String(form.get('display_name')||'').trim().normalize('NFC');
   if(!/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,39}$/.test(login)||name.length<2||name.length>60||/[\u0000-\u001f\u007f]/.test(name))return {status:400,error:'Geçerli bir kullanıcı adı ve görünen ad gir.'};
   if(form.get('terms')!=='1')return {status:400,error:'Devam etmek için kullanım koşullarını kabul etmelisin.'};
+  return await retryDatabaseWrite(()=>{
   db.exec('BEGIN IMMEDIATE');
   try{
    checkPasswordRequest(request.signal,passwordOptions.deadline);
@@ -84,10 +89,11 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
    identityActor('registration','google-register');
    const result=run("INSERT INTO members(login,display_name,email,registered_at,role,source_active) VALUES(?,?,?,?,'member',1)",login,name,pending.email,now),id=Number(result.lastInsertRowid);
    run('INSERT INTO google_accounts VALUES(?,?,?)',pending.subject,id,now);run("INSERT INTO member_terms VALUES(?,?,'google')",id,now);
-   run('DELETE FROM member_google_pending WHERE token_hash=?',pending.token_hash);clearIdentityActor();db.exec('COMMIT');
-   cookies.delete('arena_google_signup',{path:'/'});cookies.set('arena_member',createMemberSession(id),memberCookieOptions);
+   run('DELETE FROM member_google_pending WHERE token_hash=?',pending.token_hash);clearIdentityActor();const session=createMemberSession(id);db.exec('COMMIT');
+   cookies.delete('arena_google_signup',{path:'/'});cookies.set('arena_member',session,memberCookieOptions);
    return {status:303,to:pending.return_to};
   }catch(error){db.exec('ROLLBACK');throw error;}
+  },passwordOptions);
  }
  if(action==='login'){
   const matches=all('SELECT m.*,c.password_hash,c.verified_email FROM members m LEFT JOIN member_credentials c ON c.member_id=m.id WHERE lower(m.email)=?',email);
@@ -97,6 +103,7 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
   // Password replacement can run while scrypt is pending. Bind issuance to the
   // current credential under the same write transaction as session insertion.
   let raw;
+  const result=await retryDatabaseWrite(()=>{
   db.exec('BEGIN IMMEDIATE');
   try{
    checkPasswordRequest(request.signal,passwordOptions.deadline);
@@ -104,6 +111,7 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
    if(!current){db.exec('ROLLBACK');return {status:401,error:'E-posta veya parola hatalı. Yeniden giriş yapmayı dene.'};}
    raw=createMemberSession(member.id);db.exec('COMMIT');
   }catch(error){db.exec('ROLLBACK');throw error;}
+  },passwordOptions);if(result)return result;
   cookies.set('arena_member',raw,memberCookieOptions);
   cookies.delete('arena_google_signup',{path:'/'});
   return {status:303,to:safeReturn(form.get('sonraki')||'/')};
@@ -131,6 +139,7 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
   if(action==='reset'&&!validMemberPassword(password))return {status:400,error:'Parolan 12 ile 128 karakter arasında olmalı.'};
   const hash=action==='reset'?await hashMemberPassword(password,passwordOptions):null;
   checkPasswordRequest(request.signal,passwordOptions.deadline);
+  return await retryDatabaseWrite(()=>{
   db.exec('BEGIN IMMEDIATE');
   try{
    checkPasswordRequest(request.signal,passwordOptions.deadline);
@@ -154,6 +163,7 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
    run('DELETE FROM member_auth_tokens WHERE email=?',row.email);clearIdentityActor();db.exec('COMMIT');
    return {status:303,to:action==='verify'?'/giris?durum=dogrulandi':'/giris?durum=parola'};
   }catch(error){db.exec('ROLLBACK');throw error;}
+  },passwordOptions);
  }
  return {status:400,error:'Geçersiz işlem.'};
 }

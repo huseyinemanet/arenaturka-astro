@@ -1,3 +1,5 @@
+import {writeDatabase} from '../db-write.mjs';
+import {retryDatabaseWrite} from '../database-admission.mjs';
 import {withMemberWrite,checkMemberVersion} from '../member-identity.mjs';
 import {contentErrorResponse} from '../content-history.mjs';
 import {storeMemberAvatar} from '../member-avatar.mjs';
@@ -17,7 +19,7 @@ export async function membersAction({request,redirect,form,action,now,admin}:Man
    if(stored.error)return new Response(stored.error,{status:stored.status});
    form.set('avatar_media_id',String(stored.id));
   }
-  const result=updateMember(Object.fromEntries(form),{actor:'admin:'+admin.username});
+  const result=await retryDatabaseWrite(()=>updateMember(Object.fromEntries(form),{actor:'admin:'+admin.username}));
   if(result.error)return contentErrorResponse(result);
   let target:URL;try{target=new URL(String(form.get('return_to')||'/admin/uyeler'),request.url);}catch{target=new URL('/admin/uyeler',request.url);}
   const current=new URL(request.url);
@@ -26,12 +28,12 @@ export async function membersAction({request,redirect,form,action,now,admin}:Man
   return redirect(target.pathname+target.search,303);
  }
  if(action==='create-member'){
-  const result=createMember(Object.fromEntries(form),now,'admin:'+admin.username);
+  const result=await retryDatabaseWrite(()=>createMember(Object.fromEntries(form),now,'admin:'+admin.username));
   if(result.error)return contentErrorResponse(result);
   return redirect('/admin/uyeler?kaydedildi=1',303);
  }
  if(['save-member-group','delete-member-group','assign-member-group'].includes(action)){
-  const result=action==='save-member-group'?saveGroup(Object.fromEntries(form)):action==='delete-member-group'?(form.get('confirm')==='yes'?deleteGroup(Number(form.get('id'))):{error:'Silme işlemini onaylayın.',status:400}):withMemberWrite(Number(form.get('member_id')),form.get('version'),'admin:'+admin.username,'assign-group',()=>assignGroup(Number(form.get('member_id')),Number(form.get('group_id'))));
+  const result=action==='save-member-group'?await writeDatabase(()=>saveGroup(Object.fromEntries(form))):action==='delete-member-group'?(form.get('confirm')==='yes'?await writeDatabase(()=>deleteGroup(Number(form.get('id')))):{error:'Silme işlemini onaylayın.',status:400}):await retryDatabaseWrite(()=>withMemberWrite(Number(form.get('member_id')),form.get('version'),'admin:'+admin.username,'assign-group',()=>assignGroup(Number(form.get('member_id')),Number(form.get('group_id')))));
   if(result.error)return contentErrorResponse(result);
   return redirect(action==='assign-member-group'?'/admin/uyeler?kaydedildi=1':'/admin/uye-gruplari?kaydedildi=1',303);
  }

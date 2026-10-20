@@ -1,3 +1,4 @@
+import {retryDatabaseWrite} from './database-admission.mjs';
 import {jobs} from './background-jobs.mjs';
 export const maintenanceActions=[
  {id:'optimize',title:'Veritabanını optimize et',description:'Sorgu istatistiklerini yeniler ve desteklenen boş sayfaları küçük adımlarla geri kazanır.',button:'Optimize et'},
@@ -15,7 +16,7 @@ export function createMaintenance({db}) {
   if(!action)return {error:'Geçersiz bakım işlemi.',status:400};
   if(action.confirm&&!confirmed)return {error:'Kayıt temizliğini onaylayın.',status:400};
   try {
-   const job=jobs.transaction(()=>jobs.enqueue('maintenance',id));
+   const job=await retryDatabaseWrite(()=>jobs.transaction(()=>jobs.enqueue('maintenance',id)));
    return {ok:true,job,status:202,message:'Bakım işlemi sıraya alındı. İlerlemeyi aşağıdan takip edebilirsiniz.'};
   }catch(error){if(error.code==='QUEUE_FULL')return {error:error.message,status:503};throw error;}
  }

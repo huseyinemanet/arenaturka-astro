@@ -1,4 +1,5 @@
 ---
+import {writeDatabase} from '../../lib/db-write.mjs';
 import Site from '../../layouts/Site.astro';
 import NativePage from '../../components/native/NativePage.astro';
 import Control from '../../components/controls/Control.astro';
@@ -12,7 +13,7 @@ let row=accountAction(raw,member),error='';
 if(Astro.request.method==='POST'){
  let form;try{form=await Astro.request.formData();}catch{Astro.response.status=400;error='Form okunamadı.';}
  if(form){
-  const result=form.get('token')===raw?confirmAccountAction(Astro,form):{status:400,error:'Geçersiz işlem.'};
+  const result=form.get('token')===raw?await writeDatabase(()=>confirmAccountAction(Astro,form,{transaction:false}),{signal:Astro.request.signal}):{status:400,error:'Geçersiz işlem.'};
   if(result.status===303)return Astro.redirect(result.to,303);
   Astro.response.status=result.status;error=result.error;row=accountAction(raw,member);
  }

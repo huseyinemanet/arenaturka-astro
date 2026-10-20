@@ -1,3 +1,5 @@
+import {writeDatabase} from './lib/db-write.mjs';
+import {databaseFailure,withDatabaseRequest} from './lib/database-admission.mjs';
 import {withErrorLogging} from './lib/error-log.mjs';
 import {robotsForPage} from './lib/site-config.mjs';
 import { defineMiddleware } from 'astro:middleware';
@@ -24,7 +26,9 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   const raw=cookies.get('arena_admin')?.value;
   const session=raw?one<LegacyAdminSession>('SELECT s.*,a.username FROM sessions s JOIN admins a ON a.id=s.admin_id WHERE token_hash=? AND expires_at>?',digest(raw),Math.floor(Date.now()/1000)):null;
   const memberRaw=cookies.get('arena_member')?.value;
-  const member=readMemberSession(memberRaw),admin=memberAdminSession(member)||session;
+  let member=readMemberSession(memberRaw,undefined,{upgrade:false});
+  if(member&&member.expires_at!==0){try{member=await writeDatabase(()=>readMemberSession(memberRaw),{signal:request.signal});}catch(error){if(!databaseFailure(error))throw error;}}
+  const admin=memberAdminSession(member)||session;
   locals.admin=admin;
   locals.member=member;
   if(member&&memberRaw)cookies.set('arena_member',memberRaw,memberCookieOptions);
@@ -43,4 +47,4 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   else if(response.headers.get('content-type')?.includes('text/html')&&!response.headers.has('Cache-Control'))response.headers.set('Cache-Control','private, no-cache');
   return response;
 };
-export const onRequest=defineMiddleware((context,next)=>withErrorLogging(context,()=>handleRequest(context,next)));
+export const onRequest=defineMiddleware((context,next)=>withDatabaseRequest(context.request,()=>withErrorLogging(context,()=>handleRequest(context,next))));

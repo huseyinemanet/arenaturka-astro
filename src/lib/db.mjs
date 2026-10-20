@@ -5,7 +5,7 @@ import {migrate,verifyMigrations} from './schema-migrations.mjs';
 export const DATA_DIR = resolve(process.env.DATA_DIR || './data');
 mkdirSync(DATA_DIR,{recursive:true});
 export const db=new DatabaseSync(resolve(DATA_DIR,'arena.sqlite'));
-db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=5000;');
+db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0;');
 try{if(process.env.ARENA_SCHEMA_PREPARED==='1')verifyMigrations(db);else await migrate(db);}catch(error){db.close();throw error;}
 /**
  * The caller owns the SQL projection; assertions are confined to this driver boundary.

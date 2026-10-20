@@ -1,3 +1,5 @@
+import {writeDatabase} from '../db-write.mjs';
+import {retryDatabaseWrite} from '../database-admission.mjs';
 import type {MediaRow} from '../db-types';
 import {mediaHistory} from '../media-history.mjs';
 import {saveMediaMetadata,rollbackMediaPropagation} from '../media-metadata.mjs';
@@ -20,7 +22,7 @@ export async function mediaAction({request,redirect,form,action,now,admin}:Manag
    if(!revision)return new Response('Bu görsel sürümü bulunamadı.',{status:404});
    values={...values,...revision.snapshot};
   }
-  const result=action==='rollback-media-propagation'?rollbackMediaPropagation(values):saveMediaMetadata(values,{actor:admin?.username,operation:action==='save-media'?'save':'restore'});
+  const result=action==='rollback-media-propagation'?await retryDatabaseWrite(()=>rollbackMediaPropagation(values)):await retryDatabaseWrite(()=>saveMediaMetadata(values,{actor:admin?.username,operation:action==='save-media'?'save':'restore'}));
   if(result.error)return Response.json({...result,message:result.error,ok:false},{status:result.status});
   const location='/admin/medya/'+result.id+'?kaydedildi=1';
   const message=action==='rollback-media-propagation'?'Yayılımı güvenle geri alma işlemi sıraya alındı. Sonucu arka plan işlemlerinden izleyin.':action==='restore-media-revision'?'Görselin geçmiş sürümü kaydedildi. Haber güncellemeleri sıraya alındı.':'Görsel bilgileri kaydedildi. Haber güncellemeleri sıraya alındı.';
@@ -38,8 +40,10 @@ export async function mediaAction({request,redirect,form,action,now,admin}:Manag
   if(!isCloudinaryUrl(cloudUrl)){try{cloudUrl=await uploadImage(bytes,{hash,mime:'image/'+(ext==='jpg'?'jpeg':ext)});}catch{return fail('Görsel Cloudinary’ye yüklenemedi. Lütfen tekrar deneyin.',502);}}
   // Retain a local recovery copy alongside the Cloudinary asset.
   await mkdir(join(DATA_DIR,'media'),{recursive:true});await writeFile(join(DATA_DIR,'media',filename),bytes);
+ await writeDatabase(()=>{
   run('INSERT OR IGNORE INTO media(filename,sha256,mime,size,created_at,alt) VALUES(?,?,?,?,?,?)',filename,hash,'image/'+(ext==='jpg'?'jpeg':ext),file.size,now,String(form.get('alt')||file.name).slice(0,300));
   run('UPDATE media SET cloudinary_url=? WHERE filename=?',cloudUrl,filename);
+ });
   if(json)return Response.json({item:mediaSelection(one<MediaRow>('SELECT * FROM media WHERE filename=?',filename))},{status:existing?200:201,headers:{'Cache-Control':'private, no-store'}});
   return redirect('/admin/medya?yuklendi=1',303);
  }

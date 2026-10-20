@@ -3,13 +3,13 @@ import {db,all,one,run} from './db.mjs';
 // Keep ordering metadata separate so existing category IDs and content stay intact.
 
 export const categoryOrderClause='COALESCE((SELECT menu_order FROM category_order WHERE category_id=c.id),2147483647),c.name,c.id';
-export function ensureCategoryOrder(){
- db.exec('BEGIN IMMEDIATE');
+export function ensureCategoryOrder({transaction=true}={}){
+ if(transaction)db.exec('BEGIN IMMEDIATE');
  try{
   let position=one('SELECT COALESCE(MAX(menu_order),0) n FROM category_order').n;
   for(const item of all('SELECT id FROM categories WHERE id NOT IN (SELECT category_id FROM category_order) ORDER BY name,id'))run('INSERT INTO category_order(category_id,menu_order) VALUES(?,?)',item.id,position+=10);
-  db.exec('COMMIT');
- }catch(error){db.exec('ROLLBACK');throw error;}
+  if(transaction)db.exec('COMMIT');
+ }catch(error){if(transaction)db.exec('ROLLBACK');throw error;}
 }
 export const categoryOrder=()=>all('SELECT c.id FROM categories c ORDER BY '+categoryOrderClause).map(c=>c.id);
 export function reorderCategories(order,previous){

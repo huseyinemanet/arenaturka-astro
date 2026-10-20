@@ -1,3 +1,5 @@
+import {writeDatabase} from '../db-write.mjs';
+import {retryDatabaseWrite} from '../database-admission.mjs';
 import {withContentWrite,contentErrorResponse} from '../content-history.mjs';
 import {parsePostTags,replacePostTags,parseTagSelection} from '../tags.mjs';
 import {validCover} from '../asset-identity.mjs';
@@ -25,7 +27,7 @@ export async function contentAction({request,redirect,form,action,now,admin}:Man
   const cover=rawCover||null;
   const excerpt=restoring?String(form.get('excerpt')??''):String(form.get('excerpt')||plain(content).slice(0,230)).slice(0,500),search=searchable(title+' '+plain(content));
   let target=id;
-  const result=withContentWrite('post',id,form.get('version'),admin?.username,restoring?'restore':'save',()=>{
+  const result=await retryDatabaseWrite(()=>withContentWrite('post',id,form.get('version'),admin?.username,restoring?'restore':'save',()=>{
    if(one('SELECT id FROM pages WHERE slug=?',slug)||one('SELECT page_id FROM page_slug_history WHERE slug=?',slug))return {error:'Bu adres başka bir sayfaya ait.',status:409};
    if(!one('SELECT id FROM categories WHERE id=?',category)||!one('SELECT id FROM members WHERE id=?',author))return {error:'Yazar veya kategori artık mevcut değil.',status:409};
    if(tagSelection?.tags?.some(tag=>tag.id&&!one('SELECT id FROM tags WHERE id=?',tag.id)))return {error:'Seçilen etiket artık mevcut değil.',status:409};
@@ -35,16 +37,16 @@ export async function contentAction({request,redirect,form,action,now,admin}:Man
    if(tagSelection)replacePostTags(target,tagSelection.tags);
    },now,{transaction:false});
    return saved?{id:target}:{error:'Bu kalıcı bağlantı başka bir habere ait',status:409};
-  });
+  }));
   if(result.error)return contentErrorResponse(result);
   const location='/admin/duzenle/'+target+'?kaydedildi=1';
   if(request.headers.get('accept')?.includes('application/json'))return Response.json({saved:true,location,version:result.version});
   return redirect(location,303);
  }
  if(action==='archive-post'||action==='restore-post'){
-  const result=withContentWrite('post',Number(form.get('id')),form.get('version'),admin?.username,action,()=>{run('UPDATE posts SET status=?,updated_at=? WHERE id=?',action==='archive-post'?'archived':'draft',now,Number(form.get('id')));return {};});
+  const result=await retryDatabaseWrite(()=>withContentWrite('post',Number(form.get('id')),form.get('version'),admin?.username,action,()=>{run('UPDATE posts SET status=?,updated_at=? WHERE id=?',action==='archive-post'?'archived':'draft',now,Number(form.get('id')));return {};}));
   if(result.error)return contentErrorResponse(result);
   return redirect('/admin/haberler?durum='+(action==='archive-post'?'archived':'draft'),303);
  }
- if(action==='moderate-comment'){const status=String(form.get('status'));if(!['approved','hidden'].includes(status))return new Response('Geçersiz durum',{status:400});const table=form.get('origin')==='guest'?'guest_comments':'comments',id=Math.abs(Number(form.get('id')));if(!one('SELECT id FROM '+table+' WHERE id=?',id))return new Response('Yorum bulunamadı',{status:404});run('UPDATE '+table+' SET status=? WHERE id=?',status,id);return redirect('/admin/yorumlar?kaydedildi=1',303);}
+ if(action==='moderate-comment'){const status=String(form.get('status'));if(!['approved','hidden'].includes(status))return new Response('Geçersiz durum',{status:400});const table=form.get('origin')==='guest'?'guest_comments':'comments',id=Math.abs(Number(form.get('id')));if(!one('SELECT id FROM '+table+' WHERE id=?',id))return new Response('Yorum bulunamadı',{status:404});await writeDatabase(()=>run('UPDATE '+table+' SET status=? WHERE id=?',status,id));return redirect('/admin/yorumlar?kaydedildi=1',303);}
 }

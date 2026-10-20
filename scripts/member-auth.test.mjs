@@ -37,7 +37,7 @@ test('Callback validates nonce, grants only member access and rejects replay; lo
  payload={sub:'google-1',email:'member@gmail.com',email_verified:true,nonce:one('SELECT nonce FROM oauth_states ORDER BY rowid DESC LIMIT 1').nonce};
  const saved={},cookies={get:()=>({value:flow.browser}),delete:()=>{},set:(name,value,opts)=>saved[name]={value,opts}};
  const redirect=(to,status)=>new Response(null,{status,headers:{Location:to}});
- const context={url:new URL('https://arenaturka.com/auth/google/callback?state='+state+'&code=test'),cookies,redirect};
+ const context={request:new Request('https://arenaturka.com/auth/google/callback'),url:new URL('https://arenaturka.com/auth/google/callback?state='+state+'&code=test'),cookies,redirect};
  assert.equal((await GET(context)).headers.get('location'),'/haber');assert(saved.arena_member.opts.httpOnly);assert(saved.arena_member.opts.secure);assert.equal(saved.arena_member.opts.sameSite,'lax');
  assert.equal(auth.readMemberSession(saved.arena_member.value).member_id,1);assert.equal(one('SELECT COUNT(*) n FROM sessions').n,0);
  assert.equal((await GET(context)).headers.get('location'),'/giris?hata=dogrulama');
@@ -61,7 +61,7 @@ test.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
 test('Cancelled Google authorization preserves the return destination and cannot be replayed',async()=>{
  const {GET}=await import('../src/pages/auth/google/callback.ts');
  const flow=auth.beginGoogle('/haber#yorumlar'),state=new URL(flow.url).searchParams.get('state');
- const response=await GET({url:new URL('https://arenaturka.com/auth/google/callback?error=access_denied&state='+state),cookies:{get:()=>({value:flow.browser}),delete:()=>{}},redirect:(to,status)=>new Response(null,{status,headers:{Location:to}})});
+ const response=await GET({request:new Request('https://arenaturka.com/auth/google/callback'),url:new URL('https://arenaturka.com/auth/google/callback?error=access_denied&state='+state),cookies:{get:()=>({value:flow.browser}),delete:()=>{}},redirect:(to,status)=>new Response(null,{status,headers:{Location:to}})});
  assert.equal(response.status,303);assert.equal(response.headers.get('Location'),'/giris?hata=dogrulama&sonraki=%2Fhaber%23yorumlar');assert.equal(auth.consumeGoogleState(state,flow.browser),null);
 });
 

@@ -25,7 +25,7 @@ export function accountAction(raw,member,now=Math.floor(Date.now()/1000)){
  const live=liveAccountSession(member,now);if(!live)return null;
  return one('SELECT a.*,v.version identity_version FROM member_account_actions a LEFT JOIN member_action_versions v ON v.token_hash=a.token_hash WHERE a.token_hash=? AND member_id=? AND session_hash=? AND old_email=? AND old_login=? AND expires_at>?',digest(raw),live.id,live.token_hash,normalizeMemberEmail(live.email),live.login,now)||null;
 }
-export function requestAccountAction(context,form,{send=queueMemberEmail,mailReady=memberMailConfigured(),now=Math.floor(Date.now()/1000)}={}){
+export function requestAccountAction(context,form,{send=queueMemberEmail,mailReady=memberMailConfigured(),now=Math.floor(Date.now()/1000),transaction=true}={}){
  const member=permitted(context,form,now);if(!member)return {status:403,error:'Oturum doğrulanamadı. Yeniden giriş yap.'};
  const action=String(form.get('action')||'').replace(/^request-/,'');
  if(!['email','username','close'].includes(action))return invalid();
@@ -35,48 +35,48 @@ export function requestAccountAction(context,form,{send=queueMemberEmail,mailRea
  if(action==='email'&&(!validMemberEmail(value)||value===normalizeMemberEmail(member.email)))return {status:400,error:'Mevcut adresinden farklı, geçerli bir e-posta adresi gir.'};
  if(action==='username'&&(!validMemberLogin(value)||value.toLowerCase()===member.login.toLowerCase()))return {status:400,error:'Farklı bir kullanıcı adı gir. 3 ile 40 karakter; Latin harfleri, rakam, nokta, tire veya alt çizgi kullan.'};
  if(action==='close'&&form.get('understood')!=='1')return {status:400,error:'Hesap kapatma açıklamasını okuyup onayla.'};
- db.exec('BEGIN IMMEDIATE');
+ if(transaction)db.exec('BEGIN IMMEDIATE');
  try{
   const conflict=checkMemberVersion(member.id,form.get('version'));
-  if(conflict){db.exec('ROLLBACK');return conflict;}
-  if(!liveAccountSession(context.locals.member,now)){db.exec('ROLLBACK');return invalid();}
+  if(conflict){if(transaction)db.exec('ROLLBACK');return conflict;}
+  if(!liveAccountSession(context.locals.member,now)){if(transaction)db.exec('ROLLBACK');return invalid();}
   run('DELETE FROM member_account_actions WHERE member_id=? OR expires_at<=?',member.id,now);
   const raw=issue(member,action,'current',value,now,Number(form.get('version')));
   send(normalizeMemberEmail(member.email),'account-current',raw,{now});
-  db.exec('COMMIT');return {status:303,saved:'onay-epostasi'};
- }catch{db.exec('ROLLBACK');return {status:503,error:'Onay isteği kaydedilemedi. Lütfen yeniden dene.'};}
+  if(transaction)db.exec('COMMIT');return {status:303,saved:'onay-epostasi'};
+ }catch{if(transaction)db.exec('ROLLBACK');return {status:503,error:'Onay isteği kaydedilemedi. Lütfen yeniden dene.'};}
 }
-export function confirmAccountAction(context,form,{send=queueMemberEmail,mailReady=memberMailConfigured(),now=Math.floor(Date.now()/1000)}={}){
+export function confirmAccountAction(context,form,{send=queueMemberEmail,mailReady=memberMailConfigured(),now=Math.floor(Date.now()/1000),transaction=true}={}){
  const member=permitted(context,form,now);if(!member)return {status:403,error:'Oturum doğrulanamadı. Yeniden giriş yap.'};
  if(!limitMemberAuth('account-confirm:'+member.id,20,900,now))return {status:429,error:'Çok fazla deneme. 15 dakika sonra tekrar dene.'};
  const row=accountAction(String(form.get('token')||''),context.locals.member,now);if(!row)return invalid();
  if(row.action==='close'&&form.get('confirmation')!=='HESABIMI KAPAT')return {status:400,error:'Onay alanına HESABIMI KAPAT yaz.'};
- db.exec('BEGIN IMMEDIATE');
+ if(transaction)db.exec('BEGIN IMMEDIATE');
  try{
   // Recheck capability, identity and session inside the same transaction as mutation.
-  if(!accountAction(String(form.get('token')||''),context.locals.member,now)){db.exec('ROLLBACK');return invalid();}
+  if(!accountAction(String(form.get('token')||''),context.locals.member,now)){if(transaction)db.exec('ROLLBACK');return invalid();}
   const conflict=checkMemberVersion(member.id,row.identity_version);
-  if(conflict||String(form.get('version')||'')!==String(row.identity_version)){db.exec('ROLLBACK');return conflict||{status:409,conflict:true,error:'Hesap işleminin sürümü geçersiz. Hesabım sayfasından yeniden başlat.'};}
+  if(conflict||String(form.get('version')||'')!==String(row.identity_version)){if(transaction)db.exec('ROLLBACK');return conflict||{status:409,conflict:true,error:'Hesap işleminin sürümü geçersiz. Hesabım sayfasından yeniden başlat.'};}
   identityActor('member:'+member.id,'account-'+row.action);
   if(row.action==='email'&&row.stage==='current'){
-   if(!mailReady){db.exec('ROLLBACK');return {status:503,error:'E-posta gönderimi şu anda kullanılamıyor. Daha sonra tekrar dene.'};}
+   if(!mailReady){if(transaction)db.exec('ROLLBACK');return {status:503,error:'E-posta gönderimi şu anda kullanılamıyor. Daha sonra tekrar dene.'};}
    const raw=issue(member,'email','new',row.new_value,now,row.identity_version);
-   try{send(row.new_value,'account-new',raw,{now});}catch{db.exec('ROLLBACK');return {status:503,error:'Onay e-postası kaydedilemedi. Daha sonra yeniden dene.'};}
+   try{send(row.new_value,'account-new',raw,{now});}catch{if(transaction)db.exec('ROLLBACK');return {status:503,error:'Onay e-postası kaydedilemedi. Daha sonra yeniden dene.'};}
    run('DELETE FROM member_account_actions WHERE token_hash=?',row.token_hash);
-   clearIdentityActor();db.exec('COMMIT');return {status:303,to:'/hesabim?kaydedildi=yeni-eposta'};
+   clearIdentityActor();if(transaction)db.exec('COMMIT');return {status:303,to:'/hesabim?kaydedildi=yeni-eposta'};
   }
   if(row.action==='email'){
-   if(one('SELECT id FROM members WHERE lower(email)=? AND id<>?',row.new_value,member.id)){db.exec('ROLLBACK');return {status:409,error:'Bu adres kullanılamıyor. Başka bir adresle yeniden başlat.'};}
+   if(one('SELECT id FROM members WHERE lower(email)=? AND id<>?',row.new_value,member.id)){if(transaction)db.exec('ROLLBACK');return {status:409,error:'Bu adres kullanılamıyor. Başka bir adresle yeniden başlat.'};}
    run('UPDATE members SET email=? WHERE id=?',row.new_value,member.id);
    run('UPDATE member_credentials SET verified_email=?,verified_at=? WHERE member_id=?',row.new_value,now,member.id);
    // A changed address must not silently inherit an unrelated Google identity.
    run('DELETE FROM google_accounts WHERE member_id=?',member.id);
   }else if(row.action==='username'){
-   if(one('SELECT id FROM members WHERE lower(login)=lower(?) AND id<>?',row.new_value,member.id)||one('SELECT member_id FROM member_login_history WHERE login=? COLLATE NOCASE',row.new_value)){db.exec('ROLLBACK');return {status:409,error:'Bu kullanıcı adı kullanılamıyor. Başka bir adla yeniden başlat.'};}
+   if(one('SELECT id FROM members WHERE lower(login)=lower(?) AND id<>?',row.new_value,member.id)||one('SELECT member_id FROM member_login_history WHERE login=? COLLATE NOCASE',row.new_value)){if(transaction)db.exec('ROLLBACK');return {status:409,error:'Bu kullanıcı adı kullanılamıyor. Başka bir adla yeniden başlat.'};}
    run('INSERT INTO member_login_history VALUES(?,?)',member.login,member.id);
    run('UPDATE members SET login=? WHERE id=?',row.new_value,member.id);
   }else if(row.action==='close'){
-   if(member.role==='admin'&&Number(one("SELECT COUNT(*) n FROM members WHERE role='admin' AND source_active=1").n)<=1){db.exec('ROLLBACK');return {status:409,error:'Son yönetici hesabı kapatılamaz. Önce başka bir üyeye yönetici yetkisi ver.'};}
+   if(member.role==='admin'&&Number(one("SELECT COUNT(*) n FROM members WHERE role='admin' AND source_active=1").n)<=1){if(transaction)db.exec('ROLLBACK');return {status:409,error:'Son yönetici hesabı kapatılamaz. Önce başka bir üyeye yönetici yetkisi ver.'};}
    run('INSERT INTO member_login_history VALUES(?,?)',member.login,member.id);
    run("UPDATE members SET login=?,display_name='Kapatılmış hesap',email='',role='member',source_active=0,assigned_group_id=NULL WHERE id=?",'closed-'+member.id+'-'+token().slice(0,12),member.id);
    run("UPDATE comments SET author_name='Kapatılmış hesap' WHERE author_id=?",member.id);
@@ -88,8 +88,8 @@ export function confirmAccountAction(context,form,{send=queueMemberEmail,mailRea
   run('DELETE FROM member_auth_tokens WHERE member_id=? OR email=?',member.id,row.old_email);
   run('DELETE FROM member_account_actions WHERE member_id=?',member.id);
   run('DELETE FROM member_sessions WHERE member_id=?',member.id);
-  clearIdentityActor();db.exec('COMMIT');
+  clearIdentityActor();if(transaction)db.exec('COMMIT');
   context.cookies?.delete('arena_member',{path:'/'});
   return {status:303,to:row.action==='close'?'/giris?durum=kapandi':'/giris?durum='+ (row.action==='email'?'eposta-degisti':'kullanici-adi')};
- }catch(error){db.exec('ROLLBACK');throw error;}
+ }catch(error){if(transaction)db.exec('ROLLBACK');throw error;}
 }

@@ -72,11 +72,11 @@ export function createMemberSession(memberId,now=Math.floor(Date.now()/1000)){
  run('INSERT INTO member_sessions VALUES(?,?,?,?)',digest(raw),memberId,token(),0);return raw;
 }
 /** @returns {import('./session-types').MemberSession | null | undefined} */
-export function readMemberSession(raw,now=Math.floor(Date.now()/1000)){
+export function readMemberSession(raw,now=Math.floor(Date.now()/1000),{upgrade=true}={}){
  if(typeof raw!=='string'||raw.length!==64)return null;
  const member=one('SELECT s.*,m.display_name,m.email,m.login,m.role,m.source_active,(SELECT version FROM member_identity_versions WHERE member_id=m.id AND deleted=0) identity_version FROM member_sessions s JOIN members m ON m.id=s.member_id WHERE s.token_hash=? AND (s.expires_at=0 OR s.expires_at>?) AND m.source_active=1',digest(raw),now);
  // Upgrade an existing, still-valid session without reviving expired sessions.
- if(member&&member.expires_at!==0){run('UPDATE member_sessions SET expires_at=0 WHERE token_hash=?',member.token_hash);member.expires_at=0;}
+ if(upgrade&&member&&member.expires_at!==0){run('UPDATE member_sessions SET expires_at=0 WHERE token_hash=?',member.token_hash);member.expires_at=0;}
  return member;
 }
 

@@ -68,6 +68,9 @@ test('A full outbox during account email confirmation preserves the current appr
  const result=requestAccountAction(ctx,f,{send:(email,purpose,value,options)=>{raw=value;return queueMemberEmail(email,purpose,value,options);}});assert.equal(result.status,303);assert(accountAction(raw,ctx.locals.member));
  for(let i=0;i<499;i++)run("INSERT INTO member_mail_outbox(payload,expires_at,available_at) VALUES('{}',?,?)",now()+1800,now()+1800);
  f.set('token',raw);assert.equal(confirmAccountAction(ctx,f).status,503);assert(accountAction(raw,ctx.locals.member));assert.equal(Number(one("SELECT count(*) n FROM member_account_actions WHERE stage='new'").n),0);
+ const {writeDatabase}=await import('../src/lib/db-write.mjs');
+ assert.equal((await writeDatabase(()=>confirmAccountAction(ctx,f,{transaction:false}))).status,503);
+ assert(accountAction(raw,ctx.locals.member));assert.equal(Number(one("SELECT count(*) n FROM member_account_actions WHERE stage='new'").n),0);
  run('DELETE FROM member_sessions');run('DELETE FROM member_account_actions');
 });
 test('A separate mail process survives web independence, excludes another consumer and recovers after SIGKILL without losing the queued capability',async(t)=>{

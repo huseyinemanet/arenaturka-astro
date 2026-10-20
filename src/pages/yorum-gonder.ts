@@ -1,3 +1,4 @@
+import {retryDatabaseWrite} from '../lib/database-admission.mjs';
 import {siteSetting,commentAvailability} from '../lib/site-settings.mjs';
 import {db,one,run} from '../lib/db.mjs';
 import {validCommentToken,signComment} from '../lib/guest-comments.mjs';
@@ -24,6 +25,7 @@ export const POST=async({request,url,locals={}}:CommentContext)=>{
  if(name.length<2||name.length>60||text.length<5||text.length>Number(siteSetting('comment_max_length')))return reply('Adın 2–60, yorumun 5–'+siteSetting('comment_max_length')+' karakter arasında olmalı.',400,post.slug);
  const fingerprints=[signComment('ip:'+ (request.headers.get('x-real-ip')||'unknown')),signComment('email:'+email)],hash=signComment(id+':'+name+':'+text);
  const content=text.split(/\n\s*\n/).map(p=>'<p>'+escape(p).replace(/\r?\n/g,'<br>')+'</p>').join('');
+ const result=await retryDatabaseWrite(()=>{
  db.exec('BEGIN IMMEDIATE');
  try{
   if(one('SELECT id FROM guest_comments WHERE request_hash=?',hash)){db.exec('ROLLBACK');return reply('Bu yorum zaten alındı. İncelendikten sonra yayımlanacak.',202,post.slug);}
@@ -33,5 +35,6 @@ export const POST=async({request,url,locals={}}:CommentContext)=>{
   for(const fingerprint of fingerprints)run('INSERT INTO comment_limits VALUES(?,?,?,1) ON CONFLICT(fingerprint) DO UPDATE SET window_start=CASE WHEN window_start<? THEN ? ELSE window_start END,count=CASE WHEN window_start<? THEN 1 ELSE count+1 END,last_at=?',fingerprint,now,now,now-3600,now,now-3600,now);
   run('DELETE FROM comment_limits WHERE last_at<?',now-86400);db.exec('COMMIT');
  }catch(error){db.exec('ROLLBACK');throw error;}
+ },{signal:request.signal});if(result)return result;
  return reply('Yorumun alındı. İncelendikten sonra burada yayımlanacak.',202,post.slug,true);
 };

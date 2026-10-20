@@ -545,6 +545,106 @@ def verify_password_capacity(base, data, cookie, container):
             except Exception:pass
 
 
+def database_capacity_status(base, cookie):
+    status, headers, body = request(base, '/api/database-capacity', cookie=cookie)
+    if status != 200 or 'no-store' not in headers.get('Cache-Control',''):
+        raise RuntimeError('Database capacity requires authenticated private status')
+    state = json.loads(body)
+    if state.get('busyTimeoutMs') != 0:
+        raise RuntimeError('Web SQLite must never wait synchronously for a lock')
+    for key, capacity in [('writes',32),('errors',128)]:
+        value=state.get(key,{})
+        if value.get('limits') != {'capacity':capacity,'timeoutMs':1000,'maxAttempts':12} or value.get('active',99)+value.get('waiting',99)>capacity:
+            raise RuntimeError('Database admission exceeds its bounded capacity')
+    return state
+
+
+def verify_database_contention(base, data, cookie, csrf, container):
+    if not container.startswith('arenaturka-release-check-'):
+        raise RuntimeError('Database lock tests require a disposable candidate container')
+    if request(base,'/api/database-capacity')[0] != 303:
+        raise RuntimeError('Database status endpoint must require authentication')
+    from concurrent.futures import ThreadPoolExecutor
+    from urllib.parse import urlsplit, urlencode
+    import http.client
+    state=database_capacity_status(base,cookie)
+    stamp=secrets.token_hex(5)
+    with closing(sqlite3.connect(data / 'arena.sqlite',isolation_level=None)) as db:
+        identity=db.execute("INSERT INTO pages(title,slug,content,status,created_at,updated_at) VALUES(?,?,?,'draft',1,1)",('Database fixture','database-'+stamp,'<p>Fixture</p>')).lastrowid
+        def version():return db.execute("SELECT version FROM content_versions WHERE kind='page' AND entity_id=?",(identity,)).fetchone()[0]
+        def fields(action, expected):return {'action':action,'id':identity,'version':expected,'csrf':csrf}
+        def wait_state(predicate):
+            for _ in range(80):
+                current=database_capacity_status(base,cookie)
+                if predicate(current):return current
+                time.sleep(.01)
+            raise RuntimeError('Database admission did not reach its expected state')
+        def responsive(path, expected):
+            started=time.monotonic();status,_,_=request(base,path)
+            if status != expected or time.monotonic()-started>=1:
+                raise RuntimeError('Public HTTP or error logging blocked behind a SQLite writer')
+        with ThreadPoolExecutor(max_workers=40) as pool:
+            # Release a short writer lock: a real versioned mutation commits once.
+            before=version();db.execute('BEGIN IMMEDIATE')
+            pending=pool.submit(request,base,'/api/manage',fields('trash-page',before),'https://arenaturka.com',cookie)
+            try:
+                wait_state(lambda s:s['writes']['active']==1)
+                responsive('/giris',200)
+                responsive('/database-missing-'+stamp,404)
+                db.execute('COMMIT')
+            finally:
+                if db.in_transaction:db.execute('ROLLBACK')
+            if pending.result()[0]!=303 or version()!=before+1:
+                raise RuntimeError('Database retry failed to commit exactly one version')
+            # Same transaction guard is checked again after contention, never refreshed.
+            captured=version();db.execute('BEGIN IMMEDIATE')
+            pending=pool.submit(request,base,'/api/manage',fields('restore-page',captured),'https://arenaturka.com',cookie)
+            try:
+                wait_state(lambda s:s['writes']['active']==1)
+                db.execute('UPDATE pages SET title=? WHERE id=?',('Concurrent winner',identity));db.execute('COMMIT')
+            finally:
+                if db.in_transaction:db.execute('ROLLBACK')
+            if pending.result()[0]!=409 or version()!=captured+1 or db.execute('SELECT status FROM pages WHERE id=?',(identity,)).fetchone()[0]!='trash':
+                raise RuntimeError('Waiting writer overwrote a newer version')
+            # Sustained lock: bounded admission and deadline fail without partial saves.
+            before=version();baseline=database_capacity_status(base,cookie)['writes']['counts'];db.execute('BEGIN IMMEDIATE')
+            def login(index):
+                return request(base,'/api/login',{'username':'absent-'+stamp,'password':'synthetic password 123'},'https://arenaturka.com',
+                               extra_headers={'X-Real-IP':'198.18.1.'+str(index+1)})[0]
+            try:
+                started=time.monotonic();futures=[pool.submit(login,index) for index in range(40)]
+                wait_state(lambda s:s['writes']['counts']['rejected']>baseline['rejected'])
+                responsive('/giris',200);responsive('/database-missing-again-'+stamp,404)
+                results=[f.result() for f in futures]
+                if any(status!=503 for status in results) or time.monotonic()-started>=3:
+                    raise RuntimeError('Locked database did not bound admission and deadlines')
+                if version()!=before or db.execute("SELECT count(*) FROM login_attempts WHERE ip LIKE '198.18.1.%'").fetchone()[0]:
+                    raise RuntimeError('Timed-out database request persisted a partial mutation')
+            finally:db.execute('ROLLBACK')
+            # A real socket close cancels active backoff and queued work.
+            db.execute('BEGIN IMMEDIATE');connections=[]
+            try:
+                address=urlsplit(base);count=database_capacity_status(base,cookie)['writes']['counts']['cancelled']
+                for index in range(2):
+                    c=http.client.HTTPConnection(address.hostname,address.port,timeout=10)
+                    c.request('POST','/api/login',urlencode({'username':'cancel-'+stamp,'password':'synthetic password 123'}),{'Host':'arenaturka.com','X-Forwarded-Proto':'https','Origin':'https://arenaturka.com','Content-Type':'application/x-www-form-urlencoded','X-Real-IP':'198.18.2.'+str(index+1)})
+                    connections.append(c)
+                    wait_state(lambda s:s['writes']['active']+s['writes']['waiting']==index+1)
+                connections[1].close();wait_state(lambda s:s['writes']['counts']['cancelled']>=count+1)
+                connections[0].close();wait_state(lambda s:s['writes']['counts']['cancelled']>=count+2 and s['writes']['active']==0)
+            finally:
+                for connection in connections:connection.close()
+                db.execute('ROLLBACK')
+            if request(base,'/api/manage',fields('restore-page',version()),'https://arenaturka.com',cookie)[0]!=303:
+                raise RuntimeError('Database writes did not recover after lock release')
+            if db.execute("SELECT count(*) FROM login_attempts WHERE ip LIKE '198.18.2.%'").fetchone()[0]:
+                raise RuntimeError('Cancelled database request executed after recovery')
+        final=database_capacity_status(base,cookie)
+        if final['writes']['counts']['peakPending']>32 or final['errors']['counts']['peakPending']>128:
+            raise RuntimeError('Database or error queue exceeded capacity')
+    print('PASS HTTP SQLite contention, responsive public/error routes, bounded retry/deadline, conflicts, disconnect cancellation and recovery',flush=True)
+
+
 def isolated_runtime(image, data, core_tests=True, fixtures=None):
     name = 'arenaturka-release-check-' + secrets.token_hex(5)
     with closing(sqlite3.connect(data / 'arena.sqlite')) as copy, copy:
@@ -570,6 +670,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
             command('docker','exec','-w','/app',name,'node','--test','scripts/mail-reliability.test.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/member-identity.test.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/password-capacity.test.mjs',stream=True)
+            command('docker','exec','-w','/app',name,'node','--test','scripts/database-admission.test.mjs',stream=True)
             verify_mail_status(base, cookie='arena_admin='+token, csrf=csrf)
             command('docker','exec',name,'node','scripts/check-mail-processes.mjs',stream=True)
             command('docker','exec',name,'node','scripts/check-password-process.mjs',stream=True)
@@ -602,6 +703,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
             verify_media_conflicts(base, data, cookie, csrf)
             verify_member_conflicts(base, data, cookie, csrf)
             verify_password_capacity(base,data,cookie,name)
+            verify_database_contention(base,data,cookie,csrf,name)
         elif fixtures:
             verify_previous_content_writes(base, data, cookie, csrf, fixtures)
             verify_previous_media_writes(base, data, cookie, csrf)
@@ -776,7 +878,7 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery'],
+                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery'],
                  'schema_migrations': migration_summary,
                  'source_hashes': expected}
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')

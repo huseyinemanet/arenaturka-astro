@@ -1,3 +1,5 @@
+import {databaseWriteStatus} from './database-admission.mjs';
+import {errorLogStatus} from './error-log.mjs';
 import {passwordPoolStatus} from './password-pool.mjs';
 import {mailQueueStatus} from './member-mail-queue.mjs';
 import {readSoftwareVersions} from './software-versions.mjs';
@@ -23,7 +25,9 @@ const mail=mailQueueStatus();
 const mailCheck={label:'Üyelik e-postaları',state:!mail.worker.healthy?'error':!mail.worker.configured||mail.counts.failed||mail.counts.retrying||mail.counts.pending>=450?'warning':'ok',detail:!mail.worker.healthy?'E-posta işleyicisine ulaşılamıyor':!mail.worker.configured?'E-posta gönderimi yapılandırılmamış':mail.counts.failed||mail.counts.retrying?(mail.counts.failed+mail.counts.retrying)+' gönderimde hata; Bakım ekranında inceleyin':mail.counts.pending>=450?'E-posta kuyruğu kapasitesine yaklaştı':'İşleyici çalışıyor; '+mail.counts.pending+' bekleyen gönderim'};
 const passwords=passwordPoolStatus();
 const passwordCheck={label:'Giriş kapasitesi',state:process.env.ARENA_PASSWORD_MANAGED==='1'&&!passwords.ready?'error':passwords.waiting>=6?'warning':'ok',detail:process.env.ARENA_PASSWORD_MANAGED==='1'&&!passwords.ready?'Parola hesaplayıcısı yeniden başlatılıyor':passwords.active+' aktif hesaplama; '+passwords.waiting+' bekleyen / '+passwords.limits.waiting+' kapasite'};
-const checks = [...(host?.checks||[]).map(check=>fresh?check:{...check,state:'unknown',detail:'Güncel ölçüm bekleniyor'}),database,storage,mailCheck,passwordCheck];
+const writes=databaseWriteStatus(),errors=errorLogStatus();
+const databaseCapacityCheck={label:'Veritabanı yazma kapasitesi',state:writes.waiting>=24||errors.counts.rejected||errors.counts.timeouts||errors.counts.failed?'warning':'ok',detail:writes.waiting+' bekleyen / '+writes.limits.capacity+' kapasite; '+(errors.counts.rejected+errors.counts.timeouts+errors.counts.failed)+' yazılamayan hata kaydı (bu başlangıçtan beri)'};
+const checks = [...(host?.checks||[]).map(check=>fresh?check:{...check,state:'unknown',detail:'Güncel ölçüm bekleniyor'}),database,storage,mailCheck,passwordCheck,databaseCapacityCheck];
 const backup = fresh ? host.backup : {state:'unknown',detail:'Güncel yedekleme durumu bekleniyor'};
 const software = await readSoftwareVersions(DATA_DIR,host,db.prepare('SELECT sqlite_version() version').get().version);
 const state = overallState([software.state,...checks.map(check=>check.state),backup.state,fresh?resourceState(percent(host.disk.used,host.disk.total)):'unknown',fresh?resourceState(percent(host.memory.total-host.memory.available,host.memory.total)):'unknown']);

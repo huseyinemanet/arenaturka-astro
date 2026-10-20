@@ -1,3 +1,4 @@
+import {writeDatabase} from './db-write.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
 import {one,run,DATA_DIR} from './db.mjs';
@@ -25,7 +26,9 @@ export async function storeMemberAvatar(file,{upload=uploadImage,now=Math.floor(
  }
  if(!isCloudinaryUrl(url))return {error:'Avatar yüklenemedi. Lütfen tekrar dene.',status:502};
  await mkdir(join(DATA_DIR,'media'),{recursive:true});await writeFile(join(DATA_DIR,'media',filename),bytes);
+ await writeDatabase(()=>{
  run('INSERT OR IGNORE INTO media(filename,sha256,mime,size,created_at,alt) VALUES(?,?,?,?,?,?)',filename,hash,'image/'+(ext==='jpg'?'jpeg':ext),file.size,now,'Üye avatarı');
  run('UPDATE media SET cloudinary_url=? WHERE filename=?',url,filename);
+ });
  return {id:one('SELECT id FROM media WHERE filename=?',filename).id};
 }

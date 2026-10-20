@@ -269,6 +269,22 @@ class ReleaseSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'disposable candidate'):
             release.verify_password_capacity('http://live', Path('/data'), 'cookie', 'arenaturka-astro-web-1')
 
+    def test_database_gate_cannot_target_live_container(self):
+        with self.assertRaisesRegex(RuntimeError, 'disposable candidate'):
+            release.verify_database_contention('http://live', Path('/data'), 'cookie', 'csrf', 'arenaturka-astro-web-1')
+
+    def test_database_status_rejects_synchronous_lock_wait(self):
+        state={'busyTimeoutMs':5000}
+        with patch.object(release, 'request', return_value=(200, {'Cache-Control':'private, no-store'}, release.json.dumps(state).encode())):
+            with self.assertRaisesRegex(RuntimeError, 'never wait synchronously'):
+                release.database_capacity_status('http://candidate', 'cookie')
+
+    def test_database_status_rejects_unbounded_admission(self):
+        state={'busyTimeoutMs':0,'writes':{'limits':{'capacity':33,'timeoutMs':1000,'maxAttempts':12},'active':0,'waiting':0}}
+        with patch.object(release, 'request', return_value=(200, {'Cache-Control':'private, no-store'}, release.json.dumps(state).encode())):
+            with self.assertRaisesRegex(RuntimeError, 'bounded capacity'):
+                release.database_capacity_status('http://candidate', 'cookie')
+
     def test_actual_dockerfiles_are_independent_and_equivalent(self):
         release.validate_dockerfiles(Path(__file__).resolve().parent.parent)
 

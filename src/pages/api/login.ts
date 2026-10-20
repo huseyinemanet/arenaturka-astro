@@ -1,3 +1,4 @@
+import {databaseFailure,retryDatabaseWrite} from '../../lib/database-admission.mjs';
 import {withAdminResult} from '../../lib/admin-result';
 import {recordError} from '../../lib/error-log.mjs';
 import {db,one,run} from '../../lib/db.mjs';
@@ -18,17 +19,17 @@ export const POST=async(context:APIContext)=>withAdminResult(context,async()=>{
  const {request,redirect,cookies}=context,now=Math.floor(Date.now()/1000),ip=request.headers.get('x-real-ip')||'local';
  let data:FormData;try{data=await request.formData();}catch{return new Response('Form okunamadı.',{status:400});}
  const options={signal:request.signal,deadline:Date.now()+3000};
- if(!reserveAttempt(ip,now))return new Response('Çok fazla deneme. 15 dakika sonra tekrar deneyin.',{status:429});
+ try{
+ if(!await retryDatabaseWrite(()=>reserveAttempt(ip,now),options))return new Response('Çok fazla deneme. 15 dakika sonra tekrar deneyin.',{status:429});
  const username=String(data.get('username')||'').slice(0,80),password=String(data.get('password')||'').slice(0,512);
  const admin=one<{id:number,password_hash:string}>('SELECT * FROM admins WHERE username=?',username);
- try{
   const valid=await checkPassword(password,admin?.password_hash,options);
   checkPasswordRequest(request.signal,options.deadline);
   if(!admin||!valid){
    recordError({request,status:401,message:'Yönetici girişi başarısız.',ip});
    return request.headers.get('accept')?.includes('application/json')?Response.json({error:'Kullanıcı adı veya parola yanlış.'},{status:401}):redirect('/admin/giris?hata=1',303);
   }
-  const sid=token();db.exec('BEGIN IMMEDIATE');
+  const sid=token();const result=await retryDatabaseWrite(()=>{db.exec('BEGIN IMMEDIATE');
   try{
    checkPasswordRequest(request.signal,options.deadline);
    // Credentials can change while the isolated computation is running.
@@ -37,10 +38,11 @@ export const POST=async(context:APIContext)=>withAdminResult(context,async()=>{
    run('INSERT INTO sessions VALUES(?,?,?,?)',digest(sid),admin.id,token(),now+43200);
    run('DELETE FROM login_attempts WHERE ip=?',ip);db.exec('COMMIT');
   }catch(error){db.exec('ROLLBACK');throw error;}
+  },options);if(result)return result;
   cookies.set('arena_admin',sid,{path:'/',httpOnly:true,secure:new URL(request.url).protocol==='https:',sameSite:'lax',maxAge:43200});
   return request.headers.get('accept')?.includes('application/json')?Response.json({ok:true,message:'Yönetici girişi yapıldı.',location:'/admin'}):redirect('/admin',303);
  }catch(error){
-  const result=passwordFailure(error);if(!result)throw error;
+  const result=passwordFailure(error)||databaseFailure(error);if(!result)throw error;
   return new Response(result.error,{status:result.status,headers:result.status===503?{'Retry-After':'1'}:{}});
  }
 });
