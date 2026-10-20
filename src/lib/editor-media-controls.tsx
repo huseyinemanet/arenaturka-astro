@@ -52,6 +52,7 @@ export function initEditorMedia({visual,source,getMode,onChange}:{visual:HTMLEle
   onChange();
  }
  function select(node:HTMLElement|null){selected?.classList.remove('editor-media-selection');selected=node;selected?.classList.add('editor-media-selection');render();}
+ window.addEventListener('blur',()=>{setTimeout(()=>{const active=document.activeElement;if(active instanceof HTMLIFrameElement&&visual.contains(active))select(active.closest<HTMLElement>('.arena-embed'));},0);});
  visual.addEventListener('click',event=>{const target=event.target as HTMLElement;const block=target.closest<HTMLElement>('.arena-gallery,.arena-embed');select(block&&visual.contains(block)?block:null);if(block?.classList.contains('arena-embed'))event.preventDefault();});
 
  visual.addEventListener('paste',event=>{

@@ -1,7 +1,7 @@
 import {parseMediaUrl} from './editor-media.mjs';
 type TweetWindow=Window & {twttr?:{widgets:{createTweet:(id:string,element:HTMLElement,options:object)=>Promise<HTMLElement|undefined>}}};
 let twitter:Promise<void>|undefined;
-function loadTwitter(){
+export function loadTwitter(){
  if((window as TweetWindow).twttr?.widgets)return Promise.resolve();
  if(!twitter)twitter=new Promise<void>((resolve,reject)=>{
   const script=document.createElement('script');script.src='https://platform.twitter.com/widgets.js';script.async=true;
