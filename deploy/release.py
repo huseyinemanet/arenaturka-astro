@@ -142,6 +142,23 @@ def request(base, path, fields=None, origin=None, cookie='', extra_headers=None)
         return response.status, response.headers, response.read()
 
 
+def ready_runtime(container):
+    # HTTP may accept traffic before the independently started workers publish
+    # their first ready heartbeat. Require the complete existing health check.
+    deadline=time.monotonic()+15
+    for attempt in range(40):
+        if time.monotonic()>=deadline:break
+        try:
+            result=subprocess.run(['docker','exec',container,'node','scripts/healthcheck.mjs'],text=True,capture_output=True,timeout=6)
+            if result.returncode == 0:
+                print(result.stdout.strip(),flush=True)
+                return
+        except subprocess.TimeoutExpired:
+            pass
+        if attempt < 39:time.sleep(.25)
+    raise RuntimeError('Runtime workers did not become healthy within the bounded startup check')
+
+
 def smoke(base):
     for path in ('/', '/giris', '/robots.txt', '/sitemap.xml'):
         status, _, body = request(base, path)
@@ -674,7 +691,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
             verify_mail_status(base, cookie='arena_admin='+token, csrf=csrf)
             command('docker','exec',name,'node','scripts/check-mail-processes.mjs',stream=True)
             command('docker','exec',name,'node','scripts/check-password-process.mjs',stream=True)
-        command('docker', 'exec', name, 'node', 'scripts/healthcheck.mjs', stream=True)
+        ready_runtime(name)
         cookie = 'arena_admin=' + token
         with closing(sqlite3.connect(data / 'arena.sqlite')) as connection, connection:
             previous_job = connection.execute('SELECT coalesce(max(id),0) FROM background_jobs').fetchone()[0]
@@ -863,7 +880,7 @@ def deploy(root, secret):
             ready('http://127.0.0.1:14321')
             smoke('http://127.0.0.1:14321')
             smoke('https://arenaturka.com')
-            command('docker', 'exec', CONTAINER, 'node', 'scripts/healthcheck.mjs', stream=True)
+            ready_runtime(CONTAINER)
             command('docker', 'exec', CONTAINER, 'node', 'scripts/migrate.mjs', '--check', stream=True)
             if (root / 'data/arena.sqlite').stat().st_ino != data_inode:
                 raise RuntimeError('Production database file was replaced')

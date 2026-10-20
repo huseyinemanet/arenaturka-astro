@@ -269,6 +269,23 @@ class ReleaseSafetyTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, 'disposable candidate'):
             release.verify_password_capacity('http://live', Path('/data'), 'cookie', 'arenaturka-astro-web-1')
 
+    def test_runtime_readiness_waits_for_workers_after_http_is_ready(self):
+        results=[subprocess.CompletedProcess([],1,'','not ready'),subprocess.CompletedProcess([],0,'PASS health','')]
+        with patch.object(release.subprocess,'run',side_effect=results) as run, patch.object(release.time,'sleep'):
+            release.ready_runtime('candidate')
+            self.assertEqual(run.call_count,2)
+
+    def test_runtime_readiness_never_bypasses_a_persistently_unhealthy_worker(self):
+        with patch.object(release.subprocess,'run',return_value=subprocess.CompletedProcess([],1,'','not ready')) as run, patch.object(release.time,'sleep'):
+            with self.assertRaisesRegex(RuntimeError,'did not become healthy'):
+                release.ready_runtime('candidate')
+            self.assertEqual(run.call_count,40)
+
+    def test_runtime_readiness_handles_a_timed_out_health_probe(self):
+        results=[subprocess.TimeoutExpired('health',6),subprocess.CompletedProcess([],0,'PASS health','')]
+        with patch.object(release.subprocess,'run',side_effect=results), patch.object(release.time,'sleep'):
+            release.ready_runtime('candidate')
+
     def test_database_gate_cannot_target_live_container(self):
         with self.assertRaisesRegex(RuntimeError, 'disposable candidate'):
             release.verify_database_contention('http://live', Path('/data'), 'cookie', 'csrf', 'arenaturka-astro-web-1')
