@@ -1,0 +1,23 @@
+# Maintenance and media jobs
+
+This is current application architecture. Follow the Git workflow in AGENTS.md and OPERATIONS.md; the canonical private SSH origin is arenaturka:/opt/arenaturka-astro.git. Historical performance and refactor notes describe their own checkpoints.
+
+## Execution and state
+
+The production supervisor runs the web entrypoint and scripts/background-worker.mjs as separate Node processes. They share only the WAL SQLite database and the existing data directory. The worker receives a minimal environment without provider credentials. A child failure terminates its sibling and exits the container; Compose restarts the unit. Both processes therefore switch and roll back with the same image.
+
+background_jobs records queued, running, succeeded and failed work, progress, checkpoint, result and a redacted error code. The status response never includes payloads, lease owners, internal checkpoints or private library notes. Only authenticated administrators can read it; retry requires CSRF. background_worker_state contains the worker PID and heartbeat. A unique running-job index plus renewable owner lease prevents concurrent consumers from applying the same work. Stale owners cannot commit. Interrupted work resumes from its last committed checkpoint; repeated crashes eventually produce a visible failure instead of an infinite loop.
+
+## Chunk contracts
+
+Media saves update the selected library record and enqueue a versioned job in the same short transaction. Queue-capacity rejection rolls back both. Alias closure is discovered with bounded keyset scans, followed by alias metadata batches and article batches. A newer save supersedes older work. Alias versions ensure overlapping aliases converge to the newest queued values. Article parsing occurs outside write transactions. Current content and title are rechecked inside each commit, so simultaneous editor changes are re-read and preserved. Content, search text and checkpoint advance atomically. All publication states are included; publication/edit timestamps stay intact.
+
+Search rebuilding uses the same bounded article cursor and optimistic checks. Cleanup deletes up to 100 eligible rows per step, preserving persistent sessions (expires_at=0), active sessions and content. Counts and integrity checks advance by rule/table. Online optimization refreshes bounded statistics and performs incremental vacuum only on databases already using incremental auto-vacuum. It never runs full VACUUM against interactive writers. Cache clear signals a persisted generation to web caches. No server backups are introduced.
+
+The normal batch limit is 20 content/media rows. Initial high-water IDs bound scans; jobs never load the complete article or media library into a web request. A single unusually large article or a native per-table integrity check still runs as one worker step. Earlier successful chunks remain applied if a later chunk fails. The UI reports failure and offers resume; it does not claim the entire propagation was atomic.
+
+## Release and verification
+
+The existing release.py entrypoint and Git gates remain mandatory. The candidate uses an isolated database, exercises authenticated enqueue/status and checks completion by the real worker. Docker health checks require both web and worker. Tests cover authentication/CSRF, capacity rollback, lease exclusion/takeover, stale-owner rejection, crash recovery, failed-chunk retry, superseded metadata, alias convergence, concurrent editing, all publication states, session cleanup and real worker-process restart.
+
+Root workspace AGENTS.md and README.md route future work into this application repository. Root workspace historical artifacts remain outside Git; only application source, tests and current documentation belong in this repository.

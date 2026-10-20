@@ -31,7 +31,7 @@ test('Validation is atomic; missing IDs are rejected and optional fields can be 
  const before=one('SELECT * FROM media WHERE id=1');
  const invalid=await send({alt:'x'.repeat(301),caption:'Do not persist'});assert.equal(invalid.status,400);assert((await invalid.json()).errors.alt);assert.deepEqual(one('SELECT * FROM media WHERE id=1'),before);
  assert.equal((await send({id:'999'})).status,404);assert.equal((await send({id:'1.5'})).status,400);
- assert.equal((await send({title:'',alt:'',caption:'',description:''})).status,200);
+ assert.equal((await send({title:'',alt:'',caption:'',description:''})).status,202);
  assert.equal(one('SELECT * FROM media WHERE id=1').alt,'');assert.equal(one('SELECT * FROM media WHERE id=1').caption,'');
 });
 test.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});

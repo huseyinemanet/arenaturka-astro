@@ -1,0 +1,28 @@
+---
+import {jobs} from '../lib/background-jobs.mjs';
+import Control from './controls/Control.astro';
+const {kind,resource=null}=Astro.props;
+const list=jobs.list(kind,resource),worker=jobs.health();
+const labels={queued:'Sırada',running:'Çalışıyor',succeeded:'Tamamlandı',failed:'Başarısız'};
+---
+<section class="panel background-jobs" id={kind==='maintenance'?'son-islem':undefined} data-background-jobs data-kind={kind} data-resource={resource} aria-label="Arka plan işlemleri">
+ <h2 class="admin-section-title">Arka plan işlemleri</h2>
+ <p class="small muted" data-worker-state hidden={worker.healthy}>İşleyiciye ulaşılamıyor. İşler kayıtlı; işleyici açıldığında devam edecek.</p>
+ {!list.length&&<p class="small muted">Henüz işlem yok.</p>}
+ {list.map(job=><article class="background-job" data-job-id={job.id}>
+  <div><strong class="small" data-job-status>{labels[job.status]}</strong><span class="small muted"> · #{job.id}</span></div>
+  <p class="small" data-job-phase role="status">{job.phase}</p>
+  <progress data-job-progress max={Math.max(job.total,1)} value={job.processed} aria-label="İşlem ilerlemesi"/>
+  <p class="small muted" data-job-count>{job.total?`${job.processed} / ${job.total}`:''}</p>
+  <p class="small" data-job-error hidden={!job.errorCode} role="alert">{job.errorCode?'İşlem tamamlanamadı. Son kaydedilen noktadan yeniden deneyebilirsiniz.':''}</p>
+  <form data-job-retry method="post" action={'/api/jobs/'+job.id} hidden={job.status!=='failed'}>
+   <Control tag="input" type="hidden" name="csrf" value={Astro.locals.admin.csrf}/>
+   <Control tag="button" type="submit" class="button secondary small-button">Yeniden dene</Control>
+  </form>
+ </article>)}
+ <noscript><p class="small muted">Güncel durumu görmek için sayfayı yenileyin.</p></noscript>
+</section>
+<script>import {initBackgroundJobs} from '../lib/background-jobs-client';initBackgroundJobs();</script>
+<style>
+.background-jobs{padding:16px;margin-top:20px}.background-job{border-top:1px solid var(--border);padding:12px 0}.background-job p{margin:6px 0}.background-job progress{width:100%;height:6px;accent-color:var(--primary)}.background-job form{margin-top:8px}
+</style>

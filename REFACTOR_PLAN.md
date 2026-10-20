@@ -4,7 +4,7 @@ Assessment date: 20 October 2026. Paths in this document are relative to `astro-
 
 ## 1. Deliverable, scope and verified baseline
 
-The initial assessment was read-only. Stages 0, 1 and 2 have subsequently been implemented locally at the user's request; the completion record below describes those changes. Stages 3–7 remain future work. Production data and deployment are unchanged.
+Current status: stages 0–5 were implemented and deployed on 20 October 2026; stages 6–7 remain pending. The initial assessment and stage-specific completion records below are historical evidence. Current Git, release gates and background-worker operations are defined in AGENTS.md, OPERATIONS.md and docs/BACKGROUND_JOBS.md. Production was subsequently updated; initial read-only statements apply only to the assessment checkpoint.
 
 Preserve all existing routes, content rendering, visual appearance, interaction patterns, accessibility, security protections and verified performance improvements. Keep all application routes SSR. Do not introduce a generic architecture, prerender routes, deploy, migrate schemas, redesign cache policies, replace fonts or upgrade runtime dependencies as part of this initial audit.
 
@@ -22,7 +22,7 @@ The following checks were rerun during the assessment preceding this document:
 
 No fresh build or browser performance measurement was performed during this assessment. Existing build, interaction and visual results are attributed to the performance audit, not presented as newly verified behavior.
 
-At the initial assessment, the project had no configured typecheck script. Stage 1 adds `npm run typecheck`; the command below retains the original isolated audit reproduction. The audit tooling is isolated under `../artifacts/astro-performance-20261019/tools/`: `@astrojs/check` 0.9.11 and TypeScript 6.0.3. The scoped configuration is `../artifacts/astro-performance-20261019/after/tsconfig.json`. Reproduce its diagnostics from `astro-cms/` with:
+At the initial assessment, the project had no configured typecheck script. Stage 1 added `npm run typecheck`; the command below retains the original isolated audit reproduction. The audit tooling is isolated under `../artifacts/astro-performance-20261019/tools/`: `@astrojs/check` 0.9.11 and TypeScript 6.0.3. The scoped configuration is `../artifacts/astro-performance-20261019/after/tsconfig.json`. Reproduce its diagnostics from `astro-cms/` with:
 
 ```sh
 node ../artifacts/astro-performance-20261019/tools/node_modules/@astrojs/check/bin/astro-check.js --root . --tsconfig ../artifacts/astro-performance-20261019/after/tsconfig.json
@@ -32,7 +32,7 @@ npm run performance:check -- ../artifacts/astro-performance-20261019/after
 
 Preserve the performance audit's implemented improvements: deferred comment enhancements and caret/focus transfer; classic script `defer` order; footer visibility loading and session cache; Tailwind `source(none)` with explicit source scanning; indexed media URL lookups; the no-active-poll parse shortcut; existing image priorities, responsive sources and private cache policies.
 
-The workspace is not a Git checkout. Before application changes, capture a complete source manifest and an isolated test baseline. Do not overwrite historical evidence or recreate a baseline by assigning that label to the current implementation. Use an isolated database: imports of application database services can execute initialization writes.
+The application is now a Git checkout at `astro-cms`, tracking the private canonical origin `arenaturka:/opt/arenaturka-astro.git`. Before application changes, fetch origin, inspect the working tree, preserve concurrent changes and use Git commits plus an isolated test baseline. Do not overwrite historical evidence or recreate a baseline by assigning that label to the current implementation. Use an isolated database: imports of application database services can execute initialization writes.
 
 ## 2. Establish a trustworthy diagnostic baseline
 
@@ -117,7 +117,7 @@ Keep SQL ordering, pagination, preview rules, sessions and immediate CMS-edit vi
 
 ## 4. Ordered refactoring work
 
-Complexity estimates are focused engineer-days including verification, not delivery commitments. Stages 0–2 are complete as recorded below; stages 3–7 remain future tasks. Priorities reflect maintainability, risk reduction and verified impact, not formatting preferences.
+Complexity estimates are focused engineer-days including verification, not delivery commitments. Stages 0–5 are complete and deployed as recorded below; stages 6–7 remain future tasks. Priorities reflect maintainability, risk reduction and verified impact, not formatting preferences.
 
 | Order | Work and dependency | Risk / complexity | Acceptance |
 | --- | --- | --- | --- |

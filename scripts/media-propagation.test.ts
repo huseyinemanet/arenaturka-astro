@@ -24,22 +24,29 @@ test('Adjacent images and images inside text paragraphs keep captions with their
  const mixed=propagateMediaHtml('<p>Önce <a href="/ref"><img src="/media/alias1.png"></a> sonra</p>',keys,values);
  assert(mixed.startsWith('<p>Önce </p><figure><a'));assert(mixed.endsWith('</figure><p> sonra</p>'));
 });
-test('Save atomically updates published, draft, archived bodies and alias metadata without changing publication dates',()=>{
+const {jobs}=await import('../src/lib/background-jobs.mjs');
+const {processWorkerTick}=await import('../src/lib/job-worker.mjs');
+const drain=async(id:number)=>{for(let i=0;i<100;i++){const row=jobs.get(id);if(['succeeded','failed'].includes(row.status))return row;await processWorkerTick('media-test',{batchSize:2});}throw new Error('Not finished');};
+test('Save queues durable propagation, then chunks update all post states and alias metadata',async()=>{
  post(1,'<p><img src="/media/alias1.png" alt="old"></p>');post(2,'<figure><img src="'+cloud+'"><figcaption>Eski</figcaption></figure>','draft');post(3,'<img src="/media/alias2.png">','archived');post(4,'<p>Dokunma</p>','published','');
- const result=saveMediaMetadata(values);assert.equal(result.updatedPosts,3);
+ const result=saveMediaMetadata(values);assert.equal(result.job.status,'queued');assert.match(one<PostRow>('SELECT content FROM posts WHERE id=1').content,/alt="old"/);
+ const done=await drain(result.job.id);assert.equal(done.status,'succeeded');assert.equal(JSON.parse(done.result).updatedPosts,3);
  for(const id of [1,2,3]){const p=one<PostRow>('SELECT * FROM posts WHERE id=?',id);assert.match(p.content,/Yeni &amp; altyazı/);assert.match(p.content,/Yeni &lt;alt&gt;/);assert.equal(p.updated_at,1);assert(p.search_text.includes('altyaz'));}
  assert.equal(one('SELECT content FROM posts WHERE id=4').content,'<p>Dokunma</p>');assert.equal(one('SELECT alt FROM media WHERE id=2').alt,values.alt);
- const {alt,caption}=one('SELECT * FROM media WHERE id=1');assert.equal(alt,values.alt);assert.equal(caption,values.caption);
 });
-test('An article write failure rolls back both metadata and previously updated articles',()=>{
- const before=one('SELECT * FROM media WHERE id=1'),body=one('SELECT content FROM posts WHERE id=1').content;
+test('A failed chunk rolls back its post writes and checkpoint, persists failure and resumes on retry',async()=>{
+ const body=one('SELECT content FROM posts WHERE id=1').content;
  db.exec("CREATE TRIGGER fail_media_propagation BEFORE UPDATE ON posts WHEN OLD.id=2 BEGIN SELECT RAISE(ABORT,'forced failure'); END");
- assert.throws(()=>saveMediaMetadata({...values,alt:'Must roll back',caption:'Rollback'}));assert.deepEqual(one('SELECT * FROM media WHERE id=1'),before);assert.equal(one('SELECT content FROM posts WHERE id=1').content,body);db.exec('DROP TRIGGER fail_media_propagation');
+ const saved=saveMediaMetadata({...values,alt:'Retry alt',caption:'Retry caption'});
+ const failed=await drain(saved.job.id);assert.equal(failed.status,'failed');assert.equal(failed.error_code,'job-failed');assert.equal(one('SELECT content FROM posts WHERE id=1').content,body);assert.equal(one('SELECT alt FROM media WHERE id=1').alt,'Retry alt');
+ db.exec('DROP TRIGGER fail_media_propagation');assert(jobs.retry(saved.job.id));assert.equal((await drain(saved.job.id)).status,'succeeded');
+ assert.match(one<PostRow>('SELECT content FROM posts WHERE id=1').content,/Retry alt/);
+ await drain(saveMediaMetadata(values).job.id);
 });
 test('Cover alt resolves Cloudinary URLs and local aliases, including empty decorative alt',async()=>{
  const {postData}=await import('../src/lib/theme.mjs');
  const input={title:'Test',slug:'test',content:'Text',cover:cloud,author:'QA',author_login:'qa',author_id:1,created_at:1};
  assert.equal(postData(input).cover_alt,'Yeni &lt;alt&gt;');assert.equal(postData(input).cover_caption,'Yeni &amp; altyazı');
- saveMediaMetadata({...values,alt:'',caption:''});assert.equal(postData({...input,cover:'/media/alias2.png'}).cover_alt,'');
+ await drain(saveMediaMetadata({...values,alt:'',caption:''}).job.id);assert.equal(postData({...input,cover:'/media/alias2.png'}).cover_alt,'');
 });
 test.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});

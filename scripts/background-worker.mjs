@@ -1,0 +1,11 @@
+import {jobs} from '../src/lib/background-jobs.mjs';
+import {processWorkerTick} from '../src/lib/job-worker.mjs';
+import {setTimeout as pause} from 'node:timers/promises';
+const owner=jobs.newOwner();let stopping=false;
+jobs.db.exec('PRAGMA busy_timeout=100');
+for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>{stopping=true;});
+while(!stopping){
+ try{jobs.heartbeat();const worked=await processWorkerTick(owner);await pause(worked?25:500);}
+ catch{console.error('Background worker temporarily unavailable');await pause(1000);}
+}
+jobs.release(owner);jobs.db.close();

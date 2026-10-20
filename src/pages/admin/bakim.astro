@@ -6,9 +6,10 @@ import SiteHealthPanel from '../../components/SiteHealthPanel.astro';
 import Icon from '../../components/Icon.astro';
 import AdminAlert from '../../components/AdminAlert';
 import RelativeTime from '../../components/RelativeTime.astro';
+import BackgroundJobs from '../../components/BackgroundJobs.astro';
 import {maintenanceActions} from '../../lib/maintenance.mjs';
 import {maintenance} from '../../lib/maintenance-service.mjs';
-const result=maintenance.last();
+
 const actionIcons={'optimize':'database','check':'shield','rebuild-search':'search','recount':'chart-column','cleanup':'broom','clear-cache':'refresh'};
 ---
 <Admin title="Site Sağlığı" active="technical">
@@ -22,13 +23,8 @@ const actionIcons={'optimize':'database','check':'shield','rebuild-search':'sear
    <Control tag="button" parentClass={"maintenance-row"} class="button secondary small-button">{action.button}</Control>
   </form>)}
  </section>
- <p class="small muted maintenance-note">Optimizasyon, arama yenileme ve kayıt temizliği öncesinde sunucuda tutarlı SQLite yedeği alınır. Yedek alınamazsa işlem başlamaz.</p>
- {result&&<section id="son-islem" class="maintenance-result" aria-label="Son bakım işlemi">
-  <div class="section-title"><h2 class="maintenance-title">Son işlem</h2><RelativeTime value={result.at}/></div>
-  <AdminAlert tone={result.ok?'success':'error'} message={result.message}/>
-  {result.details?.length>0&&<ul class="small maintenance-details">{result.details.map(detail=><li>{detail}</li>)}</ul>}
-  {result.snapshot&&<p class="small muted">İşlem öncesi yedek: <code class="maintenance-backup">maintenance-backups/{result.snapshot}</code></p>}
- </section>}
+ <p class="small muted maintenance-note">İşlemler arka planda küçük adımlarla yürütülür. Sayfadan ayrılsanız da devam eder; ilerleme ve hatalar kaydedilir.</p>
+ <BackgroundJobs kind="maintenance"/>
  <p class="small muted maintenance-links"><Control tag="a" parentClass={"small muted maintenance-links"} href="/admin/teknik">Site Sağlığı</Control> · <Control tag="a" parentClass={"small muted maintenance-links"} href="/admin/hata-kaydi">Hata kaydı</Control></p>
  </SiteHealthPanel>
 </Admin>

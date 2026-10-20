@@ -5,10 +5,16 @@ import type {MiddlewareHandler} from 'astro';
 import type {LegacyAdminSession} from './lib/session-types';
 import { digest } from './lib/core.mjs';
 import {legacyPath} from './lib/public-routes.mjs';
+import {originalMedia} from './lib/media-cache.mjs';
+import {clearSoftwareVersionCache} from './lib/software-versions.mjs';
+import {DATA_DIR} from './lib/db.mjs';
 import { one } from './lib/db.mjs';
 import {readMemberSession,memberAdminSession,legacyGooglePath,memberCookieOptions} from './lib/member-auth.mjs';
+let cacheGeneration='';
 const handleRequest:MiddlewareHandler=async(context,next)=>{
   const {request,url,cookies,locals}=context;
+  const generation=String(one<{value:string}>("SELECT value FROM settings WHERE key='background_cache_generation'")?.value||'');
+  if(generation!==cacheGeneration){originalMedia.clear();await clearSoftwareVersionCache(DATA_DIR);cacheGeneration=generation;}
   const googlePath=legacyGooglePath(url);
   if(['GET','HEAD'].includes(request.method)&&googlePath)return context.rewrite(googlePath);
   if(['GET','HEAD'].includes(request.method)&&!/^\/(?:api|admin|_theme|tema-servis|tema|media|avatar)(?:\/|$)/.test(url.pathname)){

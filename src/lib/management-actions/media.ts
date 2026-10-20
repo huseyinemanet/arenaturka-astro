@@ -14,7 +14,9 @@ export async function mediaAction({request,redirect,form,action,now}:ManagementA
  if(action==='save-media'){
   const result=saveMediaMetadata(Object.fromEntries(form));
   if(result.error)return Response.json({...result,message:result.error,ok:false},{status:result.status});
-  return redirect('/admin/medya/'+result.id+'?kaydedildi=1',303);
+  const location='/admin/medya/'+result.id+'?kaydedildi=1';
+  if(request.headers.get('accept')?.includes('application/json'))return Response.json({ok:true,saved:true,job:result.job,location,message:'Görsel bilgileri kaydedildi. Haber güncellemeleri sıraya alındı.'},{status:202});
+  return redirect(location,303);
  }
  if(action==='upload-media'){
   const json=request.headers.get('accept')?.includes('application/json');

@@ -23,4 +23,5 @@ COPY --chown=node:node scripts ./scripts
 COPY --from=build --chown=node:node /app/src/lib ./src/lib
 EXPOSE 4321
 USER node
-CMD ["node","dist/server/entry.mjs"]
+HEALTHCHECK --interval=30s --timeout=10s --start-period=20s --retries=3 CMD ["node","scripts/healthcheck.mjs"]
+CMD ["node","scripts/start-production.mjs"]

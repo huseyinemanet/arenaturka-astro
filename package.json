@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "astro dev --host 127.0.0.1",
     "build": "astro build",
-    "start": "node dist/server/entry.mjs",
+    "start": "node scripts/start-production.mjs",
     "import": "node scripts/import.mjs",
     "test": "tsx --test scripts/*.test.mjs scripts/*.test.ts",
     "performance:check": "node scripts/check-performance.mjs",

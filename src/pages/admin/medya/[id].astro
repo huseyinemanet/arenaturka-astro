@@ -5,6 +5,7 @@ import FieldCaption from "../../../components/controls/FieldCaption.astro";
 import {adminField} from "../../../lib/admin-fields";
 import Control from "../../../components/controls/Control.astro";
 import {mediaPreview} from '../../../lib/media-preview.mjs';
+import BackgroundJobs from '../../../components/BackgroundJobs.astro';
 import Admin from '../../../layouts/Admin.astro';
 import AdminAlert from '../../../components/AdminAlert';
 import Icon from '../../../components/Icon.astro';
@@ -20,7 +21,7 @@ const usedIn=loadMediaUsage(media);
 ---
 <Admin title="Görseli düzenle" active="media">
  <div class="editor-heading"><Control tag="a" parentClass={"editor-heading"} href="/admin/medya" class="text-link"><Icon name="left" size={16}/> Tüm görseller</Control><span id="media-save-state" class="small muted" role="status">Değişiklik yok.</span></div>
- {Astro.url.searchParams.has('kaydedildi')&&<AdminAlert data-admin-result tone="success" message="Görsel bilgileri kaydedildi."/>}
+ {Astro.url.searchParams.has('kaydedildi')&&<AdminAlert data-admin-result tone="success" message="Görsel bilgileri kaydedildi. Haber güncellemeleri sıraya alındı."/>}
  <form id="media-edit-form" method="post" action="/api/manage" class="editor-layout">
   <Control tag="input" parentClass={"editor-layout"} management type="hidden" name="csrf" value={csrf}/><Control tag="input" parentClass={"editor-layout"} management type="hidden" name="action" value="save-media"/><Control tag="input" parentClass={"editor-layout"} management type="hidden" name="id" value={media.id}/>
   <div class="editor-content-column">
@@ -39,6 +40,7 @@ const usedIn=loadMediaUsage(media);
    <details class="admin-disclosure panel editor-settings editor-metabox" open><summary>Kullanıldığı haberler ({usedIn.length})<Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary><div class="editor-metabox-body">{usedIn.length?<ul class="media-usage-list">{usedIn.map(post=><li><Control tag="a" class="text-link" href={'/admin/duzenle/'+post.id}>{post.title}</Control></li>)}</ul>:<p class="small muted">Haberlerde kullanılmıyor.</p>}</div></details>
   </aside>
  </form>
+ <BackgroundJobs kind="media" resource={id}/>
  <script>import {initMediaEditor} from '../../../lib/media-editor';initMediaEditor();</script>
 </Admin>
 <style>

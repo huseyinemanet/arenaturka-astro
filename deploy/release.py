@@ -59,6 +59,8 @@ def validate_dockerfiles(root):
         raise RuntimeError('Dockerfile.release must match the independent Dockerfile')
     if 'npm ci' not in dockerfile or 'RUN npm run verify:release' not in dockerfile:
         raise RuntimeError('Independent dependency installation and full release gates required')
+    if 'CMD ["node","scripts/start-production.mjs"]' not in dockerfile:
+        raise RuntimeError('Web and worker supervisor is required')
     scripts = json.loads((root / 'package.json').read_text())['scripts']
     if scripts.get('verify:release') != 'node scripts/verify-release.mjs':
         raise RuntimeError('Required release gate runner is missing')
@@ -197,7 +199,26 @@ def isolated_verify(image, root):
                     'scripts/check-production-build.mjs', stream=True)
             command('docker', 'exec', '-w', '/app', name, 'node', '--test',
                     'scripts/production-build.test.mjs', 'scripts/core.test.mjs', stream=True)
+            command('docker', 'exec', name, 'node', 'scripts/healthcheck.mjs', stream=True)
             cookie = 'arena_admin=' + token
+            status, _, body = request(base, '/api/maintenance',
+                                      {'operation': 'recount', 'csrf': csrf},
+                                      'https://arenaturka.com', cookie)
+            if status not in (202, 303):
+                raise RuntimeError('Worker enqueue failed')
+            # The native POST redirects; poll the authenticated status contract.
+            for attempt in range(80):
+                status, _, body = request(base, '/api/jobs?kind=maintenance', cookie=cookie)
+                jobs = json.loads(body)['jobs'] if status == 200 else []
+                found = next((job for job in jobs if job['operation'] == 'recount'), None)
+                if found and found['status'] == 'succeeded':
+                    break
+                if found and found['status'] == 'failed':
+                    raise RuntimeError('Isolated worker job failed')
+                time.sleep(.25)
+            else:
+                raise RuntimeError('Isolated worker did not complete its job')
+            print('PASS separate worker, durable queue and completed job', flush=True)
             if request(base, '/admin', cookie=cookie)[0] not in (200, 301, 302, 303):
                 raise RuntimeError('Authenticated admin check failed')
             fields = {'action': 'logout', 'csrf': csrf}
@@ -331,6 +352,7 @@ def deploy(root, secret):
             ready('http://127.0.0.1:14321')
             smoke('http://127.0.0.1:14321')
             smoke('https://arenaturka.com')
+            command('docker', 'exec', CONTAINER, 'node', 'scripts/healthcheck.mjs', stream=True)
             if (root / 'data/arena.sqlite').stat().st_ino != data_inode:
                 raise RuntimeError('Production database file was replaced')
             for name, digest in private_hashes.items():
@@ -344,7 +366,7 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime'],
+                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker'],
                  'source_hashes': expected}
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')
         cleanup(candidate['Id'], previous)
