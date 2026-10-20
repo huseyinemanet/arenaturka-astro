@@ -48,6 +48,12 @@
       "name": "0008-media-history.mjs",
       "checksum": "de0ed1caa4b8b3c19b80091d2e5e659576c741179cd1bda5e6a88ef6a160dc3c",
       "minimumReaderVersion": 7
+    },
+    {
+      "version": 9,
+      "name": "0009-mail-worker.mjs",
+      "checksum": "c334f71b9999bc5b4cceb4abc71b73ee5360a319de843c93631e14d8cfcc1605",
+      "minimumReaderVersion": 8
     }
   ]
 }

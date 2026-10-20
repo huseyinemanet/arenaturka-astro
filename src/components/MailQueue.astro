@@ -1,0 +1,23 @@
+---
+import Control from './controls/Control.astro';
+import RelativeTime from './RelativeTime.astro';
+import {mailQueueStatus} from '../lib/member-mail-queue.mjs';
+const {worker,counts,rows}=mailQueueStatus();
+const labels:Record<string,string>={pending:'Bekliyor',failed:'Başarısız',sent:'SMTP kabul etti',expired:'Süresi doldu',cancelled:'İptal edildi'};
+const purposes:Record<string,string>={register:'Üyelik doğrulama',reset:'Parola sıfırlama','account-current':'Mevcut adres onayı','account-new':'Yeni adres onayı'};
+---
+<section class="panel mail-queue" id="epostalar" aria-label="Üyelik e-postaları">
+ <h2 class="admin-section-title">Üyelik e-postaları</h2>
+ <p role="status">{!worker.healthy?'E-posta işleyicisine ulaşılamıyor.':!worker.configured?'E-posta gönderimi yapılandırılmamış.':counts.failed||counts.retrying?'Gönderim hataları var. Yeniden deneme gerektiren kayıtları inceleyin.':'E-posta işleyicisi çalışıyor.'}</p>
+ <p class="small muted">Bekleyen: {counts.pending} · Yeniden denenecek: {counts.retrying} · Başarısız: {counts.failed} · SMTP kabul etti: {counts.sent} · Süresi dolan: {counts.expired} · İptal: {counts.cancelled}</p>
+ <p class="small muted">SMTP kabulü gelen kutusuna teslim edildiği anlamına gelmez. Başarısız işlemler en fazla 5 kez otomatik denenir. Süresi dolan veya iptal edilen bağlantı için kullanıcı yeni istek başlatmalı.</p>
+ <form method="get" action="/admin/bakim#epostalar"><Control tag="button" type="submit" class="button secondary">Durumu yenile</Control></form>
+ {!rows.length?<p>Henüz e-posta işlemi yok.</p>:<ol>{rows.map(row=><li>
+  <strong>#{Number(row.id)} · {purposes[String(row.purpose)]||'Önceki sürümden e-posta'} · {labels[String(row.status)]||'Bilinmiyor'}</strong>
+  <p>{String(row.recipient_hint)||'Alıcı gizli'} · Deneme: {Number(row.attempts)} · Elle yeniden deneme: {Number(row.retry_count)} · Son durum: <RelativeTime value={Number(row.updated_at)}/></p>
+  {row.error_code&&<p role="alert">Hata: {String(row.error_code)==='delivery-failed'?'Gönderim hizmetine ulaşılamadı veya hizmet gönderimi kabul etmedi.':String(row.error_code)==='worker-interrupted'?'İşlem kesintiye uğradı.':'Bağlantı artık geçerli değil.'}</p>}
+  {row.status==='pending'&&<p>{Number(row.lease_until)>Math.floor(Date.now()/1000)?'Gönderiliyor':'Sıradaki deneme'} · <RelativeTime value={Number(row.available_at)}/></p>}
+  {row.retryable&&<form method="post" action="/api/manage"><input type="hidden" name="action" value="retry-member-mail"/><input type="hidden" name="id" value={Number(row.id)}/><input type="hidden" name="csrf" value={Astro.locals.admin.csrf}/><Control tag="button" type="submit" class="button secondary">Yeniden dene</Control></form>}
+ </li>)}</ol>}
+</section>
+<style>.mail-queue{margin-top:24px;padding:20px}.mail-queue p{margin:10px 0}.mail-queue ol{padding-left:22px}.mail-queue li{padding:14px 0;border-top:1px solid var(--border)}.mail-queue li p{font-size:13px;overflow-wrap:anywhere}</style>

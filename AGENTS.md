@@ -13,7 +13,7 @@
 - `astro-cms` is the application Git repository. Canonical origin is `arenaturka:/opt/arenaturka-astro.git`; local and production main must agree. Preserve both baseline branches. Never force-push, overwrite uncommitted production edits, or commit data/private env files.
 - Before release, commit and push reviewed source; only fast-forward a clean production checkout. Release requires full tests, typecheck and production build via `npm run verify:release` plus Python deployment tests. Never bypass failing gates. Image selection is ignored deploy/runtime.env; do not rewrite tracked compose.yaml for releases.
 
-- Production starts through scripts/start-production.mjs, supervising separate web and job-worker processes in one image. Keep durable job/checkpoint writes atomic with each bounded content batch; never move heavy work back into HTTP handlers. Preserve leases, metadata versions and concurrent-editor checks. Worker health and candidate queue execution are mandatory release checks.
+- Production starts through scripts/start-production.mjs, supervising separate web, job-worker and mail-worker processes in one image. Keep durable job/checkpoint writes atomic with each bounded content batch; never move heavy work back into HTTP handlers. Preserve leases, metadata versions and concurrent-editor checks. Worker health and candidate queue execution are mandatory release checks.
 - Do not reintroduce full online VACUUM, server maintenance snapshots, or source-snapshot deployment. See docs/BACKGROUND_JOBS.md for current queue contracts and REFACTOR_PLAN.md for historical stages.
 
 - All schema changes belong in new numbered, SHA-256 registered files under src/lib/migrations; released files/checksums are immutable. Never add feature-import/request-time DDL, stamp an incompatible database or rewrite its migration ledger. See docs/SCHEMA_MIGRATIONS.md.
@@ -24,3 +24,6 @@
 
 - Media metadata saves, revision restores and propagation undo must use the editor's captured alias-aware token. Never refresh a token on behalf of a stale submission. Render fields/token from one read snapshot. See docs/MEDIA_HISTORY.md.
 - Record propagation receipts and checkpoints in the same bounded transaction. Undo must compare entity versions, preserve later edits and report skipped records. Keep real HTTP media conflicts/history/undo and previous-image trigger checks mandatory in release.py. Never reinterpret an undo checkpoint as normal propagation.
+
+- Member registration/recovery and account approval must commit token changes and encrypted mail enqueue in one synchronous transaction. Never swallow an enqueue failure or invalidate a usable link without accepting replacement mail. Preserve indistinguishable responses for known/unknown addresses. See docs/MEMBER_MAIL.md.
+- SMTP belongs only to the separately supervised mail worker. Keep SMTP credentials out of web and content-worker environments. Preserve lease-owner checks, original capability deadlines, redacted status/history and admin CSRF on retries. Full-queue, crash/restart and recovery checks are mandatory in release.py; never send release-test mail to production recipients.

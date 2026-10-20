@@ -6,6 +6,9 @@ try{
  const worker=db.prepare('SELECT pid,heartbeat FROM background_worker_state WHERE id=1').get();
  if(!worker||Date.now()-worker.heartbeat>20000)throw new Error('Worker heartbeat is stale');
  process.kill(Number(worker.pid),0);
+ const mail=db.prepare('SELECT pid,heartbeat FROM member_mail_worker_state WHERE id=1').get();
+ if(!mail||Date.now()-mail.heartbeat>20000)throw new Error('Mail worker heartbeat is stale');
+ process.kill(Number(mail.pid),0);
 }finally{db.close();}
 await new Promise((resolve,reject)=>{
  const request=http.get({host:'127.0.0.1',port:Number(process.env.PORT||4321),path:'/robots.txt',headers:{Host:'arenaturka.com','X-Forwarded-Proto':'https'}},response=>{response.resume();response.statusCode===200?resolve():reject(new Error('Web health check failed'));});

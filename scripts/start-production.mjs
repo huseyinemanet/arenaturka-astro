@@ -5,7 +5,11 @@ process.env.ARENA_SCHEMA_PREPARED='1';
 // Keep web and worker lifetimes together so the existing image rollback remains
 // atomic. Separate Node processes have separate event loops and memory heaps.
 const workerEnv=Object.fromEntries(['ARENA_SCHEMA_PREPARED','PATH','DATA_DIR','SITE_ENV','PUBLIC_SITE_URL','SERVER_BACKUPS','NODE_ENV','ASTRO_TELEMETRY_DISABLED'].filter(key=>process.env[key]!==undefined).map(key=>[key,process.env[key]]));
-const children=[spawn(process.execPath,['scripts/background-worker.mjs'],{stdio:'inherit',env:workerEnv}),spawn(process.execPath,['dist/server/entry.mjs'],{stdio:'inherit',env:process.env})];
+const smtpKeys=['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'];
+const mailEnv=Object.fromEntries([...Object.keys(workerEnv),...smtpKeys,'MEMBER_MAIL_QUEUE_KEY'].filter(key=>process.env[key]!==undefined).map(key=>[key,process.env[key]]));
+const configured=['SMTP_HOST','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'].every(key=>!!mailEnv[key])&&/^[a-f0-9]{64}$/.test(mailEnv.MEMBER_MAIL_QUEUE_KEY||'');
+const webEnv={...Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith('SMTP_'))),MEMBER_MAIL_AVAILABLE:configured?'1':'0'};
+const children=[spawn(process.execPath,['scripts/background-worker.mjs'],{stdio:'inherit',env:workerEnv}),spawn(process.execPath,['scripts/mail-worker.mjs'],{stdio:'inherit',env:mailEnv}),spawn(process.execPath,['dist/server/entry.mjs'],{stdio:'inherit',env:webEnv})];
 let stopping=false,exitCode=0,timer;
 function stop(code=0){if(stopping)return;stopping=true;exitCode=code;for(const child of children)child.kill('SIGTERM');timer=setTimeout(()=>{for(const child of children)child.kill('SIGKILL');},8000);timer.unref();}
 for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>stop());

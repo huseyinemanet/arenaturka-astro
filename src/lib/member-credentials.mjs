@@ -55,6 +55,21 @@ function issueToken(purpose,email,memberId,payload,now){
  run('INSERT INTO member_auth_tokens VALUES(?,?,?,?,?,?)',digest(raw),purpose,memberId,email,JSON.stringify(payload),now+(purpose==='register'?86400:1800));return raw;
 }
 const notice={status:303,to:'/giris?durum=eposta'};
+const mailUnavailable={status:503,error:'E-posta isteği kaydedilemedi. Lütfen daha sonra yeniden dene.'};
+function saveEntryMail(purpose,email,payload,eligible,send,now){
+ db.exec('BEGIN IMMEDIATE');
+ try{
+  const target=eligible();
+  const raw=target?issueToken(purpose,email,target.id??null,payload,now):token();
+  const queued=send(email,purpose,raw,{now});
+  if(queued&&typeof queued.then==='function'){void queued.catch(()=>{});throw new Error('Enqueue must be synchronous');}
+  // Probe the identical encrypted outbox write for unknown/existing addresses,
+  // then discard it before commit. No account-enumeration or unwanted email.
+  if(!target&&send===queueMemberEmail)run('DELETE FROM member_mail_outbox WHERE id=?',queued);
+  db.exec('COMMIT');return notice;
+ }catch{db.exec('ROLLBACK');console.error('Üyelik e-posta isteği kaydedilemedi.');return mailUnavailable;}
+}
+
 export async function submitMemberEntry(context,form,{send=queueMemberEmail,mailReady=memberMailConfigured(),now=Math.floor(Date.now()/1000)}={}){
  const {request,url,cookies}=context,csrf=cookies.get('arena_auth_form')?.value;
  if(request.headers.get('origin')!==url.origin||!csrf||!safeEqual(String(form.get('csrf')||''),csrf))return {status:403,error:'İstek doğrulanamadı. Sayfayı yenileyip tekrar dene.'};
@@ -105,19 +120,11 @@ export async function submitMemberEntry(context,form,{send=queueMemberEmail,mail
   if(form.get('terms')!=='1')return {status:400,error:'Devam etmek için kullanım koşullarını kabul etmelisin.'};
   const password_hash=await hashMemberPassword(password);
   if((one('SELECT id FROM members WHERE lower(login)=lower(?)',login)||one('SELECT member_id FROM member_login_history WHERE login=? COLLATE NOCASE',login)))return {status:409,error:'Bu kullanıcı adı kullanılıyor. Başka bir kullanıcı adı seç.'};
-  if(one('SELECT id FROM members WHERE lower(email)=?',email))return notice;
-  const raw=issueToken('register',email,null,{login,display_name,password_hash,terms_at:now},now);
-  try{await send(email,'register',raw);}catch{console.error('Üyelik e-postası kuyruğa alınamadı.');}
-  return notice;
+  return saveEntryMail('register',email,{login,display_name,password_hash,terms_at:now},()=>one('SELECT id FROM members WHERE lower(email)=?',email)?null:{},send,now);
  }
  if(action==='forgot'){
   if(!mailReady)return {status:503,error:'E-posta gönderimi şu anda kullanılamıyor. Lütfen daha sonra tekrar dene.'};
-  const matches=all('SELECT id,source_active FROM members WHERE lower(email)=?',email);
-  if(matches.length===1&&matches[0].source_active===1){
-   const raw=issueToken('reset',email,matches[0].id,{},now);
-   try{await send(email,'reset',raw);}catch{console.error('Üyelik e-postası kuyruğa alınamadı.');}
-  }
-  return notice;
+  return saveEntryMail('reset',email,{},()=>{const matches=all('SELECT id,source_active FROM members WHERE lower(email)=?',email);return matches.length===1&&matches[0].source_active===1?matches[0]:null;},send,now);
  }
  if(action==='verify'||action==='reset'){
   const purpose=action==='verify'?'register':'reset',row=memberToken(form.get('token'),purpose,now);

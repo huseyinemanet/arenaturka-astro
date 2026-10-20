@@ -354,6 +354,18 @@ def verify_previous_media_writes(base, data, cookie, csrf):
     print('PASS previous image media writes retain versions and history', flush=True)
 
 
+def verify_mail_status(base, cookie, csrf):
+    status, _, body = request(base, '/admin/bakim', cookie=cookie)
+    if status != 200 or 'Üyelik e-postaları'.encode() not in body:
+        raise RuntimeError('Mail queue status UI failed')
+    for token in [csrf, 'wrong']:
+        fields = {'action':'retry-member-mail','id':0,'csrf':token}
+        status, _, _ = request(base, '/api/manage', fields, 'https://arenaturka.com', cookie)
+        if status != (400 if token == csrf else 403):
+            raise RuntimeError('Mail retry validation or CSRF gate failed')
+    print('PASS mail status UI and authenticated retry CSRF validation', flush=True)
+
+
 def isolated_runtime(image, data, core_tests=True, fixtures=None):
     name = 'arenaturka-release-check-' + secrets.token_hex(5)
     with closing(sqlite3.connect(data / 'arena.sqlite')) as copy, copy:
@@ -376,6 +388,9 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
                     'scripts/check-production-build.mjs', stream=True)
             command('docker', 'exec', '-w', '/app', name, 'node', '--test',
                     'scripts/production-build.test.mjs', 'scripts/core.test.mjs', stream=True)
+            command('docker','exec','-w','/app',name,'node','--test','scripts/mail-reliability.test.mjs',stream=True)
+            verify_mail_status(base, cookie='arena_admin='+token, csrf=csrf)
+            command('docker','exec',name,'node','scripts/check-mail-processes.mjs',stream=True)
         command('docker', 'exec', name, 'node', 'scripts/healthcheck.mjs', stream=True)
         cookie = 'arena_admin=' + token
         with closing(sqlite3.connect(data / 'arena.sqlite')) as connection, connection:
@@ -576,7 +591,7 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo'],
+                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery'],
                  'schema_migrations': migration_summary,
                  'source_hashes': expected}
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')

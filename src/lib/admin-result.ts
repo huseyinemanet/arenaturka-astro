@@ -35,6 +35,7 @@ export function actionMessage(data: FormData) {
   case 'save-media': return 'Görsel bilgileri kaydedildi.';
   case 'upload-media': return 'Görsel yüklendi.';
   case 'save-settings': return 'Ayarlar kaydedildi.';
+  case 'retry-member-mail': return 'E-posta işlemi yeniden sıraya alındı.';
   case 'logout': return 'Çıkış yapıldı.';
   default: return 'İşlem tamamlandı.';
  }

@@ -8,7 +8,7 @@ const origin='https://arenaturka.com',jar=new Map([['arena_auth_form','a'.repeat
 const cookies={get:key=>jar.has(key)?{value:jar.get(key)}:undefined,set:(key,value)=>jar.set(key,value),delete:key=>jar.delete(key)};
 const context={url:new URL(origin+'/kayit'),request:new Request(origin+'/kayit',{method:'POST',headers:{Origin:origin,'x-real-ip':'test-only'}}),cookies,locals:{}};
 const form=(action,values={})=>{const f=new FormData();for(const [k,v]of Object.entries({csrf:'a'.repeat(64),action,...values}))f.set(k,v);return f;};
-const send=async(email,purpose,raw)=>sent.push({email,purpose,raw});
+const send=(email,purpose,raw)=>sent.push({email,purpose,raw});
 const submit=f=>auth.submitMemberEntry(context,f,{send,mailReady:true});
 const signup=()=>form('register',{login:'newmember',display_name:'New Member',email:'new@example.test',password:'valid password 123',terms:'1',role:'admin'});
 test('Email registration stays closed until enabled and requires CSRF, consent and email delivery',async()=>{
@@ -46,7 +46,7 @@ test('Reset allows an imported account to set a password and invalidates tokens 
 test('Expired links, disabled accounts and changed addresses cannot reset passwords',async()=>{
  await submit(form('forgot',{email:'changed@example.test'}));const raw=sent.at(-1).raw;
  run('UPDATE member_auth_tokens SET expires_at=1');assert.equal((await submit(form('reset',{token:raw,password:'valid password 456'}))).status,400);
- const before=sent.length;run('UPDATE members SET source_active=0 WHERE id=22');await submit(form('forgot',{email:'changed@example.test'}));assert.equal(sent.length,before);
+ const before=sent.length;run('UPDATE members SET source_active=0 WHERE id=22');await submit(form('forgot',{email:'changed@example.test'}));assert.equal(sent.length,before+1);assert.equal(auth.memberToken(sent.at(-1).raw,'reset'),null);
 });
 test('Google registration requires verified identity, explicit consent and a unique handle',async()=>{
  assert.equal(auth.beginGoogleSignup({sub:'bad',email:'new@gmail.com',email_verified:false},'/'),null);
@@ -77,10 +77,10 @@ test('An in-flight old-password login cannot issue a session after credential re
 });
 test('Recovery and registration do not expose individual mail delivery failures',async(t)=>{
  t.mock.method(console,'error',()=>{});run('DELETE FROM member_auth_limits');
- const send=async()=>{throw new Error('simulated transport failure');};
+ const send=()=>{throw new Error('simulated enqueue failure');};
  const attempt=email=>auth.submitMemberEntry(context,form('forgot',{email}),{send,mailReady:true});
  const eligible=await attempt('new@example.test'),unknown=await attempt('absent@example.test'),inactive=await attempt('changed@example.test');
- assert.deepEqual(eligible,unknown);assert.deepEqual(eligible,inactive);assert.equal(eligible.status,303);
+ assert.deepEqual(eligible,unknown);assert.deepEqual(eligible,inactive);assert.equal(eligible.status,503);
  for(const id of [66,67])run('INSERT INTO members(id,login,display_name,email,registered_at) VALUES(?,?,?,?,1)',id,'duplicate'+id,'Duplicate','duplicate@example.test');
  assert.deepEqual(await attempt('duplicate@example.test'),eligible);
  assert.equal((await submit(form('login',{email:'changed@example.test',password:'new password 123'}))).status,401);

@@ -37,7 +37,7 @@ export function requestAccountAction(context,form,{send=queueMemberEmail,mailRea
  try{
   run('DELETE FROM member_account_actions WHERE member_id=? OR expires_at<=?',member.id,now);
   const raw=issue(member,action,'current',value,now);
-  send(normalizeMemberEmail(member.email),'account-current',raw);
+  send(normalizeMemberEmail(member.email),'account-current',raw,{now});
   db.exec('COMMIT');return {status:303,saved:'onay-epostasi'};
  }catch{db.exec('ROLLBACK');return {status:503,error:'Onay isteği kaydedilemedi. Lütfen yeniden dene.'};}
 }
@@ -53,7 +53,7 @@ export function confirmAccountAction(context,form,{send=queueMemberEmail,mailRea
   if(row.action==='email'&&row.stage==='current'){
    if(!mailReady){db.exec('ROLLBACK');return {status:503,error:'E-posta gönderimi şu anda kullanılamıyor. Daha sonra tekrar dene.'};}
    const raw=issue(member,'email','new',row.new_value,now);
-   send(row.new_value,'account-new',raw);
+   try{send(row.new_value,'account-new',raw,{now});}catch{db.exec('ROLLBACK');return {status:503,error:'Onay e-postası kaydedilemedi. Daha sonra yeniden dene.'};}
    run('DELETE FROM member_account_actions WHERE token_hash=?',row.token_hash);
    db.exec('COMMIT');return {status:303,to:'/hesabim?kaydedildi=yeni-eposta'};
   }

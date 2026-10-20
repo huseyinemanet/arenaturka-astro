@@ -225,6 +225,16 @@ class ReleaseSafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'worker failed'):
                 release.wait_media_job(data, 7)
 
+    def test_mail_status_gate_rejects_missing_dashboard(self):
+        with patch.object(release, 'request', return_value=(500, {}, b'failed')):
+            with self.assertRaisesRegex(RuntimeError, 'Mail queue status UI'):
+                release.verify_mail_status('http://candidate', 'cookie', 'csrf')
+
+    def test_mail_status_gate_rejects_bypassed_retry_csrf(self):
+        with patch.object(release, 'request', side_effect=[(200, {}, 'Üyelik e-postaları'.encode()), (400, {}, b''), (200, {}, b'')]):
+            with self.assertRaisesRegex(RuntimeError, 'CSRF gate'):
+                release.verify_mail_status('http://candidate', 'cookie', 'csrf')
+
     def test_actual_dockerfiles_are_independent_and_equivalent(self):
         release.validate_dockerfiles(Path(__file__).resolve().parent.parent)
 

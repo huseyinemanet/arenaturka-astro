@@ -49,6 +49,7 @@ export const managementActions = {
  'restore-post': contentAction,
  'moderate-comment': contentAction,
  'logout': sessionAction,
+ 'retry-member-mail': sessionAction,
  'save-settings': settingsAction,
 } satisfies Record<string,(input:ManagementActionInput)=>Promise<Response | undefined>>;
 
