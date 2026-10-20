@@ -75,11 +75,13 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
   if(!retryFiles){uploadForm.reset();(dialog.querySelector('#media-picker-upload-panel') as HTMLDetailsElement).open=false;}
   if(result.items.length){query.value='';page=1;await load(result.items);if(selection.items.size)use.focus();}
  });
- document.querySelectorAll<HTMLButtonElement>('[data-media-target]').forEach(button=>button.addEventListener('click',()=>{
-  editingGallery=null;target=button.dataset.mediaTarget!;selection.multiple=target!=='cover';selection.clear();sourceStart=source.selectionStart;sourceEnd=source.selectionEnd;
+ function openPicker(nextTarget:string){
+  editingGallery=null;target=nextTarget;selection.multiple=target!=='cover';selection.clear();sourceStart=source.selectionStart;sourceEnd=source.selectionEnd;
   dialog.querySelector('#media-picker-purpose')!.textContent=target==='cover'?'Kapak için tek görsel seç':'Birden fazla görsel seç; seçim sırasıyla içeriğe ekle';
   (dialog.querySelector('#media-picker-alt-label') as HTMLElement).hidden=target!=='content';syncSelection();dialog.showModal();void load();query.focus();
- }));
+ }
+ document.querySelectorAll<HTMLButtonElement>('[data-media-target]').forEach(button=>button.addEventListener('click',()=>openPicker(button.dataset.mediaTarget!)));
+ document.addEventListener('arena-new-gallery',()=>openPicker('gallery'));
  document.addEventListener('arena-edit-gallery',event=>{
   editingGallery=(event as CustomEvent<HTMLElement>).detail;target='gallery';selection.multiple=true;selection.clear();
   editingGallery.querySelectorAll<HTMLImageElement>('img').forEach((img,index)=>selection.add({id:-(index+1),url:img.getAttribute('src')||'',thumbnail:img.src,name:'Galerideki görsel '+(index+1),alt:img.alt,caption:img.closest('figure')?.querySelector('figcaption')?.textContent||''}));
