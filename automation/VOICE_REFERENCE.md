@@ -2,6 +2,8 @@
 
 ## Güncel ton ayarı: 21 Ekim 2026
 
+Şapkalı harf kullanılmaz; normal a, i, u tercih edilir. Örnek: resmi, hala, imkan, hikaye. Normal Türkçe karakterler korunur.
+
 Samimi, rahat ve hafif esprili bir oyun yayını sesi. Okura sürekli ne yapacağını söyleme. Haber, ilginç bir gelişmeyi anlaşılır anlatınca zaten işini yapmıştır. Her bilgiye bir tavsiye, tasarruf dersi veya “oyuncuya faydası” paragrafı eklemek gerekmez. Gerektiğinde yorum yap, espriyi konunun içinden çıkar; okura ders veren ya da onu korumaya çalışan bir tona girme.
 
 Örneğin: “Konsolda biletler 22 Ekim’de, tokenlar ise 27 Ekim’de bitiyor. Aynı iş birliği, iki ayrı veda tarihi.” Bu cümleden sonra envanteri kontrol etme veya paket satın almama öğüdü şart değil.
