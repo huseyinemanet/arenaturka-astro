@@ -1,0 +1,44 @@
+---
+
+import Control from "../controls/Control.astro";
+import type {MemberSession} from '../../lib/session-types';
+interface Props{member?:MemberSession|null;error:string|null;messages:Record<string,string>;next:string;googleHref:string;externalLogin:boolean}
+import {icon} from '../../lib/icons.mjs';
+import {googleConfigured} from '../../lib/member-auth.mjs';
+const {member,error,messages,next,googleHref,externalLogin}=Astro.props;
+---
+<article class="static-page member-login-page">
+  <div class="member-login">
+    <Control tag="a" parentClass={"member-login"} class="member-login-brand" href="/" aria-label="ArenaTurka anasayfa"><Control tag="img" src="/tema/assets/logo-symbol.svg" width="28" height="28" alt=""/>ArenaTurka</Control>
+    <section class="member-login-card" aria-labelledby="member-login-title">
+      <header class="member-login-header">
+        <h1 id="member-login-title">{member?'Giriş yaptın':'Tekrar hoş geldin'}</h1>
+        <p>{member?member.display_name+' olarak oturumun açık.':'ArenaTurka hesabınla devam et.'}</p>
+      </header>
+      {error&&messages[error]&&<p class="member-login-alert" role="alert">{messages[error]}</p>}
+      {member?<div class="member-login-actions"><Control tag="a" parentClass={"member-login-actions"} class="button primary" data-ui-class="w-full h-11" href={next}>Devam et</Control><form method="post" action="/auth/logout"><Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="button" type="submit" data-ui-variant="outline" data-ui-class="w-full h-11">Çıkış yap</Control></form></div>:<Fragment>{googleConfigured()?<Fragment><Control tag="a" class="button google-signin" data-ui-variant="outline" data-ui-class="w-full h-11" href={googleHref+(externalLogin?'':'?sonraki='+encodeURIComponent(next))} aria-describedby={externalLogin?'member-login-redirect':undefined}><Fragment set:html={icon('google',{size:20})}/><span>Google ile giriş yap</span></Control>{externalLogin&&<p class="member-login-hint" id="member-login-redirect">Giriş için arenaturka.com’a yönlendirileceksin.</p>}</Fragment>:<p class="member-login-alert" role="status">Google ile giriş şu anda kullanılamıyor. Lütfen daha sonra tekrar dene.</p>}<p class="member-login-note">Yeni üyelik şu anda kapalı.</p></Fragment>}
+    </section>
+    <p class="member-login-legal"><Control tag="a" parentClass={"member-login-legal"} href="/kullanim-kosullari">Kullanım Koşulları</Control> ve <Control tag="a" parentClass={"member-login-legal"} href="/gizlilik">Gizlilik Politikası</Control>’nı inceleyebilirsin.</p>
+  </div>
+</article>
+<style is:global>
+  .member-login-page{display:grid;place-items:center;min-height:480px;padding:56px 24px;box-sizing:border-box;background:var(--muted);font-family:Inter,Arial,sans-serif}
+  .member-login{width:100%;max-width:384px;display:flex;flex-direction:column;align-items:center;gap:24px}
+  .arena-native-site .member-login a.member-login-brand{display:inline-flex;align-items:center;gap:10px;font-size:16px;line-height:24px;font-weight:600;color:var(--foreground);text-decoration:none}
+  .member-login-brand img{display:block;filter:brightness(0);flex-shrink:0}
+  .member-login-card{display:flex;flex-direction:column;gap:24px;width:100%;box-sizing:border-box;padding:24px;border:1px solid var(--border);border-radius:14px;background:var(--background);box-shadow:0 1px 2px #0000000d}
+  .member-login-header{text-align:center;display:flex;flex-direction:column;gap:8px}
+  .member-login .member-login-header h1{margin:0;font:600 24px/32px Inter,Arial,sans-serif;letter-spacing:-.6px;color:var(--foreground)}
+  .member-login p{margin:0;font-size:14px;line-height:20px;overflow-wrap:anywhere}
+  .member-login-header p,.member-login-hint,.member-login-note,.member-login-legal{color:#525252;text-align:center}
+  .member-login .google-signin{gap:10px;color:var(--foreground)!important;text-decoration:none!important;font-size:14px;font-weight:500}
+  .member-login .google-signin svg{width:20px;height:20px;flex-shrink:0}
+  .member-login .member-login-hint{font-size:12px;line-height:18px;margin-top:-12px}
+  .member-login-note{border-top:1px solid var(--border);padding-top:24px}
+  .member-login-actions{display:flex;flex-direction:column;gap:12px}
+  .member-login-actions form{margin:0}
+  .member-login-alert{padding:12px;border:1px solid #fecaca;border-radius:8px;background:#fff7f7;color:#991b1b}
+  .member-login .member-login-legal{font-size:12px;line-height:20px;padding-inline:16px}
+  .arena-native-site .member-login .member-login-legal a{color:inherit;text-decoration:underline;text-underline-offset:3px}
+  @media(max-width:480px){.member-login-page{padding:40px 16px;min-height:440px}.member-login-card{padding:24px 20px}.member-login .member-login-header h1{font-size:22px;line-height:30px}}
+</style>

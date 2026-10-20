@@ -1,0 +1,31 @@
+---
+
+import Control from "../components/controls/Control.astro";
+import Management from './Management.astro';
+import Icon from '../components/Icon.astro';
+const {title='Genel bakış',active='dashboard'}=Astro.props;
+const nav=[['dashboard','/admin','grid','Genel bakış'],['posts','/admin/haberler','news','Haberler'],['pages','/admin/sayfalar','file','Sayfalar'],['polls','/admin/anketler','poll','Anketler'],['comments','/admin/yorumlar','chat','Yorumlar'],['categories','/admin/kategoriler','folder','Kategoriler'],['tags','/admin/etiketler','tag','Etiketler'],['media','/admin/medya','image','Medya kütüphanesi'],['members','/admin/uyeler','users','Üyeler']];
+const activeIcon=nav.find(([key])=>key===active)?.[2]||({technical:'activity',settings:'settings'}[active])||'grid';
+---
+<Management title={title}>
+ <div class="management-bar"><Control tag="a" parentClass={"management-bar"} href="/admin" class="management-label"><Icon name={activeIcon} size={18}/> Admin Paneli <span class="management-section">{title}</span></Control></div>
+ <div class="management-grid">
+  <aside class="management-sidebar" id="sidebar">
+   <details class="admin-disclosure admin-disclosure--menu management-menu" open>
+    <summary>Yönetim menüsü <Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary>
+    <Control tag="a" parentClass={"admin-disclosure admin-disclosure--menu management-menu"} href="/admin/duzenle/yeni" class="button primary management-create" data-ui-size="wrap"><Icon name="write" size={16}/> Yeni haber oluştur</Control><span class="management-caption">İçerik</span><nav aria-label="Yönetim menüsü">{nav.map(([key,href,icon,label])=><Control tag="a" href={href} class:list={['nav-link',{active:active===key}]} aria-current={active===key?'page':undefined}><Icon name={icon}/><span>{label}</span></Control>)}</nav>
+    <div class="management-divider"></div>
+    <span class="management-caption">Yönetim</span><nav aria-label="Site yönetimi">
+     <Control tag="a" href="/admin/teknik" class:list={['nav-link',{active:active==='technical'}]} aria-current={active==='technical'?'page':undefined}><Icon name="activity"/><span>Site Sağlığı</span></Control>
+     <Control tag="a" href="/admin/ayarlar" class:list={['nav-link',{active:active==='settings'}]} aria-current={active==='settings'?'page':undefined}><Icon name="settings"/><span>Site ayarları</span></Control>
+    </nav>
+   </details>
+  </aside>
+  <section id="main" class="admin-main" tabindex="-1" aria-label={title}><slot/></section>
+ </div>
+ <script>
+ const menu=document.querySelector<HTMLDetailsElement>('.management-menu');
+ const breakpoint=window.matchMedia('(max-width: 1023px)');
+ const sync=()=>{if(menu)menu.open=!breakpoint.matches;};sync();breakpoint.addEventListener('change',sync);
+ </script>
+</Management>

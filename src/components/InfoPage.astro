@@ -1,0 +1,14 @@
+---
+import {videoInContent} from '../lib/page-capabilities';
+import type {InfoPageProps as Props} from '../lib/render-models';
+import Site from '../layouts/Site.astro';
+import NativePage from './native/NativePage.astro';
+import {staticPageContent} from '../lib/static-page.mjs';
+
+import {pageBySlug} from '../lib/pages.mjs';
+const {slug}=Astro.props;
+if(slug==='site-haritasi')return Astro.redirect('/sitemap.xml',301);
+const item=pageBySlug(slug);
+if(!item||(item.status!=='published'&&!(Astro.locals.admin&&Astro.url.searchParams.has('preview'))))return new Response('Sayfa bulunamadı',{status:404});
+---
+<Site capabilities={{commentForm:false,newsFeed:false,video:videoInContent(item.content)}} title={item.title+' · ArenaTurka'}><NativePage page="about" options={{content:item.layout==='about'?item.content:staticPageContent(item,slug)}}/></Site>

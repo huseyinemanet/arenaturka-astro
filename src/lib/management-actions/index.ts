@@ -1,0 +1,54 @@
+import {membersAction} from './members';
+import {taxonomyAction} from './taxonomy';
+import {pollsAction} from './polls';
+import {pagesAction} from './pages';
+import {mediaAction} from './media';
+import {deletionsAction} from './deletions';
+import {contentAction} from './content';
+import {sessionAction} from './session';
+import {settingsAction} from './settings';
+import type {ManagementActionInput} from './types';
+
+// Explicit ownership keeps unknown actions on the existing 400 response path.
+export const managementActions = {
+ 'update-member': membersAction,
+ 'create-member': membersAction,
+ 'save-member-group': membersAction,
+ 'delete-member-group': membersAction,
+ 'assign-member-group': membersAction,
+ 'reorder-categories': taxonomyAction,
+ 'save-tag': taxonomyAction,
+ 'delete-tag': taxonomyAction,
+ 'delete-tags': taxonomyAction,
+ 'save-category': taxonomyAction,
+ 'save-poll': pollsAction,
+ 'copy-poll': pollsAction,
+ 'close-poll': pollsAction,
+ 'trash-poll': pollsAction,
+ 'restore-poll': pollsAction,
+ 'delete-poll': pollsAction,
+ 'reorder-pages': pagesAction,
+ 'save-page': pagesAction,
+ 'trash-page': pagesAction,
+ 'restore-page': pagesAction,
+ 'delete-page': pagesAction,
+ 'save-media': mediaAction,
+ 'upload-media': mediaAction,
+ 'delete-category': deletionsAction,
+ 'delete-media': deletionsAction,
+ 'delete-comment': deletionsAction,
+ 'delete-post': deletionsAction,
+ 'delete-member': deletionsAction,
+ 'delete-errors': deletionsAction,
+ 'save-post': contentAction,
+ 'archive-post': contentAction,
+ 'restore-post': contentAction,
+ 'moderate-comment': contentAction,
+ 'logout': sessionAction,
+ 'save-settings': settingsAction,
+} satisfies Record<string,(input:ManagementActionInput)=>Promise<Response | undefined>>;
+
+export async function dispatchManagementAction(input:ManagementActionInput):Promise<Response>{
+ const handler=Object.hasOwn(managementActions,input.action)?managementActions[input.action]:undefined;
+ return (handler?await handler(input):undefined) || new Response('Geçersiz işlem',{status:400});
+}

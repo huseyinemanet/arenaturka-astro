@@ -1,0 +1,12 @@
+/* One pagination presentation for public archives and management lists. */
+.native-pagination{display:flex;align-items:center;justify-content:center;gap:6px;min-width:0;margin:0;padding:24px 0 0;font:400 14px/1.5 Inter,Arial,sans-serif}
+.native-pagination .pagination-pages{display:flex;align-items:center;gap:4px;list-style:none;margin:0;padding:0}
+.native-pagination .pagination-pages>li{list-style:none;margin:0;padding:0}
+.native-pagination .page-numbers{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;flex:none;min-width:36px;height:36px;padding:0 9px;border:1px solid var(--border);border-radius:8px;background:var(--background);color:var(--foreground);white-space:nowrap;font-size:14px;line-height:20px;text-decoration:none}
+.native-pagination .page-numbers.current{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground);font-weight:600}
+.native-pagination .page-numbers.disabled{color:var(--muted-foreground);opacity:.5;cursor:default}
+.native-pagination .pagination-gap{display:inline-flex;align-items:center;justify-content:center;min-width:14px;height:36px;padding:0;color:var(--muted-foreground)}
+.native-pagination .pagination-direction{gap:6px;padding:0 11px}
+.native-pagination .pagination-direction.next{flex-direction:row-reverse}
+.native-pagination .pagination-direction svg{flex:none}
+@media(max-width:700px){.native-pagination{gap:4px}.native-pagination .pagination-pages{gap:4px}.native-pagination .page-numbers{min-width:28px;width:28px;height:32px;padding:0;font-size:12px}.native-pagination .pagination-gap{min-width:14px;height:32px}.native-pagination .pagination-direction{min-width:32px;width:32px}.native-pagination .pagination-direction-label{display:none}}

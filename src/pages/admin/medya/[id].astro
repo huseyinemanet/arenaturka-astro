@@ -1,0 +1,46 @@
+---
+
+
+import FieldCaption from "../../../components/controls/FieldCaption.astro";
+import {adminField} from "../../../lib/admin-fields";
+import Control from "../../../components/controls/Control.astro";
+import {mediaPreview} from '../../../lib/media-preview.mjs';
+import Admin from '../../../layouts/Admin.astro';
+import AdminAlert from '../../../components/AdminAlert';
+import Icon from '../../../components/Icon.astro';
+import RelativeTime from '../../../components/RelativeTime.astro';
+import {Separator} from '../../../components/ui/separator';
+import {loadMediaItem,loadMediaUsage} from '../../../lib/management-data/media-detail';
+import {mediaUrl} from '../../../lib/asset-identity.mjs';
+const id=Number(Astro.params.id);
+const media=loadMediaItem(id);
+if(!media)return Astro.redirect('/admin/medya');
+const csrf=Astro.locals.admin.csrf,url=mediaUrl(media);
+const usedIn=loadMediaUsage(media);
+---
+<Admin title="Görseli düzenle" active="media">
+ <div class="editor-heading"><Control tag="a" parentClass={"editor-heading"} href="/admin/medya" class="text-link"><Icon name="left" size={16}/> Tüm görseller</Control><span id="media-save-state" class="small muted" role="status">Değişiklik yok.</span></div>
+ {Astro.url.searchParams.has('kaydedildi')&&<AdminAlert data-admin-result tone="success" message="Görsel bilgileri kaydedildi."/>}
+ <form id="media-edit-form" method="post" action="/api/manage" class="editor-layout">
+  <Control tag="input" parentClass={"editor-layout"} management type="hidden" name="csrf" value={csrf}/><Control tag="input" parentClass={"editor-layout"} management type="hidden" name="action" value="save-media"/><Control tag="input" parentClass={"editor-layout"} management type="hidden" name="id" value={media.id}/>
+  <div class="editor-content-column">
+   <section class="panel editor-settings media-edit-fields">
+    <h1 class="admin-section-title">Görseli düzenle</h1>
+    <div class="media-edit-field">{((__field1)=><Control field={__field1} tag="label" for="media-title"><FieldCaption id={__field1.captionId} caption={"Başlık"} required={undefined}/><Control field={__field1} tag="input" management id="media-title" name="title" value={media.title} maxlength="300" placeholder={media.filename}/></Control>)(adminField(Astro.locals,"media-title",true,[]))}</div>
+    <figure class="media-edit-preview"><Control tag="img" id="media-edit-image" src={mediaPreview(url,960)} decoding="async" alt={media.alt}/><figcaption id="media-caption-preview" hidden={!media.caption}>{media.caption}</figcaption></figure>
+    <div class="media-edit-field">{((__field2)=><Control field={__field2} tag="label" for="media-alt"><FieldCaption id={__field2.captionId} caption={"Alternatif metin (alt)"} required={undefined}/><Control field={__field2} tag="input" management id="media-alt" name="alt" value={media.alt} maxlength="300" aria-describedby="media-alt-help"/></Control>)(adminField(Astro.locals,"media-alt",true,[]))}<p id="media-alt-help" class="admin-field-help">Ekran okuyucular için görseli anlat. Dekoratifse boş bırak.</p></div>
+    <div class="media-edit-field">{((__field3)=><Control field={__field3} tag="label" for="media-caption"><FieldCaption id={__field3.captionId} caption={"Altyazı (caption)"} required={undefined}/><Control field={__field3} management tag="textarea" id="media-caption" name="caption" rows="3" maxlength="1000" aria-describedby="media-caption-help">{media.caption}</Control></Control>)(adminField(Astro.locals,"media-caption",true,[]))}<p id="media-caption-help" class="admin-field-help">Görsel altındaki metin; mevcut haberlerde de güncellenir.</p></div>
+    <div class="media-edit-field">{((__field4)=><Control field={__field4} tag="label" for="media-description"><FieldCaption id={__field4.captionId} caption={"Açıklama"} required={undefined}/><Control field={__field4} management tag="textarea" id="media-description" name="description" rows="5" maxlength="5000" aria-describedby="media-description-help">{media.description}</Control></Control>)(adminField(Astro.locals,"media-description",true,[]))}<p id="media-description-help" class="admin-field-help">Kaynak, telif ve kullanım notları. Yalnız kütüphanede görünür.</p></div>
+   </section>
+  </div>
+  <aside class="editor-aside">
+   <section class="panel editor-settings"><h2 class="admin-section-title">Kaydet</h2><Control tag="button" parentClass={"panel editor-settings"} class="button primary" type="submit"><Icon name="check" size={17}/> Güncelle</Control></section>
+   <section class="panel editor-settings"><h2 class="admin-section-title">Dosya bilgileri</h2><dl class="media-file-details"><div class="media-file-detail"><dt>Dosya adı</dt><dd>{media.filename}<Separator className="mt-3 h-px w-full"/></dd></div><div class="media-file-detail"><dt>Dosya türü</dt><dd>{media.mime}<Separator className="mt-3 h-px w-full"/></dd></div><div class="media-file-detail"><dt>Dosya boyutu</dt><dd>{new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(media.size/1024)} KB<Separator className="mt-3 h-px w-full"/></dd></div><div class="media-file-detail"><dt>Görsel ölçüleri</dt><dd><span id="media-dimensions">Yükleniyor…</span><Separator className="mt-3 h-px w-full"/></dd></div><div class="media-file-detail"><dt>Eklenme tarihi</dt><dd><RelativeTime value={media.created_at}/></dd></div></dl>{((__field5)=><Control field={__field5} tag="label" for="media-file-url"><FieldCaption id={__field5.captionId} caption={"Dosya adresi"} required={undefined}/><Control field={__field5} tag="input" management id="media-file-url" value={url} readonly/></Control>)(adminField(Astro.locals,"media-file-url",true,[]))}<Control tag="button" parentClass={"panel editor-settings"} id="media-copy-url" class="button secondary" type="button">Bağlantıyı kopyala</Control></section>
+   <details class="admin-disclosure panel editor-settings editor-metabox" open><summary>Kullanıldığı haberler ({usedIn.length})<Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary><div class="editor-metabox-body">{usedIn.length?<ul class="media-usage-list">{usedIn.map(post=><li><Control tag="a" class="text-link" href={'/admin/duzenle/'+post.id}>{post.title}</Control></li>)}</ul>:<p class="small muted">Haberlerde kullanılmıyor.</p>}</div></details>
+  </aside>
+ </form>
+ <script>import {initMediaEditor} from '../../../lib/media-editor';initMediaEditor();</script>
+</Admin>
+<style>
+ .media-edit-fields{display:flex;flex-direction:column;gap:20px}.media-edit-field{display:flex;flex-direction:column;gap:6px;min-width:0}:global(.admin-surface) .media-edit-field>label{margin-bottom:0}.editor-aside>section{display:flex;flex-direction:column;gap:10px}.editor-aside>section h2{margin-bottom:0}.media-edit-fields h1{margin:0}.media-edit-field .admin-field-help{margin:0}.media-edit-preview{margin:0 0 10px;min-width:0;background:var(--muted);border-radius:8px;overflow:hidden;text-align:center}.media-edit-preview img{display:block;width:100%;max-height:480px;object-fit:contain}.media-edit-preview figcaption{padding:12px;font-size:13px;overflow-wrap:anywhere;white-space:pre-wrap}.media-file-details{margin:0;display:grid;gap:12px;font-size:13px}.media-file-detail{display:grid;gap:4px;min-width:0}.media-file-details dt{color:var(--muted-foreground)}.media-file-details dd{margin:0;overflow-wrap:anywhere}.media-usage-list{margin:0;padding-left:18px;display:grid;gap:10px}.media-usage-list a{overflow-wrap:anywhere}
+</style>

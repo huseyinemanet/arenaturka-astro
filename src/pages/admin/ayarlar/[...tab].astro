@@ -1,0 +1,19 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import SiteSettings from '../../../components/SiteSettings.astro';
+import {settingsSection,submitSettings,sectionFields} from '../../../lib/site-settings.mjs';
+const section=settingsSection(Astro.params.tab||'genel');
+if(!section)return new Response('Ayar bölümü bulunamadı',{status:404});
+import type {SettingsResult} from '../../../lib/db-types';
+let result:SettingsResult={},form:FormData;
+if(Astro.request.method==='POST'){
+ try{result=submitSettings(form=await Astro.request.formData(),Astro.locals.admin,section.id);}catch{result={error:'Ayarlar kaydedilemedi. Tekrar deneyin.',status:500,values:form?Object.fromEntries(sectionFields(section.id).map(field=>[field.key,String(form.get(field.name||field.key)??'')])):undefined};}
+ if(Astro.request.headers.get('accept')?.includes('application/json'))return Response.json({...result,ok:!!result.saved,message:result.error||section.title+' ayarları kaydedildi.',location:result.saved?section.path:undefined},{status:result.saved?200:result.status||400});
+ if(result.saved)return Astro.redirect(section.path+'?kaydedildi=1',303);
+ Astro.response.status=result.status||400;
+}
+---
+<Admin title="Site ayarları" active="settings">
+ <div class="page-heading"><div><h1>Site ayarları</h1><p class="muted">Sitenin temel tercihlerini ve içerik ayarlarını yönet.</p></div></div>
+ <SiteSettings csrf={Astro.locals.admin.csrf} section={section} result={result}/>
+</Admin>

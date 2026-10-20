@@ -1,0 +1,8 @@
+---
+
+import Control from "../controls/Control.astro";
+interface Props{attributes:Record<string,string>;priority?:boolean}
+import {nativeImageAttributes} from '../../lib/native-images';
+const {attributes,priority=false}=Astro.props;
+---
+<Control tag="img" {...nativeImageAttributes(attributes,priority)}/>

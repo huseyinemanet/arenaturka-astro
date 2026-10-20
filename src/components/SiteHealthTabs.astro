@@ -1,0 +1,12 @@
+---
+
+import Control from "./controls/Control.astro";
+const {active='status'}=Astro.props;
+---
+<nav class="tabs health-tabs" aria-label="Site sağlığı bölümleri">
+ <Control tag="a" parentClass={"tabs health-tabs"} class="tab" href="/admin/teknik" aria-current={active==='status'?'page':undefined}>Durum</Control>
+ <Control tag="a" parentClass={"tabs health-tabs"} class="tab" href="/admin/site-sagligi" aria-current={active==='info'?'page':undefined}>Bilgi</Control>
+ <Control tag="a" parentClass={"tabs health-tabs"} class="tab" href="/admin/bakim" aria-current={active==='maintenance'?'page':undefined}>Bakım</Control>
+ <Control tag="a" parentClass={"tabs health-tabs"} class="tab" href="/admin/hata-kaydi" aria-current={active==='errors'?'page':undefined}>Hata kaydı</Control>
+</nav>
+

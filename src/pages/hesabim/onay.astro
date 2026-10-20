@@ -1,0 +1,36 @@
+---
+import Site from '../../layouts/Site.astro';
+import NativePage from '../../components/native/NativePage.astro';
+import Control from '../../components/controls/Control.astro';
+import {accountAction,confirmAccountAction} from '../../lib/member-account-actions.mjs';
+import '../../styles/member-auth.css';
+Astro.response.headers.set('Cache-Control','private, no-store');
+Astro.response.headers.set('Referrer-Policy','strict-origin');
+const member=Astro.locals.member;
+const raw=Astro.url.searchParams.get('token')||'';
+let row=accountAction(raw,member),error='';
+if(Astro.request.method==='POST'){
+ let form;try{form=await Astro.request.formData();}catch{Astro.response.status=400;error='Form okunamadı.';}
+ if(form){
+  const result=form.get('token')===raw?confirmAccountAction(Astro,form):{status:400,error:'Geçersiz işlem.'};
+  if(result.status===303)return Astro.redirect(result.to,303);
+  Astro.response.status=result.status;error=result.error;row=accountAction(raw,member);
+ }
+}
+const title=row?.action==='close'?'Hesabını kapat':row?.action==='username'?'Kullanıcı adını değiştir':row?.stage==='new'?'Yeni e-posta adresini doğrula':'E-posta değişikliğine izin ver';
+---
+<Site title="Hesap işlemini onayla · ArenaTurka"><NativePage page="about">
+<section class="member-auth static-page" aria-labelledby="auth-title"><div class="auth-shell"><div class="auth-card">
+<h1 id="auth-title">{row?title:'Bağlantı kullanılamıyor'}</h1>
+{error&&<p role="alert" class="auth-alert auth-error">{error}</p>}
+{row?<Fragment>
+ <p>{row.action==='email'?`Yeni adres: ${row.new_value}. ${row.stage==='current'?'Devam ettiğinde yeni adresine ikinci bir doğrulama bağlantısı gönderilecek.':'Onayladığında adresin değişecek, Google bağlantın kaldırılacak ve tüm oturumların kapatılacak. Parolan yoksa yeni adresinle ilk parolanı belirleyebilirsin.'}`:row.action==='username'?`Yeni kullanıcı adın: ${row.new_value}. Eski profil bağlantın yeni adresine yönlendirilecek. Tüm oturumların kapatılacak.`:'Hesabına erişim kapatılacak; e-posta adresin, parola ve Google bağlantın kaldırılacak. Yazıların ve yorumların “Kapatılmış hesap” adıyla kalacak. İçerik metinleri otomatik silinmez. Tüm oturumların sonlandırılacak.'}</p>
+ <form method="post" class="auth-form">
+ <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="token" value={raw}/>
+ {row.action==='close'&&<Fragment><Control tag="label" for="close-confirmation">Onaylamak için HESABIMI KAPAT yaz</Control><Control tag="input" id="close-confirmation" name="confirmation" required autocomplete="off" maxlength="30"/></Fragment>}
+ <Control tag="button" type="submit" data-ui-variant={row.action==='close'?'destructive':'default'} data-ui-class="w-full h-11">{row.action==='close'?'Hesabımı kapat':row.action==='email'&&row.stage==='current'?'Yeni adrese doğrulama gönder':'Değişikliği onayla'}</Control>
+ </form>
+</Fragment>:<p>Bağlantı süresi dolmuş, kullanılmış veya farklı bir oturuma ait olabilir. İsteği başlattığın tarayıcıda aç. Yeniden giriş yaptıysan Hesabım sayfasından yeni bir istek başlat.</p>}
+<a href={member?'/hesabim':'/giris'}>{member?'Hesabıma dön':'Giriş yap'}</a>
+</div></div></section>
+</NativePage></Site>

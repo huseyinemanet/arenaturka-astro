@@ -1,0 +1,5 @@
+{
+  "home": {"totalBytes":2000000,"scriptBytes":100000,"cssBytes":265000,"requests":75,"cls":0.01},
+  "article": {"totalBytes":1400000,"scriptBytes":100000,"cssBytes":265000,"requests":75,"cls":0.01},
+  "archive": {"totalBytes":1900000,"scriptBytes":100000,"cssBytes":265000,"requests":70,"cls":0.01}
+}

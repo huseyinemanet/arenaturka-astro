@@ -1,0 +1,5 @@
+---
+import {icon} from '../lib/icons.mjs';
+const {name='grid',size=20,title,class:className,...attributes}=Astro.props;
+---
+<Fragment set:html={icon(name,{size,title,className,...attributes})}/>

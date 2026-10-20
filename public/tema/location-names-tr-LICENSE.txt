@@ -1,0 +1,4 @@
+Turkish province and district display names derived from GeoNames TR.zip, downloaded 2026-10-19.
+Source: https://download.geonames.org/export/dump/TR.zip
+License: Creative Commons Attribution 4.0 https://creativecommons.org/licenses/by/4.0/
+Names are used only to localize the IP provider response, not to infer location.

@@ -1,0 +1,5 @@
+---
+interface Props{id?:string;caption:string;required?:boolean}
+const {id,caption,required=false}=Astro.props;
+---
+<span class="admin-field-label" id={id}>{caption}{' '}{required&&<span class="admin-required" aria-hidden="true" title="Zorunlu alan">*</span>}</span>

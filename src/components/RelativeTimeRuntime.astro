@@ -1,0 +1,12 @@
+<script>
+import {relativeTime} from '../lib/relative-time.mjs';
+const update=()=>document.querySelectorAll<HTMLTimeElement>('time[data-relative-time]').forEach(time=>{time.textContent=relativeTime(time.dateTime,Date.now(),time.dataset.dayOnly==='true');});
+let timer:ReturnType<typeof setInterval>|undefined;
+const stop=()=>{if(timer!==undefined){clearInterval(timer);timer=undefined;}};
+const start=()=>{stop();if(!document.hidden){update();timer=setInterval(update,30000);}};
+document.addEventListener('visibilitychange',start);
+document.addEventListener('arena:load-more-success',update);
+window.addEventListener('pagehide',stop);
+window.addEventListener('pageshow',start);
+start();
+</script>

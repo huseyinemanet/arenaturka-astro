@@ -1,0 +1,84 @@
+import test,{after} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import type {AdminSession} from '../src/lib/session-types';
+const dir=mkdtempSync(join(tmpdir(),'arena-data-boundaries-'));process.env.DATA_DIR=dir;
+const {db,run}=await import('../src/lib/db.mjs');
+const {resolvePublicRoute,publicArchive}=await import('../src/lib/public-routes.mjs');
+const {loadPublicArchive}=await import('../src/lib/public-archive-data.mjs');
+const {renderPublicArchive}=await import('../src/lib/public-archive-render.mjs');
+const {publicRouteVisible,loadHomePosts,loadArticlePost,loadArticleDiscussion}=await import('../src/lib/public-page-data');
+const {loadManagementSection}=await import('../src/lib/management-section-data');
+const {loadSayfalar}=await import('../src/lib/management-data/sayfalar');
+const {loadAnketler}=await import('../src/lib/management-data/anketler');
+const {managementActions}=await import('../src/lib/management-actions');
+const {POST}=await import('../src/pages/api/manage');
+after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
+run("INSERT INTO members(id,login,display_name,registered_at) VALUES(1,'fixture','Örnek',1)");
+run("INSERT INTO categories(id,name,slug) VALUES(1,'Oyun','oyun')");
+for(const [id,status] of [[1,'published'],[2,'published'],[3,'draft']] as const)run("INSERT INTO posts(id,title,slug,content,category_id,author_id,status,search_text,created_at,updated_at) VALUES(?,?,?,?,1,1,?,'oyun',1,1)",id,'Örnek '+id,'fixture-'+id,'<p>İçerik</p>',status);
+
+test('Archive data preserves ordering, empty results and out-of-range semantics',()=>{
+ const route=resolvePublicRoute('/haberler');assert.ok(route);
+ const model=loadPublicArchive(route);assert.ok(model);
+ assert.deepEqual(model.posts.map(p=>p.id),[2,1]);
+ assert.deepEqual(renderPublicArchive(model),publicArchive(route));
+ assert.equal(loadPublicArchive({...route,page:999}),null);
+ const empty=loadPublicArchive({...route,q:'missing'});assert.ok(empty);assert.equal(empty.total,0);assert.deepEqual(empty.posts,[]);
+ assert.match(renderPublicArchive(empty).html,/Sonuç bulunamadı/);
+});
+
+test('Public loaders keep previews and comment-page visibility separate from data reads',()=>{
+ const route=resolvePublicRoute('/fixture-3');assert.ok(route);
+ assert.equal(publicRouteVisible(route,false),false);assert.equal(publicRouteVisible(route,true),true);
+ assert.equal(publicRouteVisible({...route,page:2},true),false);
+ assert.deepEqual(loadHomePosts().map(p=>p.id),[2,1]);
+ const post=loadArticlePost('fixture-1');assert.ok(post);
+ assert.deepEqual(loadArticleDiscussion(post,1).comments,[]);
+ assert.deepEqual(loadArticleDiscussion(post,1).related.map(p=>p.id),[2]);
+});
+
+test('Loaders observe immediate CMS changes and preserve member return URLs',()=>{
+ const url=new URL('https://arenaturka.com/admin/haberler?durum=draft');
+ assert.deepEqual(loadManagementSection('haberler',url).rows.map(p=>p.id),[3]);
+ run("UPDATE posts SET status='published' WHERE id=3");
+ assert.equal(loadManagementSection('haberler',url).total,0);
+ const members=loadManagementSection('uyeler',new URL('https://arenaturka.com/admin/uyeler?q=Örnek&duzenle=1&kaydedildi=1'));
+ assert.equal(members.initialMember.id,1);assert.equal(members.memberReturnUrl.search,'?q=%C3%96rnek');
+ run("UPDATE posts SET status='draft' WHERE id=3");
+});
+
+test('Page and poll pagination redirects precede row and tab reads',()=>{
+ const prepare=db.prepare;
+ const sql:string[]=[];
+ db.prepare=function(query:string){sql.push(query);return prepare.call(this,query);};
+ try{
+  for(const loader of [loadSayfalar,loadAnketler]){
+   sql.length=0;const data=loader(new URLSearchParams('sayfa=999'));
+   assert.match(data.redirect,/^\/admin\/(sayfalar|anketler)$/);assert.equal(sql.length,1);assert.match(sql[0],/^SELECT COUNT/);
+  }
+ }finally{db.prepare=prepare;}
+});
+
+const admin:AdminSession={admin_id:1,username:'fixture',csrf:'valid',token_hash:'fixture',expires_at:4102444800};
+const submit=(action:string,session:AdminSession|null=admin,csrf='valid',accept='text/html')=>{
+ const form=new FormData();form.set('action',action);form.set('csrf',csrf);
+ return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',headers:{accept},body:form}),locals:{admin:session},redirect:(location,status=302)=>new Response(null,{status,headers:{location}})});
+};
+test('Every registered management action stays behind session and CSRF validation',async()=>{
+ assert.equal(Object.keys(managementActions).length,35);
+ for(const action of Object.keys(managementActions)){
+  assert.equal((await submit(action,null)).status,403,action);
+  const response=await submit(action,admin,'wrong','application/json');assert.equal(response.status,403,action);assert.equal((await response.json()).ok,false);
+ }
+});
+
+test('Unknown and inherited object names retain the negotiated invalid-action response',async()=>{
+ for(const action of ['unknown','constructor','__proto__','toString']){
+  const native=await submit(action);assert.equal(native.status,400);assert.equal(await native.text(),'Geçersiz işlem');
+  const json=await submit(action,admin,'valid','application/json');assert.equal(json.status,400);assert.equal(json.headers.get('cache-control'),'private, no-store');
+  assert.deepEqual(await json.json(),{ok:false,message:'Geçersiz işlem'});
+ }
+});

@@ -1,0 +1,35 @@
+import type {MediaRow} from '../db-types';
+import {saveMediaMetadata} from '../media-metadata.mjs';
+import {uploadLimitMB} from '../site-settings.mjs';
+import {uploadImage} from '../media.mjs';
+import {mediaUrl,isCloudinaryUrl} from '../asset-identity.mjs';
+import {mediaSelection} from '../media-view.mjs';
+import {one,run,DATA_DIR} from '../db.mjs';
+import {digest,imageType} from '../core.mjs';
+import {writeFile,mkdir} from 'node:fs/promises';
+import {join} from 'node:path';
+import type {ManagementActionInput} from './types';
+
+export async function mediaAction({request,redirect,form,action,now}:ManagementActionInput):Promise<Response | undefined>{
+ if(action==='save-media'){
+  const result=saveMediaMetadata(Object.fromEntries(form));
+  if(result.error)return Response.json({...result,message:result.error,ok:false},{status:result.status});
+  return redirect('/admin/medya/'+result.id+'?kaydedildi=1',303);
+ }
+ if(action==='upload-media'){
+  const json=request.headers.get('accept')?.includes('application/json');
+  const fail=(error:string,status:number)=>json?Response.json({error},{status}):new Response(error,{status});
+  const file=form.get('file');if(!file||typeof file==='string'||file.size>uploadLimitMB()*1024*1024||!file.size)return fail('En fazla '+uploadLimitMB()+' MB görsel yükleyin',400);
+  const bytes=Buffer.from(await file.arrayBuffer()),ext=imageType(bytes);if(!ext)return fail('PNG, JPG, GIF, WebP veya AVIF yükleyin',400);
+  const hash=digest(bytes),existing=one<MediaRow>('SELECT * FROM media WHERE sha256=? ORDER BY id LIMIT 1',hash);
+  const filename=existing?.filename||hash.slice(0,24)+'.'+ext;
+  let cloudUrl=existing?mediaUrl(existing):null;
+  if(!isCloudinaryUrl(cloudUrl)){try{cloudUrl=await uploadImage(bytes,{hash,mime:'image/'+(ext==='jpg'?'jpeg':ext)});}catch{return fail('Görsel Cloudinary’ye yüklenemedi. Lütfen tekrar deneyin.',502);}}
+  // Retain a local recovery copy alongside the Cloudinary asset.
+  await mkdir(join(DATA_DIR,'media'),{recursive:true});await writeFile(join(DATA_DIR,'media',filename),bytes);
+  run('INSERT OR IGNORE INTO media(filename,sha256,mime,size,created_at,alt) VALUES(?,?,?,?,?,?)',filename,hash,'image/'+(ext==='jpg'?'jpeg':ext),file.size,now,String(form.get('alt')||file.name).slice(0,300));
+  run('UPDATE media SET cloudinary_url=? WHERE filename=?',cloudUrl,filename);
+  if(json)return Response.json({item:mediaSelection(one<MediaRow>('SELECT * FROM media WHERE filename=?',filename))},{status:existing?200:201,headers:{'Cache-Control':'private, no-store'}});
+  return redirect('/admin/medya?yuklendi=1',303);
+ }
+}

@@ -1,0 +1,18 @@
+---
+// Share the forum's GA4 property across the public Astro pages.
+const enabled = import.meta.env.PROD &&
+  ['arenaturka.com', 'www.arenaturka.com'].includes(Astro.url.hostname) && !/^\/(?:giris|kayit|parolami-unuttum|parola-sifirla|eposta-dogrula|hesabim|auth)(?:\/|$)/.test(Astro.url.pathname);
+const {context = {}} = Astro.props;
+---
+<meta name="msvalidate.01" content="49987F785EDDA1271EDCE08667346AAE"/>
+<meta name="yandex-verification" content="69eafe5644ac1ceb"/>
+{enabled && <>
+  <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-KRNP581HEL"></script>
+  <script is:inline>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-KRNP581HEL');
+  </script>
+  <script is:inline defer src="/tema/analytics.js?v=1" data-context={JSON.stringify(context)}></script>
+</>}

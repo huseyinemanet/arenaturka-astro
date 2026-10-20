@@ -1,0 +1,88 @@
+---
+import Site from '../layouts/Site.astro';
+import NativePage from '../components/native/NativePage.astro';
+import Control from '../components/controls/Control.astro';
+import {memberAccount,submitMemberAccount} from '../lib/member-account.mjs';
+import {authorPath} from '../lib/urls.mjs';
+import {avatarURL} from '../lib/theme.mjs';
+const member=Astro.locals.member;
+if(!member)return Astro.redirect('/giris?sonraki=%2Fhesabim',303);
+Astro.response.headers.set('Cache-Control','private, no-store');
+Astro.response.headers.set('Referrer-Policy','strict-origin');
+let error='';
+let name=member.display_name;
+if(Astro.request.method==='POST'){
+ let form;try{form=await Astro.request.formData();}catch{form=new FormData();}
+ const result=await submitMemberAccount(Astro,form);
+ if(result.status===303)return Astro.redirect('/hesabim?kaydedildi='+result.saved,303);
+ Astro.response.status=result.status;error=result.error;
+ name=String(form.get('display_name')||name).slice(0,60);
+}
+const account=memberAccount(member);
+const notices={'onay-epostasi':'Onay bağlantısı e-postana gönderildi. Aynı tarayıcıda 30 dakika içinde aç. Önceki istek iptal edildi.','yeni-eposta':'Yeni adresine doğrulama gönderdik. Bağlantıyı aynı tarayıcıda aç; adresin henüz değişmedi.','iptal':'Bekleyen hesap işlemleri iptal edildi.',profil:'Profilin güncellendi.',oturumlar:'Diğer cihazlardaki oturumların kapatıldı.',parola:'Parolan değiştirildi. Diğer cihazlardaki oturumların kapatıldı.'};
+const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
+---
+<Site title="Hesabım · ArenaTurka"><NativePage page="about"><div class="account-canvas">
+ <section class="member-account" aria-labelledby="account-title">
+  <header class="account-heading"><Control tag="img" src={avatarURL(member.member_id,true)} width="56" height="56" alt=""/><div><h1 id="account-title">Hesabım</h1><p>{member.display_name}</p></div><Control tag="a" class="button" data-ui-variant="outline" href={authorPath(member)}>Profilimi gör</Control></header>
+  {error&&<p role="alert" class="account-notice account-error">{error}</p>}
+  {saved&&<p role="status" class="account-notice">{saved}</p>}
+  <section class="account-panel" aria-labelledby="profile-title"><h2 id="profile-title">Profil bilgileri</h2>
+   <form method="post" action="/hesabim" class="account-form">
+    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="profile"/>
+    <Control tag="label" for="display-name">Görünen adın</Control><Control tag="input" id="display-name" name="display_name" value={name} minlength="2" maxlength="60" autocomplete="nickname" required aria-describedby="name-help"/>
+    <p id="name-help">Profilinde ve yorumlarında görünür.</p>
+    <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center">Değişiklikleri kaydet</Control>
+   </form>
+  </section>
+  <section class="account-panel" aria-labelledby="password-title"><h2 id="password-title">Parola</h2>
+   {account.password?<form method="post" action="/hesabim" class="account-form">
+    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="password"/>
+    <Control tag="label" for="current-password">Mevcut parola</Control><Control tag="input" id="current-password" name="current_password" type="password" autocomplete="current-password" maxlength="128" required/>
+    <Control tag="label" for="new-password">Yeni parola</Control><Control tag="input" id="new-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="new-password-help"/><p id="new-password-help">En az 12 karakter. Diğer oturumlar kapatılır.</p>
+    <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="outline">Parolayı değiştir</Control>
+   </form>:<Fragment><p>Henüz parola belirlemedin.</p><Control tag="a" class="button" data-ui-variant="outline" data-ui-class="w-full whitespace-normal text-center" href="/parolami-unuttum">E-posta ile parola belirle</Control></Fragment>}
+  </section>
+  <section class="account-panel" aria-labelledby="security-title"><h2 id="security-title">Giriş ve güvenlik</h2>
+   <p>{account.google?'Google hesabın bağlı.':'Google hesabın bağlı değil.'}</p>
+   <p>Açık oturum: <strong>{account.sessions}</strong>.</p>
+   <div class="account-actions">
+   <form method="post" action="/hesabim"><Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="revoke-others"/><Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="outline" disabled={account.sessions<2}>Diğer cihazlardan çıkış yap</Control></form>
+   <form method="post" action="/auth/logout"><Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="outline">Bu cihazdan çıkış yap</Control></form>
+   </div>
+  </section>
+  <section class="account-panel" aria-labelledby="identity-title"><h2 id="identity-title">E-posta ve kullanıcı adı</h2>
+   <p>Mevcut adresin: {member.email}. Değişiklikler e-posta onayı ister ve tüm oturumları kapatır.</p>
+   <form method="post" action="/hesabim" class="account-form">
+    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="request-email"/>
+    <Control tag="label" for="change-email">Yeni e-posta adresi</Control><Control tag="input" id="change-email" name="email" type="email" autocomplete="email" required maxlength="254"/>
+    <p>Her iki adres doğrulanır. Google bağlantın kaldırılır.</p>
+    <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="secondary">E-posta değişikliğini başlat</Control>
+   </form>
+   <form method="post" action="/hesabim" class="account-form account-form-separated">
+    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="request-username"/>
+    <Control tag="label" for="change-login">Yeni kullanıcı adı</Control><Control tag="input" id="change-login" name="login" autocomplete="username" required minlength="3" maxlength="40" placeholder={member.login}/>
+    <p>3–40 karakter; Latin harfi, rakam, . _ -. Eski adın yeniden kullanılamaz; profil bağlantın korunur.</p>
+    <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="secondary">Kullanıcı adı değişikliğini başlat</Control>
+   </form>
+   <form method="post" action="/hesabim"><Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="cancel-actions"/><Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="outline">Bekleyen hesap işlemlerini iptal et</Control></form>
+  </section>
+  <section class="account-panel" aria-labelledby="close-title"><h2 id="close-title">Hesabı kapat</h2>
+   <p>E-posta, parola ve Google bağlantın kaldırılır. İçeriklerin “Kapatılmış hesap” adıyla kalır. Kapatma için e-posta onayı gerekir.</p>
+   <form method="post" action="/hesabim" class="account-form">
+    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="request-close"/>
+    <label><input type="checkbox" name="understood" value="1" required/> Hesap kapatmanın sonuçlarını okudum.</label>
+    <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="destructive">Kapatma onayı gönder</Control>
+   </form>
+  </section>
+  <p class="account-help">Hesabınla ilgili yardım için <a href="/iletisim">bize ulaş</a>.</p>
+ </section>
+</div></NativePage></Site>
+<style>
+ .account-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}.account-actions form{display:grid;min-width:0}.account-form-separated{padding-top:20px;border-top:1px solid var(--border)}
+ .account-canvas{width:100%;background:#f7f7f7}
+ .member-account{width:100%;box-sizing:border-box;max-width:640px;margin:0 auto;padding:40px 24px;color:var(--foreground);font-family:Inter,Arial,sans-serif;display:grid;gap:24px}
+ .account-heading{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.account-heading img{border-radius:50%}.account-heading div{flex:1;min-width:120px;display:flex;flex-direction:column;gap:0}.account-heading h1{font-size:26px;line-height:1.3;margin:0;letter-spacing:-.5px}.member-account p{font-size:14px;line-height:1.6;margin:0;color:var(--muted-foreground)}
+ .account-panel{display:grid;gap:16px;padding:24px;border:1px solid var(--border);border-radius:14px;background:var(--background)}.account-panel h2{margin:0;font-size:18px;line-height:1.4;font-weight:600}.account-form{display:grid;gap:8px}.account-form label{font-size:14px;font-weight:500}.account-form input:not([type=checkbox]){width:100%;box-sizing:border-box}.account-form p{font-size:12px;margin-bottom:12px}.member-account a{color:inherit;text-underline-offset:3px}.account-panel form{margin:0}.account-panel button{max-width:100%;white-space:normal}.account-panel,.account-form{min-width:0}.account-form>label:has(input[type=checkbox]){display:flex;align-items:flex-start;gap:8px;line-height:1.5}.account-form input[type=checkbox]{flex:none;margin-top:4px}.account-notice{padding:12px 16px;border:1px solid #86efac;border-radius:8px;background:#f0fdf4;color:#166534!important}.account-error{border-color:#fecaca;background:#fef2f2;color:#991b1b!important}.account-help{text-align:center}
+ @media(max-width:480px){.account-actions{grid-template-columns:1fr}.member-account{padding:28px 16px}.account-panel{padding:20px}.account-heading>a{width:100%}}
+</style>

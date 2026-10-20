@@ -1,0 +1,19 @@
+---
+import type {ArticlePageProps as Props,ArticleRenderModel} from '../lib/render-models';
+import {videoInContent} from '../lib/page-capabilities';
+import {commentAvailability} from '../lib/site-settings.mjs';
+import Site from '../layouts/Site.astro';
+import {loadLegacyArticle,loadArticlePost,loadArticleDiscussion} from '../lib/public-page-data';
+import NativePage from './native/NativePage.astro';
+const {slug,page:requestedPage=1}=Astro.props;
+const legacy=slug.match(/^smf-topic-(\d+)$/);
+if(legacy){const old=loadLegacyArticle(Number(legacy[1]));if(old)return Astro.redirect('/'+old.slug,301);}
+const post=loadArticlePost(slug);
+const preview=!!Astro.locals.admin&&Astro.url.searchParams.has('preview');
+if(!post||(!preview&&post.status!=='published'))return new Response('Haber bulunamadı',{status:404});
+const page=requestedPage,{comments,related}=loadArticleDiscussion(post,page);
+if(page>1&&(page-1)*30>=post.comment_count)return new Response('Yorum sayfası bulunamadı',{status:404});
+const availability=commentAvailability(post,Astro.locals.member);
+const model:ArticleRenderModel={post,related,comments,page,member:Astro.locals.member,availability};
+---
+<Site capabilities={{commentForm:availability.open,newsFeed:false,video:videoInContent(post.content,...comments.map(c=>c.content))}} pollSidebar analytics={{type:'post',post_id:post.id,category_id:post.category_id}} article={true} title={post.title} description={post.excerpt} ><NativePage page="detail" options={model}/></Site>

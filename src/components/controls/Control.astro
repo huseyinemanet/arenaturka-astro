@@ -1,0 +1,25 @@
+---
+import {nextAdminFieldId,describedBy,type AdminField} from '../../lib/admin-fields';
+import {producerAttributes,type ProducerContext} from '../../lib/producer-attributes';
+import {cn} from '../../lib/utils';
+import {nativeSelectWrapperClass,nativeSelectIconClass} from '../../lib/control-primitives/native-select';
+import Icon from '../Icon.astro';
+// A server-only primitive for the existing native markup. Keep native tags,
+// attributes, children and form ownership while supplying registry appearance.
+interface Props extends ProducerContext{tag:string;field?:AdminField;[key:string]:any}
+const {tag:Tag,parentClass,choiceLabel,management=false,field,...attributes}=Astro.props;
+for(const key of Object.keys(attributes))if(key.startsWith('data-astro-cid-')&&attributes[key]===true)attributes[key]='';
+if(management&&['input','select','textarea'].includes(Tag)&&attributes.type!=='hidden'){
+ attributes['data-admin-field']='';
+ attributes.id=field?.id||attributes.id||nextAdminFieldId(Astro.locals);
+ if(field){
+  if(!attributes['aria-label']&&!attributes['aria-labelledby'])attributes['aria-labelledby']=field.captionId;
+  attributes['aria-describedby']=describedBy(attributes['aria-describedby'],field.helpIds);
+ }
+}
+if(Tag==='label'&&field)attributes.for=field.id;
+const output=producerAttributes(Tag,attributes,{parentClass,choiceLabel,management,publicPath:Astro.locals.publicPath});
+const select=Tag==='select'&&output['data-slot']==='native-select'&&!attributes['data-slot'];
+const voidElement=['input','img'].includes(Tag);
+---
+{select?<div class={cn(nativeSelectWrapperClass,management&&'w-full min-w-0 max-w-full')} data-slot="native-select-wrapper"><select {...output}><slot/></select><Icon name="chevron-down" width="12px" height="12px" class={nativeSelectIconClass} aria-hidden="true" focusable={undefined} data-slot="native-select-icon"/></div>:voidElement?<Tag {...output}/>:<Tag {...output}><slot/></Tag>}

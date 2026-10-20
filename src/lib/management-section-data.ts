@@ -1,0 +1,38 @@
+import {memberEditorRecords} from './member-editor-data';
+import type {CategoryRow,MemberRow,MemberGroupRow} from './db-types';
+import {categoryOrderClause} from './category-order.mjs';
+import {siteSetting} from './site-settings.mjs';
+import {memberLevels} from './member-groups.mjs';
+import {all,one,stats,postSelect} from './db.mjs';
+
+// SQL and pagination inputs deliberately retain their previous order and semantics.
+export function loadManagementSection(section:string,url:URL){
+const q=(url.searchParams.get('q')||'').trim().slice(0,150),category=Number(url.searchParams.get('kategori'))||0;
+const status=['published','draft','archived'].includes(url.searchParams.get('durum'))?url.searchParams.get('durum'):'published';
+const page=Math.max(1,Math.min(10000,Number(url.searchParams.get('sayfa'))||1)),limit=Number(siteSetting(section==='medya'?'admin_media_page_size':'admin_page_size')),offset=(page-1)*limit;
+const categories=all<CategoryRow & {count:number}>('SELECT c.*,COUNT(p.id) count FROM categories c LEFT JOIN posts p ON p.category_id=c.id GROUP BY c.id ORDER BY '+categoryOrderClause);
+const s=stats();
+let rows=[],total=0;
+if(section==='haberler'){
+ const search=q.toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
+ const where=' WHERE p.status=? AND (?=0 OR p.category_id=?) AND (?=\'\' OR p.search_text LIKE ?)';
+ const args=[status,category,category,q,'%'+search+'%'];
+ rows=all(postSelect+where+' ORDER BY p.created_at DESC LIMIT ? OFFSET ?',...args,limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM posts p'+where,...args).n;
+}else if(section==='yorumlar'){
+ rows=all('SELECT c.*,(SELECT g.author_email FROM guest_comments g WHERE c.origin=\'guest\' AND g.id=-c.id) private_email,p.title,p.slug FROM comment_entries c JOIN posts p ON p.id=c.post_id WHERE (?=\'\' OR c.content LIKE ? OR c.author_name LIKE ?) ORDER BY c.created_at DESC LIMIT ? OFFSET ?',q,'%'+q+'%','%'+q+'%',limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM comment_entries WHERE (?=\'\' OR content LIKE ? OR author_name LIKE ?)',q,'%'+q+'%','%'+q+'%').n;
+}else if(section==='medya'){
+ rows=all('SELECT * FROM media WHERE (?=\'\' OR alt LIKE ? OR filename LIKE ? OR title LIKE ? OR caption LIKE ?) ORDER BY id DESC LIMIT ? OFFSET ?',q,...Array(4).fill('%'+q+'%'),limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM media WHERE (?=\'\' OR alt LIKE ? OR filename LIKE ? OR title LIKE ? OR caption LIKE ?)',q,...Array(4).fill('%'+q+'%')).n;
+}else if(section==='uyeler'){
+ rows=all('SELECT m.*,(SELECT COUNT(*) FROM posts WHERE author_id=m.id)+(SELECT COUNT(*) FROM comments WHERE author_id=m.id)+(SELECT COUNT(*) FROM guest_comments WHERE member_id=m.id) total_content,(SELECT COUNT(*) FROM posts p WHERE p.author_id=m.id AND p.status=\'published\') posts,(SELECT COUNT(*) FROM comment_entries c WHERE c.author_id=m.id AND c.status=\'approved\') comments FROM members m WHERE (?=\'\' OR display_name LIKE ? OR login LIKE ?) ORDER BY registered_at DESC LIMIT ? OFFSET ?',q,'%'+q+'%','%'+q+'%',limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM members WHERE (?=\'\' OR display_name LIKE ? OR login LIKE ?)',q,'%'+q+'%','%'+q+'%').n;
+}
+const levels=section==='uyeler'?memberLevels(rows.map(m=>m.id)):new Map();
+const manualGroups=section==='uyeler'?all<MemberGroupRow>("SELECT * FROM member_groups WHERE kind='manual' ORDER BY name"):[];
+const editMemberId=Number(url.searchParams.get('duzenle'));
+const editorMembers=section==='uyeler'?memberEditorRecords([...new Set([...rows.map(m=>m.id),...(Number.isSafeInteger(editMemberId)&&editMemberId>0?[editMemberId]:[])])]):[];
+const initialMember=editorMembers.find(m=>m.id===editMemberId)||null;
+const memberReturnUrl=new URL(url);memberReturnUrl.searchParams.delete('duzenle');memberReturnUrl.searchParams.delete('kaydedildi');
+const transferMembers=section==='uyeler'?all<Pick<MemberRow,'id'|'display_name'>>('SELECT id,display_name FROM members ORDER BY display_name'):[];
+return {q,category,status,page,limit,categories,s,rows,total,levels,manualGroups,editorMembers,initialMember,memberReturnUrl,transferMembers};
+}
+
+export function loadArchivedPostCount(){return one<{n:number}>("SELECT COUNT(*) n FROM posts WHERE status='archived'").n;}

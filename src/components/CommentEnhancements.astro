@@ -1,0 +1,27 @@
+<!-- The native form remains usable while its optional editor and dialog load. -->
+<script>
+ const form=document.querySelector<HTMLFormElement>('.public-comment-form');
+ if(form){
+  let pending:Promise<void>|undefined;
+  let observer:IntersectionObserver|undefined;
+  const start=()=>{
+   if(pending)return pending;
+   pending=(async()=>{
+    const [{createElement,Fragment},{createRoot},{default:Rules},{default:Composer}]=await Promise.all([
+     import('react'),import('react-dom/client'),import('./CommentRules'),import('./CommentComposer')
+    ]);
+    const host=document.createElement('div');
+    host.dataset.commentEnhancements='';document.body.append(host);
+    createRoot(host).render(createElement(Fragment,null,createElement(Rules),createElement(Composer)));
+    observer?.disconnect();
+    form.removeEventListener('focusin',start);form.removeEventListener('pointerover',start);
+   })().catch(()=>{pending=undefined;}); // Native textarea and rules link remain available.
+   return pending;
+  };
+  form.addEventListener('focusin',start);form.addEventListener('pointerover',start,{passive:true});
+  if('IntersectionObserver' in window){
+   observer=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting))void start();},{rootMargin:'600px'});
+   observer.observe(form);
+  }else void start();
+ }
+</script>

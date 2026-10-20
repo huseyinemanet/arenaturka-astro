@@ -1,0 +1,6 @@
+---
+import {legacyPath} from '../../lib/public-routes.mjs';
+const target=legacyPath(Astro.url);
+if(!target)return new Response('Sayfa bulunamadı',{status:404});
+return Astro.redirect(target,301);
+---

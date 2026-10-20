@@ -1,0 +1,3 @@
+(()=>{
+document.addEventListener('click',event=>{const a=event.target.closest('.arena-video>a');if(!a)return;const video=new URL(a.href);const id=video.searchParams.get('v');if(video.hostname!=='www.youtube.com'||!id||!/^[A-Za-z0-9_-]{11}$/.test(id))return;event.preventDefault();const frame=document.createElement('iframe');frame.src='https://www.youtube-nocookie.com/embed/'+id+'?autoplay=1';frame.title='YouTube video player';frame.allow='accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share';frame.allowFullscreen=true;a.parentElement.replaceChildren(frame);});
+})();

@@ -1,0 +1,15 @@
+import {SEO} from './src/lib/site-config.mjs';
+import { defineConfig } from 'astro/config';
+import node from '@astrojs/node';
+import react from '@astrojs/react';
+import tailwindcss from '@tailwindcss/vite';
+export default defineConfig({
+  integrations: [react()],
+  site: SEO.origin,
+  output: 'server',
+  security: { allowedDomains: [{ protocol: 'https', hostname: new URL(SEO.origin).hostname }] },
+  // Complete native rendering before sending headers so delayed render failures
+  // retain the logged/private HTTP 500 behavior of the former middleware pass.
+  adapter: node({ mode: 'standalone', experimentalDisableStreaming: true }),
+  vite: { plugins: [tailwindcss()], ssr: { external: ['node:sqlite'] } },
+});

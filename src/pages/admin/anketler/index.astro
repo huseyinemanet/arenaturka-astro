@@ -1,0 +1,33 @@
+---
+
+import Control from "../../../components/controls/Control.astro";
+import Admin from '../../../layouts/Admin.astro';
+import AdminEmpty from '../../../components/AdminEmpty.astro';
+import AdminSearchField from '../../../components/AdminSearchField.astro';
+import AdminPagination from '../../../components/AdminPagination.astro';
+import PollRowActions from '../../../components/PollRowActions';
+import Icon from '../../../components/Icon.astro';
+import {number} from '../../../lib/format.mjs';
+import {loadAnketler} from '../../../lib/management-data/anketler';
+import {adminListUrl} from '../../../lib/admin-pagination.mjs';
+import '../../../styles/poll-admin.css';
+const params=Astro.url.searchParams,csrf=Astro.locals.admin.csrf;
+const data=loadAnketler(params);
+if(data.redirect)return Astro.redirect(data.redirect);
+const {q,status,total,limit,page,rows,tabs}=data;
+const date=value=>new Intl.DateTimeFormat('tr-TR',{timeZone:'Europe/Istanbul',dateStyle:'medium',timeStyle:'short'}).format(new Date(value*1000));
+---
+<Admin title="Anketler" active="polls">
+ <div class="page-heading"><div><h1>Anketler<span class="accent">.</span></h1><p class="muted">Sorunu sor, topluluğun fikrini öğren.</p></div><Control tag="a" parentClass={"page-heading"} class="button primary" href="/admin/anketler/yeni"><Icon name="plus" size={16}/>Yeni anket ekle</Control></div>
+
+ <section class="panel">
+  <div class="table-toolbar"><nav class="tabs" aria-label="Anket durumları">{tabs.map(([value,label,count])=><Control tag="a" parentClass={"tabs"} class:list={['tab',{selected:status===value}]} aria-current={status===value?'page':undefined} href={adminListUrl('/admin/anketler',params,1,{durum:value||null})}>{label}{' '}<span class="admin-badge admin-count">{number(count)}</span></Control>)}</nav></div>
+  <form method="get" class="filterbar filterbar--search" role="search" aria-label="Anketlerde ara"><AdminSearchField value={q} label="Anketlerde ara" placeholder="Soruya göre ara..."/>{status&&<Control tag="input" parentClass={"filterbar filterbar--search"} management type="hidden" name="durum" value={status}/>}<Control tag="button" parentClass={"filterbar filterbar--search"} class="button secondary">Ara</Control></form>
+  <div class="table-scroll"><table class="admin-table polls-table"><thead><tr><th scope="col">ANKET</th><th scope="col">OY</th><th scope="col">BİTİŞ · İSTANBUL</th><th scope="col">İŞLEMLER</th></tr></thead><tbody>{rows.map(item=><tr>
+   <td><Control tag="a" class="table-title" href={'/admin/anketler/'+item.id}>{item.question||'Başlıksız anket'}</Control></td><td data-label="Oy">{number(item.total)}</td><td data-label="Bitiş">{item.closed_at?'Elle bitirildi':item.ends_at?date(item.ends_at):item.duration_seconds===null?'Süresiz':item.published_at?'—':'Yayınlanınca başlar'}</td>
+   <td>{item.status==='trash'?<div class="poll-row-forms"><form action="/api/manage" method="post"><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="id" value={item.id}/><Control tag="input" management type="hidden" name="action" value="restore-poll"/><Control tag="button" class="button secondary small-button">Geri al</Control></form><form action="/api/manage" method="post" data-confirm-resource={item.question||'Anket'}><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="id" value={item.id}/><Control tag="input" management type="hidden" name="action" value="delete-poll"/><Control tag="button" class="button small-button" data-ui-variant="destructive">Kalıcı sil</Control></form></div>:<PollRowActions client:load id={item.id} title={item.question||'Başlıksız anket'} csrf={csrf}/>}</td>
+  </tr>)}</tbody></table></div>
+  {!rows.length&&<AdminEmpty title={q?'Sonuç bulunamadı':'Bu listede anket yok'} description={q?'Başka bir arama dene.':'Yeni bir anket oluşturarak başlayabilirsin.'} href="/admin/anketler/yeni" action="Yeni anket ekle"/>}
+ </section>
+  <AdminPagination total={total} page={page} limit={limit} hrefForPage={n=>adminListUrl('/admin/anketler',params,n)} label="Anket listesi"/>
+</Admin>

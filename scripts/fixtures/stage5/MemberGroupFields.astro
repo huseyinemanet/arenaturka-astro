@@ -1,0 +1,8 @@
+---
+const {group}=Astro.props;
+---
+<label>Grup adı<input name="name" value={group?.name||''} maxlength="60" required placeholder="Örn. Deneyimli Üye"/></label>
+{group?<><input type="hidden" name="kind" value={group.kind}/><p class="admin-field-help">{group.kind==='automatic'?'Otomatik rütbe':'Özel grup'} · Grup türü sabittir.</p></>:<label>Grup türü<select name="kind" data-group-kind><option value="automatic">Otomatik rütbe</option><option value="manual">Özel grup (elle atama)</option></select></label>}
+{(!group||group.kind==='automatic')&&<label data-group-threshold>Rütbe eşiği<input name="min_comments" type="number" min="0" max="1000000000" step="1" value={group?.min_comments??0} required/><span class="admin-field-help">Yayımlanan haber + onaylı yorum toplamına uyan en yüksek rütbe verilir.</span></label>}
+<label>Rozet rengi<input name="color" type="color" value={group?.color||'#64748b'} required/></label>
+<label>Açıklama<textarea name="description" maxlength="300" rows="2" placeholder="Bu grup neyi temsil ediyor?">{group?.description||''}</textarea></label>

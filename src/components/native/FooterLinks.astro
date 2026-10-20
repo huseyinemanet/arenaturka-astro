@@ -1,0 +1,9 @@
+---
+
+import Control from "../controls/Control.astro";
+import type {NativeChromeData} from '../../lib/render-models';
+interface Props{data:NativeChromeData}
+import {SITE} from '../../lib/core.mjs';
+const {data}=Astro.props;
+---
+{data.pages.map((p,i)=><Fragment>{i>0?' · ':''}<Control tag="a" class="at-text at-styles-preset-gl1jkw" href={SITE+'/'+p.slug}>{p.title}</Control></Fragment>)}

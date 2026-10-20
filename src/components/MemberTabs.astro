@@ -1,0 +1,9 @@
+---
+
+import Control from "./controls/Control.astro";
+const {active='members'}=Astro.props;
+---
+<div class="table-toolbar"><nav class="tabs" aria-label="Üye yönetimi bölümleri">
+ <Control tag="a" parentClass={"tabs"} class:list={['tab',{selected:active==='members'}]} href="/admin/uyeler" aria-current={active==='members'?'page':undefined}>Üyeler</Control>
+ <Control tag="a" parentClass={"tabs"} class:list={['tab',{selected:active==='groups'}]} href="/admin/uye-gruplari" aria-current={active==='groups'?'page':undefined}>Üye Grupları</Control>
+</nav></div>

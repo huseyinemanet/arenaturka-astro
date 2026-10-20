@@ -1,0 +1,7 @@
+---
+import type {HTMLAttributes} from 'astro/types';
+import {nativeSelectOptionClasses} from '../../lib/control-primitives/native-select';
+type Props=HTMLAttributes<'option'>;
+const {class:className,...attributes}=Astro.props;
+---
+<option data-slot="native-select-option" class={nativeSelectOptionClasses(className)} {...attributes}><slot/></option>

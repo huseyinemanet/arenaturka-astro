@@ -1,0 +1,57 @@
+[
+  {
+    "id": "gta-v",
+    "game": "Grand Theft Auto V",
+    "url": "https://res.cloudinary.com/dr0lghkx2/image/upload/arenaturka/astro/header-games-20261019/gta-v.webp"
+  },
+  {
+    "id": "gta-vi",
+    "game": "Grand Theft Auto VI",
+    "url": "https://res.cloudinary.com/dr0lghkx2/image/upload/arenaturka/astro/header-games-20261019/gta-vi.webp"
+  },
+  {
+    "id": "rdr2",
+    "game": "Red Dead Redemption 2",
+    "url": "https://res.cloudinary.com/dr0lghkx2/image/upload/arenaturka/astro/header-games-20261019/rdr2-crop-v2.webp"
+  },
+  {
+    "id": "minecraft",
+    "game": "Minecraft",
+    "url": "https://res.cloudinary.com/dr0lghkx2/image/upload/arenaturka/astro/header-games-20261019/minecraft.webp"
+  },
+  {
+    "id": "modern-warfare",
+    "game": "Call of Duty: Modern Warfare",
+    "url": "https://res.cloudinary.com/dr0lghkx2/image/upload/arenaturka/astro/header-games-20261019/modern-warfare.webp"
+  },
+  {
+    "id": "fortnite",
+    "game": "Fortnite",
+    "url": "https://res.cloudinary.com/dr0lghkx2/image/upload/arenaturka/astro/header-games-20261019/fortnite.webp"
+  },
+  {
+    "id": "witcher-3",
+    "game": "The Witcher 3: Wild Hunt",
+    "url": "https://res.cloudinary.com/dr0lghkx2/image/upload/arenaturka/astro/header-games-20261019/witcher-3.webp"
+  },
+  {
+    "id": "elden-ring",
+    "game": "Elden Ring",
+    "url": "https://res.cloudinary.com/dr0lghkx2/image/upload/arenaturka/astro/header-games-20261019/elden-ring.webp"
+  },
+  {
+    "id": "pubg",
+    "game": "PUBG: Battlegrounds",
+    "url": "https://res.cloudinary.com/dr0lghkx2/image/upload/arenaturka/astro/header-games-20261019/pubg.webp"
+  },
+  {
+    "id": "skyrim",
+    "game": "The Elder Scrolls V: Skyrim",
+    "url": "https://res.cloudinary.com/dr0lghkx2/image/upload/arenaturka/astro/header-games-20261019/skyrim.webp"
+  },
+  {
+    "id": "ea-sports-fc",
+    "game": "FIFA / EA Sports FC",
+    "url": "https://res.cloudinary.com/dr0lghkx2/image/upload/arenaturka/astro/header-games-20261019/ea-sports-fc.webp"
+  }
+]

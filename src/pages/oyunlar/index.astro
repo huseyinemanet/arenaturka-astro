@@ -1,0 +1,11 @@
+---
+import type {CategoryRow} from '../../lib/db-types';
+import {categoryOrderClause} from '../../lib/category-order.mjs';
+import Site from '../../layouts/Site.astro';
+import {all} from '../../lib/db.mjs';
+import CategoryDirectory from '../../components/native/CategoryDirectory.astro';
+import NativePage from '../../components/native/NativePage.astro';
+const categories=all<CategoryRow & {count:number;cover:string|null}>("SELECT c.*,(SELECT COUNT(*) FROM posts p WHERE p.category_id=c.id AND p.status='published') count,(SELECT cover FROM posts p WHERE p.category_id=c.id AND p.cover IS NOT NULL ORDER BY created_at DESC LIMIT 1) cover FROM categories c ORDER BY "+categoryOrderClause);
+
+---
+<Site pollSidebar title="Oyunlar · ArenaTurka" ><NativePage page="home" options={{title:'Oyunlar ve kategoriler'}}><CategoryDirectory slot="rows" categories={categories}/></NativePage></Site>

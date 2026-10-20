@@ -1,0 +1,8 @@
+---
+import type {HTMLAttributes} from 'astro/types';
+import {nativeSelectClasses,nativeSelectWrapperClass,nativeSelectIconClass,type NativeSelectSize} from '../../lib/control-primitives/native-select';
+import Icon from '../Icon.astro';
+type Props=Omit<HTMLAttributes<'select'>,'size'> & {size?:NativeSelectSize};
+const {class:className,size='default',...attributes}=Astro.props;
+---
+<div class={nativeSelectWrapperClass} data-slot="native-select-wrapper"><select data-slot="native-select" data-size={size} class={nativeSelectClasses(className)} {...attributes}><slot/></select><Icon name="chevron-down" width="12px" height="12px" class={nativeSelectIconClass} aria-hidden="true" focusable={undefined} data-slot="native-select-icon"/></div>

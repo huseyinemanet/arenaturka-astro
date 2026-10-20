@@ -1,0 +1,23 @@
+---
+import AdminConfirm from '../components/AdminConfirm.astro';
+import '../styles/ui.css';
+import '../styles/admin.css';
+import NativePage from '../components/native/NativePage.astro';
+import BaseLayout from './BaseLayout.astro';
+const {title='Yönetim'}=Astro.props;
+---
+<BaseLayout title={title+' · ArenaTurka'} robots="noindex,nofollow" management skipTo="#main" toaster>
+ <NativePage page="about" management><article class="static-page"><div class="static-content management-native-content"><div class="admin-surface"><slot/></div></div></article></NativePage>
+ <AdminConfirm slot="footer"/>
+</BaseLayout>
+
+<script>
+ import {initAdminConfirmations} from '../lib/admin-confirm';
+ initAdminConfirmations();
+ import {initAdminFormFeedback} from '../lib/admin-form-feedback';
+ initAdminFormFeedback();
+ import {initAdminModal} from '../lib/admin-modal';
+ import {initAdminActions} from '../lib/admin-actions';
+ document.querySelectorAll<HTMLDialogElement>('.admin-modal').forEach(initAdminModal);
+ initAdminActions();
+</script>
