@@ -16,7 +16,7 @@ if(Astro.request.method==='POST'){
  let form;try{form=await Astro.request.formData();}catch{form=new FormData();}
  const result=await submitMemberAccount(Astro,form);
  if(result.status===303)return Astro.redirect('/hesabim?kaydedildi='+result.saved,303);
- Astro.response.status=result.status;error=result.error;
+ Astro.response.status=result.status;error=result.error;if(result.status===503)Astro.response.headers.set('Retry-After','1');
  name=String(form.get('display_name')||name).slice(0,60);
  submittedEmail=String(form.get('email')||'').slice(0,254);submittedLogin=String(form.get('login')||'').slice(0,40);
  version=String(form.get('version')||'');

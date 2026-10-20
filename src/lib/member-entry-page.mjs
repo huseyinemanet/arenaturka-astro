@@ -17,7 +17,7 @@ export async function loadMemberEntry(context,mode){
    const action={login:'login',register:pending?'google-register':'register',forgot:'forgot',reset:'reset',verify:'verify'}[mode];
    const result=form.get('action')===action?await submitMemberEntry(context,form):{status:400,error:'Geçersiz işlem.'};
    if(result.status===303)return {redirect:result.to};
-   context.response.status=result.status;error=result.error;
+   context.response.status=result.status;error=result.error;if(result.status===503)context.response.headers.set('Retry-After','1');
   }
  }
  const errors={uye:'Bu Google hesabıyla giriş tamamlanamadı. Mevcut üyeysen e-posta ile parola belirlemeyi deneyebilir veya destek isteyebilirsin.',dogrulama:'Google ile giriş tamamlanamadı veya iptal edildi. Yeniden deneyebilirsin.',yapilandirma:'Google ile giriş şu anda kullanılamıyor.'};

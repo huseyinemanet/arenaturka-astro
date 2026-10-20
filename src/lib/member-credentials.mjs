@@ -1,6 +1,5 @@
+import {runPassword,passwordFailure,checkPasswordRequest} from './password-pool.mjs';
 import {identityActor,clearIdentityActor} from './member-identity.mjs';
-import {scrypt,randomBytes,timingSafeEqual} from 'node:crypto';
-import {promisify} from 'node:util';
 import {db,one,all,run,setting} from './db.mjs';
 import {token,digest,safeEqual} from './core.mjs';
 import {cookieOptions,memberCookieOptions,createMemberSession,safeReturn} from './member-auth.mjs';
@@ -12,20 +11,8 @@ export const registrationOpen=()=>setting('member_registration_enabled','0')==='
 export const normalizeMemberEmail=value=>String(value||'').trim().toLowerCase();
 export const validMemberEmail=value=>value.length<=254&&/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(value)&&!value.startsWith('.')&&!value.split('@')[0].endsWith('.')&&!value.split('@')[0].includes('..');
 export const validMemberPassword=value=>typeof value==='string'&&value.length>=12&&value.length<=128;
-const derive=promisify(scrypt);
-let workers=0;const waiting=[];
-async function passwordKey(password,salt){
- if(workers>=2)await new Promise(resolve=>waiting.push(resolve));else workers++;
- try{return await derive(password,salt,64,{N:32768,r:8,p:1,maxmem:64*1024*1024});}
- finally{const next=waiting.shift();if(next)next();else workers--;}
-}
-export async function hashMemberPassword(password){const salt=randomBytes(16).toString('hex');return salt+':'+(await passwordKey(password,salt)).toString('hex');}
-export async function checkMemberPassword(password,stored){
- const valid=typeof stored==='string'&&/^[a-f0-9]{32}:[a-f0-9]{128}$/.test(stored);
- const [salt,hash]=valid?stored.split(':'):['0'.repeat(32),'0'.repeat(128)];
- const actual=await passwordKey(String(password||'').slice(0,128),salt);
- return timingSafeEqual(actual,Buffer.from(hash,'hex'))&&valid;
-}
+export const hashMemberPassword=(password,options)=>runPassword('hash-member',{password},options);
+export const checkMemberPassword=(password,stored,options)=>runPassword('verify-member',{password:String(password||'').slice(0,128),stored},options);
 export function memberFormToken(cookies){
  let raw=cookies.get('arena_auth_form')?.value;
  if(!/^[a-f0-9]{64}$/.test(raw||'')){raw=token();cookies.set('arena_auth_form',raw,{...cookieOptions,maxAge:3600});}
@@ -71,9 +58,14 @@ function saveEntryMail(purpose,email,payload,eligible,send,now){
  }catch{db.exec('ROLLBACK');console.error('Üyelik e-posta isteği kaydedilemedi.');return mailUnavailable;}
 }
 
-export async function submitMemberEntry(context,form,{send=queueMemberEmail,mailReady=memberMailConfigured(),now=Math.floor(Date.now()/1000)}={}){
+export async function submitMemberEntry(context,form,options={}){
+ try{return await handleMemberEntry(context,form,options);}catch(error){const result=passwordFailure(error);if(result)return result;throw error;}
+}
+async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=memberMailConfigured(),now=Math.floor(Date.now()/1000)}={}){
  const {request,url,cookies}=context,csrf=cookies.get('arena_auth_form')?.value;
  if(request.headers.get('origin')!==url.origin||!csrf||!safeEqual(String(form.get('csrf')||''),csrf))return {status:403,error:'İstek doğrulanamadı. Sayfayı yenileyip tekrar dene.'};
+ const passwordOptions={signal:request.signal,deadline:Date.now()+3000};
+ checkPasswordRequest(request.signal);
  const action=String(form.get('action')||''),email=normalizeMemberEmail(form.get('email')),password=String(form.get('password')||'');
  if(!limitMemberAuth('ip:'+(request.headers.get('x-real-ip')||'local'),30,900,now))return {status:429,error:'Çok fazla deneme yapıldı. 15 dakika sonra tekrar dene.'};
  if(['login','register','forgot'].includes(action)&&!validMemberEmail(email))return {status:400,error:'Geçerli bir e-posta adresi gir.'};
@@ -97,8 +89,9 @@ export async function submitMemberEntry(context,form,{send=queueMemberEmail,mail
  }
  if(action==='login'){
   const matches=all('SELECT m.*,c.password_hash,c.verified_email FROM members m LEFT JOIN member_credentials c ON c.member_id=m.id WHERE lower(m.email)=?',email);
-  const member=matches.length===1?matches[0]:null,valid=await checkMemberPassword(password,member?.password_hash);
+  const member=matches.length===1?matches[0]:null,valid=await checkMemberPassword(password,member?.password_hash,passwordOptions);
   if(!valid||password.length>128||!member||member.source_active!==1||member.verified_email!==email)return {status:401,error:'E-posta veya parola hatalı. İlk kez e-posta ile giriş yapıyorsan “Parolamı unuttum” bağlantısıyla parola belirleyebilirsin.'};
+  checkPasswordRequest(request.signal,passwordOptions.deadline);
   // Password replacement can run while scrypt is pending. Bind issuance to the
   // current credential under the same write transaction as session insertion.
   let raw;
@@ -120,7 +113,8 @@ export async function submitMemberEntry(context,form,{send=queueMemberEmail,mail
   if(display_name.length<2||display_name.length>60||/[\u0000-\u001f\u007f]/.test(display_name))return {status:400,error:'Görünen adın 2 ile 60 karakter arasında olmalı.'};
   if(!validMemberPassword(password))return {status:400,error:'Parolan 12 ile 128 karakter arasında olmalı.'};
   if(form.get('terms')!=='1')return {status:400,error:'Devam etmek için kullanım koşullarını kabul etmelisin.'};
-  const password_hash=await hashMemberPassword(password);
+  const password_hash=await hashMemberPassword(password,passwordOptions);
+  checkPasswordRequest(request.signal,passwordOptions.deadline);
   if((one('SELECT id FROM members WHERE lower(login)=lower(?)',login)||one('SELECT member_id FROM member_login_history WHERE login=? COLLATE NOCASE',login)))return {status:409,error:'Bu kullanıcı adı kullanılıyor. Başka bir kullanıcı adı seç.'};
   return saveEntryMail('register',email,{login,display_name,password_hash,terms_at:now},()=>one('SELECT id FROM members WHERE lower(email)=?',email)?null:{},send,now);
  }
@@ -132,7 +126,8 @@ export async function submitMemberEntry(context,form,{send=queueMemberEmail,mail
   const purpose=action==='verify'?'register':'reset',row=memberToken(form.get('token'),purpose,now);
   if(!row)return {status:400,error:'Bağlantının süresi dolmuş veya daha önce kullanılmış. Yeni bir bağlantı iste.'};
   if(action==='reset'&&!validMemberPassword(password))return {status:400,error:'Parolan 12 ile 128 karakter arasında olmalı.'};
-  const hash=action==='reset'?await hashMemberPassword(password):null;
+  const hash=action==='reset'?await hashMemberPassword(password,passwordOptions):null;
+  checkPasswordRequest(request.signal,passwordOptions.deadline);
   db.exec('BEGIN IMMEDIATE');
   try{
    // Recheck after password hashing and consume atomically with the account update.

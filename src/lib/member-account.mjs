@@ -1,3 +1,4 @@
+import {passwordFailure,checkPasswordRequest} from './password-pool.mjs';
 import {withMemberWrite,checkMemberVersion,identityActor,clearIdentityActor} from './member-identity.mjs';
 import {liveAccountSession,requestAccountAction} from './member-account-actions.mjs';
 import {db,one,run} from './db.mjs';
@@ -5,7 +6,10 @@ import {safeEqual} from './core.mjs';
 import {validMemberPassword,checkMemberPassword,hashMemberPassword,limitMemberAuth} from './member-credentials.mjs';
 
 // Account actions always take identity from the live session, never from form IDs.
-export async function submitMemberAccount({request,url,locals},form){
+export async function submitMemberAccount(context,form){
+ try{return await handleMemberAccount(context,form);}catch(error){const result=passwordFailure(error);if(result)return result;throw error;}
+}
+async function handleMemberAccount({request,url,locals},form){
  const member=locals.member;
  if(request.headers.get('origin')!==url.origin||!member||!safeEqual(String(form.get('csrf')||''),member.csrf))return {status:403,error:'Oturum doğrulanamadı. Sayfayı yenileyip tekrar dene.'};
  if(!liveAccountSession(member))return {status:403,error:'Hesabına erişilemiyor.'};
@@ -25,13 +29,16 @@ export async function submitMemberAccount({request,url,locals},form){
   return {status:303,saved:'oturumlar'};
  }
  if(action==='password'){
+  const passwordOptions={signal:request.signal,deadline:Date.now()+3000};
+  checkPasswordRequest(request.signal);
   if(!limitMemberAuth('password:'+member.member_id,5))return {status:429,error:'Çok fazla deneme. 15 dakika sonra tekrar dene.'};
   const credential=one('SELECT * FROM member_credentials WHERE member_id=?',member.member_id);
   if(!credential||credential.verified_email!==String(member.email).toLowerCase())return {status:400,error:'İlk parolanı belirlemek için “Parolamı unuttum” bağlantısını kullan.'};
-  if(!await checkMemberPassword(String(form.get('current_password')||''),credential.password_hash))return {status:400,error:'Mevcut parolan doğru değil.'};
+  if(!await checkMemberPassword(String(form.get('current_password')||''),credential.password_hash,passwordOptions))return {status:400,error:'Mevcut parolan doğru değil.'};
   const password=String(form.get('password')||'');
   if(!validMemberPassword(password))return {status:400,error:'Yeni parolan 12 ile 128 karakter arasında olmalı.'};
-  const hash=await hashMemberPassword(password);
+  const hash=await hashMemberPassword(password,passwordOptions);
+  checkPasswordRequest(request.signal,passwordOptions.deadline);
   db.exec('BEGIN IMMEDIATE');
   try{
    if(!liveAccountSession(member)){db.exec('ROLLBACK');return {status:403,error:'Oturumun sonlandırıldı. Yeniden giriş yap.'};}

@@ -1,6 +1,7 @@
+import {runPassword} from './password-pool.mjs';
 import sanitizeHtml from 'sanitize-html';
 import { decodeHTML } from 'entities';
-import { scryptSync, timingSafeEqual, randomBytes, createHash } from 'node:crypto';
+import { timingSafeEqual, randomBytes, createHash } from 'node:crypto';
 import {SEO} from './site-config.mjs';
 export const SITE = SEO.origin;
 export const cleanHtml = value => sanitizeHtml(String(value || ''), {
@@ -15,12 +16,8 @@ export const searchable = value => plain(value).toLocaleLowerCase('tr').normaliz
 export const slugify = value => String(value).toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,100) || 'yeni-yazi';
 export const token = () => randomBytes(32).toString('hex');
 export const digest = value => createHash('sha256').update(value).digest('hex');
-export function hashPassword(password, salt = randomBytes(16).toString('hex')) { return salt+':'+scryptSync(password,salt,64).toString('hex'); }
-export function checkPassword(password, stored) {
-  if(typeof stored!=='string' || !/^[a-f0-9]{32}:[a-f0-9]{128}$/.test(stored)) return false;
-  const [salt,hash]=stored.split(':');
-  return timingSafeEqual(Buffer.from(hash,'hex'),scryptSync(password,salt,64));
-}
+export const hashPassword=(password,salt,options)=>runPassword('hash-legacy',{password,salt},options);
+export const checkPassword=(password,stored,options)=>runPassword('verify-legacy',{password,stored},options);
 export function safeEqual(a,b) { if(typeof a!=='string'||typeof b!=='string')return false;const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y); }
 export function imageType(bytes) {
   const b=Buffer.from(bytes);

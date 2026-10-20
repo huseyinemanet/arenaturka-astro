@@ -123,7 +123,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         return None
 
 
-def request(base, path, fields=None, origin=None, cookie=''):
+def request(base, path, fields=None, origin=None, cookie='', extra_headers=None):
     headers = {'User-Agent': 'ArenaTurka-Release-Check/1.0'}
     if base.startswith('http://127.0.0.1:'):
         headers.update({'Host': 'arenaturka.com', 'X-Forwarded-Proto': 'https'})
@@ -131,6 +131,7 @@ def request(base, path, fields=None, origin=None, cookie=''):
         headers['Origin'] = origin
     if cookie:
         headers['Cookie'] = cookie
+    headers.update(extra_headers or {})
     data = urllib.parse.urlencode(fields).encode() if fields is not None else None
     req = urllib.request.Request(base + path, data=data, headers=headers)
     try:
@@ -453,6 +454,97 @@ def verify_previous_member_writes(base, data, cookie, csrf):
     print('PASS previous image member writes advance identity version and audit', flush=True)
 
 
+def password_capacity_status(base, cookie):
+    status, _, body = request(base, '/api/password-capacity', cookie=cookie)
+    if status != 200:
+        raise RuntimeError('Password capacity requires an authenticated status endpoint')
+    state = json.loads(body)
+    if state.get('limits') != {'active':1,'waiting':8,'timeoutMs':2500} or state.get('active',99)>1 or state.get('waiting',99)>8:
+        raise RuntimeError('Password capacity exceeded its shared limits')
+    return state
+
+
+def verify_password_capacity(base, data, cookie, container):
+    if not container.startswith('arenaturka-release-check-'):
+        raise RuntimeError('Password load tests require a disposable candidate container')
+    if request(base, '/api/password-capacity')[0] != 303:
+        raise RuntimeError('Password status endpoint must require authentication')
+    state = password_capacity_status(base, cookie)
+    if not state.get('ready') or state.get('pid') == state.get('webPid'):
+        raise RuntimeError('Password computation must run outside the web process')
+    status, headers, body = request(base, '/giris')
+    form = re.search(r'name="csrf" value="([a-f0-9]{64})"', body.decode())
+    auth_cookie = re.search(r'arena_auth_form=([a-f0-9]{64})', '\n'.join(headers.get_all('Set-Cookie') or []))
+    if status != 200 or not form or not auth_cookie:
+        raise RuntimeError('Password load fixture could not capture the real login form')
+    from concurrent.futures import ThreadPoolExecutor
+    from urllib.parse import urlsplit, urlencode
+    import http.client
+    address = urlsplit(base)
+    member_cookie = 'arena_auth_form=' + auth_cookie[1]
+    stamp = secrets.token_hex(4)
+    def submit(index):
+        admin = index % 3 == 0
+        fields = {'username':'absent-'+stamp,'password':'synthetic password 123'} if admin else {'action':'login','csrf':form[1],'email':'absent-'+stamp+str(index)+'@example.test','password':'synthetic password 123'}
+        return request(base, '/api/login' if admin else '/giris', fields, 'https://arenaturka.com', member_cookie,
+                       extra_headers={'X-Real-IP':'198.51.100.'+str(index+1)})[0]
+    def signal(pid, value):
+        command('docker','exec',container,'node','-e','process.kill(Number(process.argv[1]),process.argv[2])',str(pid),value)
+    def wait_state(predicate):
+        for _ in range(100):
+            current=password_capacity_status(base,cookie)
+            if predicate(current):return current
+            time.sleep(.02)
+        raise RuntimeError('Password worker did not recover within the candidate check')
+    paused=state['pid']
+    try:
+        signal(paused,'SIGSTOP')
+        with ThreadPoolExecutor(max_workers=24) as pool:
+            futures=[pool.submit(submit,i) for i in range(24)]
+            wait_state(lambda s:s['active']==1 and s['waiting']==8 and s['counts']['rejected']>0)
+            # This GET must complete while the computation process remains paused.
+            if request(base,'/giris')[0] != 200:
+                raise RuntimeError('Public HTTP stopped responding during password saturation')
+            signal(paused,'SIGCONT');paused=None
+            results=[future.result() for future in futures]
+        if 503 not in results or any(status not in (303,401,503) for status in results):
+            raise RuntimeError('Password saturation did not fail fast and recover cleanly')
+        wait_state(lambda s:s['active']==0 and s['waiting']==0)
+        # Test real socket cancellation of queued and active HTTP work. No
+        # plaintext password or authentication secret is stored in a job table.
+        state=password_capacity_status(base,cookie);paused=state['pid'];cancelled=state['counts']['cancelled']
+        signal(paused,'SIGSTOP')
+        def open_login(index):
+            connection=http.client.HTTPConnection(address.hostname,address.port,timeout=10)
+            connection.request('POST','/giris',urlencode({'action':'login','csrf':form[1],'email':'cancel-'+stamp+str(index)+'@example.test','password':'synthetic password 123'}),
+                               {'Host':'arenaturka.com','X-Forwarded-Proto':'https','Origin':'https://arenaturka.com','Content-Type':'application/x-www-form-urlencoded','Cookie':member_cookie,'X-Real-IP':'203.0.113.'+str(index+1)})
+            return connection
+        first=open_login(1);wait_state(lambda s:s['active']==1)
+        second=open_login(2);wait_state(lambda s:s['waiting']==1)
+        second.close();wait_state(lambda s:s['waiting']==0 and s['counts']['cancelled']>cancelled)
+        first.close();wait_state(lambda s:s['pid']!=paused and s['ready'] and s['active']==0 and s['waiting']==0)
+        paused=None
+        # Real process failure is independent from request cancellation.
+        previous=password_capacity_status(base,cookie)['pid'];signal(previous,'SIGKILL')
+        wait_state(lambda s:s['ready'] and s['pid']!=previous)
+        salt=secrets.token_hex(16)
+        digest=hashlib.scrypt(b'synthetic password 123',salt=salt.encode(),n=16384,r=8,p=1,dklen=64,maxmem=64*1024*1024).hex()
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+            db.execute('INSERT INTO admins(username,password_hash) VALUES(?,?)',('password-fixture-'+stamp,salt+':'+digest))
+        status, headers, _ = request(base,'/api/login',{'username':'password-fixture-'+stamp,'password':'synthetic password 123'},'https://arenaturka.com',
+                                     extra_headers={'X-Real-IP':'198.51.100.240'})
+        if status != 303 or headers.get('Location')!='/admin' or not any('arena_admin=' in value for value in headers.get_all('Set-Cookie') or []):
+            raise RuntimeError('Valid login did not recover after password worker restart')
+        final=password_capacity_status(base,cookie)
+        if final['counts']['peakWaiting']>8 or final['counts']['peakActive']>1:
+            raise RuntimeError('Password load exceeded bounded capacity')
+        print('PASS HTTP shared password capacity, responsive public route, disconnect cancellation and process recovery',flush=True)
+    finally:
+        if paused:
+            try:signal(paused,'SIGCONT')
+            except Exception:pass
+
+
 def isolated_runtime(image, data, core_tests=True, fixtures=None):
     name = 'arenaturka-release-check-' + secrets.token_hex(5)
     with closing(sqlite3.connect(data / 'arena.sqlite')) as copy, copy:
@@ -477,8 +569,10 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
                     'scripts/production-build.test.mjs', 'scripts/core.test.mjs', stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/mail-reliability.test.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/member-identity.test.mjs',stream=True)
+            command('docker','exec','-w','/app',name,'node','--test','scripts/password-capacity.test.mjs',stream=True)
             verify_mail_status(base, cookie='arena_admin='+token, csrf=csrf)
             command('docker','exec',name,'node','scripts/check-mail-processes.mjs',stream=True)
+            command('docker','exec',name,'node','scripts/check-password-process.mjs',stream=True)
         command('docker', 'exec', name, 'node', 'scripts/healthcheck.mjs', stream=True)
         cookie = 'arena_admin=' + token
         with closing(sqlite3.connect(data / 'arena.sqlite')) as connection, connection:
@@ -507,6 +601,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
             fixtures = verify_editor_conflicts(base, data, cookie, csrf)
             verify_media_conflicts(base, data, cookie, csrf)
             verify_member_conflicts(base, data, cookie, csrf)
+            verify_password_capacity(base,data,cookie,name)
         elif fixtures:
             verify_previous_content_writes(base, data, cookie, csrf, fixtures)
             verify_previous_media_writes(base, data, cookie, csrf)
@@ -681,7 +776,7 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'member-identity-conflicts-and-audit'],
+                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery'],
                  'schema_migrations': migration_summary,
                  'source_hashes': expected}
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')

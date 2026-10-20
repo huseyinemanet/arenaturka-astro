@@ -254,6 +254,21 @@ class ReleaseSafetyTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'Stale/missing member version'):
                     release.verify_member_conflicts('http://candidate', data, 'cookie', 'csrf')
 
+    def test_password_gate_requires_authenticated_status(self):
+        with patch.object(release, 'request', return_value=(500, {}, b'')):
+            with self.assertRaisesRegex(RuntimeError, 'authenticated status'):
+                release.password_capacity_status('http://candidate', 'cookie')
+
+    def test_password_gate_rejects_excess_capacity(self):
+        state={'limits':{'active':1,'waiting':8,'timeoutMs':2500},'active':2,'waiting':9}
+        with patch.object(release, 'request', return_value=(200, {}, release.json.dumps(state).encode())):
+            with self.assertRaisesRegex(RuntimeError, 'shared limits'):
+                release.password_capacity_status('http://candidate', 'cookie')
+
+    def test_password_load_gate_cannot_target_a_live_container(self):
+        with self.assertRaisesRegex(RuntimeError, 'disposable candidate'):
+            release.verify_password_capacity('http://live', Path('/data'), 'cookie', 'arenaturka-astro-web-1')
+
     def test_actual_dockerfiles_are_independent_and_equivalent(self):
         release.validate_dockerfiles(Path(__file__).resolve().parent.parent)
 

@@ -49,7 +49,7 @@ try{
  run('INSERT OR IGNORE INTO settings VALUES(?,?)','source_counts',JSON.stringify(source.counts));
  if(!one('SELECT id FROM admins LIMIT 1')){
   const username='arenaturka_admin',password=token();
-  run('INSERT INTO admins(username,password_hash) VALUES(?,?)',username,hashPassword(password));
+  run('INSERT INTO admins(username,password_hash) VALUES(?,?)',username,await hashPassword(password));
   writeFileSync(resolve(DATA_DIR,'admin-access.json'),JSON.stringify({url:SITE+'/admin',username,password},null,2),{mode:0o600});
  }
  db.exec('COMMIT');
