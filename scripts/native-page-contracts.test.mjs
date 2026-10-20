@@ -51,6 +51,20 @@ test('Native member hosts, article scaffolding, rich content and comments preser
  await compare('detail',[],{post,related:posts.slice(1,4),comments:[],page:2});
 });
 
+test('Signed-in comment forms omit identity fields while guest forms still require them',async()=>{
+ const {findAll}=await import('domutils');
+ const post={...posts[0],comment_count:0};
+ const member={member_id:1,display_name:'İzmir & İstanbul',email:'fixture@example.test',csrf:'csrf'};
+ for(const current of [null,member]){
+  const html=await renderer.render('src/components/native/CommentForm.astro',{post,member:current});
+  const fields=findAll(n=>['input','textarea'].includes(n.name),parseDocument(html).children);
+  assert.equal(fields.some(n=>n.attribs.name==='name'),!current);
+  assert.equal(fields.some(n=>n.attribs.name==='email'),!current);
+  assert.equal(fields.filter(n=>n.attribs.name==='comment'&&'required' in n.attribs).length,1);
+  if(current)assert(!html.includes(current.email),'Member email is not rendered into the form');
+ }
+});
+
 test('Native comment forms preserve closed, expired and login-required states',async()=>{
  const post={...posts[0],comment_count:0};
  for(const fields of [{comments_enabled:'0'},{comments_enabled:'1',guest_comments_enabled:'0'},{guest_comments_enabled:'1',comment_close_days:'1'}]){

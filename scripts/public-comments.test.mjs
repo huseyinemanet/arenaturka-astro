@@ -45,6 +45,16 @@ test('Signed-in comments keep the verified source identity and moderation despit
  const visible=one('SELECT * FROM comment_entries WHERE id=?',-row.id);assert.equal(visible.author_id,1);assert(!('author_email' in visible));
  assert.equal(one('SELECT COUNT(*) n FROM members').n,1);assert.equal(one('SELECT COUNT(*) n FROM comments').n,0);
 });
+test('Signed-in comments accept only the comment and form protection fields',async()=>{
+ const {createMemberSession,readMemberSession}=await import('../src/lib/member-auth.mjs');
+ run("UPDATE members SET email='no-fields@example.test' WHERE id=1");
+ const member=readMemberSession(createMemberSession(1)),data=new FormData();
+ for(const [key,value]of Object.entries({post_id:'1',token:commentFormToken(1,Math.floor(Date.now()/1000)-3),comment:'Ad ve e-posta alanları olmadan üye yorumu'}))data.set(key,value);
+ const response=await POST({request:new Request(origin+'/yorum-gonder',{method:'POST',body:data,headers:{Origin:origin,Accept:'application/json','x-real-ip':'member-no-fields'}}),url:new URL(origin+'/yorum-gonder'),locals:{member}});
+ assert.equal(response.status,202);assert.equal((await response.json()).accepted,true);
+ const row=one('SELECT * FROM guest_comments ORDER BY id DESC LIMIT 1');
+ assert.equal(row.member_id,1);assert.equal(row.author_name,member.display_name);assert.equal(row.author_email,member.email);assert.equal(row.status,'pending');
+});
 test('Submitted smileys persist through moderation and render the original SVG files',async()=>{
  const {nativeComments}=await import('../src/lib/theme.mjs');
  const {default:emojis}=await import('../src/lib/comment-emojis.json',{with:{type:'json'}});
