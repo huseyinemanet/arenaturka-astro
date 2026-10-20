@@ -1,0 +1,22 @@
+---
+
+import Control from "./controls/Control.astro";
+import Icon from './Icon.astro';
+import RelativeTime from './RelativeTime.astro';
+import {readTechnicalHealth} from '../lib/technical-health.mjs';
+import {formatGB, resourceState, stateLabels} from '../lib/technical-status.mjs';
+const {host,fresh,state,software} = await readTechnicalHealth();
+const diskPercent = host ? Math.round(host.disk.used / host.disk.total * 100) : null;
+const diskState = fresh ? resourceState(diskPercent) : 'unknown';
+const measured = host ? new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(host.collectedAt)) : null;
+---
+<section class="panel overview-health" aria-label="Teknik durum özeti">
+ <div class="overview-system"><Icon name="activity" size={16}/><span>Sistem</span><strong class:list={['admin-badge overview-status','status-'+state]}>{stateLabels[state]}</strong>{software.updates>0&&<span class="admin-badge overview-status status-warning">{software.updates} uygulanabilir güncelleme</span>}{software.unknown>0&&<span class="admin-badge overview-status status-unknown">{software.unknown} sürüm doğrulanamadı</span>}</div>
+ <div class="overview-disk"><span>Disk</span>{host?<><strong>{diskPercent}%</strong><progress aria-label="Disk doluluk oranı" value={diskPercent} max="100" class={'status-'+diskState}></progress><span class="overview-capacity">{formatGB(host.disk.used)} / {formatGB(host.disk.total)}</span><span class="muted">{formatGB(host.disk.free)} boş</span>{!fresh&&<span class="admin-badge overview-status status-unknown">Eski ölçüm</span>}</>:<span class="muted">Ölçüm bekleniyor</span>}</div>
+ <Control tag="a" parentClass={"panel overview-health"} href="/admin/teknik" class="overview-details" title={measured?'Son sunucu ölçümü: '+measured+' · Türkiye saati':'Teknik durum ayrıntıları'}><span class="overview-measured"><RelativeTime value={host?.collectedAt}/></span>Ayrıntılar<Icon name="chevron" size={14}/></Control>
+</section>
+<style>
+.overview-health{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:12px var(--admin-card-padding);margin-bottom:var(--admin-space);font-size:12px;line-height:1.5}
+.overview-system,.overview-disk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}.overview-system>span:not(.admin-badge),.overview-disk>span:first-child{color:#525252}.overview-details{margin-left:auto;display:inline-flex;align-items:center;gap:4px;min-height:28px;color:inherit;font-size:12px;white-space:nowrap}.overview-measured{color:#525252;font-size:11px;margin-right:4px}.overview-disk progress{width:64px;height:5px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:#eee;accent-color:#759d43}.overview-disk progress::-webkit-progress-bar{background:#eee}.overview-disk progress::-webkit-progress-value{background:#759d43}.overview-disk progress.status-warning{accent-color:#c18a22}.overview-disk progress.status-warning::-webkit-progress-value{background:#c18a22}.overview-disk progress.status-error{accent-color:#ca4c40}.overview-disk progress.status-error::-webkit-progress-value{background:#ca4c40}.overview-disk progress.status-unknown{accent-color:#999}.overview-disk progress.status-unknown::-webkit-progress-value{background:#999}
+@media(max-width:600px){.overview-health{gap:8px 12px;padding:10px 12px}.overview-system{order:0}.overview-details{order:1}.overview-disk{order:2;flex-basis:100%;font-size:11px;gap:6px}.overview-disk progress{width:44px}}
+</style>

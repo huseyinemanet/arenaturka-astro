@@ -1,0 +1,12 @@
+---
+
+import Control from "../controls/Control.astro";
+import type {NativeChromeData,ResponsiveVariant} from '../../lib/render-models';
+interface Props{variant:ResponsiveVariant;scope?:string;data?:NativeChromeData}
+import {icon} from '../../lib/icons.mjs';
+import {renderEmptyState} from '../SharedEmpty';
+const {variant,scope=''}=Astro.props;
+const id='header-search-'+variant+scope;
+const resultsId='header-search-'+variant+'-results'+scope;
+---
+<form class="inline-search dark" action="/arama" method="get" data-clean-search role="search"><Control tag="input" parentClass={"inline-search dark"} id={id} name="q" type="search" role="combobox" aria-label="Sitede ara" aria-autocomplete="list" aria-expanded="false" aria-controls={resultsId} autocomplete="off" placeholder="Arama yap…" maxlength="150"/><Control tag="button" parentClass={"inline-search dark"} type="submit" aria-label="Ara"><Fragment set:html={icon('search',{size:18})}/></Control><template class="inline-search-empty"><Fragment set:html={renderEmptyState({className:'site-empty--compact',titleAs:'p',title:'Sonuç bulunamadı',description:'Bu aramayla eşleşen içerik bulunamadı.'})}/></template><div data-slot="combobox-popup" class="inline-search-panel" hidden><div class="inline-search-status" role="status"></div><ul id={resultsId} role="listbox" aria-label="Arama önerileri"></ul><Control tag="a" parentClass={"inline-search-panel"} class="inline-search-all" href="/haberler">Tüm sonuçları gör</Control></div></form>

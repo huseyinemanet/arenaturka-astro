@@ -1,0 +1,12 @@
+---
+import SiteHealthTabs from './SiteHealthTabs.astro';
+const {active='status'}=Astro.props;
+---
+<section class="panel technical-panel" aria-label="Site sağlığı">
+ <div class="table-toolbar"><SiteHealthTabs active={active}/></div>
+ <div class="technical-panel-body"><slot/></div>
+</section>
+<style>
+.technical-panel-body{padding:var(--admin-card-padding)}
+:global(.admin-surface .technical-panel .health-tabs){margin:0;border-bottom:0}
+</style>

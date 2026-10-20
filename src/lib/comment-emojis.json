@@ -1,0 +1,218 @@
+[
+  {
+    "file": "angry",
+    "label": "Kızgın",
+    "code": ">:(",
+    "emoji": "😠"
+  },
+  {
+    "file": "cool",
+    "label": "Havalı",
+    "code": "8)",
+    "emoji": "😎"
+  },
+  {
+    "file": "exclamation",
+    "label": "Ünlem",
+    "code": ":!:",
+    "emoji": "❗"
+  },
+  {
+    "file": "cry",
+    "label": "Ağla",
+    "code": ":'(",
+    "emoji": "😢"
+  },
+  {
+    "file": "sad",
+    "label": "Üzgün",
+    "code": ":(",
+    "emoji": "🙁"
+  },
+  {
+    "file": "smile",
+    "label": "Gülümse",
+    "code": ":)",
+    "emoji": "🙂"
+  },
+  {
+    "file": "heart",
+    "label": "Kalp / öp",
+    "code": ":-*",
+    "emoji": "❤️"
+  },
+  {
+    "file": "blush",
+    "label": "Mahcup",
+    "code": ":-[",
+    "emoji": "😊"
+  },
+  {
+    "file": "undecided",
+    "label": "Kararsız",
+    "code": ":-\\",
+    "emoji": "😕"
+  },
+  {
+    "file": "censored",
+    "label": "Suskun",
+    "code": ":-X",
+    "emoji": "🤐"
+  },
+  {
+    "file": "rolleyes",
+    "label": "Göz devir",
+    "code": "::)",
+    "emoji": "🙄"
+  },
+  {
+    "file": "arrow",
+    "label": "Ok",
+    "code": ":arrow:",
+    "emoji": "➡️"
+  },
+  {
+    "file": "at",
+    "label": "Et",
+    "code": ":at:",
+    "emoji": "@"
+  },
+  {
+    "file": "confused",
+    "label": "Kafası karışık",
+    "code": ":confused:",
+    "emoji": "😕"
+  },
+  {
+    "file": "lol",
+    "label": "Kahkaha",
+    "code": ":D",
+    "emoji": "😆"
+  },
+  {
+    "file": "dead",
+    "label": "Bayıl",
+    "code": ":dead:",
+    "emoji": "😵"
+  },
+  {
+    "file": "dodgy",
+    "label": "Kuşku",
+    "code": ":dodgy:",
+    "emoji": "🤨"
+  },
+  {
+    "file": "evil",
+    "label": "Şeytan",
+    "code": ":evil:",
+    "emoji": "😈"
+  },
+  {
+    "file": "frozen",
+    "label": "Donmuş",
+    "code": ":frozen:",
+    "emoji": "🥶"
+  },
+  {
+    "file": "grimace",
+    "label": "Grimasa",
+    "code": ":grimace:",
+    "emoji": "😬"
+  },
+  {
+    "file": "hot",
+    "label": "Ateş",
+    "code": ":hot:",
+    "emoji": "🥵"
+  },
+  {
+    "file": "lightbulb",
+    "label": "Fikir",
+    "code": ":idea:",
+    "emoji": "💡"
+  },
+  {
+    "file": "like",
+    "label": "Beğen",
+    "code": ":like:",
+    "emoji": "👍"
+  },
+  {
+    "file": "shocked",
+    "label": "Şok",
+    "code": ":o",
+    "emoji": "😮"
+  },
+  {
+    "file": "tongue",
+    "label": "Dil",
+    "code": ":P",
+    "emoji": "😛"
+  },
+  {
+    "file": "shy",
+    "label": "Utangaç",
+    "code": ":shy:",
+    "emoji": "😳"
+  },
+  {
+    "file": "sick",
+    "label": "Hasta",
+    "code": ":sick:",
+    "emoji": "🤢"
+  },
+  {
+    "file": "unlike",
+    "label": "Beğenme",
+    "code": ":unlike:",
+    "emoji": "👎"
+  },
+  {
+    "file": "surprise",
+    "label": "Hayret",
+    "code": ":wow:",
+    "emoji": "😲"
+  },
+  {
+    "file": "wtf",
+    "label": "WTF",
+    "code": ":wtf:",
+    "emoji": "😳"
+  },
+  {
+    "file": "yawn",
+    "label": "Esneme",
+    "code": ":yawn:",
+    "emoji": "🥱"
+  },
+  {
+    "file": "zzz",
+    "label": "Uyku",
+    "code": ":zzz:",
+    "emoji": "😴"
+  },
+  {
+    "file": "neutral",
+    "label": "Nötr",
+    "code": ":|",
+    "emoji": "😐"
+  },
+  {
+    "file": "wink",
+    "label": "Kırp",
+    "code": ";)",
+    "emoji": "😉"
+  },
+  {
+    "file": "biggrin",
+    "label": "Küçük sırıt",
+    "code": ";D",
+    "emoji": "😁"
+  },
+  {
+    "file": "sleepy",
+    "label": "Uykulu",
+    "code": "|-)",
+    "emoji": "😪"
+  }
+]

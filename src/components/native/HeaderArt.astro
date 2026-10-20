@@ -1,0 +1,11 @@
+---
+
+import Control from "../controls/Control.astro";
+import slides from '../../lib/header-slides.json';
+const sizes='(max-width: 809.98px) 100vw, (max-width: 1399.98px) 720px, 960px';
+const attributes=(slide:(typeof slides)[number],deferred:boolean)=>{
+ const base='/tema/header-images/'+slide.id,prefix=deferred?'data-':'';
+ return {[prefix+'src']:base+'-960.webp',[prefix+'srcset']:[480,640,960].map(w=>base+'-'+w+'.webp '+w+'w').join(', '),[prefix+'sizes']:sizes,'data-optimized-image':'1'};
+};
+---
+<div class="arena-header-hero"><div class="arena-header-slides">{slides.map((slide,i)=><Control tag="img" class={'arena-header-slide'+(!i?' is-active':'')} data-game={slide.game} {...attributes(slide,i>0)} width="1672" height="941" alt="" decoding={!i?'sync':'async'} fetchpriority={!i?'high':undefined}/>)}</div><div class="arena-header-fx"><canvas class="arena-header-canvas"></canvas></div><div class="arena-header-shine"></div></div>

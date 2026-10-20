@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const dir=mkdtempSync(join(tmpdir(),'arena-profile-comments-'));process.env.DATA_DIR=dir;
+const {db,run}=await import('../src/lib/db.mjs');
+const {resolvePublicRoute,legacyPath,publicArchive,loadPublicArchive}=await import('../src/lib/public-routes.mjs');
+const {profileCommentPath,profileTabs}=await import('../src/lib/profile-view.mjs');
+const {structuredData}=await import('../src/lib/seo.mjs');
+run("INSERT INTO members(id,login,display_name,email,registered_at) VALUES(1,'Boss','Boss','private@example.com',1),(2,'Other','Boss','',1),(3,'Empty','Empty','',1)");
+run("INSERT INTO categories VALUES(1,'Test','','test')");
+for(const [id,status] of [[1,'published'],[2,'draft']])run('INSERT INTO posts(id,title,slug,content,category_id,author_id,status,created_at,updated_at) VALUES(?,?,?,?,1,1,?,1,1)',id,'Haber '+id,'news-'+id,'<p>Haber</p>',status);
+for(let id=1;id<=31;id++)run("INSERT INTO comments(id,post_id,author_id,author_name,content,created_at,status) VALUES(?,1,2,'Boss',?,?, 'approved')",id,'<p>Other '+id+'</p>',id);
+for(let id=101;id<=112;id++)run("INSERT INTO comments(id,post_id,author_id,author_name,content,created_at,status) VALUES(?,1,1,'Boss',?,?, 'approved')",id,'<p>Own '+id+'</p>',id);
+run("INSERT INTO guest_comments(id,post_id,member_id,author_name,author_email,content,created_at,status,request_hash) VALUES(1,1,1,'Boss','secret@example.com','<p>Account reply</p><script>alert(1)</script><a href=\"javascript:alert(1)\">unsafe</a>',200,'approved','a'),(2,1,1,'Boss','','Pending secret',201,'pending','b'),(3,1,NULL,'Boss','','Unlinked guest secret',202,'approved','c')");
+run("INSERT INTO comments(id,post_id,author_id,author_name,content,created_at,status) VALUES(201,1,1,'Boss','Hidden secret',203,'hidden'),(202,2,1,'Boss','Draft secret',204,'approved')");
+run("INSERT INTO member_login_history(login,member_id) VALUES('OldBoss',1)");
+test('Profile comments use account identity, public parents and approved status for both sources',()=>{
+ const route=resolvePublicRoute('/profil/Boss/yorumlar');assert.equal(route.tab,'comments');assert.equal(route.base,'/profil/Boss/yorumlar');
+ const first=loadPublicArchive(route);assert.equal(first.total,13);assert.deepEqual(first.profileCounts,{posts:1,comments:13});assert.equal(first.comments.length,10);assert.equal(first.comments[0].id,-1);
+ const second=loadPublicArchive(resolvePublicRoute('/profil/Boss/yorumlar/sayfa/2'));assert.equal(second.comments.length,3);
+ assert.equal(new Set([...first.comments,...second.comments].map(c=>c.id)).size,13);
+ assert.equal(publicArchive(resolvePublicRoute('/profil/Boss/yorumlar/sayfa/3')),null);
+ const html=publicArchive(route).html;assert.match(html,/Haberler \(1\)/);assert.match(html,/Yorumlar \(13\)/);assert.match(html,/href="\/profil\/Boss\/yorumlar\/sayfa\/2"/);
+ assert.match(html,/href="\/news-1\/yorumlar\/sayfa\/2#yorum--1"/);
+ assert.doesNotMatch(html,/Hidden secret|Draft secret|Pending secret|Unlinked guest secret|Other 31|private@example.com|secret@example.com|<script>alert|javascript:alert/);
+ assert.match(html,/Account reply/);
+ assert.match(profileTabs(route),/href="\/profil\/Boss\/yorumlar" aria-current="page">Yorumlar/);
+ assert.match(profileTabs(resolvePublicRoute('/profil/Boss')),/href="\/profil\/Boss" aria-current="page">Haberler/);
+});
+test('Comment deep links follow article pagination and its signed-id tie ordering',()=>{
+ const first=loadPublicArchive(resolvePublicRoute('/profil/Boss/yorumlar')).comments[0];assert.equal(first.comment_rank,44);
+ assert.equal(profileCommentPath(first),'/news-1/yorumlar/sayfa/2#yorum--1');
+ assert.equal(profileCommentPath({slug:'news-1',id:1,comment_rank:30}),'/news-1#yorum-1');
+ assert.equal(profileCommentPath({slug:'news-1',id:2,comment_rank:31}),'/news-1/yorumlar/sayfa/2#yorum-2');
+ // An account-linked guest reply at the same time sorts before the positive source ID.
+ run("INSERT INTO guest_comments(id,post_id,member_id,author_name,content,created_at,status,request_hash) VALUES(4,1,1,'Boss','Tie',31,'approved','d')");
+ const model=loadPublicArchive(resolvePublicRoute('/profil/Boss/yorumlar/sayfa/2'));
+ assert.equal(model.comments.find(c=>c.id===-4).comment_rank,31);
+});
+test('Comment routes retain canonical redirects and empty profiles remain usable',()=>{
+ for(const prefix of ['yazar','profil'])assert.equal(legacyPath(new URL('https://arenaturka.com/'+prefix+'/OldBoss/yorumlar/sayfa/2?ref=test')),'/profil/Boss/yorumlar/sayfa/2?ref=test');
+ assert.equal(legacyPath(new URL('https://arenaturka.com/profil/boss/yorumlar?sayfa=2')),'/profil/Boss/yorumlar/sayfa/2');
+ assert.equal(legacyPath(new URL('https://arenaturka.com/profil/Boss/yorumlar/sayfa/1')),'/profil/Boss/yorumlar');
+ for(const path of ['/profil/Boss/yorumlar/extra','/profil/Boss/yorumlar/sayfa/0','/profil/Boss/yorumlar/sayfa/10001'])assert.equal(resolvePublicRoute(path),null);
+ const html=publicArchive(resolvePublicRoute('/profil/Empty/yorumlar')).html;assert.match(html,/Henüz yorum yok/);assert.doesNotMatch(html,/Henüz haber yok/);assert.match(html,/Haberler \(0\)/);assert.match(html,/Yorumlar \(0\)/);
+ assert.equal(structuredData('/profil/Boss/yorumlar','Boss · Profili','').find(x=>x['@type']==='ProfilePage').mainEntity.name,'Boss');
+});
+test.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});

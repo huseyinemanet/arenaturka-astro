@@ -1,0 +1,13 @@
+---
+
+
+import FieldCaption from "./controls/FieldCaption.astro";
+import {adminField} from "../lib/admin-fields";
+import Control from "./controls/Control.astro";
+const {group}=Astro.props;
+---
+{((__field1)=><Control field={__field1} tag="label"><FieldCaption id={__field1.captionId} caption={"Grup adı"} required={true}/><Control field={__field1} tag="input" management name="name" value={group?.name||''} maxlength="60" required placeholder="Örn. Deneyimli Üye"/></Control>)(adminField(Astro.locals,undefined,true,[]))}
+{group?<><Control tag="input" management type="hidden" name="kind" value={group.kind}/><p class="admin-field-help">{group.kind==='automatic'?'Otomatik rütbe':'Özel grup'} · Grup türü sabittir.</p></>:((__field2)=><Control field={__field2} tag="label"><FieldCaption id={__field2.captionId} caption={"Grup türü"} required={undefined}/><Control field={__field2} tag="select" management name="kind" data-group-kind=""><option value="automatic">Otomatik rütbe</option><option value="manual">Özel grup (elle atama)</option></Control></Control>)(adminField(Astro.locals,undefined,true,[]))}
+{(!group||group.kind==='automatic')&&((__field3)=><Control field={__field3} tag="label" data-group-threshold=""><FieldCaption id={__field3.captionId} caption={"Rütbe eşiği"} required={true}/><Control field={__field3} tag="input" management name="min_comments" type="number" min="0" max="1000000000" step="1" value={group?.min_comments??0} required/><span id={__field3.helpIds[0]} class="admin-field-help">Yayımlanan haber + onaylı yorum toplamına uyan en yüksek rütbe verilir.</span></Control>)(adminField(Astro.locals,undefined,true,[undefined]))}
+{((__field4)=><Control field={__field4} tag="label"><FieldCaption id={__field4.captionId} caption={"Rozet rengi"} required={true}/><Control field={__field4} tag="input" management name="color" type="color" value={group?.color||'#64748b'} required/></Control>)(adminField(Astro.locals,undefined,true,[]))}
+{((__field5)=><Control field={__field5} tag="label"><FieldCaption id={__field5.captionId} caption={"Açıklama"} required={undefined}/><Control field={__field5} management tag="textarea" name="description" maxlength="300" rows="2" placeholder="Bu grup neyi temsil ediyor?">{group?.description||''}</Control></Control>)(adminField(Astro.locals,undefined,true,[]))}

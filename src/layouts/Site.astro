@@ -1,0 +1,56 @@
+---
+import type {SiteProps as Props} from '../lib/render-models';
+import {pollVisitor,activePolls,publicPoll} from '../lib/polls.mjs';
+import '../styles/polls.css';
+import '../styles/ui.css';
+import {siteSetting} from '../lib/site-settings.mjs';
+import RelativeTimeRuntime from "../components/RelativeTimeRuntime.astro";
+import {robotsForPage} from '../lib/site-config.mjs';
+import {sharingImage} from '../lib/seo.mjs';
+import Analytics from '../components/Analytics.astro';
+import CommentEnhancements from "../components/CommentEnhancements.astro";
+import {setting} from '../lib/db.mjs';
+import {structuredDataDocument} from '../lib/seo.mjs';
+import {canonicalURL} from '../lib/urls.mjs';
+import BaseLayout from './BaseLayout.astro';
+const {title=setting('site_title','ArenaTurka'),description=siteSetting('site_description'),article=false,analytics={},pollSidebar=false,capabilities={commentForm:false,newsFeed:false,video:false}}=Astro.props;
+const socialImage=sharingImage(Astro.url.pathname);
+const robots=robotsForPage(Astro.url.pathname,Astro.response.status,Astro.url.searchParams.has('preview'));
+const canonical=canonicalURL(Astro.url.pathname);
+const schema=JSON.stringify(structuredDataDocument(Astro.url.pathname,title,description)).replace(/</g,'\\u003c');
+// Prepare request-specific state before Astro can begin streaming children.
+Astro.locals.publicPath=Astro.url.pathname;
+const polls=activePolls();
+const nativePolls=pollSidebar&&polls.length>0;
+if(nativePolls)Astro.response.headers.set('Cache-Control','private, no-store');
+const visitor=nativePolls?pollVisitor(Astro.cookies,Astro.url):null;
+Astro.locals.publicPolls=nativePolls?polls.map(p=>publicPoll(p.id,visitor)).filter(Boolean):[];
+const hasPolls=Astro.locals.publicPolls.length>0;
+const {commentForm:hasCommentForm,newsFeed:hasNewsFeed,video:hasVideo}=capabilities;
+---
+<BaseLayout title={title} robots={robots} toaster={hasPolls}>
+ <slot/>
+ <Fragment slot="head">
+  <meta name="description" content={description}/><link rel="canonical" href={canonical}/>
+  <meta property="og:url" content={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/>
+  <meta property="og:site_name" content={siteSetting('site_title')}/><meta property="og:locale" content="tr_TR"/><meta property="og:image" content={socialImage}/>
+  <meta name="twitter:card" content="summary_large_image"/><meta property="og:type" content={article?'article':'website'}/>
+  <link rel="preconnect" href="https://res.cloudinary.com" crossorigin/>
+  <script type="application/ld+json" set:html={schema}></script><Analytics context={analytics}/>
+ </Fragment>
+ <Fragment slot="after-member">{hasCommentForm&&<CommentEnhancements/>}</Fragment>
+ <Fragment slot="page-scripts">
+  {hasNewsFeed&&<script is:inline defer src="/tema/news-feed.js?v=js-cleanup-20261019"></script>}
+  {hasCommentForm&&<script is:inline defer src="/tema/comments.js?v=js-cleanup-20261019"></script>}
+  {hasVideo&&<script is:inline defer src="/tema/video.js?v=js-cleanup-20261019"></script>}
+ </Fragment>
+ <RelativeTimeRuntime slot="footer"/>
+</BaseLayout>
+
+
+
+<style is:global>.member-rank{display:inline-flex;align-self:flex-start;font-size:11px;line-height:1.5;font-weight:600;color:var(--rank-color);border:1px solid currentColor;border-radius:5px;padding:1px 6px;margin:3px 0}.comment-author-details{align-items:flex-start}</style>
+
+<script>if(document.querySelector('[data-poll-sidebar]')){const {initPollSidebar}=await import("../lib/poll-runtime");initPollSidebar();}</script>
+
+

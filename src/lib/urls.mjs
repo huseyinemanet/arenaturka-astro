@@ -1,0 +1,39 @@
+import {slugify,SITE} from './core.mjs';
+export const pagePath=(base,page=1)=>page>1?base+'/sayfa/'+page:base;
+export const searchSegment=q=>encodeURIComponent(String(q).normalize('NFC').trim().replace(/\s+/g,'-'));
+export const searchPath=(q,base='')=>q?(base||'')+'/arama/'+searchSegment(q):(base||'/haberler');
+export const categoryPath=c=>'/kategori/'+slugify(c.name);
+export const authorPath=author=>'/profil/'+encodeURIComponent(author.login);
+export const tagPath=t=>'/konu-etiketleri/'+encodeURIComponent(t.normalized);
+export const INFO_SLUGS=['hakkimizda','cerez-politikasi','kullanim-kosullari','gizlilik','yorum-kurallari','iletisim','reklam','dmca'];
+const INFO_ALIASES={'kullanim-sartlari':'kullanim-kosullari','gizlilik-politikasi':'gizlilik'};
+export const RESERVED_SLUGS=new Set([...INFO_SLUGS,'site-haritasi','haberler','oyunlar','oyun','hileler','incelemeler','konu-etiketleri','kategori','yazar','profil','platform','arama','arsiv','admin','api','auth','giris','kayit','parolami-unuttum','parola-sifirla','eposta-dogrula','hesabim','tema','tema-servis','_theme','media','avatar','yazi','bilgi','yorum-gonder','sitemap.xml','sitemap-static.xml','sitemap-boards.xml','sitemap-topics.xml','sitemap-tags.xml','robots.txt','favicon.svg','404']);
+export const isPostSlug=slug=>!!slug&&!RESERVED_SLUGS.has(slug)&&!/[\\/?#]/.test(slug);
+export const postPath=p=>'/'+encodeURIComponent(p.slug);
+export const infoPath=slug=>slug==='site-haritasi'?'/sitemap.xml':'/'+slug;
+export function legacyInfoPath(path){
+ const match=path.replace(/\/+$/,'').match(/^\/(?:sayfa|bilgi)\/([^/]+)$/);if(!match)return null;
+ const slug=INFO_ALIASES[match[1]]||match[1];
+ return [...INFO_SLUGS,'site-haritasi'].includes(slug)?infoPath(slug):null;
+}
+export function articleRoute(path){
+ const match=path.match(/^\/([^/]+)(?:\/yorumlar(?:\/sayfa\/([1-9]\d*))?)?$/);if(!match)return null;
+ let slug;try{slug=decodeURIComponent(match[1]);}catch{return null;}
+ const page=Number(match[2]||1);return isPostSlug(slug)&&page<=10000?{slug,page}:null;
+}
+// Rebase stored links at render time, keeping the immutable source archive intact.
+export function internalHref(value){
+ if(!value||!(/^(?:https?:\/\/|\/)/i.test(value)))return value;
+ let url;try{url=new URL(value,SITE);}catch{return value;}
+ const origin=new URL(SITE).origin;
+ if(url.origin!==origin&&!['https://arenaturka.com','https://www.arenaturka.com'].includes(url.origin))return value;
+ const post=url.pathname.match(/^\/yazi\/([^/]+)(\/yorumlar(?:\/sayfa\/[1-9]\d*)?)?\/?$/);
+ let path=post?'/'+post[1]+(post[2]||''):legacyInfoPath(url.pathname);
+ if(!path&&/^\/yazar\/[^/]+(?:\/yorumlar)?(?:\/sayfa\/[1-9]\d*)?\/?$/.test(url.pathname))path=url.pathname.replace(/^\/yazar\//,'/profil/');
+ if(!path)return value;
+ return (/^https?:\/\//i.test(value)?origin:'')+path+url.search+url.hash;
+}
+export const tagDirectoryPath=(q='',letter='')=>'/konu-etiketleri'+(q?'/arama/'+searchSegment(q):letter?'/harf/'+encodeURIComponent(letter):'');
+export function archivePath(q='',category=null){const base=category?categoryPath(category):q==='hile'?'/hileler':q==='inceleme'?'/incelemeler':null;return category?searchPath(q,base):base||searchPath(q);}
+export function navKey(path){if(path==='/')return 'home';if(/^\/hileler(?:\/|$)/.test(path))return 'cheats';if(/^\/incelemeler(?:\/|$)/.test(path))return 'reviews';if(/^\/(?:oyunlar|kategori)(?:\/|$)/.test(path))return 'games';if(/^\/platform\//.test(path))return 'platform';if(/^\/(?:haberler|yazi|arama)(?:\/|$)/.test(path))return 'news';if(articleRoute(path))return 'news';return '';}
+export const canonicalURL=path=>new URL(path,SITE).href;

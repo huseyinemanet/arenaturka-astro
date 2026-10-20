@@ -1,0 +1,11 @@
+---
+import Control from '../controls/Control.astro';
+const polls=Astro.locals.publicPolls||[],first=polls[0];
+const data=JSON.stringify(polls).replace(/</g,'\\u003c');
+---
+{first&&<section class="arena-polls" aria-label="Topluluk anketleri" data-poll-sidebar>
+ <div class="arena-polls-heading"><h2>Anketler</h2><div class="arena-polls-navigation" hidden={polls.length<2}><Control tag="button" type="button" data-poll-prev="" data-ui-variant="outline" data-ui-size="icon" aria-label="Önceki anket">‹</Control><span data-poll-position>1 / {polls.length}</span><Control tag="button" type="button" data-poll-next="" data-ui-variant="outline" data-ui-size="icon" aria-label="Sonraki anket">›</Control></div></div>
+ <div class="arena-poll-stage" data-poll-stage><h3>{first.question}</h3><p>Oy vermek ve sonuçları görmek için JavaScript’i etkinleştir.</p></div>
+ <p class="arena-poll-notice" data-poll-notice role="status" aria-live="polite"></p>
+ <script is:inline type="application/json" data-poll-data set:html={data}></script>
+</section>}

@@ -1,0 +1,7 @@
+import {readFileSync,writeFileSync} from 'node:fs';import {gzipSync} from 'node:zlib';import {createRequire} from 'node:module';
+const require=createRequire(import.meta.url),tree=require('css-tree'),csso=require('csso');
+const templates=readFileSync(new URL('../src/lib/theme-templates.json',import.meta.url),'utf8');const parsed=JSON.parse(templates),classes=new Set();
+for(const variants of Object.values(parsed))for(const parts of Object.values(variants))for(const html of Object.values(parts))for(const m of html.matchAll(/class="([^"]+)"/g))for(const name of m[1].split(/\s+/))classes.add(name);
+const path=new URL('../public/tema/layout.css',import.meta.url),before=readFileSync(path,'utf8'),ast=tree.parse(before);let removed=0;
+tree.walk(ast,{visit:'Rule',enter(node,item,list){if(node.prelude?.type!=='SelectorList')return;node.prelude.children.forEach((selector,selectorItem,selectors)=>{let impossible=false;selector.children.forEach(n=>{if(n.type==='ClassSelector'&&n.name.startsWith('at-')&&!classes.has(n.name))impossible=true;});if(impossible){selectors.remove(selectorItem);removed++;}});if(node.prelude.children.isEmpty)list.remove(item);}});
+const css=csso.minify(tree.generate(ast)).css;writeFileSync(path,css);console.log(JSON.stringify({before_bytes:Buffer.byteLength(before),after_bytes:Buffer.byteLength(css),gzip_before:gzipSync(before).length,gzip_after:gzipSync(css).length,unused_selectors_removed:removed}));

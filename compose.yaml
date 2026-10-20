@@ -1,0 +1,34 @@
+name: arenaturka-astro
+services:
+  web:
+    image: arenaturka-astro-web:retired-origin-20261020
+    build:
+      context: .
+      args:
+        SITE_ENV: production
+        PUBLIC_SITE_URL: https://arenaturka.com
+      secrets:
+        - nucleo_license_key
+    restart: unless-stopped
+    init: true
+    ports:
+      - "127.0.0.1:14321:4321"
+    volumes:
+      - ./data:/data
+    env_file:
+      - .google-oauth.env
+      - .cloudinary.env
+      - .member-mail.env
+    environment:
+      SERVER_BACKUPS: "off"
+      SITE_ENV: production
+      PUBLIC_SITE_URL: https://arenaturka.com
+    mem_limit: 384m
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+secrets:
+  nucleo_license_key:
+    environment: NUCLEO_LICENSE_KEY

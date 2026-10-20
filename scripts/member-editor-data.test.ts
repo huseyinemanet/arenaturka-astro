@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const directory=mkdtempSync(join(tmpdir(),'arena-editor-data-'));
+process.env.DATA_DIR=directory;
+const {db,run}=await import('../src/lib/db.mjs');
+const {memberEditorRecords}=await import('../src/lib/member-editor-data');
+test('Editor projection reports current sign-in state without serializing secrets',()=>{
+ run("INSERT INTO members(id,login,display_name,email,registered_at) VALUES(1,'fixture','Fixture','fixture@example.com',100)");
+ run("INSERT INTO google_accounts VALUES('secret-google-subject',1,100)");
+ run("INSERT INTO member_credentials VALUES(1,'secret-password-hash','fixture@example.com',100)");
+ run("INSERT INTO member_sessions VALUES('secret-session',1,'secret-csrf',0),('expired',1,'csrf',50),('active',1,'csrf',500)");
+ const [member]=memberEditorRecords([1],100);
+ assert.equal(member.google_linked,1);assert.equal(member.password_enabled,1);assert.equal(member.active_sessions,2);
+ assert.equal(JSON.stringify(member).includes('secret'),false);
+ run("UPDATE members SET email='changed@example.com' WHERE id=1");
+ assert.equal(memberEditorRecords([1],100)[0].password_enabled,0);
+ assert.deepEqual(memberEditorRecords([],100),[]);
+});
+test.after(()=>{db.close();rmSync(directory,{recursive:true,force:true});});

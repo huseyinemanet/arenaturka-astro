@@ -1,0 +1,11 @@
+---
+import type {HTMLAttributes} from 'astro/types';
+import {textareaClasses} from '../../lib/control-primitives/textarea';
+type Props=HTMLAttributes<'textarea'> & {value?:string};
+const {class:className,value,...attributes}=Astro.props;
+const slot=value===undefined?(await Astro.slots.render('default')||''):'';
+// HTML consumes the first newline after <textarea>; preserve the supplied value.
+const text=value?.startsWith('\n')?'\n'+value:value;
+const slotHtml=slot.startsWith('\n')?'\n'+slot:slot;
+---
+<textarea data-slot="textarea" class={textareaClasses(className)} {...attributes}>{value===undefined?<Fragment set:html={slotHtml}/>:text}</textarea>

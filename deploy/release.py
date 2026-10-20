@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""Run on the production host after reviewing/updating its source tree."""
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import sqlite3
+import subprocess
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+
+ROOT = Path('/opt/arenaturka-astro')
+REPOSITORY = 'arenaturka-astro-web'
+CONTAINER = 'arenaturka-astro-web-1'
+OWNER = 'ai.arenaturka.application=astro'
+INPUTS = ('src', 'public', 'scripts', 'deploy', 'package.json', 'package-lock.json',
+          'astro.config.mjs', 'tsconfig.json', 'Dockerfile', 'Dockerfile.release',
+          '.dockerignore', 'Dockerfile.release.dockerignore')
+
+
+def command(*args, stream=False):
+    result = subprocess.run(args, check=True, text=True,
+                            stdout=None if stream else subprocess.PIPE)
+    return result.stdout.strip() if result.stdout else ''
+
+
+def inspect(kind, ref):
+    return json.loads(command('docker', kind, 'inspect', ref))[0]
+
+
+def fingerprint(root):
+    result = {}
+    for name in INPUTS:
+        path = root / name
+        for item in sorted(path.rglob('*')) if path.is_dir() else [path]:
+            if item.is_symlink():
+                raise RuntimeError('Build input symlinks are not permitted: ' + str(item))
+            if item.is_file() and '__pycache__' not in item.parts and item.name != 'release-state.json':
+                result[str(item.relative_to(root))] = hashlib.sha256(item.read_bytes()).hexdigest()
+    return result
+
+
+def validate_dockerfiles(root):
+    dockerfile = (root / 'Dockerfile').read_text()
+    bases = re.findall(r'(?im)^FROM\s+(\S+)', dockerfile)
+    if bases != ['node:24-bookworm-slim', 'node:24-bookworm-slim']:
+        raise RuntimeError('Both stages must start from the official Node base, never a release')
+    if (root / 'Dockerfile.release').read_text() != dockerfile:
+        raise RuntimeError('Dockerfile.release must match the independent Dockerfile')
+    if 'npm ci' not in dockerfile or 'RUN npm run build:production' not in dockerfile:
+        raise RuntimeError('Independent dependency installation and production build required')
+
+
+def image_compose(content, image):
+    updated, count = re.subn(r'(?m)^    image: .+$', '    image: ' + image, content)
+    if count != 1:
+        raise RuntimeError('Expected exactly one web image in compose.yaml')
+    return updated
+
+
+def atomic_write(path, content):
+    temporary = path.with_name(path.name + '.release-tmp')
+    temporary.write_text(content)
+    os.chmod(temporary, path.stat().st_mode & 0o777 if path.exists() else 0o600)
+    os.replace(temporary, path)
+
+
+def compose_up(root):
+    # Compose validates the build-secret environment even with --no-build.
+    env = dict(os.environ, NUCLEO_LICENSE_KEY='unused-with-no-build')
+    subprocess.run(['docker', 'compose', '-f', str(root / 'compose.yaml'),
+                    'up', '-d', '--no-build', '--no-deps', 'web'],
+                   cwd=root, env=env, check=True)
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *args, **kwargs):
+        return None
+
+
+def request(base, path, fields=None, origin=None, cookie=''):
+    headers = {'User-Agent': 'ArenaTurka-Release-Check/1.0'}
+    if base.startswith('http://127.0.0.1:'):
+        headers.update({'Host': 'arenaturka.com', 'X-Forwarded-Proto': 'https'})
+    if origin:
+        headers['Origin'] = origin
+    if cookie:
+        headers['Cookie'] = cookie
+    data = urllib.parse.urlencode(fields).encode() if fields is not None else None
+    req = urllib.request.Request(base + path, data=data, headers=headers)
+    try:
+        response = urllib.request.build_opener(NoRedirect).open(req, timeout=15)
+    except urllib.error.HTTPError as error:
+        response = error
+    with response:
+        return response.status, response.headers, response.read()
+
+
+def smoke(base):
+    for path in ('/', '/giris', '/robots.txt', '/sitemap.xml'):
+        status, _, body = request(base, path)
+        if status != 200 or not body:
+            raise RuntimeError('HTTP smoke failed: ' + path + ' ' + str(status))
+    # Check an actual generated JS/CSS asset, not just server-rendered HTML.
+    body = request(base, '/giris')[2].decode()
+    asset = re.search(r'(?:src|href)="(/_astro/[^"?]+\.(?:js|css))', body)
+    if not asset or request(base, asset[1])[0] != 200:
+        raise RuntimeError('Built client asset check failed')
+    print('PASS HTTP routes and built asset: ' + base, flush=True)
+
+
+def ready(base):
+    for attempt in range(40):
+        try:
+            if request(base, '/giris')[0] == 200:
+                return
+        except OSError:
+            pass
+        time.sleep(.5)
+    raise RuntimeError('Application did not become ready: ' + base)
+
+
+def isolated_verify(image, root):
+    name = 'arenaturka-release-check-' + secrets.token_hex(5)
+    with tempfile.TemporaryDirectory(prefix='arena-release-', dir='/dev/shm') as temporary:
+        data = Path(temporary)
+        os.chmod(data, 0o755)
+        source = sqlite3.connect('file:' + str(root / 'data/arena.sqlite') + '?mode=ro', uri=True)
+        copy = sqlite3.connect(data / 'arena.sqlite')
+        try:
+            source.backup(copy)
+            if copy.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                raise RuntimeError('Isolated SQLite integrity check failed')
+            token, csrf = secrets.token_hex(32), secrets.token_hex(32)
+            admin_id = copy.execute("INSERT INTO admins(username,password_hash) VALUES(?,?)",
+                                   (name, 'disabled')).lastrowid
+            copy.execute('INSERT INTO sessions VALUES(?,?,?,?)',
+                         (hashlib.sha256(token.encode()).hexdigest(), admin_id, csrf, int(time.time()) + 600))
+            copy.commit()
+        finally:
+            source.close()
+            copy.close()
+        os.chown(data / 'arena.sqlite', 1000, 1000)
+        os.chown(data, 1000, 1000)
+        try:
+            command('docker', 'run', '-d', '--name', name, '--memory', '384m',
+                    '-p', '127.0.0.1::4321', '-v', str(data) + ':/data',
+                    '-e', 'SITE_ENV=production', '-e', 'PUBLIC_SITE_URL=https://arenaturka.com',
+                    '-e', 'SERVER_BACKUPS=off', image)
+            port = inspect('container', name)['NetworkSettings']['Ports']['4321/tcp'][0]['HostPort']
+            base = 'http://127.0.0.1:' + port
+            ready(base)
+            smoke(base)
+            command('docker', 'exec', '-w', '/app', name, 'node',
+                    'scripts/check-production-build.mjs', stream=True)
+            command('docker', 'exec', '-w', '/app', name, 'node', '--test',
+                    'scripts/production-build.test.mjs', 'scripts/core.test.mjs', stream=True)
+            cookie = 'arena_admin=' + token
+            if request(base, '/admin', cookie=cookie)[0] not in (200, 301, 302, 303):
+                raise RuntimeError('Authenticated admin check failed')
+            fields = {'action': 'logout', 'csrf': csrf}
+            # Both rejections must leave the session available for the valid POST.
+            if request(base, '/api/manage', fields, 'https://foreign.invalid', cookie)[0] != 403:
+                raise RuntimeError('Foreign-origin POST was not rejected')
+            if request(base, '/api/manage', {**fields, 'csrf': 'invalid'},
+                       'https://arenaturka.com', cookie)[0] != 403:
+                raise RuntimeError('Invalid CSRF was not rejected')
+            if request(base, '/api/manage', fields, 'https://arenaturka.com', cookie)[0] != 303:
+                raise RuntimeError('Valid same-origin POST failed')
+            with sqlite3.connect(data / 'arena.sqlite') as connection:
+                if connection.execute('SELECT count(*) FROM sessions WHERE admin_id=?', (admin_id,)).fetchone()[0]:
+                    raise RuntimeError('POST did not persist its expected result')
+            print('PASS isolated SQLite, authenticated POST, origin and CSRF checks', flush=True)
+        finally:
+            subprocess.run(['docker', 'rm', '-f', name], stdout=subprocess.DEVNULL, check=False)
+
+
+def cleanup_plan(images, keep):
+    refs = []
+    for image in images:
+        if image['Id'] in keep:
+            continue
+        tags = image.get('RepoTags') or []
+        owned_tags = [tag for tag in tags if tag.startswith(REPOSITORY + ':')]
+        refs.extend(owned_tags)
+        labels = image.get('Config', {}).get('Labels') or {}
+        if not tags and labels.get('ai.arenaturka.application') == 'astro':
+            refs.append(image['Id'])
+    return refs
+
+
+def cleanup(current, previous):
+    # Never remove rollback images simply because Docker calls them "unused".
+    if inspect('container', CONTAINER)['Image'] != current:
+        raise RuntimeError('Running image changed before cleanup; nothing removed')
+    inspect('image', previous)
+    ids = command('docker', 'image', 'ls', '-aq', '--no-trunc').splitlines()
+    images = [inspect('image', item) for item in sorted(set(ids))]
+    for ref in cleanup_plan(images, {current, previous}):
+        # No --force: images referenced by any other container remain protected.
+        result = subprocess.run(['docker', 'image', 'rm', ref], check=False)
+        if result.returncode:
+            print('Image retained because Docker refused removal: ' + ref, flush=True)
+    # BuildKit cache is independent of runtime image retention. In-use records
+    # remain protected by BuildKit; --force only disables its interactive prompt.
+    output = command('docker', 'buildx', 'prune', '--force', '--max-used-space', '512MB')
+    print('Build cache cleanup: ' + (output.splitlines()[-1] if output else 'complete'), flush=True)
+
+
+def switch(root, old_compose, new_image, new_id, old_id, verify):
+    path = root / 'compose.yaml'
+    atomic_write(path, image_compose(old_compose, new_image))
+    try:
+        compose_up(root)
+        if inspect('container', CONTAINER)['Image'] != new_id:
+            raise RuntimeError('Compose did not start the candidate image')
+        verify()
+    except BaseException:
+        # Pin rollback to the immutable image ID, even if its old tag was moved.
+        atomic_write(path, image_compose(old_compose, old_id))
+        compose_up(root)
+        ready('http://127.0.0.1:14321')
+        if inspect('container', CONTAINER)['Image'] != old_id:
+            raise RuntimeError('Rollback image verification failed')
+        print('ROLLED BACK to previous image; persistent data retained', flush=True)
+        raise
+
+
+def deploy(root, secret):
+    lock = open('/tmp/arenaturka-deployment.lock', 'a')
+    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    initial = inspect('container', CONTAINER)
+    previous = initial['Image']
+    labels = initial['Config']['Labels']
+    if labels.get('com.docker.compose.project.working_dir') != str(root):
+        raise RuntimeError('Unexpected Compose working directory')
+    mounts = initial['Mounts']
+    if not any(m['Source'] == str(root / 'data') and m['Destination'] == '/data' for m in mounts):
+        raise RuntimeError('Unexpected production data mount')
+    compose = (root / 'compose.yaml').read_text()
+    if inspect('image', re.search(r'(?m)^    image: (.+)$', compose)[1])['Id'] != previous:
+        raise RuntimeError('Compose and running image disagree')
+    expected = fingerprint(root)
+    validate_dockerfiles(root)
+    private_hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
+                      for p in root.glob('.*.env')}
+    data_inode = (root / 'data/arena.sqlite').stat().st_ino
+    release = time.strftime('%Y%m%dT%H%M%SZ', time.gmtime()) + '-' + secrets.token_hex(3)
+    image = REPOSITORY + ':release-' + release
+    if not secret.is_file() or secret.stat().st_mode & 0o077:
+        raise RuntimeError('Build secret must exist and be readable only by its owner')
+    if not secret.read_bytes().strip():
+        raise RuntimeError('Empty Nucleo build secret')
+    smoke('http://127.0.0.1:14321')
+    smoke('https://arenaturka.com')
+    with tempfile.TemporaryDirectory(prefix='arenaturka-release-', dir='/opt') as temporary:
+        stage = Path(temporary)
+        for name in INPUTS:
+            source = root / name
+            if source.is_dir():
+                shutil.copytree(source, stage / name, ignore=shutil.ignore_patterns('__pycache__'))
+            elif source.exists():
+                shutil.copy2(source, stage / name)
+        if fingerprint(stage) != expected or fingerprint(root) != expected:
+            raise RuntimeError('Source changed during snapshot; retry with reviewed source')
+        command('docker', 'build', '--pull', '--label', OWNER,
+                '--label', 'ai.arenaturka.release=' + release,
+                '--secret', 'id=nucleo_license_key,src=' + str(secret),
+                '--build-arg', 'SITE_ENV=production', '--build-arg',
+                'PUBLIC_SITE_URL=https://arenaturka.com', '-t', image, str(stage), stream=True)
+        candidate = inspect('image', image)
+        if len(candidate['RootFS']['Layers']) > 32:
+            raise RuntimeError('Candidate has unexpected layer depth')
+        isolated_verify(image, root)
+        if (fingerprint(root) != expected or (root / 'compose.yaml').read_text() != compose
+                or inspect('container', CONTAINER)['Id'] != initial['Id']):
+            raise RuntimeError('Concurrent source/deployment change; production not replaced')
+
+        def verify():
+            ready('http://127.0.0.1:14321')
+            smoke('http://127.0.0.1:14321')
+            smoke('https://arenaturka.com')
+            if (root / 'data/arena.sqlite').stat().st_ino != data_inode:
+                raise RuntimeError('Production database file was replaced')
+            for name, digest in private_hashes.items():
+                if hashlib.sha256(Path(name).read_bytes()).hexdigest() != digest:
+                    raise RuntimeError('Private environment file changed')
+            with sqlite3.connect('file:' + str(root / 'data/arena.sqlite') + '?mode=ro', uri=True) as db:
+                if db.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
+                    raise RuntimeError('Production SQLite check failed')
+
+        switch(root, compose, image, candidate['Id'], previous, verify)
+        # State contains image IDs and source hashes only, never DB or secrets.
+        state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
+                 'previous_tag': initial['Config']['Image'], 'source_hashes': expected}
+        atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')
+        cleanup(candidate['Id'], previous)
+        print(json.dumps({'status': 'verified', 'image': image,
+                          'layers': len(candidate['RootFS']['Layers']), 'previous': previous}), flush=True)
+
+
+if __name__ == '__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--root', type=Path, default=ROOT)
+    parser.add_argument('--secret-file', type=Path,
+                        default=Path('/root/.config/arenaturka/nucleo-license-key'))
+    args = parser.parse_args()
+    deploy(args.root.resolve(), args.secret_file)

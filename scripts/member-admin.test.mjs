@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const dir=mkdtempSync(join(tmpdir(),'arena-member-admin-'));process.env.DATA_DIR=dir;
+const {db,run}=await import('../src/lib/db.mjs');
+const {createMemberSession,readMemberSession,memberAdminSession}=await import('../src/lib/member-auth.mjs');
+test('Only active database-assigned admins receive member-session administration; revocation applies immediately without a fixed member deadline',()=>{
+ run("INSERT INTO members(id,login,display_name,email,registered_at,role,source_active) VALUES(1,'Boss','Boss','',1,'member',1)");
+ const raw=createMemberSession(1,100);
+ assert.equal(memberAdminSession(readMemberSession(raw,101)),null);
+ run("UPDATE members SET role='admin' WHERE id=1");
+ const member=readMemberSession(raw,101),admin=memberAdminSession(member);
+ assert.equal(admin.username,'Boss');assert.equal(admin.auth_kind,'member');assert.equal(admin.csrf,member.csrf);assert.equal(admin.member_id,1);
+ run("UPDATE members SET role='member' WHERE id=1");assert.equal(memberAdminSession(readMemberSession(raw,101)),null);
+ run("UPDATE members SET role='admin',source_active=0 WHERE id=1");assert.equal(memberAdminSession(readMemberSession(raw,101)),null);
+ run("UPDATE members SET source_active=1 WHERE id=1");assert(memberAdminSession(readMemberSession(raw,100+8*86400)));
+ run('DELETE FROM member_sessions WHERE member_id=1');assert.equal(memberAdminSession(readMemberSession(raw,100+8*86400)),null);
+ assert.equal(memberAdminSession(undefined),null);
+});
+test.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});

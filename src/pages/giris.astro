@@ -1,0 +1,9 @@
+---
+import Site from '../layouts/Site.astro';
+import NativePage from '../components/native/NativePage.astro';
+import MemberEntry from '../components/native/MemberEntry.astro';
+import {loadMemberEntry} from '../lib/member-entry-page.mjs';
+const model=await loadMemberEntry(Astro,'login');
+if(model.redirect)return Astro.redirect(String(model.redirect),303);
+---
+<Site title={model.title+' · ArenaTurka'}><NativePage page="about"><MemberEntry model={model}/></NativePage></Site>

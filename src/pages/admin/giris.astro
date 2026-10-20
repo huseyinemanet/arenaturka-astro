@@ -1,0 +1,22 @@
+---
+
+
+import FieldCaption from "../../components/controls/FieldCaption.astro";
+import {adminField} from "../../lib/admin-fields";
+import Control from "../../components/controls/Control.astro";
+import AdminAlert from "../../components/AdminAlert";
+import Management from '../../layouts/Management.astro';
+import Icon from '../../components/Icon.astro';
+if(Astro.locals.admin)return Astro.redirect('/admin');
+const error=Astro.url.searchParams.has('hata');
+---
+<Management title="Yönetici girişi">
+ <section id="main" class="management-login" tabindex="-1">
+  <div class="login-card">
+   <h1>Yönetici girişi</h1><p class="muted">Haberleri, yorumları ve topluluğu yönetmek için giriş yap.</p>
+   {error&&<AdminAlert data-admin-result tone="error" message="Kullanıcı adı veya parola yanlış."/>}
+   <form method="post" action="/api/login" class="stack">{((__field1)=><Control field={__field1} tag="label"><FieldCaption id={__field1.captionId} caption={"Kullanıcı adı"} required={true}/><Control field={__field1} management tag="input" name="username" autocomplete="username" required autofocus/></Control>)(adminField(Astro.locals,undefined,true,[]))}{((__field2)=><Control field={__field2} tag="label"><FieldCaption id={__field2.captionId} caption={"Parola"} required={true}/><Control field={__field2} management tag="input" name="password" type="password" autocomplete="current-password" required/></Control>)(adminField(Astro.locals,undefined,true,[]))}<Control tag="button" parentClass={"stack"} class="button primary full" type="submit">Giriş yap <Icon name="arrow" size={17}/></Control></form>
+   <p class="small muted login-note">Bu alan yalnızca yöneticilere açıktır.</p>
+  </div>
+ </section>
+</Management>

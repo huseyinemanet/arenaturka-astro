@@ -1,0 +1,22 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseDocument} from 'htmlparser2';
+import {findAll,findOne,getOuterHTML} from 'domutils';
+import {managementFrame} from '../src/lib/admin-chrome.mjs';
+import {nativeVariants} from '../src/lib/theme.mjs';
+import {singleContentPage} from '../src/lib/markup.mjs';
+const has=(n,c)=>n.attribs?.class?.split(/\s+/).includes(c);
+test('Management uses the public header, navigation, footer and responsive shell',()=>{
+ const frame=managementFrame(),admin=parseDocument(frame.before+'<div class="admin-surface">ADMIN_CONTENT</div>'+frame.after);
+ const site=parseDocument(singleContentPage(nativeVariants('about',[],{content:'PUBLIC_CONTENT'}),{page:'about'}));
+ const chrome=doc=>findAll(n=>has(n,'native-responsive-chrome'),doc.children).map(n=>getOuterHTML(n));
+ assert.deepEqual(chrome(admin),chrome(site));
+ assert.equal(findAll(n=>n.name==='main',admin.children).length,1);
+ assert.ok(findOne(n=>has(n,'admin-surface'),findOne(n=>n.name==='main',admin.children,true).children,true));
+ assert.equal(findAll(n=>n.name==='header',admin.children).length,3);
+ assert.equal(findAll(n=>n.name==='nav'&&n.attribs?.['aria-label']==='Ana menü',admin.children).length,3);
+ const ids=findAll(n=>!!n.attribs?.id,admin.children).map(n=>n.attribs.id);
+ assert.equal(new Set(ids).size,ids.length,'All responsive SVG and ARIA IDs remain unique');
+ const byId=new Set(ids);
+ for(const n of findAll(n=>!!n.attribs?.['aria-controls'],admin.children))for(const id of n.attribs['aria-controls'].split(' '))assert.ok(byId.has(id));
+});

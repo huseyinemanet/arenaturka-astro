@@ -1,0 +1,7 @@
+---
+
+import Control from "./controls/Control.astro";
+import Icon from './Icon.astro';
+const {name='q',value='',label='Ara',placeholder='Ara…',id}=Astro.props;
+---
+<div class="search-field"><Icon name="search"/><Control tag="input" parentClass={"search-field"} management type="search" name={name} value={value} id={id} placeholder={placeholder} aria-label={label}/></div>

@@ -1,0 +1,37 @@
+/* Images keep their original box, object-fit, radius, alt text and link semantics.
+   Pulse only the empty background so cached/decoding images never flash transparent. */
+@keyframes arena-image-pulse {
+  0%, 100% { background-color: var(--muted, #f5f5f5); }
+  50% { background-color: var(--border, #e5e5e5); }
+}
+@media (scripting: enabled) {
+  img[data-image-loading] { animation: arena-image-pulse 2s cubic-bezier(.4,0,.6,1) infinite; }
+}
+.arena-loading-news { width: 100%; min-width: 0; }
+.arena-loading-row { display: flex; align-items: center; gap: 20px; padding: 20px 0; }
+.arena-loading-cover { flex: 0 0 300px; height: 169px; }
+.arena-loading-copy { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 12px; }
+.arena-loading-title { width: 85%; height: 20px; }
+.arena-loading-line { width: 65%; height: 16px; }
+.arena-loading-meta { width: 35%; height: 12px; }
+.arena-loading-search { padding: 4px 16px; }
+.arena-loading-search .arena-loading-row { padding: 12px 0; }
+.arena-loading-search .arena-loading-title { height: 14px; }
+.arena-loading-search .arena-loading-line { height: 10px; }
+@media (min-width: 810px) and (max-width: 1399.98px) {
+  .arena-loading-cover { flex-basis: 220px; height: 124px; }
+}
+@media (max-width: 809.98px) {
+  .arena-loading-row { gap: 16px; }
+  .arena-loading-cover { flex-basis: 96px; height: 72px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  img[data-image-loading], [data-slot="skeleton"] { animation: none !important; }
+}
+
+/* Cover decoded pixels with the current Skeleton color, then reveal the image.
+   A temporary sibling preserves the image's dimensions and all existing styles. */
+.arena-image-reveal[data-slot="skeleton"] {
+  position: absolute; pointer-events: none; margin: 0; padding: 0; border: 0;
+  animation: none !important;
+}

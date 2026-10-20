@@ -1,0 +1,16 @@
+node_modules
+dist
+.astro
+data
+backups
+.git
+__pycache__
+*.log
+*.tar.gz
+*.tgz
+.env
+.env.*
+.*.env
+.npmrc
+.stage-*
+deploy/release-state.json

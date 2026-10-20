@@ -1,0 +1,41 @@
+---
+
+import Control from "../../../components/controls/Control.astro";
+import Admin from '../../../layouts/Admin.astro';
+import AdminEmpty from '../../../components/AdminEmpty.astro';
+import AdminSearchField from '../../../components/AdminSearchField.astro';
+import AdminPagination from '../../../components/AdminPagination.astro';
+import RelativeTime from '../../../components/RelativeTime.astro';
+import PageRowActions from '../../../components/PageRowActions';
+import Icon from '../../../components/Icon.astro';
+import '../../../lib/pages.mjs';
+import {number} from '../../../lib/format.mjs';
+import {loadSayfalar} from '../../../lib/management-data/sayfalar';
+import {adminListUrl} from '../../../lib/admin-pagination.mjs';
+const params=Astro.url.searchParams,csrf=Astro.locals.admin.csrf;
+const data=loadSayfalar(params);
+if(data.redirect)return Astro.redirect(data.redirect);
+const {q,status,sort,canReorder,total,limit,page,rows,counts}=data;
+const hrefForPage=n=>adminListUrl('/admin/sayfalar',params,n);
+---
+<Admin title="Sayfalar" active="pages">
+ <div class="page-heading"><div><h1>Sayfalar<span class="accent">.</span></h1><p class="muted">Statik sayfaları ve footer bağlantılarını yönet.</p></div><Control tag="a" parentClass={"page-heading"} class="button primary" href="/admin/sayfalar/yeni"><Icon name="plus" size={16}/>Yeni sayfa ekle</Control></div>
+
+ <section class="panel">
+  <div class="table-toolbar"><nav class="tabs" aria-label="Sayfa durumları">{[['','Tümü',(counts.published||0)+(counts.draft||0)],['published','Yayında',counts.published||0],['draft','Taslak',counts.draft||0],['trash','Çöp',counts.trash||0]].map(([value,label,count])=><Control tag="a" parentClass={"tabs"} class:list={['tab',{selected:status===value}]} aria-current={status===value?'page':undefined} href={adminListUrl('/admin/sayfalar',params,1,{durum:value||null})}>{label}{' '}<span class="admin-badge admin-count">{number(count)}</span></Control>)}</nav></div>
+  <form method="get" class="filterbar filterbar--filters" role="search" aria-label="Sayfalarda ara"><AdminSearchField value={q} label="Sayfalarda ara" placeholder="Başlık veya bağlantı..."/>{status&&<Control tag="input" parentClass={"filterbar filterbar--filters"} management type="hidden" name="durum" value={status}/>}<Control tag="select" management name="sirala" aria-label="Sayfa sıralaması"><option value="order" selected={sort==='order'}>Footer sırası</option><option value="title" selected={sort==='title'}>Başlığa göre</option><option value="date" selected={sort==='date'}>Son güncelleme</option></Control><Control tag="button" parentClass={"filterbar filterbar--filters"} class="button secondary">Ara</Control></form>
+  <p class="sr-only" id="page-order-status" role="status" aria-live="polite" aria-atomic="true"></p>
+  <div class="table-scroll"><table class="admin-table pages-table"><thead><tr><th>SAYFA</th><th>FOOTER</th><th>GÜNCELLEME</th><th><span class="sr-only">İşlemler</span></th></tr></thead><tbody data-sortable-list data-sort-action="reorder-pages" data-sort-status="page-order-status" data-page-order={canReorder?"true":undefined} data-csrf={canReorder?csrf:undefined}>{rows.map(item=><tr data-sortable-row data-sort-id={item.id} data-page-id={item.id}>
+   <td><div class="page-title-row">{canReorder&&<Control tag="button" parentClass={"page-title-row"} type="button" class="page-drag-handle" data-ui-variant="ghost" data-ui-size="icon-sm" data-ui-class="p-0 text-muted-foreground cursor-grab" data-page-drag="" data-sort-handle="" aria-label={item.title+' sayfasını sırala'} aria-describedby="page-order-keyboard" aria-pressed="false" title="Sürükle veya klavyeyle sırala"><Icon name="grip" size={18}/></Control>}<div><Control tag="a" class="table-title" href={'/admin/sayfalar/'+item.id}>{item.title}</Control><small class="muted page-slug">/{item.slug}</small></div></div></td><td>{item.footer_visible?'Göster':'Gizle'}</td><td><RelativeTime value={item.updated_at}/></td>
+   <td>{item.status==='trash'?<><form action="/api/manage" method="post"><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="id" value={item.id}/><Control tag="input" management type="hidden" name="action" value="restore-page"/><Control tag="button" class="button secondary small-button">Geri al</Control></form><form action="/api/manage" method="post" data-confirm-resource={item.title}><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="id" value={item.id}/><Control tag="input" management type="hidden" name="action" value="delete-page"/><Control tag="button" class="button small-button" data-ui-variant="destructive">Kalıcı sil</Control></form></>:<PageRowActions client:load id={item.id} title={item.title} csrf={csrf}/>}</td>
+  </tr>)}</tbody></table></div>
+  {!rows.length&&<AdminEmpty title={q?'Sonuç bulunamadı':'Bu listede sayfa yok'} description={q?'Başka bir arama dene.':'Yeni bir sayfa ekleyebilirsin.'} href="/admin/sayfalar/yeni"/>}
+ </section>
+  <AdminPagination total={total} page={page} limit={limit} hrefForPage={hrefForPage} label="Sayfa listesi"/>
+ <span class="sr-only" id="page-order-keyboard">Boşluk veya Enter ile tut. Yukarı ve aşağı oklarla taşı. Boşluk veya Enter ile kaydet, Escape ile iptal et.</span>
+ <script>import {initPageOrder} from '../../../lib/page-order';initPageOrder();</script>
+</Admin>
+<style>.pages-table td{overflow-wrap:anywhere}.page-slug{display:block;font-size:12px;margin-top:4px}.pages-table td:last-child form{display:inline-block;margin:2px}.pages-table td:first-child{min-width:150px}.pages-table{white-space:normal}@media(max-width:700px){.pages-table th:nth-child(3),.pages-table td:nth-child(3){display:none}.pages-table td:first-child{min-width:120px}.pages-table td{padding:12px 8px}.pages-table td:last-child{min-width:100px}}@media(max-width:700px){.pages-table,.pages-table tbody{display:block;width:100%}.pages-table thead{display:none}.pages-table tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;padding:16px;border-bottom:1px solid var(--border)}.pages-table td{display:block;padding:0;border:0;min-width:0!important}.pages-table td:first-child{grid-column:1;grid-row:1}.pages-table td:nth-child(2){grid-column:1;grid-row:2;font-size:12px}.pages-table td:nth-child(3){display:none}.pages-table td:last-child{grid-column:2;grid-row:1/3;align-self:center}.pages-table td:last-child form{display:block}}
+.page-title-row{display:flex;align-items:center;gap:10px;min-width:0}.page-title-row>div{min-width:0}.page-drag-handle{display:inline-flex;flex-shrink:0;align-items:center;justify-content:center;width:32px;height:36px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--muted-foreground);cursor:grab;touch-action:none;user-select:none}.page-drag-handle:hover{background:var(--admin-state-hover);color:var(--foreground)}.page-drag-handle:focus-visible{outline:2px solid var(--primary);outline-offset:2px}.page-drag-handle:disabled{cursor:wait;opacity:.5}.page-drag-handle[aria-pressed=true]{cursor:grabbing;color:var(--primary)}.pages-table tr.is-dragging{background:var(--admin-state-selected);outline:2px solid var(--primary);outline-offset:-2px}.pages-table tbody[aria-busy=true]{opacity:.7}@media(max-width:700px){.page-drag-handle{width:28px;height:44px}.page-title-row{gap:4px}}
+.pages-table tr.page-sort-shift,.pages-table tr.is-dragging{position:relative;will-change:transform;transition:transform 180ms cubic-bezier(.22,.61,.36,1)}.pages-table tr.is-dragging{z-index:10;background:var(--background,#fff);box-shadow:0 8px 24px #00000024;outline:1px solid var(--primary);outline-offset:-1px}.pages-table tr.is-dragging>td{background:var(--background,#fff)}.pages-table tr.is-pointer-dragging{transition:none;cursor:grabbing}.pages-table tr.is-settling{transition:transform 180ms cubic-bezier(.22,.61,.36,1)}.is-sorting-pages{user-select:none}.is-sorting-pages [data-page-drag]{cursor:grabbing}@media(prefers-reduced-motion:reduce){.pages-table tr.page-sort-shift,.pages-table tr.is-dragging,.pages-table tr.is-settling{transition:none}}
+</style>

@@ -1,0 +1,68 @@
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities) important source(none);
+@import "tw-animate-css";
+@import "./overlays.css";
+@import "./pagination.css";
+/* Only application sources should generate utilities, never historical builds. */
+@source "../";
+@theme inline {
+ --color-popover: var(--background); --color-popover-foreground: var(--foreground);
+ --color-background: var(--background); --color-foreground: var(--foreground);
+ --color-primary: var(--primary); --color-primary-foreground: var(--primary-foreground);
+ --color-secondary: var(--secondary); --color-secondary-foreground: var(--secondary-foreground);
+ --color-muted: var(--muted); --color-muted-foreground: var(--muted-foreground);
+ --color-accent: var(--accent); --color-accent-foreground: var(--accent-foreground);
+ --color-destructive: var(--destructive); --color-border: var(--border);
+ --color-input: var(--input); --color-ring: var(--ring);
+ --radius-sm: calc(var(--radius) - 4px); --radius-md: calc(var(--radius) - 2px); --radius-lg: var(--radius);
+ --font-sans: Inter, Arial, sans-serif;
+}
+:root {
+ --control-height: 2.25rem; --control-font-size: 16px;
+ --radius: .625rem; --background: #fff; --foreground: #171717;
+ --primary: #c73c00; --primary-foreground: #fff;
+ --secondary: #f5f5f5; --secondary-foreground: #171717;
+ --muted: #f5f5f5; --muted-foreground: #525252;
+ --accent: #f5f5f5; --accent-foreground: #171717;
+ --destructive: #dc2626; --border: #e5e5e5; --input: #e5e5e5; --ring: #c73c00;
+}
+.dark {
+ --background: #171717; --foreground: #fafafa; --primary: #c73c00; --primary-foreground: #fff;
+ --secondary: #262626; --secondary-foreground: #fafafa; --muted: #262626; --muted-foreground: #ccc;
+ --accent: #262626; --accent-foreground: #fafafa; --border: #ffffff1a; --input: #ffffff26;
+}
+@custom-variant dark (&:is(.dark *));
+/* Registry Toast lives in a portal, including inside native modal dialogs. */
+.arena-native-site .admin-toast-viewport { z-index:2147483647; bottom:max(1rem,env(safe-area-inset-bottom)); }
+.arena-native-site .admin-toast { box-sizing:border-box; font-family:Inter,Arial,sans-serif; line-height:1.5; }
+.arena-native-site .admin-toast [data-slot="toast-title"] { margin:0; overflow-wrap:anywhere; }
+.arena-native-site .admin-toast [data-slot="toast-content"] { box-sizing:border-box; }
+.arena-native-site .admin-toast [data-slot="toast-close"] { flex-shrink:0; }
+.arena-native-site .admin-toast :is([data-slot="toast-close"],[data-slot="toast-action"]) { border:0; font-family:inherit; cursor:pointer; }
+.arena-native-site .admin-toast [data-slot="toast-icon"] { display:flex; }
+.arena-native-site .admin-toast[data-type="error"] [data-slot="toast-icon"] { color:var(--destructive); }
+@media(prefers-reduced-motion:reduce) { .arena-native-site .admin-toast,.arena-native-site .admin-toast [data-slot="toast-content"] { transition:none!important; } }
+/* Tailwind preflight for form primitives only; imported page layout keeps its reset. */
+@layer base {
+ :where([data-slot="button"],[data-slot="input"],[data-slot="textarea"],[data-slot="native-select"]) { @apply m-0 border-0 border-solid font-sans; }
+}
+
+@layer base { :where([data-slot="button"]) { @apply bg-transparent text-inherit; } }
+
+/* All public and management form primitives share one size and native state system. */
+@media(min-width:768px){:root{--control-font-size:14px}}
+:where(.arena-native-site) input:is([type="checkbox"],[type="radio"]){appearance:none;accent-color:var(--primary);box-sizing:border-box;border:1px solid var(--border);border-radius:3px;background-color:var(--background,#fff);background-position:center;background-repeat:no-repeat;width:16px;height:16px;min-width:16px;min-height:16px;padding:0;margin:0;flex:none;vertical-align:middle;cursor:pointer}
+:where(.arena-native-site) input[type="radio"]{border-radius:50%}
+:where(.arena-native-site) input[type="checkbox"]:is(:checked,:indeterminate){background-color:var(--primary);border-color:var(--primary)}
+:where(.arena-native-site) input[type="checkbox"]:checked{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m3.5 8 3 3 6-6' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+:where(.arena-native-site) input[type="checkbox"]:indeterminate{background-image:linear-gradient(white,white);background-size:8px 2px}
+:where(.arena-native-site) input[type="radio"]:checked{border-color:var(--primary);background-image:radial-gradient(circle,var(--primary) 0 4px,transparent 4.5px)}
+@media(hover:hover){:where(.arena-native-site) input:is([type="checkbox"],[type="radio"]):enabled:hover{border-color:var(--ring)}}
+:where(.arena-native-site) input:is([type="checkbox"],[type="radio"]):focus-visible{outline:2px solid var(--ring);outline-offset:2px;box-shadow:0 0 0 3px color-mix(in srgb,var(--ring) 50%,transparent);border-radius:3px}
+:where(.arena-native-site) input[type="radio"]:focus-visible{border-radius:50%}
+:where(.arena-native-site) input:is([type="checkbox"],[type="radio"])[aria-invalid="true"]{outline:2px solid var(--destructive);outline-offset:2px}
+:where(.arena-native-site) input:is([type="checkbox"],[type="radio"]):disabled{opacity:.5;cursor:not-allowed}
+@media(forced-colors:active){:where(.arena-native-site) input:is([type="checkbox"],[type="radio"]){forced-color-adjust:auto;appearance:auto;background-image:none}:where(.arena-native-site) input:is([type="checkbox"],[type="radio"]):focus-visible{outline-color:Highlight}}
+
+@media(prefers-reduced-motion:reduce){[data-slot="button"],[data-slot="input"],[data-slot="textarea"],[data-slot="native-select"]{transition:none!important}}

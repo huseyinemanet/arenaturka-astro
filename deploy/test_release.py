@@ -1,0 +1,81 @@
+import importlib.util
+from pathlib import Path
+import tempfile
+import unittest
+from unittest.mock import patch
+
+spec = importlib.util.spec_from_file_location('release', Path(__file__).with_name('release.py'))
+release = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(release)
+
+
+class ReleaseSafetyTests(unittest.TestCase):
+    def test_cleanup_protects_current_previous_and_other_repositories(self):
+        def image(identity, tags, labels=None):
+            return {'Id': identity, 'RepoTags': tags, 'Config': {'Labels': labels}}
+        images = [image('current', ['arenaturka-astro-web:current']),
+                  image('previous', ['arenaturka-astro-web:previous']),
+                  image('old', ['arenaturka-astro-web:old', 'other:keep']),
+                  image('other', ['database:latest']), image('unknown', []),
+                  image('owned', [], {'ai.arenaturka.application': 'astro'})]
+        self.assertEqual(release.cleanup_plan(images, {'current', 'previous'}),
+                         ['arenaturka-astro-web:old', 'owned'])
+
+    def test_cleanup_refuses_changed_running_image_before_deleting_anything(self):
+        with patch.object(release, 'inspect', return_value={'Image': 'concurrent'}), \
+                patch.object(release.subprocess, 'run') as run:
+            with self.assertRaises(RuntimeError):
+                release.cleanup('expected', 'previous')
+            run.assert_not_called()
+
+    def test_failed_verification_restores_immutable_previous_image_without_data_changes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            compose = 'services:\n  web:\n    image: arenaturka-astro-web:previous\n'
+            (root / 'compose.yaml').write_text(compose)
+            (root / 'data').mkdir()
+            database = root / 'data/arena.sqlite'
+            database.write_bytes(b'current live database placeholder')
+            transitions = []
+            def up(path):
+                transitions.append((path / 'compose.yaml').read_text())
+            with patch.object(release, 'compose_up', side_effect=up), \
+                    patch.object(release, 'ready'), \
+                    patch.object(release, 'inspect', side_effect=[{'Image': 'new-id'}, {'Image': 'sha256:old'}]):
+                with self.assertRaisesRegex(RuntimeError, 'smoke failed'):
+                    release.switch(root, compose, 'arenaturka-astro-web:new', 'new-id', 'sha256:old',
+                                   lambda: (_ for _ in ()).throw(RuntimeError('smoke failed')))
+            self.assertEqual(len(transitions), 2)
+            self.assertIn('image: sha256:old', transitions[-1])
+            self.assertEqual(database.read_bytes(), b'current live database placeholder')
+
+    def test_source_fingerprint_detects_modified_added_and_removed_files(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'src').mkdir()
+            (root / 'src/example.ts').write_text('initial')
+            initial = release.fingerprint(root)
+            (root / 'src/example.ts').write_text('concurrent edit')
+            self.assertNotEqual(initial, release.fingerprint(root))
+            (root / 'src/example.ts').write_text('initial')
+            (root / 'src/new.ts').write_text('new')
+            self.assertNotEqual(initial, release.fingerprint(root))
+            (root / 'src/new.ts').unlink()
+            self.assertEqual(initial, release.fingerprint(root))
+            (root / 'src/example.ts').unlink()
+            self.assertNotEqual(initial, release.fingerprint(root))
+
+    def test_previous_release_base_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name in ('Dockerfile', 'Dockerfile.release'):
+                (root / name).write_text('FROM arenaturka-astro-web:previous\n')
+            with self.assertRaises(RuntimeError):
+                release.validate_dockerfiles(root)
+
+    def test_actual_dockerfiles_are_independent_and_equivalent(self):
+        release.validate_dockerfiles(Path(__file__).resolve().parent.parent)
+
+
+if __name__ == '__main__':
+    unittest.main()

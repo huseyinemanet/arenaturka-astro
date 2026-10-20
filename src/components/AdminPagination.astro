@@ -1,0 +1,8 @@
+---
+import {pagination} from '../lib/pagination.mjs';
+import {adminPage} from '../lib/admin-pagination.mjs';
+const {total,limit=20,hrefForPage,label='Sayfalar'}=Astro.props;
+const page=adminPage(Astro.props.page,total,limit);
+const number=n=>new Intl.NumberFormat('tr-TR').format(n);
+---
+{total>0&&<div class="admin-list-pagination"><p class="admin-pagination-summary">{number(total)} kayıttan {number((page-1)*limit+1)}–{number(Math.min(page*limit,total))} arası</p><Fragment set:html={pagination({page},total,limit,hrefForPage,label)}/></div>}

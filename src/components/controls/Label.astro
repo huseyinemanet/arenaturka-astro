@@ -1,0 +1,7 @@
+---
+import type {HTMLAttributes} from 'astro/types';
+import {labelClasses} from '../../lib/control-primitives/label';
+type Props=HTMLAttributes<'label'>;
+const {class:className,...attributes}=Astro.props;
+---
+<label data-slot="label" class={labelClasses(className)} {...attributes}><slot/></label>

@@ -1,0 +1,104 @@
+import {readAdminResult} from './admin-actions';
+import {notifyAdmin} from './admin-toast';
+import {setAdminFeedback} from './admin-feedback';
+import {MediaSelection,uploadMediaBatch,mediaImagesHtml,type MediaItem} from './media-picker-model';
+export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLElement;source:HTMLTextAreaElement;getMode:()=>string;onInsert:()=>void}){
+ const dialog=document.querySelector<HTMLDialogElement>('#media-picker');if(!dialog)return;
+ const query=dialog.querySelector<HTMLInputElement>('#media-picker-query')!,grid=dialog.querySelector<HTMLElement>('#media-picker-grid')!,status=dialog.querySelector<HTMLElement>('#media-picker-status')!;
+ const use=dialog.querySelector<HTMLButtonElement>('#media-picker-use')!,prev=dialog.querySelector<HTMLButtonElement>('#media-picker-prev')!,next=dialog.querySelector<HTMLButtonElement>('#media-picker-next')!,alt=dialog.querySelector<HTMLInputElement>('#media-picker-alt')!;
+ const cover=document.querySelector<HTMLInputElement>('#cover-field')!,preview=document.querySelector<HTMLImageElement>('#cover-preview')!,remove=document.querySelector<HTMLButtonElement>('#cover-remove')!;
+ const uploadForm=dialog.querySelector<HTMLFormElement>('#media-picker-upload')!,uploadFields=dialog.querySelector<HTMLFieldSetElement>('#media-picker-upload-fields')!,uploadStatus=dialog.querySelector<HTMLElement>('#media-picker-upload-status')!,uploadButton=dialog.querySelector<HTMLButtonElement>('#media-picker-upload-submit')!,closeButton=dialog.querySelector<HTMLButtonElement>('#media-picker-close')!;
+ const fileInput=uploadForm.querySelector<HTMLInputElement>('[type=file]')!,clear=dialog.querySelector<HTMLButtonElement>('#media-picker-clear')!;
+ const selection=new MediaSelection();
+ let uploading=false,target='cover',page=1,pages=1,range:Range|null=null,sourceStart=0,sourceEnd=0,controller:AbortController|null=null,timer:ReturnType<typeof setTimeout>,retryFiles:File[]|null=null;
+ document.addEventListener('selectionchange',()=>{const selected=window.getSelection();if(selected?.rangeCount&&visual.contains(selected.anchorNode)&&visual.contains(selected.focusNode))range=selected.getRangeAt(0).cloneRange();});
+ function setCover(url:string,thumbnail=url){cover.value=url;cover.dispatchEvent(new Event('change',{bubbles:true}));preview.hidden=!url;remove.disabled=!url;if(url)preview.src=thumbnail;else preview.removeAttribute('src');}
+ remove.addEventListener('click',()=>{setCover('');notifyAdmin('Kapak kaldırıldı. Değişikliği kaydetmeyi unutma.');});
+ function syncSelection(){
+  const ids=[...selection.items.keys()];
+  grid.querySelectorAll<HTMLButtonElement>('.media-picker-card').forEach(button=>{const index=ids.indexOf(Number(button.dataset.mediaId));button.setAttribute('aria-pressed',String(index>=0));if(index>=0)button.dataset.selectionOrder=String(index+1);else delete button.dataset.selectionOrder;});
+  use.disabled=uploading||!ids.length;use.textContent=target==='cover'?'Kapak olarak kullan':ids.length?`${ids.length} görseli içeriğe ekle`:'İçeriğe ekle';
+  dialog.querySelector('#media-picker-selected')!.textContent=target==='content'?`${ids.length} görsel seçildi · Seçim sırasıyla eklenir.`:'';
+  clear.disabled=uploading||!ids.length;clear.hidden=target!=='content';
+  alt.disabled=uploading||!selection.current;alt.value=selection.current?.alt||'';
+ }
+ alt.addEventListener('input',()=>{if(selection.current)selection.current.alt=alt.value;});
+ clear.addEventListener('click',()=>{selection.clear();syncSelection();});
+ async function load(preferred:MediaItem[]=[]){
+  controller?.abort();controller=new AbortController();const current=controller;
+  prev.disabled=true;next.disabled=true;grid.setAttribute('aria-busy','true');grid.replaceChildren();setAdminFeedback(status,'Görseller yükleniyor…','loading');grid.append(dialog.querySelector<HTMLTemplateElement>('#media-picker-loading-template')!.content.cloneNode(true));
+  try{
+   const response=await fetch('/api/media?'+new URLSearchParams({q:query.value,page:String(page)}),{signal:current.signal});
+   if(!response.ok||!response.headers.get('content-type')?.includes('application/json'))throw new Error('load');
+   const data=await response.json();if(current.signal.aborted)return;
+   pages=data.pages;grid.replaceChildren();setAdminFeedback(status,data.total?`${data.total.toLocaleString('tr-TR')} görsel`:'');
+   dialog.querySelector('#media-picker-page')!.textContent=`${page} / ${pages}`;
+   const pinned=new Map(preferred.map(item=>[item.id,item]));
+   const items:MediaItem[]=[...pinned.values(),...data.items.filter((item:MediaItem)=>!pinned.has(item.id))];
+   if(!items.length)grid.append(dialog.querySelector<HTMLTemplateElement>('#media-picker-empty-template')!.content.cloneNode(true));
+   for(const item of items){
+    const button=document.createElement('button');button.type='button';button.className='media-picker-card';button.dataset.mediaId=String(item.id);button.setAttribute('aria-label',item.alt+' '+item.name);
+    const image=document.createElement('img');image.src=item.thumbnail;image.alt='';image.loading='lazy';image.decoding='async';
+    const preview=document.createElement('span');preview.className='admin-media-preview';preview.append(image);
+    const caption=document.createElement('span');caption.className='admin-media-caption';caption.textContent=item.title||item.name;button.title=item.alt||item.title||item.name;button.append(preview,caption);
+    button.addEventListener('click',()=>{if(!uploading){selection.toggle(item);syncSelection();}});grid.append(button);
+   }
+   grid.scrollTop=0;prev.disabled=page<=1;next.disabled=page>=pages;
+  }catch(error){if(!current.signal.aborted){grid.replaceChildren();setAdminFeedback(status,'Görseller yüklenemedi. Ara düğmesiyle tekrar deneyebilirsin.','error');notifyAdmin('Görseller yüklenemedi. Tekrar deneyebilirsin.','error');dialog.querySelector('#media-picker-page')!.textContent='';}}
+  finally{if(controller===current){grid.removeAttribute('aria-busy');syncSelection();}}
+ }
+ function uploadBusy(busy:boolean){
+  uploading=busy;closeButton.disabled=busy;uploadFields.disabled=busy;query.disabled=busy;(dialog.querySelector('#media-picker-search button') as HTMLButtonElement).disabled=busy;
+  prev.disabled=busy||page<=1;next.disabled=busy||page>=pages;
+  grid.setAttribute('aria-busy',String(busy));uploadForm.setAttribute('aria-busy',String(busy));syncSelection();
+ }
+ fileInput.addEventListener('change',()=>{retryFiles=null;uploadButton.textContent='Yükle';setAdminFeedback(uploadStatus,'');});
+ uploadForm.addEventListener('submit',async event=>{
+  event.preventDefault();if(uploading)return;
+  const files=retryFiles??[...(fileInput.files||[])];if(!files.length){notifyAdmin('Yüklenecek görselleri seç.','error');return;}
+  const template=new FormData(uploadForm);clearTimeout(timer);controller?.abort();uploadBusy(true);uploadButton.textContent='Yükleniyor…';setAdminFeedback(uploadStatus,'Görseller yükleniyor…','loading');
+  const result=await uploadMediaBatch(files,async file=>{
+   const data=new FormData();data.set('csrf',String(template.get('csrf')||''));data.set('action','upload-media');data.set('alt',String(template.get('alt')||''));data.set('file',file);
+   const response=await fetch('/api/manage',{method:'POST',body:data,headers:{Accept:'application/json'},signal:AbortSignal.timeout(75000)});
+   const json=await readAdminResult(response);
+   if(!json.ok||!json.item)throw new Error(json.message||'Görsel yüklenemedi. Lütfen tekrar dene.');
+   return json.item as MediaItem;
+  },(done,total)=>{setAdminFeedback(uploadStatus,`${done} / ${total} dosya işlendi`,'loading');},Number(uploadForm.dataset.maxMb)||15);
+  // Keep successful items selected even if a later file fails.
+  for(const item of target==='cover'?result.items.slice(0,1):result.items)selection.add(item);
+  retryFiles=result.failures.length?result.failures.map(failure=>failure.file):null;
+  uploadBusy(false);uploadButton.textContent=retryFiles?`Başarısızları yeniden dene (${retryFiles.length})`:'Yükle';
+  setAdminFeedback(uploadStatus,'');
+  notifyAdmin(`${result.items.length} dosya yüklendi.${result.failures.length?' '+result.failures.length+' dosya yüklenemedi: '+result.failures.map(f=>f.file.name+': '+f.error).join('; ').slice(0,400):''}`,result.failures.length?'error':'success');
+  if(!retryFiles){uploadForm.reset();(dialog.querySelector('#media-picker-upload-panel') as HTMLDetailsElement).open=false;}
+  if(result.items.length){query.value='';page=1;await load(result.items);if(selection.items.size)use.focus();}
+ });
+ document.querySelectorAll<HTMLButtonElement>('[data-media-target]').forEach(button=>button.addEventListener('click',()=>{
+  target=button.dataset.mediaTarget!;selection.multiple=target==='content';selection.clear();sourceStart=source.selectionStart;sourceEnd=source.selectionEnd;
+  dialog.querySelector('#media-picker-purpose')!.textContent=target==='cover'?'Kapak için tek görsel seç':'Birden fazla görsel seç; seçim sırasıyla içeriğe ekle';
+  (dialog.querySelector('#media-picker-alt-label') as HTMLElement).hidden=target!=='content';syncSelection();dialog.showModal();void load();query.focus();
+ }));
+ closeButton.addEventListener('click',()=>{if(!uploading)dialog.close();});
+ dialog.addEventListener('cancel',event=>{if(uploading)event.preventDefault();});
+ dialog.addEventListener('close',()=>{controller?.abort();clearTimeout(timer);});
+ dialog.querySelector('#media-picker-search')!.addEventListener('submit',event=>{event.preventDefault();clearTimeout(timer);page=1;void load();});
+ query.addEventListener('input',()=>{clearTimeout(timer);controller?.abort();timer=setTimeout(()=>{page=1;void load();},250);});
+ prev.addEventListener('click',()=>{if(page>1){page--;void load();}});next.addEventListener('click',()=>{if(page<pages){page++;void load();}});
+ use.addEventListener('click',()=>{
+  if(!selection.items.size||uploading)return;
+  if(target==='cover'){setCover(selection.values[0].url,selection.values[0].thumbnail);dialog.close();notifyAdmin('Kapak seçildi. Değişikliği kaydetmeyi unutma.');return;}
+  const count=selection.items.size;const html=mediaImagesHtml(selection.values);dialog.close();
+  if(getMode()==='source'){
+   source.setRangeText(html,sourceStart,sourceEnd,'end');source.focus();source.dispatchEvent(new Event('input',{bubbles:true}));
+  }else{
+   visual.focus();const insertion=range&&visual.contains(range.commonAncestorContainer)?range.cloneRange():document.createRange();
+   if(!range||!visual.contains(insertion.commonAncestorContainer)){insertion.selectNodeContents(visual);insertion.collapse(false);}
+   const selected=window.getSelection();selected?.removeAllRanges();selected?.addRange(insertion);
+   if(!document.execCommand('insertHTML',false,html)){
+    insertion.deleteContents();const template=document.createElement('template');template.innerHTML=html;const fragment=template.content,last=fragment.lastChild;insertion.insertNode(fragment);if(last)insertion.setStartAfter(last);insertion.collapse(true);selected?.removeAllRanges();selected?.addRange(insertion);
+   }
+   visual.dispatchEvent(new Event('input',{bubbles:true}));onInsert();
+  }
+  notifyAdmin(`${count} görsel içeriğe eklendi. Haberi kaydetmeyi unutma.`);
+ });
+}

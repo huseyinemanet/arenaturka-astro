@@ -1,0 +1,41 @@
+---
+
+import Control from "../../components/controls/Control.astro";
+import Admin from '../../layouts/Admin.astro';
+import AdminEmpty from '../../components/AdminEmpty.astro';
+import AdminAlert from '../../components/AdminAlert';
+import MemberGroupFields from '../../components/MemberGroupFields.astro';
+import MemberTabs from '../../components/MemberTabs.astro';
+import MemberGroupCreateDialog from '../../components/MemberGroupCreateDialog';
+import Icon from '../../components/Icon.astro';
+import {groupListing} from '../../lib/member-groups.mjs';
+import {number} from '../../lib/db.mjs';
+const groups=groupListing(),csrf=Astro.locals.admin.csrf;
+const managementNames=new Set(['kurucu','süper moderatör','moderatör']);
+const isManagement=group=>managementNames.has(group.name.trim().toLocaleLowerCase('tr-TR'));
+const sections=[
+ {key:'management',title:'Yönetim grupları',groups:groups.filter(isManagement)},
+ {key:'members',title:'Üye grupları',groups:groups.filter(group=>!isManagement(group))},
+];
+---
+<Admin title="Üyeler" active="members">
+ <div class="page-heading"><div><h1>Üyeler<span class="accent">.</span></h1><p class="muted">Üyeleri ve üye gruplarını yönet.</p></div><div class="flex flex-wrap items-center gap-2"><MemberGroupCreateDialog client:load csrf={csrf}/></div></div>
+ {Astro.url.searchParams.has('kaydedildi')&&<AdminAlert data-admin-result tone="success" message="Üye grupları güncellendi."/>}
+
+ <div class="member-groups-grid">
+  <section class="panel"><MemberTabs active="groups"/><p class="member-groups-info muted">Rütbe = yayımlanan haberler + üyeye ait onaylı yorumlar. Taslak, arşiv, gizli ve bekleyen kayıtlar sayılmaz. Özel grup rütbenin yerine görünür; yönetim yetkisi vermez.</p>
+   {!groups.length&&<AdminEmpty title="Henüz grup yok" description="İlk rütbeyi veya özel grubu oluştur." icon="users"/>}
+   {sections.map(section=><section class="member-group-section" aria-labelledby={'group-section-'+section.key}>
+    <div class="panel-header"><h2 id={'group-section-'+section.key} class="admin-section-title">{section.title}</h2><span class="small muted">{number(section.groups.length)} grup</span></div>
+    {section.groups.map(g=><details class="admin-disclosure category-detail"><summary><span class="group-dot" style={{background:g.color}}></span><span>{g.name}<small>{g.kind==='automatic'?number(g.min_comments)+'+ haber / yorum':'Elle atanan özel grup'} · {number(g.members)} üye</small></span><Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary>
+    <div class="category-form stack"><form class="stack" action="/api/manage" method="post"><Control tag="input" parentClass={"stack"} management type="hidden" name="csrf" value={csrf}/><Control tag="input" parentClass={"stack"} management type="hidden" name="action" value="save-member-group"/><Control tag="input" parentClass={"stack"} management type="hidden" name="id" value={g.id}/><MemberGroupFields group={g}/><Control tag="button" parentClass={"stack"} class="button primary">Değişiklikleri kaydet</Control></form>
+     <details class="admin-disclosure admin-disclosure--inline admin-disclosure--danger group-delete"><summary>Grubu sil<Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary><p class="small muted">{g.kind==='manual'?'Bu grubun üyeleri otomatik rütbelerine döner.':'Üyeler, haber ve yorum sayılarına uygun kalan rütbeye geçer.'} Üyeler ve yorumlar korunur.</p><form class="stack" action="/api/manage" method="post" data-confirm-resource={g.name}><Control tag="input" parentClass={"stack"} management type="hidden" name="csrf" value={csrf}/><Control tag="input" parentClass={"stack"} management type="hidden" name="action" value="delete-member-group"/><Control tag="input" parentClass={"stack"} management type="hidden" name="id" value={g.id}/><Control tag="button" parentClass={"stack"} class="button secondary">Grubu kalıcı olarak sil</Control></form></details>
+    </div>
+   </details>)}
+   </section>)}
+  </section>
+
+ </div>
+
+</Admin>
+<style>.member-group-section+.member-group-section{border-top:1px solid var(--admin-card-border)}.member-groups-info{margin:0;padding:16px var(--admin-card-padding);font-size:12px;line-height:1.6}.member-groups-grid{margin-top:0}.member-groups-grid>*{min-width:0}.group-dot{display:block;width:12px;height:12px;border-radius:50%;flex-shrink:0}.group-delete{border-top:1px solid var(--border);padding-top:16px}.member-groups-grid [hidden]{display:none}</style>

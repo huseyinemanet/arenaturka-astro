@@ -1,0 +1,7 @@
+---
+import {renderEmptyState} from '../components/SharedEmpty';
+import Site from '../layouts/Site.astro';
+import NativePage from '../components/native/NativePage.astro';
+Astro.response.status=404;
+---
+<Site pollSidebar title="Sayfa bulunamadı" ><NativePage page="home" options={{title:'Sayfa bulunamadı',content:renderEmptyState({icon:'search',title:'Sayfa bulunamadı',description:'Aradığın içerik bu adreste bulunmuyor.',href:'/',action:'Anasayfaya dön'})}}/></Site>

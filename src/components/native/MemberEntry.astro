@@ -1,0 +1,40 @@
+---
+import Control from '../controls/Control.astro';
+import {icon} from '../../lib/icons.mjs';
+import '../../styles/member-auth.css';
+const {model:m}=Astro.props;
+const modes={login:'/giris',register:'/kayit',forgot:'/parolami-unuttum',reset:'/parola-sifirla',verify:'/eposta-dogrula'};
+const showForm=m.mode==='login'||m.mode==='forgot'||m.mode==='register'&&m.open||['reset','verify'].includes(m.mode)&&m.tokenValid;
+---
+<section class="member-auth static-page" aria-labelledby="auth-title">
+ <div class="auth-shell">
+  <Control tag="a" href="/" class="auth-brand"><Control tag="img" src="/tema/assets/logo-symbol.svg" width="28" height="28" alt=""/>ArenaTurka</Control>
+  <div class="auth-card">
+   <header><h1 id="auth-title">{m.title}</h1><p>{m.mode==='login'?'ArenaTurka hesabınla devam et.':m.mode==='register'?'Topluluğa katıl, yorumlarda yerini al.':m.mode==='forgot'?'Kayıtlı e-posta adresine parola belirleme bağlantısı gönderelim. Google ile kaydolduysan da bu adımı kullanabilirsin.':m.mode==='reset'?'Hesabın için güçlü ve benzersiz bir parola seç.':'Üyeliğini etkinleştirmek için adresini doğrula.'}</p></header>
+   {m.error&&<p class="auth-alert auth-error" role="alert">{m.error}</p>}
+   {m.notice&&<p class="auth-alert" role="status">{m.notice}</p>}
+   {m.mode==='register'&&!m.open&&<p class="auth-alert">Yeni üyelik şu anda kapalı. Mevcut hesabınla giriş yapabilirsin.</p>}
+   {['login','register'].includes(m.mode)&&!m.pending&&m.googleReady&&(m.mode==='login'||m.open)&&<Fragment>
+    <Control tag="a" href={m.googleHref+(m.googleHref.includes('?')?'&':'?')+'sonraki='+encodeURIComponent(m.next)} class="button auth-google" data-ui-variant="secondary" data-ui-class="w-full h-11"><Fragment set:html={icon('google',{size:20})}/>Google ile devam et</Control>
+    <div class="auth-divider"><span>veya e-posta ile</span></div>
+   </Fragment>}
+   {['verify','reset'].includes(m.mode)&&!m.tokenValid&&<p class="auth-alert auth-error" role="alert">Bağlantının süresi dolmuş veya daha önce kullanılmış. <a href={m.mode==='verify'?'/kayit':'/parolami-unuttum'}>Yeni bağlantı iste</a>.</p>}
+   {showForm&&<form method="post" action={modes[m.mode]+(['verify','reset'].includes(m.mode)?'?token='+encodeURIComponent(m.token):'')} class="auth-form">
+    <Control tag="input" type="hidden" name="csrf" value={m.csrf}/><Control tag="input" type="hidden" name="action" value={m.pending?'google-register':m.mode==='verify'?'verify':m.mode}/><Control tag="input" type="hidden" name="sonraki" value={m.next}/>
+    {['verify','reset'].includes(m.mode)&&<Control tag="input" type="hidden" name="token" value={m.token}/>}
+    {m.mode==='register'&&<Fragment>
+     <Control tag="label" for="member-login">Kullanıcı adı</Control><Control tag="input" id="member-login" name="login" value={m.values.login} autocomplete="username" minlength="3" maxlength="40" pattern="[a-zA-Z0-9][a-zA-Z0-9._\-]{2,39}" aria-describedby="handle-help" required/>
+     <p id="handle-help" class="auth-help">3 ile 40 karakter. Latin harfleri, rakam, nokta, tire veya alt çizgi kullan.</p>
+     <Control tag="label" for="member-name">Görünen adın</Control><Control tag="input" id="member-name" name="display_name" value={m.values.display_name} autocomplete="nickname" minlength="2" maxlength="60" required/>
+    </Fragment>}
+    {['login','register','forgot'].includes(m.mode)&&<Fragment><Control tag="label" for="member-email">E-posta adresi</Control><Control tag="input" id="member-email" name="email" type="email" value={m.pending?.email||m.values.email} readonly={!!m.pending} autocomplete="email" maxlength="254" required/></Fragment>}
+    {(m.mode==='login'||m.mode==='register'&&!m.pending||m.mode==='reset')&&<Fragment><Control tag="label" for="member-password">{m.mode==='reset'?'Yeni parola':'Parola'}</Control><Control tag="input" id="member-password" name="password" type="password" autocomplete={m.mode==='login'?'current-password':'new-password'} minlength={m.mode==='login'?undefined:'12'} maxlength="128" aria-describedby={m.mode==='login'?undefined:'password-help'} required/>{m.mode!=='login'&&<p id="password-help" class="auth-help">En az 12 karakter. Parola yöneticisi kullanabilirsin.</p>}</Fragment>}
+    {m.mode==='login'&&<a class="auth-forgot" href={'/parolami-unuttum?sonraki='+encodeURIComponent(m.next)}>Parolamı unuttum / İlk parolamı belirle</a>}
+    {m.mode==='register'&&<label class="auth-terms"><input type="checkbox" name="terms" value="1" required/><span><a href="/kullanim-kosullari" target="_blank" rel="noopener noreferrer">Kullanım koşullarını</a> kabul ediyorum. <a href="/gizlilik" target="_blank" rel="noopener noreferrer">Gizlilik politikasını</a> okudum.</span></label>}
+    <Control tag="button" type="submit" data-ui-class="w-full h-11">{m.mode==='login'?'Giriş yap':m.mode==='register'?m.pending?'Üyeliğimi tamamla':'Üye ol':m.mode==='forgot'?'Bağlantı gönder':m.mode==='reset'?'Parolayı kaydet':'E-posta adresimi doğrula'}</Control>
+   </form>}
+   <nav class="auth-links" aria-label="Üyelik işlemleri">{m.mode==='login'?<Fragment>{m.open&&<a href={'/kayit?sonraki='+encodeURIComponent(m.next)}>Hesabın yok mu? Üye ol</a>}<a href="/iletisim">Giriş için yardım al</a></Fragment>:<a href={'/giris?sonraki='+encodeURIComponent(m.next)}>Giriş yapmaya dön</a>}</nav>
+  </div>
+  <p class="auth-legal"><a href="/kullanim-kosullari">Kullanım Koşulları</a> · <a href="/gizlilik">Gizlilik Politikası</a></p>
+ </div>
+</section>

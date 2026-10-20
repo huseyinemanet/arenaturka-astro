@@ -1,0 +1,12 @@
+---
+
+import Control from "../controls/Control.astro";
+import type {CategoryRow} from '../../lib/db-types';
+interface Props{categories:(CategoryRow & {count:number;cover:string|null})[]}
+import PublicImage from './PublicImage.astro';
+import {categoryPath} from '../../lib/urls.mjs';
+import {number} from '../../lib/format.mjs';
+import {renderEmptyState} from '../SharedEmpty';
+const {categories}=Astro.props;
+---
+{!categories.length?<Fragment set:html={renderEmptyState({icon:'folder',title:'Henüz kategori yok',description:'Oyunlar ve kategoriler eklendiğinde burada görünecek.'})}/>:<div class="native-category-directory">{categories.map(c=><Control tag="a" parentClass={"native-category-directory"} href={categoryPath(c)}><PublicImage attributes={{src:c.cover||'/tema/assets/6bdcba94dbe4f7df.png',alt:'',loading:'lazy'}}/><span>{c.name}<small>{number(c.count)} haber</small></span></Control>)}</div>}

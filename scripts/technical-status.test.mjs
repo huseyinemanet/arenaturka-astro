@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {parseHostStatus,resourceState,overallState} from '../src/lib/technical-status.mjs';
+const now = Date.parse('2026-10-19T09:00:00Z');
+const sample = {schema:1,collectedAt:new Date(now).toISOString(),disk:{total:100,used:70,free:25},memory:{total:100,available:40},checks:[]};
+test('invalid resources cannot report health',()=>{
+ for(const value of [{}, {...sample,disk:{total:0,used:0,free:0}},{...sample,memory:{total:100,available:101}},{...sample,disk:{total:100,used:-1,free:50}}]) assert.throws(()=>parseHostStatus(JSON.stringify(value),now));
+});
+test('stale and future host metrics are unverified',()=>{
+ assert.equal(parseHostStatus(JSON.stringify(sample),now).stale,false);
+ assert.equal(parseHostStatus(JSON.stringify(sample),now+181000).stale,true);
+ assert.equal(parseHostStatus(JSON.stringify(sample),now-61000).stale,true);
+});
+test('OS available disk space preserves reserved space',()=>{
+ const disk=parseHostStatus(JSON.stringify(sample),now).disk;
+ assert.equal(disk.free,25);assert.equal(disk.used,70);
+});
+test('thresholds and unknown checks prevent all healthy result',()=>{
+ assert.equal(resourceState(84),'ok');assert.equal(resourceState(85),'warning');assert.equal(resourceState(95),'error');
+ assert.equal(overallState(['ok','unknown']),'unknown');assert.equal(overallState(['warning','error']),'error');assert.equal(overallState(['ok','ok']),'ok');
+});

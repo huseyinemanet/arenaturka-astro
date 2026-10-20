@@ -1,0 +1,42 @@
+---
+
+
+import Control from "../../components/controls/Control.astro";
+import Admin from '../../layouts/Admin.astro';
+import SiteHealthPanel from '../../components/SiteHealthPanel.astro';
+import Icon from '../../components/Icon.astro';
+import {readSiteHealthInfo,siteHealthReport} from '../../lib/site-health-info.mjs';
+const info=await readSiteHealthInfo();
+const sectionIcons={
+ site:'globe',runtime:'settings',host:'server',database:'database',
+ content:'news',media:'image',permissions:'shield',integrations:'cloud',
+ backup:'archive',errors:'warning',packages:'box',
+};
+---
+<Admin title="Site Sağlığı" active="technical">
+ <div class="page-heading"><div><h1>Site Sağlığı</h1><p class="muted">Sitenin durumunu izle, teknik bilgileri ve bakım araçlarını yönet.</p></div><Control tag="a" parentClass={"page-heading"} class="button secondary" href="/admin/site-sagligi"><Icon name="clock" size={16}/> Şimdi yenile</Control></div>
+ <SiteHealthPanel active="info">
+ <div class="health-intro"><div><h2 class="admin-section-title">Teknik bilgiler</h2><p class="admin-section-description">Yapılandırma ve çalışma ortamı, sayfa açıldığında okunur.</p></div><Control tag="button" parentClass={"health-intro"} type="button" class="button secondary" id="copy-health">Raporu kopyala</Control></div>
+ <p class="small muted">Parolalar, API anahtarları ve kişisel kayıtlar rapora dahil edilmez.</p>
+ <span id="copy-status" class="small muted" role="status" aria-live="polite"></span>
+ <div class="health-sections">{info.sections.map((section,index)=><details class="admin-disclosure panel health-section" id={'health-'+section.id} open={index===0}><summary><Icon class="health-section-icon" name={sectionIcons[section.id]} size={18}/><h2 class="admin-section-title">{section.title}</h2><span class="admin-badge admin-count health-count">{section.rows.length} bilgi</span><Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary>{section.note&&<p class="small muted health-note">{section.note}</p>}<dl>{section.rows.map(([label,value])=><div><dt>{label}</dt><dd>{value}</dd></div>)}</dl></details>)}</div>
+ <Control management tag="textarea" class="health-report" id="health-report" aria-label="Site sağlığı raporu" hidden readonly spellcheck="false">{siteHealthReport(info)}</Control>
+ <p class="small muted">Servis kontrolleri, kaynak uyarıları ve yazılım güncellemeleri için <Control tag="a" parentClass={"small muted"} href="/admin/teknik">Durum</Control> · <Control tag="a" parentClass={"small muted"} href="/admin/hata-kaydi">Hata kaydını aç</Control></p>
+ </SiteHealthPanel>
+</Admin>
+<script>
+ import {notifyAdmin} from '../../lib/admin-toast';
+ const button=document.querySelector<HTMLButtonElement>('#copy-health');
+ const report=document.querySelector<HTMLTextAreaElement>('#health-report');
+ const status=document.querySelector<HTMLElement>('#copy-status');
+ button?.addEventListener('click',async()=>{
+  if(!report||!status)return;
+  try{await navigator.clipboard.writeText(report.value);status.textContent='';notifyAdmin('Rapor panoya kopyalandı.');}
+  catch{report.hidden=false;report.focus();report.select();status.textContent='';notifyAdmin('Otomatik kopyalanamadı. Seçili raporu kopyalayabilirsiniz.','error');}
+ });
+ const openHash=()=>{const section=document.getElementById(location.hash.slice(1));if(section instanceof HTMLDetailsElement){section.open=true;section.scrollIntoView({block:'start'});}};
+ openHash();window.addEventListener('hashchange',openHash);
+</script>
+<style>
+.health-intro{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}.health-sections{display:grid;gap:var(--admin-space);margin-top:var(--admin-space)}.health-section{overflow:hidden;scroll-margin-top:20px}.health-section summary .admin-section-title{flex:1}.health-section summary :global(.health-section-icon){flex-shrink:0;color:var(--admin-muted,#525252)}.health-note{padding:0 var(--admin-card-padding);margin:0 0 12px;line-height:1.6}.health-section dl{margin:0;padding:0 var(--admin-card-padding) var(--admin-card-padding)}.health-section dl>div{display:grid;grid-template-columns:minmax(140px,35%) minmax(0,1fr);gap:16px;border-top:1px solid var(--border,#eee);padding:11px 0;font-size:12px;line-height:1.6}.health-section dt{font-weight:500}.health-section dd{margin:0;overflow-wrap:anywhere;white-space:pre-wrap}.health-report:not([hidden]){margin:18px 0;width:100%;height:280px;margin-top:10px;font-family:ui-monospace,monospace;font-size:12px}.health-sections+p a{color:inherit}@media(max-width:600px){.health-section dl>div{grid-template-columns:1fr;gap:3px}.health-section dd{color:#525252}}
+</style>

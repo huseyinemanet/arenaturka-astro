@@ -1,0 +1,47 @@
+---
+
+import Control from "../../components/controls/Control.astro";
+import SoftwareUpdates from "../../components/SoftwareUpdates";
+import SiteHealthPanel from "../../components/SiteHealthPanel.astro";
+import AdminAlert from "../../components/AdminAlert";
+import RelativeTime from '../../components/RelativeTime.astro';
+import Admin from '../../layouts/Admin.astro';
+import Icon from '../../components/Icon.astro';
+import {readTechnicalHealth} from '../../lib/technical-health.mjs';
+import {resourceState, formatGB, stateLabels} from '../../lib/technical-status.mjs';
+const {host,fresh,databaseSize,checks,backup,state,software} = await readTechnicalHealth();
+const percent = (used,total) => Math.round(used / total * 100);
+const resources = [
+ {title:'Sunucu diski',total:host?.disk.total,used:host?.disk.used,free:host?.disk.free,note:'Veri dizininin bulunduğu sunucu diski. Sistem için ayrılmış alan nedeniyle toplam ile kullanılan + boş alan farklı olabilir.'},
+ {title:'Sunucu belleği',total:host?.memory.total,used:host?host.memory.total-host.memory.available:0,free:host?.memory.available,note:'Tüm sunucunun RAM kullanımı. Uygulama konteynerinin sınırı değildir.'}
+];
+
+---
+<Admin title="Site Sağlığı" active="technical">
+ <div class="page-heading"><div><h1>Site Sağlığı</h1><p class="muted">Sitenin durumunu izle, teknik bilgileri ve bakım araçlarını yönet.</p></div><Control tag="a" parentClass={"page-heading"} class="button secondary" href="/admin/teknik"><Icon name="clock" size={16}/> Şimdi yenile</Control></div>
+ <SiteHealthPanel>
+ <section class="panel technical-summary"><div><span class:list={['admin-badge technical-badge','status-'+state]}>{stateLabels[state]}</span><strong>{state==='error'?'Müdahale gerekiyor':software.updates?software.updates+' uygulanabilir güncelleme var':software.unknown?'Bazı sürümler doğrulanamadı':state==='ok'?'Kontroller normal':state==='unknown'?'Bazı kontroller doğrulanamadı':state==='warning'?'Kontrol gerektiren durumlar var':'Müdahale gerekiyor'}</strong></div><span class="small muted"><RelativeTime value={host?.collectedAt}/> · Dakikalık ölçüm</span></section>
+ {!fresh&&<AdminAlert message={host?'Ölçüm eski; son değerler gösteriliyor. Güncel sağlık durumu doğrulanamadı.':'Ölçüm alınamadı; disk ve bellek durumu doğrulanamıyor.'}/>}
+ <div class="technical-resources">{resources.map(r=><section class="panel technical-resource"><div class="panel-header"><h2 class="admin-section-title">{r.title}</h2><span class:list={['admin-badge technical-badge','status-'+(fresh?resourceState(percent(r.used,r.total)):'unknown')]}>{fresh?'%'+percent(r.used,r.total)+' kullanım':'Ölçüm bekleniyor'}</span></div>{host&&<><progress aria-label={r.title+' kullanım oranı'} value={percent(r.used,r.total)} max="100" class:list={['technical-progress','status-'+(fresh?resourceState(percent(r.used,r.total)):'unknown')]}></progress><dl class="technical-values">{[['Toplam',r.total],['Kullanılan',r.used],['Kullanılabilir',r.free]].map(([label,value])=><div><dt>{label}</dt><dd>{formatGB(value)}</dd></div>)}</dl></>}</section>)}</div>
+ <section class="panel"><div class="panel-header"><div><h2 class="admin-section-title">Servis kontrolleri</h2></div></div><div class="technical-checks">{checks.map(check=><div class="technical-check" title={check.detail}><strong>{check.label}</strong><span class:list={['small muted technical-check-detail',{'sr-only':check.state==='ok'}]}>{check.detail}</span><span class:list={['admin-badge technical-badge','status-'+check.state]}>{check.state==='ok'?(check.detail==='Çalışıyor'?'Çalışıyor':'Kontrol geçti'):stateLabels[check.state]||stateLabels.unknown}</span></div>)}</div></section>
+ <div class="technical-resources"><section class="panel technical-resource"><div class="panel-header"><h2 class="admin-section-title">Yedekleme</h2><span class:list={['admin-badge technical-badge','status-'+backup.state]}>{stateLabels[backup.state]}</span></div>{backup.state!=='ok'&&<p class="small muted">{backup.detail}</p>}<dl class="technical-facts"><div><dt>Son başarılı sunucu yedeği</dt><dd><RelativeTime value={host?.backup?.createdAt}/></dd></div><div><dt>Saklanan sunucu yedeği</dt><dd>{host?.backup?.retained??'—'}</dd></div><div><dt>Günlük plan</dt><dd>03:15 civarı · Türkiye saati</dd></div></dl></section>
+ <section class="panel technical-resource"><div class="panel-header"><h2 class="admin-section-title">Sunucu özeti</h2></div><dl class="technical-facts">{[['Kesintisiz çalışma',host?Math.floor(host.uptimeSeconds/86400)+' gün '+Math.floor(host.uptimeSeconds%86400/3600)+' saat':'—'],['İşlemci',host?host.cpuCount+' çekirdek':'—'],['Son 1 dakika yükü',host?Number(host.load1).toLocaleString('tr-TR',{maximumFractionDigits:2}):'—'],['SQLite dosyası',databaseSize===null?'—':new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(databaseSize/1e6)+' MB']].map(([label,value])=><div><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section></div>
+ <section class="panel"><div class="panel-header"><div><h2 class="admin-section-title">Yazılım güncellemeleri</h2><span class="small muted">{software.updates} uygulanabilir · {software.waiting} bekleyen · {software.unknown} doğrulanamayan · Son kontrol: <RelativeTime value={software.checkedAt}/></span></div></div>
+ <SoftwareUpdates rows={software.rows.filter(row=>row.state!=='ok')} client:load /></section>
+ <details class="admin-disclosure admin-disclosure--inline technical-notes small muted"><summary>Ölçüm bilgileri<Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary><p>Sürümler resmi npm, Node.js, SQLite, Nginx ve Docker kaynaklarından saatlik kontrol edilir. Başarısız kontrol 5 dakika sonra tekrarlanır; 2 saati aşan sonuç eskidir. Node.js için son LTS, Nginx için kararlı upstream sürümü gösterilir. Ana sürüm geçişleri uyumluluk incelemesi gerektirir. SQLite hedefi Node.js LTS sürümüne göre belirlenir. Nginx ve Docker güncellemelerinde Ubuntu paket adayı esas alınır; yeni upstream sürümü tek başına yeterli değildir. Paket kanalı bekleyenler prompta eklenmez. Paket listesinin güncelliği APT planına bağlıdır. Yalnız doğrudan uygulama ve geliştirme bağımlılıkları listelenir; geçişli bağımlılıklar ve işletim sistemi paketleri hariçtir. Bu kontrol güvenlik taraması değildir.</p><p>Sunucu dakikada bir ölçülür; son değerler için sayfayı yenile. Saat dilimi: Türkiye. Veritabanı ve izinler sayfa açıldığında kontrol edilir.</p><p>Disk ve bellek: %85 uyarı, %95 sorun. GB = 1 milyar bayt. Sisteme ayrılan disk alanı nedeniyle toplam, kullanılan + boş alandan farklı olabilir. RAM tüm sunucuya aittir; yük ortalaması CPU yüzdesi değildir.</p><p>36 saati aşan veya son denemesi başarısız yedekler uyarı verir. Bilgisayardaki kopyalar kontrol edilmez. Yalnız listelenen kontroller kapsanır.</p></details>
+ </SiteHealthPanel>
+</Admin>
+<style>
+
+.technical-summary{display:flex;justify-content:space-between;gap:10px;padding:12px 16px;margin-bottom:12px;align-items:center;flex-wrap:wrap}.technical-summary>div{display:flex;align-items:center;gap:10px}.technical-summary strong{font-size:13px}.technical-summary>.muted{font-size:11px}
+.technical-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--admin-space);margin:var(--admin-space) 0}.technical-resource{min-width:0}
+
+
+
+.technical-progress{display:block;width:100%;height:5px;margin:0 0 12px;border:0;border-radius:4px;overflow:hidden;appearance:none;background:#eee;accent-color:#759d43}.technical-progress::-webkit-progress-bar{background:#eee}.technical-progress::-webkit-progress-value{background:#759d43}.technical-progress.status-warning{accent-color:#c18a22}.technical-progress.status-error{accent-color:#ca4c40}.technical-progress.status-unknown{accent-color:#999}.technical-progress.status-warning::-webkit-progress-value{background:#c18a22}.technical-progress.status-error::-webkit-progress-value{background:#ca4c40}.technical-progress.status-unknown::-webkit-progress-value{background:#999}
+.technical-values{display:flex;justify-content:space-between;gap:8px;margin:0}.technical-values dt,.technical-facts dt{color:#525252;font-size:11px}.technical-values dd{margin:3px 0 0;font-weight:600;font-size:15px}
+.technical-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;padding:0 var(--admin-card-padding) 8px}.technical-check{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:9px 0;border-top:1px solid #eee;font-size:12px}.technical-check>.technical-check-detail:not(.sr-only){grid-row:2;grid-column:1/-1;font-size:11px}
+.technical-facts{margin:0}.technical-facts>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee}.technical-facts>div:last-child{border-bottom:0}.technical-facts dd{margin:0;font-size:12px;text-align:right}.technical-versions{display:flex;flex-wrap:wrap;gap:10px 24px;padding:0 var(--admin-card-padding) var(--admin-card-padding)}.technical-versions>div{flex-direction:column;gap:3px;padding:0;border:0}.technical-versions dd{text-align:left}
+.technical-notes{margin:12px 0 0;font-size:11px;line-height:1.6}.technical-notes p{margin:8px 0}
+@media(max-width:600px){.technical-resources{grid-template-columns:1fr}.technical-summary{align-items:flex-start}.technical-checks{grid-template-columns:1fr}.technical-summary>div{flex-wrap:wrap}.technical-values dd{font-size:14px}}
+</style>

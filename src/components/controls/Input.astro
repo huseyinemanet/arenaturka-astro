@@ -1,0 +1,7 @@
+---
+import type {HTMLAttributes} from 'astro/types';
+import {inputClasses} from '../../lib/control-primitives/input';
+type Props=HTMLAttributes<'input'>;
+const {type,class:className,...attributes}=Astro.props;
+---
+<input type={type} data-slot="input" class={inputClasses(type,className)} {...attributes}/>

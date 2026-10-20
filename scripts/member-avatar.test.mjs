@@ -1,0 +1,32 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
+import {join} from 'node:path';
+import {tmpdir} from 'node:os';
+const dir=mkdtempSync(join(tmpdir(),'arena-avatar-'));process.env.DATA_DIR=dir;
+const {db,one,run}=await import('../src/lib/db.mjs');
+const {storeMemberAvatar,customMemberAvatar}=await import('../src/lib/member-avatar.mjs');
+const {createMember,updateMember}=await import('../src/lib/create-member.mjs');
+const id=createMember({login:'avatar_test',display_name:'Avatar Test',email:'avatar@example.com'}).id;
+const input={id,login:'avatar_test',display_name:'Avatar Test',email:'avatar@example.com'};
+const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZ1sAAAAASUVORK5CYII=','base64');
+const image=()=>new File([bytes],'avatar.png',{type:'image/png'});
+const url='https://res.cloudinary.com/dr0lghkx2/image/upload/v123/arenaturka/astro/avatar-test.png';
+test('Upload validates contents and size, reports failure without modifying member avatar',async()=>{
+ for(const file of [new File(['bad'],'bad.png',{type:'image/png'}),new File([new Uint8Array(2097153)],'large.png',{type:'image/png'})])assert.equal((await storeMemberAvatar(file)).status,400);
+ assert.equal((await storeMemberAvatar(image(),{upload:async()=>{throw Error('offline');}})).status,502);
+ assert.equal(customMemberAvatar(id),null);
+});
+test('Uploaded image is assigned only on successful member save and appears in all avatar lookups',async()=>{
+ const result=await storeMemberAvatar(image(),{upload:async()=>url});assert.ok(result.id);
+ assert.equal(customMemberAvatar(id),null);
+ assert.equal(updateMember({...input,avatar_media_id:result.id,display_name:''}).status,400);assert.equal(customMemberAvatar(id),null);
+ assert.equal(updateMember({...input,avatar_media_id:result.id}).saved,true);
+ assert.match(customMemberAvatar(id,true),/w_96/);assert.match(customMemberAvatar(id),/w_320/);
+ const row=one('SELECT * FROM media WHERE id=?',result.id);assert.deepEqual(readFileSync(join(dir,'media',row.filename)),bytes);
+ const reused=await storeMemberAvatar(image(),{upload:async()=>{throw Error('must reuse');}});assert.equal(reused.id,result.id);
+ assert.equal(updateMember({...input,avatar_media_id:999999}).status,400);
+ assert.equal(updateMember(input).saved,true);assert.match(customMemberAvatar(id),/avatar-test/);
+ run('DELETE FROM media WHERE id=?',result.id);assert.equal(customMemberAvatar(id),null);
+});
+test.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});

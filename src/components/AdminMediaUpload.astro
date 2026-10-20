@@ -1,0 +1,21 @@
+---
+
+
+import FieldCaption from "./controls/FieldCaption.astro";
+import {adminField} from "../lib/admin-fields";
+import Control from "./controls/Control.astro";
+import {uploadLimitMB} from '../lib/site-settings.mjs';
+import AdminAlert from './AdminAlert';
+const {csrf,picker=false}=Astro.props;
+const prefix=picker?'media-picker':'media-library';
+const limit=uploadLimitMB();
+---
+<form id={picker?'media-picker-upload':undefined} class="admin-media-upload" action="/api/manage" method="post" data-max-mb={limit} enctype="multipart/form-data">
+ <Control tag="input" parentClass={"admin-media-upload"} management type="hidden" name="csrf" value={csrf}/><Control tag="input" parentClass={"admin-media-upload"} management type="hidden" name="action" value="upload-media"/>
+ <fieldset id={picker?'media-picker-upload-fields':undefined} class="admin-media-upload-fields">
+  {((__field1)=><Control field={__field1} tag="label"><FieldCaption id={__field1.captionId} caption={String(picker?'Görsel dosyaları':'Görsel dosyası')} required={true}/><Control field={__field1} tag="input" management name="file" type="file" multiple={picker||undefined} accept="image/png,image/jpeg,image/webp,image/gif,image/avif" required aria-describedby={prefix+'-file-help'}/><span class="admin-field-help" id={__field1.helpIds[0]}>PNG, JPG, WebP, GIF, AVIF · Dosya başına en fazla {limit} MB</span></Control>)(adminField(Astro.locals,undefined,true,[prefix+'-file-help']))}
+  {((__field2)=><Control field={__field2} tag="label"><FieldCaption id={__field2.captionId} caption={"Alternatif metin (isteğe bağlı)"} required={undefined}/><Control field={__field2} tag="input" management name="alt" maxlength="300" placeholder="Görseli kısaca tanımla"/><span id={__field2.helpIds[0]} class="admin-field-help">Boş bırakırsan dosya adı kullanılır.</span></Control>)(adminField(Astro.locals,undefined,true,[undefined]))}
+  <Control tag="button" parentClass={"admin-media-upload-fields"} class="button secondary admin-media-upload-submit" id={picker?'media-picker-upload-submit':undefined} type="submit">Yükle</Control>
+ </fieldset>
+ {picker&&<AdminAlert id="media-picker-upload-status" hidden/>}
+</form>
