@@ -77,7 +77,7 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
  });
  function openPicker(nextTarget:string){
   editingGallery=null;target=nextTarget;selection.multiple=target!=='cover';selection.clear();sourceStart=source.selectionStart;sourceEnd=source.selectionEnd;
-  dialog.querySelector('#media-picker-purpose')!.textContent=target==='cover'?'Kapak için tek görsel seç':'Birden fazla görsel seç; seçim sırasıyla içeriğe ekle';
+  dialog.querySelector('#media-picker-purpose')!.textContent=target==='cover'?'Kapak için tek görsel seç':'Tek görsel seç veya galeri oluşturmak için birden fazla görsel seç';
   (dialog.querySelector('#media-picker-alt-label') as HTMLElement).hidden=target!=='content';syncSelection();dialog.showModal();void load();query.focus();
  }
  document.querySelectorAll<HTMLButtonElement>('[data-media-target]').forEach(button=>button.addEventListener('click',()=>openPicker(button.dataset.mediaTarget!)));
@@ -96,7 +96,7 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
  use.addEventListener('click',()=>{
   if(!selection.items.size||uploading)return;
   if(target==='cover'){setCover(selection.values[0].url,selection.values[0].thumbnail);dialog.close();notifyAdmin('Kapak seçildi. Değişikliği kaydetmeyi unutma.');return;}
-  const count=selection.items.size;const html=target==='gallery'?mediaGalleryHtml(selection.values):mediaImagesHtml(selection.values);dialog.close();
+  const count=selection.items.size;const html=target==='gallery'||count>1?mediaGalleryHtml(selection.values):mediaImagesHtml(selection.values);dialog.close();
   if(editingGallery&&visual.contains(editingGallery)){editingGallery.outerHTML=html;editingGallery=null;onInsert();return;}
   if(getMode()==='source'){
    source.setRangeText(html,sourceStart,sourceEnd,'end');source.focus();source.dispatchEvent(new Event('input',{bubbles:true}));

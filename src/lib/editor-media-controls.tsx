@@ -18,11 +18,7 @@ function MediaTools({selected,insert,changed,clear}:MediaToolsProps){
  const applyGallery=(addMore=false)=>{const node=target.current;if(!node)return;close(()=>{let replacement:HTMLElement|null=null;if(items.length){const template=document.createElement('template');template.innerHTML=mediaGalleryHtml(items);replacement=template.content.firstElementChild as HTMLElement;node.replaceWith(replacement);}else node.remove();clear();changed();if(addMore){if(replacement)document.dispatchEvent(new CustomEvent('arena-edit-gallery',{detail:replacement}));else newGallery();}});};
  const move=(index:number,offset:number)=>setItems(current=>{const next=[...current];[next[index],next[index+offset]]=[next[index+offset],next[index]];return next;});
  return <>
-  <div className="editor-media-tools" role="group" aria-label="İçerik medyası">
-   <Button type="button" variant="outline" size="sm" onClick={()=>openEmbed(null)}>Video / X ekle</Button>
-   <Button type="button" variant="outline" size="sm" onClick={newGallery}>Galeri ekle</Button>
-   <Button type="button" variant="ghost" size="sm" disabled={!selected} onClick={edit}>Medya bloğunu düzenle</Button>
-  </div>
+  {selected&&<div className="editor-media-tools" role="group" aria-label="İçerik medyası"><Button type="button" variant="ghost" size="sm" onClick={edit}>Medya bloğunu düzenle</Button></div>}
   <Dialog open={mode!==null} onOpenChange={open=>{if(!open)close();}} onOpenChangeComplete={open=>{if(!open){const action=afterClose.current;afterClose.current=null;action?.();}}}>
    <DialogContent className="gap-0 p-0 sm:max-w-2xl max-h-[85dvh] overflow-y-auto">
     <DialogHeader className="p-4 pr-12"><DialogTitle>{mode==='gallery'?'Galeriyi düzenle':'Video veya X paylaşımı'}</DialogTitle><DialogDescription>{mode==='gallery'?'Görselleri sırala, alternatif metin ve açıklamalarını düzenle.':'YouTube, Vimeo veya X paylaşım bağlantısını ekle.'}</DialogDescription></DialogHeader>
