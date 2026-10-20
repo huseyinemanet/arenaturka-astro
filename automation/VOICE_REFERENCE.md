@@ -1,5 +1,15 @@
 # Onaylı anlatım referansı
 
+## Güncel ton ayarı: 21 Ekim 2026
+
+Samimi, rahat ve hafif esprili bir oyun yayını sesi. Okura sürekli ne yapacağını söyleme. Haber, ilginç bir gelişmeyi anlaşılır anlatınca zaten işini yapmıştır. Her bilgiye bir tavsiye, tasarruf dersi veya “oyuncuya faydası” paragrafı eklemek gerekmez. Gerektiğinde yorum yap, espriyi konunun içinden çıkar; okura ders veren ya da onu korumaya çalışan bir tona girme.
+
+Örneğin: “Konsolda biletler 22 Ekim’de, tokenlar ise 27 Ekim’de bitiyor. Aynı iş birliği, iki ayrı veda tarihi.” Bu cümleden sonra envanteri kontrol etme veya paket satın almama öğüdü şart değil.
+
+Aşağıdaki eski örnek bir satın alma rehberidir. Sohbet havası ve gözlemden çıkan mizahı örnek al; emir kiplerini, karar listelerini ve tavsiye ağırlığını düz haberlere taşıma.
+
+## Tarihli rehber örneği
+
 Bu tarihli örnek yalnız anlatım içindir. Ürün, tarih, fiyat ve platform bilgileri güncel olgu değildir; yayın öncesinde yeniden doğrulanır. Cümlelerini veya yapısını kopyalama.
 
 

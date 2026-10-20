@@ -112,3 +112,8 @@
 .profile-comment h2{font:600 18px/1.45 Inter,sans-serif;margin:0 0 6px}.profile-comment h2 a{color:inherit;text-decoration:none}.profile-comment h2 a:hover{text-decoration:underline}
 .profile-comment time{display:block;font-size:12px;color:#525252;margin-bottom:12px}.profile-comment .comment-content{font-size:14px;max-height:none;overflow:visible}.profile-comment .comment-content>:first-child{margin-top:0}.profile-comment .comment-content>:last-child{margin-bottom:0}
 .profile-comment .comment-content :is(img,video,iframe){max-width:100%;height:auto}.profile-comment .comment-content pre{white-space:pre-wrap;overflow-wrap:anywhere}.profile-comment-link{display:inline-block;margin-top:12px;font-size:12px;color:#525252}
+
+/* Keep cover credits attached to the image, outside the article stack gap. */
+.arena-single-page .ssr-variant:has(> .native-article-cover){display:flex;flex-direction:column;gap:0;width:100%;min-width:0}
+
+.arena-single-page .native-cover-caption{margin-bottom:0!important}
