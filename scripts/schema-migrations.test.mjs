@@ -9,7 +9,7 @@ import {spawn} from 'node:child_process';
 import {migrate,verifyMigrations} from '../src/lib/schema-migrations.mjs';
 function fixture(t,sources){
  const directory=mkdtempSync(join(tmpdir(),'arena-migrations-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
- const migrations=sources.map((source,index)=>{const name=`${String(index+1).padStart(4,'0')}-test.mjs`;writeFileSync(join(directory,name),source);return {version:index+1,name,checksum:createHash('sha256').update(source).digest('hex')};});
+ const migrations=sources.map((source,index)=>{const name=`${String(index+1).padStart(4,'0')}-test.mjs`;writeFileSync(join(directory,name),source);return {version:index+1,minimumReaderVersion:index+1,name,checksum:createHash('sha256').update(source).digest('hex')};});
  writeFileSync(join(directory,'manifest.json'),JSON.stringify({format:1,migrations}));return directory;
 }
 test('bootstrap, legacy adoption and repeated startup preserve existing content',async(t)=>{
@@ -57,11 +57,25 @@ test('failed later upgrade preserves an already applied ledger and existing reco
  const directory=fixture(t,[first]);const db=new DatabaseSync(':memory:');t.after(()=>db.close());await migrate(db,{directory});
  const next="export function up(db){db.exec('UPDATE example SET id=99');throw new Error('upgrade failed')}";
  const manifest=JSON.parse(readFileSync(join(directory,'manifest.json'),'utf8'));writeFileSync(join(directory,'0002-test.mjs'),next);
- manifest.migrations.push({version:2,name:'0002-test.mjs',checksum:createHash('sha256').update(next).digest('hex')});writeFileSync(join(directory,'manifest.json'),JSON.stringify(manifest));
+ manifest.migrations.push({version:2,minimumReaderVersion:2,name:'0002-test.mjs',checksum:createHash('sha256').update(next).digest('hex')});writeFileSync(join(directory,'manifest.json'),JSON.stringify(manifest));
  await assert.rejects(migrate(db,{directory}),/upgrade failed/);assert.equal(db.prepare('SELECT id FROM example').get().id,7);assert.equal(db.prepare('PRAGMA user_version').get().user_version,1);assert.equal(db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n,1);
 });
 test('production supervisor stops before either child when migration fails',async(t)=>{
  const directory=fixture(t,["export function up(){}"]);const db=new DatabaseSync(join(directory,'arena.sqlite'));db.exec('PRAGMA user_version=999');db.close();
  const result=await new Promise((resolve,reject)=>{const child=spawn(process.execPath,['scripts/start-production.mjs'],{env:{...process.env,DATA_DIR:directory},stdio:['ignore','pipe','pipe']});let output='';child.stdout.on('data',chunk=>output+=chunk);child.stderr.on('data',chunk=>output+=chunk);child.on('error',reject);child.on('exit',code=>resolve({code,output}));});
  assert.notEqual(result.code,0);assert.match(result.output,/Schema version and migration ledger disagree/);assert.doesNotMatch(result.output,/Server listening|worker started/);
+});
+test('previous reader accepts explicitly compatible additive upgrade without lowering version',async(t)=>{
+ const first="export function up(db){db.exec('CREATE TABLE example(id INTEGER); INSERT INTO example VALUES(7)')}";
+ const oldDirectory=fixture(t,[first]);const newDirectory=fixture(t,[first,"export function up(db){db.exec('ALTER TABLE example ADD COLUMN extra TEXT')}"]);
+ const path=join(newDirectory,'manifest.json'),manifest=JSON.parse(readFileSync(path,'utf8'));manifest.migrations[1].minimumReaderVersion=1;writeFileSync(path,JSON.stringify(manifest));
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());await migrate(db,{directory:oldDirectory});await migrate(db,{directory:newDirectory});
+ assert.equal(verifyMigrations(db,{directory:oldDirectory}).version,2);assert.equal((await migrate(db,{directory:oldDirectory})).applied,0);assert.equal(db.prepare('PRAGMA user_version').get().user_version,2);assert.equal(db.prepare('SELECT id FROM example').get().id,7);
+});
+test('previous reader rejects a breaking upgrade and a modified compatibility contract',async(t)=>{
+ const first="export function up(db){db.exec('CREATE TABLE example(id INTEGER)')}";
+ const oldDirectory=fixture(t,[first]),newDirectory=fixture(t,[first,"export function up(){}"]);
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());await migrate(db,{directory:newDirectory});
+ assert.throws(()=>verifyMigrations(db,{directory:oldDirectory}),/reader requirement/);await assert.rejects(migrate(db,{directory:oldDirectory}),/reader requirement/);
+ db.exec('UPDATE schema_migrations SET minimum_reader_version=1 WHERE version=2');assert.throws(()=>verifyMigrations(db,{directory:newDirectory}),/modified applied/);
 });

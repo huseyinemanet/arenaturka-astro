@@ -7,7 +7,7 @@ export function migrationManifest(directory=resolve(process.cwd(),'src/lib/migra
   const manifest=JSON.parse(readFileSync(resolve(directory,'manifest.json'),'utf8'));
   if(manifest.format!==1||!Array.isArray(manifest.migrations)||!manifest.migrations.length)throw new Error('Invalid migration manifest');
   manifest.migrations.forEach((entry,index)=>{
-    if(entry.version!==index+1||!new RegExp(`^${String(entry.version).padStart(4,'0')}-[a-z0-9-]+\\.mjs$`).test(entry.name)||!/^[a-f0-9]{64}$/.test(entry.checksum))throw new Error('Invalid migration sequence');
+    if(!Number.isSafeInteger(entry.minimumReaderVersion)||entry.minimumReaderVersion<1||entry.minimumReaderVersion>entry.version||entry.version!==index+1||!new RegExp(`^${String(entry.version).padStart(4,'0')}-[a-z0-9-]+\\.mjs$`).test(entry.name)||!/^[a-f0-9]{64}$/.test(entry.checksum))throw new Error('Invalid migration sequence');
     const actual=createHash('sha256').update(readFileSync(resolve(directory,entry.name))).digest('hex');
     if(actual!==entry.checksum)throw new Error(`Migration checksum mismatch: ${entry.name}`);
   });
@@ -17,20 +17,25 @@ export function migrationManifest(directory=resolve(process.cwd(),'src/lib/migra
 }
 function appliedMigrations(db,manifest) {
   const exists=db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name='schema_migrations'").get();
-  const applied=exists?db.prepare('SELECT version,name,checksum FROM schema_migrations ORDER BY version').all():[];
+  const applied=exists?db.prepare('SELECT version,name,checksum,minimum_reader_version FROM schema_migrations ORDER BY version').all():[];
   const version=Number(db.prepare('PRAGMA user_version').get().user_version);
   if(version!==applied.length)throw new Error('Schema version and migration ledger disagree');
   for(let index=0;index<applied.length;index++){
     const expected=manifest[index],actual=applied[index];
-    if(!expected||actual.version!==expected.version||actual.name!==expected.name||actual.checksum!==expected.checksum)throw new Error(`Unsupported or modified applied migration: ${actual.version}`);
+    if(actual.version!==index+1||!Number.isSafeInteger(actual.minimum_reader_version)||actual.minimum_reader_version<1||actual.minimum_reader_version>actual.version||actual.minimum_reader_version>manifest.length)throw new Error(`Unsupported migration reader requirement: ${actual.version}`);
+    if(expected){
+      if(actual.name!==expected.name||actual.checksum!==expected.checksum||actual.minimum_reader_version!==expected.minimumReaderVersion)throw new Error(`Unsupported or modified applied migration: ${actual.version}`);
+    }else if(!new RegExp(`^${String(actual.version).padStart(4,'0')}-[a-z0-9-]+\\.mjs$`).test(actual.name)||!/^[a-f0-9]{64}$/.test(actual.checksum)){
+      throw new Error(`Invalid future migration ledger entry: ${actual.version}`);
+    }
   }
   return applied;
 }
 export function verifyMigrations(db,{directory}={}) {
   const manifest=migrationManifest(directory);
   const applied=appliedMigrations(db,manifest);
-  if(applied.length!==manifest.length)throw new Error('Database migrations must complete before application startup');
-  return {version:applied.length,applied:0,migrations:manifest};
+  if(applied.length<manifest.length)throw new Error('Database migrations must complete before application startup');
+  return {version:applied.length,readerVersion:manifest.length,applied:0,migrations:manifest};
 }
 export async function migrate(db,{directory=resolve(process.cwd(),'src/lib/migrations')}={}) {
   const manifest=migrationManifest(directory);
@@ -48,13 +53,16 @@ export async function migrate(db,{directory=resolve(process.cwd(),'src/lib/migra
     // The ledger is read only after acquiring it; all outstanding work is atomic.
     db.exec('BEGIN IMMEDIATE');locked=true;
     const applied=appliedMigrations(db,manifest);
-    db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, checksum TEXT NOT NULL, applied_at INTEGER NOT NULL)');
-    const record=db.prepare('INSERT INTO schema_migrations(version,name,checksum,applied_at) VALUES(?,?,?,?)');
+    // A previous reader may run a newer schema only when every applied change
+    // explicitly permits it. Never lower user_version or rerun older migrations.
+    if(applied.length>manifest.length){db.exec('COMMIT');locked=false;return {version:applied.length,readerVersion:manifest.length,applied:0,migrations:manifest};}
+    db.exec('CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, checksum TEXT NOT NULL, minimum_reader_version INTEGER NOT NULL, applied_at INTEGER NOT NULL)');
+    const record=db.prepare('INSERT INTO schema_migrations(version,name,checksum,minimum_reader_version,applied_at) VALUES(?,?,?,?,?)');
     for(let index=applied.length;index<manifest.length;index++){
       const entry=manifest[index];
       const result=modules[index].up(db);
       if(result&&typeof result.then==='function')throw new Error(`Asynchronous migration is forbidden: ${entry.name}`);
-      record.run(entry.version,entry.name,entry.checksum,Date.now());
+      record.run(entry.version,entry.name,entry.checksum,entry.minimumReaderVersion,Date.now());
     }
     db.exec(`PRAGMA user_version=${manifest.length}`);
     db.exec('COMMIT');locked=false;
