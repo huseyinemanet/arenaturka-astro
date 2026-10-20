@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Run on the production host after reviewing/updating its source tree."""
+from contextlib import closing
 import argparse
 import fcntl
 import hashlib
@@ -164,78 +165,126 @@ def ready(base):
     raise RuntimeError('Application did not become ready: ' + base)
 
 
-def isolated_verify(image, root):
+def content_fingerprint(path, projection=None):
+    """Hash rows without retaining their private contents in release reports."""
+    with closing(sqlite3.connect('file:' + str(path) + '?mode=ro', uri=True)) as db, db:
+        if projection is None:
+            tables = [row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name!='schema_migrations'")]
+            projection = {table: [row[1] for row in db.execute('PRAGMA table_info(' + quote_identifier(table) + ')')]
+                          for table in tables}
+        result = {}
+        for table, columns in projection.items():
+            sql = 'SELECT ' + ','.join(map(quote_identifier, columns)) + ' FROM ' + quote_identifier(table)
+            rows = []
+            for row in db.execute(sql):
+                encoded = json.dumps(list(row), default=lambda value: {'blob': value.hex()}, separators=(',', ':')).encode()
+                rows.append(hashlib.sha256(encoded).hexdigest())
+            result[table] = hashlib.sha256(''.join(sorted(rows)).encode()).hexdigest()
+        return projection, result
+
+
+def quote_identifier(value):
+    return '"' + value.replace('"', '""') + '"'
+
+
+def verify_upgrade(image, data):
+    before_columns, before = content_fingerprint(data / 'arena.sqlite')
+    # Run the migration entrypoint alone, before either web or worker can write.
+    output = command('docker', 'run', '--rm', '--memory', '384m', '-v', str(data) + ':/data',
+                     image, 'node', 'scripts/migrate.mjs')
+    summary = json.loads(output.splitlines()[-1])
+    if content_fingerprint(data / 'arena.sqlite', before_columns)[1] != before:
+        raise RuntimeError('Upgrade modified existing records; production not replaced')
+    command('docker', 'run', '--rm', '-v', str(data) + ':/data', image,
+            'node', 'scripts/migrate.mjs', '--check')
+    print('PASS migration upgrade and preservation of every existing table row', flush=True)
+    return summary
+
+
+def isolated_runtime(image, data, core_tests=True):
     name = 'arenaturka-release-check-' + secrets.token_hex(5)
-    with tempfile.TemporaryDirectory(prefix='arena-release-', dir='/dev/shm') as temporary:
-        data = Path(temporary)
-        os.chmod(data, 0o755)
-        source = sqlite3.connect('file:' + str(root / 'data/arena.sqlite') + '?mode=ro', uri=True)
-        copy = sqlite3.connect(data / 'arena.sqlite')
-        try:
-            source.backup(copy)
-            if copy.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
-                raise RuntimeError('Isolated SQLite integrity check failed')
-            token, csrf = secrets.token_hex(32), secrets.token_hex(32)
-            admin_id = copy.execute("INSERT INTO admins(username,password_hash) VALUES(?,?)",
-                                   (name, 'disabled')).lastrowid
-            copy.execute('INSERT INTO sessions VALUES(?,?,?,?)',
-                         (hashlib.sha256(token.encode()).hexdigest(), admin_id, csrf, int(time.time()) + 600))
-            copy.commit()
-        finally:
-            source.close()
-            copy.close()
-        os.chown(data / 'arena.sqlite', 1000, 1000)
-        os.chown(data, 1000, 1000)
-        try:
-            command('docker', 'run', '-d', '--name', name, '--memory', '384m',
-                    '-p', '127.0.0.1::4321', '-v', str(data) + ':/data',
-                    '-e', 'SITE_ENV=production', '-e', 'PUBLIC_SITE_URL=https://arenaturka.com',
-                    '-e', 'SERVER_BACKUPS=off', image)
-            port = inspect('container', name)['NetworkSettings']['Ports']['4321/tcp'][0]['HostPort']
-            base = 'http://127.0.0.1:' + port
-            ready(base)
-            smoke(base)
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as copy, copy:
+        token, csrf = secrets.token_hex(32), secrets.token_hex(32)
+        admin_id = copy.execute("INSERT INTO admins(username,password_hash) VALUES(?,?)",
+                               (name, 'disabled')).lastrowid
+        copy.execute('INSERT INTO sessions VALUES(?,?,?,?)',
+                     (hashlib.sha256(token.encode()).hexdigest(), admin_id, csrf, int(time.time()) + 600))
+    try:
+        command('docker', 'run', '-d', '--name', name, '--memory', '384m',
+                '-p', '127.0.0.1::4321', '-v', str(data) + ':/data',
+                '-e', 'SITE_ENV=production', '-e', 'PUBLIC_SITE_URL=https://arenaturka.com',
+                '-e', 'SERVER_BACKUPS=off', image)
+        port = inspect('container', name)['NetworkSettings']['Ports']['4321/tcp'][0]['HostPort']
+        base = 'http://127.0.0.1:' + port
+        ready(base)
+        smoke(base)
+        if core_tests:
             command('docker', 'exec', '-w', '/app', name, 'node',
                     'scripts/check-production-build.mjs', stream=True)
             command('docker', 'exec', '-w', '/app', name, 'node', '--test',
                     'scripts/production-build.test.mjs', 'scripts/core.test.mjs', stream=True)
-            command('docker', 'exec', name, 'node', 'scripts/healthcheck.mjs', stream=True)
-            cookie = 'arena_admin=' + token
-            status, _, body = request(base, '/api/maintenance',
-                                      {'operation': 'recount', 'csrf': csrf},
-                                      'https://arenaturka.com', cookie)
-            if status not in (202, 303):
-                raise RuntimeError('Worker enqueue failed')
-            # The native POST redirects; poll the authenticated status contract.
-            for attempt in range(80):
-                status, _, body = request(base, '/api/jobs?kind=maintenance', cookie=cookie)
-                jobs = json.loads(body)['jobs'] if status == 200 else []
-                found = next((job for job in jobs if job['operation'] == 'recount'), None)
-                if found and found['status'] == 'succeeded':
-                    break
-                if found and found['status'] == 'failed':
-                    raise RuntimeError('Isolated worker job failed')
-                time.sleep(.25)
-            else:
-                raise RuntimeError('Isolated worker did not complete its job')
-            print('PASS separate worker, durable queue and completed job', flush=True)
-            if request(base, '/admin', cookie=cookie)[0] not in (200, 301, 302, 303):
-                raise RuntimeError('Authenticated admin check failed')
-            fields = {'action': 'logout', 'csrf': csrf}
-            # Both rejections must leave the session available for the valid POST.
-            if request(base, '/api/manage', fields, 'https://foreign.invalid', cookie)[0] != 403:
-                raise RuntimeError('Foreign-origin POST was not rejected')
-            if request(base, '/api/manage', {**fields, 'csrf': 'invalid'},
-                       'https://arenaturka.com', cookie)[0] != 403:
-                raise RuntimeError('Invalid CSRF was not rejected')
-            if request(base, '/api/manage', fields, 'https://arenaturka.com', cookie)[0] != 303:
-                raise RuntimeError('Valid same-origin POST failed')
-            with sqlite3.connect(data / 'arena.sqlite') as connection:
-                if connection.execute('SELECT count(*) FROM sessions WHERE admin_id=?', (admin_id,)).fetchone()[0]:
-                    raise RuntimeError('POST did not persist its expected result')
-            print('PASS isolated SQLite, authenticated POST, origin and CSRF checks', flush=True)
-        finally:
-            subprocess.run(['docker', 'rm', '-f', name], stdout=subprocess.DEVNULL, check=False)
+        command('docker', 'exec', name, 'node', 'scripts/healthcheck.mjs', stream=True)
+        cookie = 'arena_admin=' + token
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as connection, connection:
+            previous_job = connection.execute('SELECT coalesce(max(id),0) FROM background_jobs').fetchone()[0]
+        status, _, body = request(base, '/api/maintenance',
+                                  {'operation': 'recount', 'csrf': csrf},
+                                  'https://arenaturka.com', cookie)
+        if status not in (202, 303):
+            raise RuntimeError('Worker enqueue failed')
+        # The native POST redirects; poll the authenticated status contract.
+        for attempt in range(80):
+            status, _, body = request(base, '/api/jobs?kind=maintenance', cookie=cookie)
+            jobs = json.loads(body)['jobs'] if status == 200 else []
+            found = next((job for job in jobs if job['operation'] == 'recount' and int(job['id']) > previous_job), None)
+            if found and found['status'] == 'succeeded':
+                break
+            if found and found['status'] == 'failed':
+                raise RuntimeError('Isolated worker job failed')
+            time.sleep(.25)
+        else:
+            raise RuntimeError('Isolated worker did not complete its job')
+        print('PASS separate worker, durable queue and completed job', flush=True)
+        if request(base, '/admin', cookie=cookie)[0] not in (200, 301, 302, 303):
+            raise RuntimeError('Authenticated admin check failed')
+        fields = {'action': 'logout', 'csrf': csrf}
+        # Both rejections must leave the session available for the valid POST.
+        if request(base, '/api/manage', fields, 'https://foreign.invalid', cookie)[0] != 403:
+            raise RuntimeError('Foreign-origin POST was not rejected')
+        if request(base, '/api/manage', {**fields, 'csrf': 'invalid'},
+                   'https://arenaturka.com', cookie)[0] != 403:
+            raise RuntimeError('Invalid CSRF was not rejected')
+        if request(base, '/api/manage', fields, 'https://arenaturka.com', cookie)[0] != 303:
+            raise RuntimeError('Valid same-origin POST failed')
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as connection, connection:
+            if connection.execute('SELECT count(*) FROM sessions WHERE admin_id=?', (admin_id,)).fetchone()[0]:
+                raise RuntimeError('POST did not persist its expected result')
+        print('PASS isolated SQLite, authenticated POST, origin and CSRF checks', flush=True)
+    finally:
+        # Graceful shutdown avoids leaving a live worker lease for the old image.
+        subprocess.run(['docker', 'stop', '-t', '12', name], stdout=subprocess.DEVNULL, check=False)
+        subprocess.run(['docker', 'rm', '-f', name], stdout=subprocess.DEVNULL, check=False)
+
+
+def isolated_verify(image, previous, root):
+    with tempfile.TemporaryDirectory(prefix='arena-release-', dir='/dev/shm') as temporary:
+        data = Path(temporary)
+        with closing(sqlite3.connect('file:' + str(root / 'data/arena.sqlite') + '?mode=ro', uri=True)) as source, \
+                closing(sqlite3.connect(data / 'arena.sqlite')) as copy:
+            source.backup(copy)
+            if copy.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+                raise RuntimeError('Isolated SQLite integrity check failed')
+        os.chmod(data, 0o755)
+        os.chown(data, 1000, 1000)
+        os.chown(data / 'arena.sqlite', 1000, 1000)
+        summary = verify_upgrade(image, data)
+        isolated_runtime(image, data)
+        # Same upgraded database, same auth/write/worker checks, immutable old ID.
+        isolated_runtime(previous, data, core_tests=False)
+        command('docker', 'run', '--rm', '-v', str(data) + ':/data', image,
+                'node', 'scripts/migrate.mjs', '--check')
+        print('PASS previous image compatibility on the upgraded database', flush=True)
+        return summary
 
 
 def cleanup_plan(images, keep):
@@ -342,7 +391,7 @@ def deploy(root, secret):
         candidate = inspect('image', image)
         if len(candidate['RootFS']['Layers']) > 32:
             raise RuntimeError('Candidate has unexpected layer depth')
-        isolated_verify(image, root)
+        migration_summary = isolated_verify(image, previous, root)
         if (reviewed_commit(root) != commit or fingerprint(root) != expected
                 or (root / 'compose.yaml').read_text() != compose
                 or inspect('container', CONTAINER)['Id'] != initial['Id']):
@@ -353,12 +402,13 @@ def deploy(root, secret):
             smoke('http://127.0.0.1:14321')
             smoke('https://arenaturka.com')
             command('docker', 'exec', CONTAINER, 'node', 'scripts/healthcheck.mjs', stream=True)
+            command('docker', 'exec', CONTAINER, 'node', 'scripts/migrate.mjs', '--check', stream=True)
             if (root / 'data/arena.sqlite').stat().st_ino != data_inode:
                 raise RuntimeError('Production database file was replaced')
             for name, digest in private_hashes.items():
                 if hashlib.sha256(Path(name).read_bytes()).hexdigest() != digest:
                     raise RuntimeError('Private environment file changed')
-            with sqlite3.connect('file:' + str(root / 'data/arena.sqlite') + '?mode=ro', uri=True) as db:
+            with closing(sqlite3.connect('file:' + str(root / 'data/arena.sqlite') + '?mode=ro', uri=True)) as db, db:
                 if db.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
                     raise RuntimeError('Production SQLite check failed')
 
@@ -366,7 +416,8 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker'],
+                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility'],
+                 'schema_migrations': migration_summary,
                  'source_hashes': expected}
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')
         cleanup(candidate['Id'], previous)

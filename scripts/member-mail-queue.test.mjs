@@ -5,9 +5,9 @@ const dir=mkdtempSync(join(tmpdir(),'arena-mail-queue-'));process.env.DATA_DIR=d
 const {queueMemberEmail,drainMemberMail}=await import('../src/lib/member-mail-queue.mjs');
 const {db,one,run}=await import('../src/lib/db.mjs');
 const {digest}=await import('../src/lib/core.mjs');
-db.exec('CREATE TABLE member_auth_tokens(token_hash TEXT PRIMARY KEY,purpose TEXT,email TEXT,expires_at INTEGER)');
+// Schema is prepared centrally before any feature module runs.
 Object.assign(process.env,{SMTP_HOST:'smtp.example.test',SMTP_USER:'test-user',SMTP_PASSWORD:'test-only-smtp-secret',SMTP_FROM:'ArenaTurka <noreply@example.test>',MEMBER_MAIL_QUEUE_KEY:'d'.repeat(64)});
-const enqueue=(email,purpose,raw,now)=>{run('INSERT OR REPLACE INTO member_auth_tokens VALUES(?,?,?,?)',digest(raw),purpose,email,now+(purpose==='register'?86400:1800));queueMemberEmail(email,purpose,raw,{schedule:false,now});};
+const enqueue=(email,purpose,raw,now)=>{run('INSERT OR REPLACE INTO member_auth_tokens(token_hash,purpose,email,expires_at) VALUES(?,?,?,?)',digest(raw),purpose,email,now+(purpose==='register'?86400:1800));queueMemberEmail(email,purpose,raw,{schedule:false,now});};
 test('Durable jobs encrypt raw capabilities and delivery is independent of the request',async()=>{
  const raw='a'.repeat(64);enqueue('member@example.test','reset',raw,100);
  const row=one('SELECT * FROM member_mail_outbox');assert(!JSON.stringify(row).includes(raw));assert(!JSON.stringify(row).includes('member@example.test'));

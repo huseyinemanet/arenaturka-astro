@@ -1,0 +1,30 @@
+export function up(db){
+db.exec(`CREATE TABLE IF NOT EXISTS members(id INTEGER PRIMARY KEY,login TEXT NOT NULL,display_name TEXT NOT NULL,email TEXT NOT NULL DEFAULT '',registered_at INTEGER NOT NULL,role TEXT NOT NULL DEFAULT 'member');
+CREATE TABLE IF NOT EXISTS categories(id INTEGER PRIMARY KEY,name TEXT NOT NULL,description TEXT NOT NULL DEFAULT '',slug TEXT NOT NULL UNIQUE);
+CREATE TABLE IF NOT EXISTS posts(id INTEGER PRIMARY KEY,title TEXT NOT NULL,slug TEXT NOT NULL UNIQUE,content TEXT NOT NULL,excerpt TEXT NOT NULL DEFAULT '',category_id INTEGER NOT NULL REFERENCES categories(id),author_id INTEGER NOT NULL REFERENCES members(id),status TEXT NOT NULL DEFAULT 'published' CHECK(status IN ('published','draft','archived')),created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL,cover TEXT,source_message_id INTEGER UNIQUE,source_hash TEXT,search_text TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS comments(id INTEGER PRIMARY KEY,post_id INTEGER NOT NULL REFERENCES posts(id),author_id INTEGER NOT NULL REFERENCES members(id),author_name TEXT NOT NULL,content TEXT NOT NULL,created_at INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'approved' CHECK(status IN ('approved','hidden')),source_hash TEXT);
+CREATE TABLE IF NOT EXISTS guest_comments(id INTEGER PRIMARY KEY,post_id INTEGER NOT NULL REFERENCES posts(id),author_name TEXT NOT NULL,author_email TEXT NOT NULL DEFAULT '',content TEXT NOT NULL,created_at INTEGER NOT NULL,status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending','approved','hidden')),request_hash TEXT UNIQUE NOT NULL);
+CREATE INDEX IF NOT EXISTS guest_comments_post ON guest_comments(post_id,status,created_at);
+CREATE TABLE IF NOT EXISTS comment_limits(fingerprint TEXT PRIMARY KEY,window_start INTEGER NOT NULL,last_at INTEGER NOT NULL,count INTEGER NOT NULL);
+CREATE VIEW IF NOT EXISTS comment_entries AS SELECT id,post_id,author_id,author_name,content,created_at,status,source_hash,'source' origin FROM comments UNION ALL SELECT -id,post_id,NULL,author_name,content,created_at,status,NULL,'guest' origin FROM guest_comments;
+CREATE TABLE IF NOT EXISTS media(id INTEGER PRIMARY KEY,filename TEXT NOT NULL UNIQUE,original_url TEXT,sha256 TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,created_at INTEGER NOT NULL,alt TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS tags(id INTEGER PRIMARY KEY,name TEXT NOT NULL,normalized TEXT NOT NULL UNIQUE,letter TEXT NOT NULL,source_usage_count INTEGER NOT NULL,created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS post_tags(post_id INTEGER NOT NULL REFERENCES posts(id),tag_id INTEGER NOT NULL REFERENCES tags(id),PRIMARY KEY(post_id,tag_id));
+CREATE INDEX IF NOT EXISTS post_tags_tag ON post_tags(tag_id,post_id);
+CREATE TABLE IF NOT EXISTS source_hashtag_relations(id INTEGER PRIMARY KEY,tag_id INTEGER NOT NULL REFERENCES tags(id),message_id INTEGER NOT NULL,post_id INTEGER NOT NULL REFERENCES posts(id));
+CREATE TABLE IF NOT EXISTS admins(id INTEGER PRIMARY KEY,username TEXT NOT NULL UNIQUE,password_hash TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions(token_hash TEXT PRIMARY KEY,admin_id INTEGER NOT NULL REFERENCES admins(id),csrf TEXT NOT NULL,expires_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS login_attempts(ip TEXT PRIMARY KEY,attempts INTEGER NOT NULL DEFAULT 0,window_start INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS error_logs(id INTEGER PRIMARY KEY AUTOINCREMENT,created_at INTEGER NOT NULL,status INTEGER NOT NULL,method TEXT NOT NULL,url TEXT NOT NULL,actor TEXT NOT NULL,ip TEXT NOT NULL,message TEXT NOT NULL,stack TEXT NOT NULL DEFAULT '',request_id TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS error_logs_date ON error_logs(created_at);
+CREATE TABLE IF NOT EXISTS settings(key TEXT PRIMARY KEY,value TEXT NOT NULL);
+CREATE INDEX IF NOT EXISTS posts_date ON posts(status,created_at DESC);
+CREATE INDEX IF NOT EXISTS posts_category ON posts(category_id,status);
+CREATE INDEX IF NOT EXISTS comments_post ON comments(post_id,created_at);
+CREATE INDEX IF NOT EXISTS posts_author ON posts(author_id);
+CREATE TABLE IF NOT EXISTS post_slug_history(slug TEXT PRIMARY KEY,post_id INTEGER NOT NULL REFERENCES posts(id),created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS google_accounts(subject TEXT PRIMARY KEY,member_id INTEGER NOT NULL UNIQUE REFERENCES members(id),linked_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS member_sessions(token_hash TEXT PRIMARY KEY,member_id INTEGER NOT NULL REFERENCES members(id),csrf TEXT NOT NULL,expires_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS oauth_states(state_hash TEXT PRIMARY KEY,browser_hash TEXT NOT NULL,verifier TEXT NOT NULL,nonce TEXT NOT NULL,return_to TEXT NOT NULL,expires_at INTEGER NOT NULL);
+`);
+}

@@ -4,7 +4,7 @@ import {digest} from './core.mjs';
 import {memberMailConfigured,sendMemberEmail} from './member-mail.mjs';
 
 // Keep capabilities encrypted with a stable server-only key, separate from SMTP.
-db.exec(`CREATE TABLE IF NOT EXISTS member_mail_outbox(id INTEGER PRIMARY KEY AUTOINCREMENT,payload TEXT NOT NULL,expires_at INTEGER NOT NULL,attempts INTEGER NOT NULL DEFAULT 0,available_at INTEGER NOT NULL,lease_until INTEGER NOT NULL DEFAULT 0,status TEXT NOT NULL DEFAULT 'pending',error_code TEXT NOT NULL DEFAULT '');`);
+
 const key=()=>Buffer.from(process.env.MEMBER_MAIL_QUEUE_KEY,'hex');
 let sending=false;
 function encrypt(message){

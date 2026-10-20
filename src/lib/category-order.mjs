@@ -1,7 +1,7 @@
 import {db,all,one,run} from './db.mjs';
 
 // Keep ordering metadata separate so existing category IDs and content stay intact.
-db.exec('CREATE TABLE IF NOT EXISTS category_order(category_id INTEGER PRIMARY KEY REFERENCES categories(id) ON DELETE CASCADE,menu_order INTEGER NOT NULL)');
+
 export const categoryOrderClause='COALESCE((SELECT menu_order FROM category_order WHERE category_id=c.id),2147483647),c.name,c.id';
 export function ensureCategoryOrder(){
  db.exec('BEGIN IMMEDIATE');
@@ -11,7 +11,6 @@ export function ensureCategoryOrder(){
   db.exec('COMMIT');
  }catch(error){db.exec('ROLLBACK');throw error;}
 }
-ensureCategoryOrder();
 export const categoryOrder=()=>all('SELECT c.id FROM categories c ORDER BY '+categoryOrderClause).map(c=>c.id);
 export function reorderCategories(order,previous){
  const valid=value=>Array.isArray(value)&&value.length>0&&value.length<=10000&&value.every(id=>Number.isSafeInteger(id)&&id>0)&&new Set(value).size===value.length;

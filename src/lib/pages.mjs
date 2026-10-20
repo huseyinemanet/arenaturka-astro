@@ -1,21 +1,8 @@
 import {db,one,all,run} from './db.mjs';
-import {infoPages} from './info-pages.mjs';
-import {aboutContent} from './about.mjs';
 import {cleanHtml,plain,slugify} from './core.mjs';
 import {RESERVED_SLUGS,INFO_SLUGS} from './urls.mjs';
 
-db.exec(`CREATE TABLE IF NOT EXISTS pages(id INTEGER PRIMARY KEY,title TEXT NOT NULL,slug TEXT NOT NULL UNIQUE,content TEXT NOT NULL,status TEXT NOT NULL CHECK(status IN ('draft','published','trash')),footer_visible INTEGER NOT NULL DEFAULT 1,menu_order INTEGER NOT NULL DEFAULT 0,layout TEXT NOT NULL DEFAULT 'standard',created_at INTEGER NOT NULL,updated_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS page_slug_history(slug TEXT PRIMARY KEY,page_id INTEGER NOT NULL REFERENCES pages(id) ON DELETE CASCADE);`);
-// Import once. Removing every page must never restore the original content.
-if(!one("SELECT value FROM settings WHERE key='pages_initialized'")){
- db.exec('BEGIN IMMEDIATE');
- try{
-  const order=['hakkimizda','cerez-politikasi','kullanim-kosullari','gizlilik','iletisim','reklam','dmca','yorum-kurallari'];
-  const now=Math.floor(Date.now()/1000);
-  for(const [slug,item] of Object.entries(infoPages))run('INSERT OR IGNORE INTO pages(title,slug,content,status,footer_visible,menu_order,layout,created_at,updated_at) VALUES(?,?,?,\'published\',?,?,?,?,?)',item.title,slug,slug==='hakkimizda'?aboutContent:item.content,slug==='yorum-kurallari'?0:1,(order.indexOf(slug)+1)*10,slug==='hakkimizda'?'about':'standard',now,now);
-  run("INSERT INTO settings(key,value) VALUES('pages_initialized','1')");db.exec('COMMIT');
- }catch(error){db.exec('ROLLBACK');throw error;}
-}
+
 export const publishedPages=()=>all("SELECT * FROM pages WHERE status='published' ORDER BY menu_order,title,id");
 /** @returns {import('./db-types').PageRow | undefined} */
 export const pageBySlug=slug=>one("SELECT * FROM pages WHERE slug=? AND status!='trash'",slug);

@@ -15,3 +15,6 @@
 
 - Production starts through scripts/start-production.mjs, supervising separate web and job-worker processes in one image. Keep durable job/checkpoint writes atomic with each bounded content batch; never move heavy work back into HTTP handlers. Preserve leases, metadata versions and concurrent-editor checks. Worker health and candidate queue execution are mandatory release checks.
 - Do not reintroduce full online VACUUM, server maintenance snapshots, or source-snapshot deployment. See docs/BACKGROUND_JOBS.md for current queue contracts and REFACTOR_PLAN.md for historical stages.
+
+- All schema changes belong in new numbered, SHA-256 registered files under src/lib/migrations; released files/checksums are immutable. Never add feature-import/request-time DDL, stamp an incompatible database or rewrite its migration ledger. See docs/SCHEMA_MIGRATIONS.md.
+- Startup must migrate under SQLite BEGIN IMMEDIATE in one transaction before web/worker start; prepared children verify only. The Git release requires live-copy upgrade/data-preservation and previous-image compatibility tests on the same upgraded copy before switching. Keep migrations compatible with the current production image; image rollback retains upgraded data.

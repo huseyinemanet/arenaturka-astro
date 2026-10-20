@@ -1,3 +1,4 @@
+from contextlib import closing
 import importlib.util
 from pathlib import Path
 import subprocess
@@ -130,6 +131,58 @@ class ReleaseSafetyTests(unittest.TestCase):
                     release.write_runtime_image(root, image)
             release.write_runtime_image(root, 'sha256:abc123')
             self.assertEqual(release.runtime_image(root), 'sha256:abc123')
+
+    def test_upgrade_rejects_content_loss_before_runtime_checks(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE content(id INTEGER PRIMARY KEY,body TEXT)')
+                db.execute("INSERT INTO content VALUES(1,'preserved')")
+            def migrate(*args, **kwargs):
+                with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                    db.execute('DELETE FROM content')
+                return '{"version":1}'
+            with patch.object(release, 'command', side_effect=migrate):
+                with self.assertRaisesRegex(RuntimeError, 'modified existing records'):
+                    release.verify_upgrade('candidate', data)
+
+    def test_upgrade_runs_manifest_check_and_preserves_data(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE content(id INTEGER PRIMARY KEY,body BLOB)')
+                db.execute('INSERT INTO content VALUES(1,?)', (b'preserved',))
+            with patch.object(release, 'command', return_value='{"version":6,"applied":6}') as command:
+                self.assertEqual(release.verify_upgrade('candidate', data)['version'], 6)
+                self.assertEqual(command.call_count, 2)
+                self.assertIn('--check', command.call_args.args)
+
+    def test_previous_image_uses_the_same_upgraded_copy_and_must_pass(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'data').mkdir()
+            with closing(release.sqlite3.connect(root / 'data/arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE example(id INTEGER)')
+            events = []
+            def upgrade(image, data):
+                events.append('upgrade')
+                with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                    db.execute('CREATE TABLE migration_marker(version INTEGER)')
+                return {'version': 6}
+            def runtime(image, data, **kwargs):
+                with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                    db.execute('SELECT * FROM migration_marker')
+                events.append(image)
+                if image == 'previous':
+                    raise RuntimeError('incompatible previous image')
+            temp_directory = tempfile.TemporaryDirectory
+            with patch.object(release.tempfile, 'TemporaryDirectory', side_effect=lambda **kwargs: temp_directory()), \
+                    patch.object(release.os, 'chown'), patch.object(release, 'verify_upgrade', side_effect=upgrade), \
+                    patch.object(release, 'isolated_runtime', side_effect=runtime), patch.object(release, 'command') as command:
+                with self.assertRaisesRegex(RuntimeError, 'incompatible previous image'):
+                    release.isolated_verify('candidate', 'previous', root)
+                command.assert_not_called()
+            self.assertEqual(events, ['upgrade', 'candidate', 'previous'])
 
     def test_actual_dockerfiles_are_independent_and_equivalent(self):
         release.validate_dockerfiles(Path(__file__).resolve().parent.parent)

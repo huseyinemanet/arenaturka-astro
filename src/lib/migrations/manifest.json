@@ -1,0 +1,35 @@
+{
+  "format": 1,
+  "migrations": [
+    {
+      "version": 1,
+      "name": "0001-core.mjs",
+      "checksum": "246d527cea3a64b9439262640aa6a2b220ce3996408e4b13efafed644b04d1b0"
+    },
+    {
+      "version": 2,
+      "name": "0002-legacy-columns.mjs",
+      "checksum": "bb73c575db1a2f813879e01279b92f7a8f579f2a1f6deb946662bd45ab948840"
+    },
+    {
+      "version": 3,
+      "name": "0003-content.mjs",
+      "checksum": "e1eb49cab6374163361408a861758b1a0de6b59bc9421faf6d7822b25122c6bd"
+    },
+    {
+      "version": 4,
+      "name": "0004-member-credentials.mjs",
+      "checksum": "1dac95ae7b5acc7f7a690c0e2eabaa15fed5821f969fdb34ce9640da8943d525"
+    },
+    {
+      "version": 5,
+      "name": "0005-background-jobs.mjs",
+      "checksum": "07d2ee291df17398cdf033d7cab96ebe6fa15df3a3620a09323d3669c94cfda7"
+    },
+    {
+      "version": 6,
+      "name": "0006-bootstrap-data.mjs",
+      "checksum": "94578415321a40da9d4daed8241c1333970d82aaac25872866e05d1d25b665ff"
+    }
+  ]
+}

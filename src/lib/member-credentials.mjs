@@ -6,12 +6,7 @@ import {cookieOptions,memberCookieOptions,createMemberSession,safeReturn} from '
 import {memberMailConfigured} from './member-mail.mjs';
 import {queueMemberEmail} from './member-mail-queue.mjs';
 
-db.exec(`CREATE TABLE IF NOT EXISTS member_credentials(member_id INTEGER PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,password_hash TEXT NOT NULL,verified_email TEXT NOT NULL,verified_at INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS member_auth_tokens(token_hash TEXT PRIMARY KEY,purpose TEXT NOT NULL CHECK(purpose IN ('register','reset')),member_id INTEGER REFERENCES members(id) ON DELETE CASCADE,email TEXT NOT NULL,payload TEXT NOT NULL DEFAULT '{}',expires_at INTEGER NOT NULL);
-CREATE INDEX IF NOT EXISTS member_auth_token_email ON member_auth_tokens(email,purpose);
-CREATE TABLE IF NOT EXISTS member_auth_limits(key TEXT PRIMARY KEY,window_start INTEGER NOT NULL,count INTEGER NOT NULL);
-CREATE TABLE IF NOT EXISTS member_terms(member_id INTEGER PRIMARY KEY REFERENCES members(id) ON DELETE CASCADE,accepted_at INTEGER NOT NULL,method TEXT NOT NULL);
-CREATE TABLE IF NOT EXISTS member_google_pending(token_hash TEXT PRIMARY KEY,subject TEXT NOT NULL,email TEXT NOT NULL,return_to TEXT NOT NULL,expires_at INTEGER NOT NULL);`);
+
 export const registrationOpen=()=>setting('member_registration_enabled','0')==='1';
 export const normalizeMemberEmail=value=>String(value||'').trim().toLowerCase();
 export const validMemberEmail=value=>value.length<=254&&/^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/i.test(value)&&!value.startsWith('.')&&!value.split('@')[0].endsWith('.')&&!value.split('@')[0].includes('..');
