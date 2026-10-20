@@ -1,3 +1,4 @@
+import {parseMediaUrl} from './editor-media.mjs';
 import {runPassword} from './password-pool.mjs';
 import sanitizeHtml from 'sanitize-html';
 import { decodeHTML } from 'entities';
@@ -6,10 +7,10 @@ import {SEO} from './site-config.mjs';
 export const SITE = SEO.origin;
 export const cleanHtml = value => sanitizeHtml(String(value || ''), {
   allowedTags: [...sanitizeHtml.defaults.allowedTags,'img','figure','figcaption','h1','h2','h3','h4','h5','h6','details','summary','video','source'],
-  allowedAttributes: { ...sanitizeHtml.defaults.allowedAttributes, '*':['class','id','style'], a:['href','name','target','rel','aria-label'], img:['src','alt','width','height','loading','title'], video:['src','controls','poster'], source:['src','type'] },
+  allowedAttributes: { ...sanitizeHtml.defaults.allowedAttributes, '*':['class','id','style'], a:['href','name','target','rel','aria-label'], figure:['class','data-media-url'], img:['src','alt','width','height','loading','title'], video:['src','controls','poster'], source:['src','type'] },
   allowedSchemes: ['http','https','mailto'], allowProtocolRelative: false,
   allowedStyles: { '*': { 'text-align':[/^(left|right|center|justify)$/], 'font-weight':[/^(bold|normal|[1-9]00)$/], 'color':[/^#[\da-f]{3,8}$/i], 'width':[/^\d+(?:px|%)$/], 'max-width':[/^\d+(?:px|%)$/], 'height':[/^\d+(?:px|%)$/] } },
-  transformTags: { a: sanitizeHtml.simpleTransform('a',{rel:'noopener noreferrer'}) },
+  transformTags: { figure: (tag, attrs) => { const media=parseMediaUrl(attrs['data-media-url']); return {tagName:tag,attribs:media?{class:'arena-embed','data-media-url':media.href}:{class:attrs.class||''}}; }, a: sanitizeHtml.simpleTransform('a',{rel:'noopener noreferrer'}) },
 });
 export const plain = value => decodeHTML(sanitizeHtml(String(value || ''),{allowedTags:[],allowedAttributes:{}})).replace(/\s+/g,' ').trim();
 export const searchable = value => plain(value).toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g,'');

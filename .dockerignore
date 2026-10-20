@@ -17,3 +17,5 @@ deploy/release-state.json
 deploy/runtime.env
 .DS_Store
 ._*
+
+.editorial

@@ -1,3 +1,4 @@
+import {mediaGalleryHtml} from './editor-media.mjs';
 import {readAdminResult} from './admin-actions';
 import {notifyAdmin} from './admin-toast';
 import {setAdminFeedback} from './admin-feedback';
@@ -10,6 +11,7 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
  const uploadForm=dialog.querySelector<HTMLFormElement>('#media-picker-upload')!,uploadFields=dialog.querySelector<HTMLFieldSetElement>('#media-picker-upload-fields')!,uploadStatus=dialog.querySelector<HTMLElement>('#media-picker-upload-status')!,uploadButton=dialog.querySelector<HTMLButtonElement>('#media-picker-upload-submit')!,closeButton=dialog.querySelector<HTMLButtonElement>('#media-picker-close')!;
  const fileInput=uploadForm.querySelector<HTMLInputElement>('[type=file]')!,clear=dialog.querySelector<HTMLButtonElement>('#media-picker-clear')!;
  const selection=new MediaSelection();
+ let editingGallery:HTMLElement|null=null;
  let uploading=false,target='cover',page=1,pages=1,range:Range|null=null,sourceStart=0,sourceEnd=0,controller:AbortController|null=null,timer:ReturnType<typeof setTimeout>,retryFiles:File[]|null=null;
  document.addEventListener('selectionchange',()=>{const selected=window.getSelection();if(selected?.rangeCount&&visual.contains(selected.anchorNode)&&visual.contains(selected.focusNode))range=selected.getRangeAt(0).cloneRange();});
  function setCover(url:string,thumbnail=url){cover.value=url;cover.dispatchEvent(new Event('change',{bubbles:true}));preview.hidden=!url;remove.disabled=!url;if(url)preview.src=thumbnail;else preview.removeAttribute('src');}
@@ -18,7 +20,7 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
   const ids=[...selection.items.keys()];
   grid.querySelectorAll<HTMLButtonElement>('.media-picker-card').forEach(button=>{const index=ids.indexOf(Number(button.dataset.mediaId));button.setAttribute('aria-pressed',String(index>=0));if(index>=0)button.dataset.selectionOrder=String(index+1);else delete button.dataset.selectionOrder;});
   use.disabled=uploading||!ids.length;use.textContent=target==='cover'?'Kapak olarak kullan':ids.length?`${ids.length} görseli içeriğe ekle`:'İçeriğe ekle';
-  dialog.querySelector('#media-picker-selected')!.textContent=target==='content'?`${ids.length} görsel seçildi · Seçim sırasıyla eklenir.`:'';
+  dialog.querySelector('#media-picker-selected')!.textContent=target!=='cover'?`${ids.length} görsel seçildi · Seçim sırasıyla eklenir.`:'';
   clear.disabled=uploading||!ids.length;clear.hidden=target!=='content';
   alt.disabled=uploading||!selection.current;alt.value=selection.current?.alt||'';
  }
@@ -74,10 +76,15 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
   if(result.items.length){query.value='';page=1;await load(result.items);if(selection.items.size)use.focus();}
  });
  document.querySelectorAll<HTMLButtonElement>('[data-media-target]').forEach(button=>button.addEventListener('click',()=>{
-  target=button.dataset.mediaTarget!;selection.multiple=target==='content';selection.clear();sourceStart=source.selectionStart;sourceEnd=source.selectionEnd;
+  editingGallery=null;target=button.dataset.mediaTarget!;selection.multiple=target!=='cover';selection.clear();sourceStart=source.selectionStart;sourceEnd=source.selectionEnd;
   dialog.querySelector('#media-picker-purpose')!.textContent=target==='cover'?'Kapak için tek görsel seç':'Birden fazla görsel seç; seçim sırasıyla içeriğe ekle';
   (dialog.querySelector('#media-picker-alt-label') as HTMLElement).hidden=target!=='content';syncSelection();dialog.showModal();void load();query.focus();
  }));
+ document.addEventListener('arena-edit-gallery',event=>{
+  editingGallery=(event as CustomEvent<HTMLElement>).detail;target='gallery';selection.multiple=true;selection.clear();
+  editingGallery.querySelectorAll<HTMLImageElement>('img').forEach((img,index)=>selection.add({id:-(index+1),url:img.getAttribute('src')||'',thumbnail:img.src,name:'Galerideki görsel '+(index+1),alt:img.alt,caption:img.closest('figure')?.querySelector('figcaption')?.textContent||''}));
+  dialog.querySelector('#media-picker-purpose')!.textContent='Galeriye eklenecek görselleri seç';syncSelection();dialog.showModal();void load();
+ });
  closeButton.addEventListener('click',()=>{if(!uploading)dialog.close();});
  dialog.addEventListener('cancel',event=>{if(uploading)event.preventDefault();});
  dialog.addEventListener('close',()=>{controller?.abort();clearTimeout(timer);});
@@ -87,7 +94,8 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
  use.addEventListener('click',()=>{
   if(!selection.items.size||uploading)return;
   if(target==='cover'){setCover(selection.values[0].url,selection.values[0].thumbnail);dialog.close();notifyAdmin('Kapak seçildi. Değişikliği kaydetmeyi unutma.');return;}
-  const count=selection.items.size;const html=mediaImagesHtml(selection.values);dialog.close();
+  const count=selection.items.size;const html=target==='gallery'?mediaGalleryHtml(selection.values):mediaImagesHtml(selection.values);dialog.close();
+  if(editingGallery&&visual.contains(editingGallery)){editingGallery.outerHTML=html;editingGallery=null;onInsert();return;}
   if(getMode()==='source'){
    source.setRangeText(html,sourceStart,sourceEnd,'end');source.focus();source.dispatchEvent(new Event('input',{bubbles:true}));
   }else{
