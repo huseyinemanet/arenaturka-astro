@@ -1,0 +1,28 @@
+---
+import Control from './controls/Control.astro';
+import RelativeTime from './RelativeTime.astro';
+import {mediaHistory} from '../lib/media-history.mjs';
+import {all,one} from '../lib/db.mjs';
+interface Props {id:number;version:string;csrf:string}
+const {id,version,csrf}=Astro.props;
+const history=mediaHistory(id);
+const latest=one('SELECT job_id FROM media_metadata_versions WHERE media_id=?',id)?.job_id;
+const operations=all("SELECT j.id,j.status FROM background_jobs j WHERE j.kind='media' AND j.operation='propagate' AND j.resource_id=? AND EXISTS(SELECT 1 FROM media_job_changes c WHERE c.job_id=j.id AND c.kind='media' AND c.entity_id=j.resource_id) ORDER BY j.id DESC LIMIT 50",id);
+---
+<section class="panel media-history">
+ <details><summary>Görsel geçmişi ve yayılımı geri alma</summary>
+ <p>Son 50 görsel sürümü tutulur. Geri yükleme yeni bir sürüm ve yayılım oluşturur. Yayılımı geri alma yalnız o işlemin değiştirdiği, sonradan düzenlenmemiş kayıtları geri getirir. Atlananlar işlem sonucunda gösterilir.</p>
+ <ol>{history.map(entry=><li><details><summary>Sürüm {entry.version} · <RelativeTime value={entry.changed_at}/> · {entry.actor}</summary>
+  <dl>{Object.entries({Başlık:entry.snapshot.title,'Alternatif metin':entry.snapshot.alt,Altyazı:entry.snapshot.caption,Açıklama:entry.snapshot.description}).map(([label,value])=><div><dt>{label}</dt><dd>{String(value||'Boş')}</dd></div>)}</dl>
+  {entry.version!==history[0]?.version&&<form method="post" action="/api/manage" data-confirm-resource="Görsel geçmişi">
+   <input type="hidden" name="action" value="restore-media-revision"/><input type="hidden" name="id" value={id}/><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="version" value={version}/><input type="hidden" name="target_version" value={entry.version}/>
+   <Control tag="button" type="submit" class="button secondary">Bu sürümü geri yükle ve yay</Control>
+  </form>}
+ </details></li>)}</ol>
+ {operations.map(job=><div><p>Yayılım #{job.id}</p>{job.id===latest?<form method="post" action="/api/manage" data-confirm-resource={'Yayılım #'+job.id}>
+  <input type="hidden" name="action" value="rollback-media-propagation"/><input type="hidden" name="id" value={id}/><input type="hidden" name="job_id" value={Number(job.id)}/><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="version" value={version}/>
+  <Control tag="button" type="submit" class="button secondary">Bu yayılımı güvenle geri al</Control>
+ </form>:<p class="small muted">Daha yeni bir işlem var. Önce güncel yayılımı inceleyin.</p>}</div>)}
+ </details>
+</section>
+<style>.media-history{margin-top:24px;padding:20px}.media-history summary{cursor:pointer;font-weight:600}.media-history li{padding:12px 0;border-bottom:1px solid var(--border)}.media-history p{margin:12px 0}.media-history dd{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 12px}.media-history dt{font-weight:600}</style>

@@ -1,3 +1,5 @@
+import {recordMediaChange,mediaSnapshot} from './media-history.mjs';
+import {rollbackMediaChunk} from './media-rollback.mjs';
 import {jobs} from './background-jobs.mjs';
 import {plain,searchable} from './core.mjs';
 import {mediaReferenceKey} from './asset-identity.mjs';
@@ -12,18 +14,19 @@ const countRules=[['Haberler',"SELECT COUNT(*) n FROM posts WHERE status='publis
 
 // One bounded chunk per invocation. Parsing happens outside write transactions;
 // compare-and-swap protects edits made by the web process during that work.
-export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=()=>{}}={}){
+export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=(_job)=>{}}={}){
  const db=queue.db,c={...job.checkpoint};
  const commit=(changes,write=()=>{})=>{
   beforeWrite(job);
   return queue.commit(job,changes,()=>{
-   if(job.kind==='media'&&db.prepare('SELECT job_id FROM media_metadata_versions WHERE media_id=?').get(job.resource_id)?.job_id!==job.id){
-    changes.done=true;changes.phase='Daha yeni görsel bilgileri kullanılacak';changes.result={superseded:true};return;
+   if(job.kind==='media'&&(db.prepare('SELECT job_id FROM media_metadata_versions WHERE media_id=?').get(job.resource_id)?.job_id!==job.id||(job.operation==='propagate'&&job.payload.rootVersion&&db.prepare('SELECT version FROM media_versions WHERE media_id=?').get(job.resource_id)?.version!==job.payload.rootVersion))){
+    changes.done=true;changes.phase='Daha yeni görsel bilgileri kullanılacak';changes.result={...job.result,superseded:true};return;
    }
    write();
    if(changes.done&&job.kind==='maintenance')db.prepare("INSERT INTO settings(key,value) VALUES('maintenance_last',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value").run(JSON.stringify({id:job.operation,ok:changes.result?.ok!==false,message:changes.phase,details:changes.result?.details||[],at:Math.floor(Date.now()/1000),jobId:job.id}));
   });
  };
+ if(job.kind==='media'&&job.operation==='rollback')return rollbackMediaChunk(job,{db,batchSize,commit});
  if(!c.stage){
   if(job.kind==='media'){
    const media=db.prepare('SELECT * FROM media WHERE id=?').get(job.resource_id);
@@ -46,9 +49,9 @@ export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=()=>{
  }
  if(c.stage==='discover'){
   const rows=db.prepare('SELECT id,filename,original_url,cloudinary_url FROM media WHERE id>? AND id<=? ORDER BY id LIMIT ?').all(c.after,c.maxMedia,batchSize);
-  const keys=new Set(c.keys);let changed=c.changed;
-  for(const row of rows){const aliases=identity(row);if(aliases.some(key=>keys.has(key)))for(const key of aliases)if(!keys.has(key)){keys.add(key);changed=true;}}
-  const next=rows.length?{...c,keys:[...keys],changed,after:rows.at(-1).id}:changed?{...c,keys:[...keys],changed:false,after:0}:{...c,stage:'aliases',after:0};
+  const keys=new Set(c.keys);let changed=c.changed;const versions={...c.versions};
+  for(const row of rows){if(versions[row.id]===undefined)versions[row.id]=db.prepare('SELECT version FROM media_versions WHERE media_id=?').get(row.id)?.version;const aliases=identity(row);if(aliases.some(key=>keys.has(key)))for(const key of aliases)if(!keys.has(key)){keys.add(key);changed=true;}}
+  const next=rows.length?{...c,versions,keys:[...keys],changed,after:rows.at(-1).id}:changed?{...c,versions,keys:[...keys],changed:false,after:0}:{...c,versions,stage:'aliases',after:0};
   return commit({checkpoint:next,phase:'Görsel bağlantıları bulunuyor'});
  }
  if(c.stage==='aliases'){
@@ -57,7 +60,12 @@ export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=()=>{
   return commit({checkpoint:rows.length?{...c,after:rows.at(-1).id}:{...c,stage:'posts',after:0},phase:'Görsel bilgileri yayılıyor',total:db.prepare('SELECT COUNT(*) n FROM posts WHERE id<=?').get(c.maxPost).n},()=>{
    for(const row of aliases){
     if((db.prepare('SELECT job_id FROM media_metadata_versions WHERE media_id=?').get(row.id)?.job_id||0)>job.id)continue;
+    const current=db.prepare('SELECT m.*,v.version FROM media m JOIN media_versions v ON v.media_id=m.id WHERE m.id=?').get(row.id);
+    if(!current||(c.versions?.[row.id]!==undefined&&current.version!==c.versions[row.id]))continue;
+    db.prepare("INSERT INTO media_write_context VALUES(1,'worker','propagate')").run();
     db.prepare('UPDATE media SET alt=?,caption=? WHERE id=?').run(job.payload.alt,job.payload.caption,row.id);
+    db.prepare('DELETE FROM media_write_context').run();
+    recordMediaChange(db,job.id,'media',row.id,mediaSnapshot(current),db.prepare('SELECT version FROM media_versions WHERE media_id=?').get(row.id).version);
     db.prepare('INSERT INTO media_metadata_versions VALUES(?,?) ON CONFLICT(media_id) DO UPDATE SET job_id=excluded.job_id').run(row.id,job.id);
    }
   });
@@ -74,6 +82,7 @@ export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=()=>{
     if(current&&(current.content!==row.content||current.title!==row.title))break;
     if(current&&(job.kind!=='media'||row.next!==row.content)){
      db.prepare('UPDATE posts SET content=?,search_text=? WHERE id=? AND content=? AND title=?').run(row.next,row.search,row.id,row.content,row.title);
+     if(job.kind==='media')recordMediaChange(db,job.id,'post',row.id,{content:row.content},db.prepare("SELECT version FROM content_versions WHERE kind='post' AND entity_id=?").get(row.id).version);
      changes.result.updatedPosts=(changes.result.updatedPosts||0)+1;
     }
     changes.checkpoint.after=row.id;changes.processed++;
@@ -115,7 +124,7 @@ export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=()=>{
  throw new Error('Invalid background checkpoint');
 }
 
-export async function processWorkerTick(owner,{queue=jobs,batchSize=20,beforeWrite=()=>{}}={}){
+export async function processWorkerTick(owner,{queue=jobs,batchSize=20,beforeWrite=(_job)=>{}}={}){
  const job=queue.claim(owner);if(!job)return false;
  try{await runJobChunk(job,{queue,batchSize,beforeWrite});}
  catch(error){

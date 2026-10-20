@@ -9,7 +9,7 @@ export function initMediaEditor(){
  const sync=()=>{status.textContent=dirty()?'Kaydedilmemiş değişiklikler var.':'Değişiklik yok.';image.alt=(form.elements.namedItem('alt') as HTMLInputElement).value;caption.textContent=(form.elements.namedItem('caption') as HTMLTextAreaElement).value;caption.hidden=!caption.textContent.trim();};
  form.addEventListener('input',()=>{saved=false;sync();});
  form.addEventListener('reset',event=>{event.preventDefault();fields.forEach((field,index)=>field.value=initial[index]);saved=false;sync();});
- form.addEventListener('admin:result',event=>{saved=!!(event as CustomEvent).detail.ok;});
+ form.addEventListener('admin:result',event=>{const result=(event as CustomEvent).detail;saved=!!result.ok;if(result.conflict){const panel=document.querySelector<HTMLElement>('#media-conflict');if(panel)panel.hidden=false;}});
  initUnsavedNavigation({isDirty:dirty,isLeaving:()=>saved});
  document.addEventListener('keydown',event=>{if((event.ctrlKey||event.metaKey)&&event.key.toLowerCase()==='s'){event.preventDefault();if(!form.dataset.adminPending)form.requestSubmit();}});
  const dimensions=document.querySelector('#media-dimensions')!;

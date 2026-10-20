@@ -269,6 +269,91 @@ def verify_previous_content_writes(base, data, cookie, csrf, fixtures):
     print('PASS previous image writes advance content versions and retain history', flush=True)
 
 
+def media_editor_version(base, identity, cookie):
+    status, _, body = request(base, '/admin/medya/' + str(identity), cookie=cookie)
+    found = re.search(r'name="version" value="([a-f0-9]{64})"', body.decode())
+    if status != 200 or not found:
+        raise RuntimeError('Media editor did not render its version token')
+    return found[1]
+
+
+def wait_media_job(data, identity):
+    for attempt in range(160):
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+            row = db.execute("SELECT status,result FROM background_jobs WHERE kind='media' AND resource_id=? ORDER BY id DESC LIMIT 1", (identity,)).fetchone()
+        if row and row[0] == 'failed':
+            raise RuntimeError('Media conflict gate worker failed')
+        if row and row[0] == 'succeeded':
+            return json.loads(row[1])
+        time.sleep(.25)
+    raise RuntimeError('Media conflict gate worker timed out')
+
+
+def verify_media_conflicts(base, data, cookie, csrf):
+    unique = 'release-media-' + secrets.token_hex(6)
+    original = '<figure><img src="/media/' + unique + '.png" alt="Old"><figcaption>Original caption</figcaption></figure>'
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        author = db.execute('SELECT id FROM members LIMIT 1').fetchone()[0]
+        category = db.execute('SELECT id FROM categories LIMIT 1').fetchone()[0]
+        identity = db.execute("INSERT INTO media(filename,original_url,sha256,mime,size,created_at,alt) VALUES(?,?,?,'image/png',1,1,'Old')", (unique+'.png','https://example.test/'+unique,unique)).lastrowid
+        alias = db.execute("INSERT INTO media(filename,original_url,sha256,mime,size,created_at,alt) VALUES(?,?,?,'image/png',1,1,'Alias old')", (unique+'-alias.png','https://example.test/'+unique,unique+'-alias')).lastrowid
+        posts = [db.execute("INSERT INTO posts(title,slug,content,status,category_id,author_id,created_at,updated_at,search_text) VALUES(?,?,?,'draft',?,?,1,1,'')", (unique+str(i),unique+str(i),original,category,author)).lastrowid for i in range(2)]
+        baseline = db.execute('SELECT version FROM media_versions WHERE media_id=?',(identity,)).fetchone()[0]
+    version = media_editor_version(base, identity, cookie)
+    alias_version = media_editor_version(base, alias, cookie)
+    fields = {'action':'save-media','id':identity,'csrf':csrf,'version':version,'title':'Release media','alt':'New alt','caption':'New caption','description':'Release fixture'}
+    if request(base, '/api/manage', fields, 'https://arenaturka.com', cookie)[0] != 303:
+        raise RuntimeError('Fresh media save failed')
+    for stale in [fields,{**fields,'version':''},{**fields,'id':alias,'version':alias_version}]:
+        if request(base, '/api/manage', stale, 'https://arenaturka.com', cookie)[0] != 409:
+            raise RuntimeError('Stale or missing media version accepted')
+    wait_media_job(data, identity)
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        job = db.execute('SELECT job_id FROM media_metadata_versions WHERE media_id=?',(identity,)).fetchone()[0]
+        db.execute("UPDATE posts SET content='<p>Later edit</p>' WHERE id=?",(posts[1],))
+    undo = {'action':'rollback-media-propagation','id':identity,'job_id':job,'version':media_editor_version(base,identity,cookie),'csrf':csrf,'confirm':'yes'}
+    if request(base,'/api/manage',{**undo,'csrf':'wrong'},'https://arenaturka.com',cookie)[0] != 403:
+        raise RuntimeError('Media undo accepted invalid CSRF')
+    if request(base,'/api/manage',{**undo,'confirm':''},'https://arenaturka.com',cookie)[0] != 400:
+        raise RuntimeError('Media undo accepted missing confirmation')
+    if request(base,'/api/manage',undo,'https://arenaturka.com',cookie)[0] != 303:
+        raise RuntimeError('Media propagation undo failed')
+    result = wait_media_job(data,identity)
+    if result.get('restoredPosts') != 1 or result.get('skippedPosts') != 1:
+        raise RuntimeError('Media undo did not preserve a later editorial change')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        if db.execute('SELECT content FROM posts WHERE id=?',(posts[0],)).fetchone()[0] != original or db.execute('SELECT content FROM posts WHERE id=?',(posts[1],)).fetchone()[0] != '<p>Later edit</p>':
+            raise RuntimeError('Media undo did not restore exact markup')
+    restore = {'action':'restore-media-revision','id':identity,'target_version':baseline,'version':media_editor_version(base,identity,cookie),'csrf':csrf,'confirm':'yes'}
+    if request(base,'/api/manage',restore,'https://arenaturka.com',cookie)[0] != 303:
+        raise RuntimeError('Media history restore failed')
+    if request(base,'/api/manage',restore,'https://arenaturka.com',cookie)[0] != 409:
+        raise RuntimeError('Stale media history restore accepted')
+    wait_media_job(data,identity)
+    print('PASS HTTP media/alias conflicts, revision restore and safe propagation undo', flush=True)
+
+
+def verify_previous_media_writes(base, data, cookie, csrf):
+    unique = 'previous-media-' + secrets.token_hex(6)
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        identity = db.execute("INSERT INTO media(filename,sha256,mime,size,created_at) VALUES(?,?,'image/png',1,1)",(unique+'.png',unique)).lastrowid
+        before = db.execute('SELECT version FROM media_versions WHERE media_id=?',(identity,)).fetchone()[0]
+    status, _, body = request(base,'/admin/medya/'+str(identity),cookie=cookie)
+    if status != 200:
+        raise RuntimeError('Previous image media editor failed')
+    token = re.search(r'name="version" value="([a-f0-9]{64})"',body.decode())
+    fields = {'action':'save-media','id':identity,'csrf':csrf,'title':'Previous image','alt':'Previous alt','caption':'','description':'','version':token[1] if token else ''}
+    if request(base,'/api/manage',fields,'https://arenaturka.com',cookie)[0] != 303:
+        raise RuntimeError('Previous image media write failed')
+    wait_media_job(data,identity)
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        after = db.execute('SELECT version FROM media_versions WHERE media_id=?',(identity,)).fetchone()[0]
+        snapshot = json.loads(db.execute('SELECT snapshot FROM media_revisions WHERE media_id=? ORDER BY version DESC LIMIT 1',(identity,)).fetchone()[0])
+        if after <= before or snapshot['alt'] != 'Previous alt':
+            raise RuntimeError('Previous image media writes bypassed history')
+    print('PASS previous image media writes retain versions and history', flush=True)
+
+
 def isolated_runtime(image, data, core_tests=True, fixtures=None):
     name = 'arenaturka-release-check-' + secrets.token_hex(5)
     with closing(sqlite3.connect(data / 'arena.sqlite')) as copy, copy:
@@ -317,8 +402,10 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
             raise RuntimeError('Authenticated admin check failed')
         if core_tests:
             fixtures = verify_editor_conflicts(base, data, cookie, csrf)
+            verify_media_conflicts(base, data, cookie, csrf)
         elif fixtures:
             verify_previous_content_writes(base, data, cookie, csrf, fixtures)
+            verify_previous_media_writes(base, data, cookie, csrf)
         fields = {'action': 'logout', 'csrf': csrf}
         # Both rejections must leave the session available for the valid POST.
         if request(base, '/api/manage', fields, 'https://foreign.invalid', cookie)[0] != 403:
@@ -489,7 +576,7 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history'],
+                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo'],
                  'schema_migrations': migration_summary,
                  'source_hashes': expected}
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')

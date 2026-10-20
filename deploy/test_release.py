@@ -211,6 +211,20 @@ class ReleaseSafetyTests(unittest.TestCase):
                 release.verify_previous_content_writes('http://candidate', data, 'cookie', 'csrf',
                     [{'kind':'post','id':1,'fields':{'action':'save-post'}}])
 
+    def test_media_gate_fails_closed_without_rendered_editor_version(self):
+        with patch.object(release, 'request', return_value=(200, {}, b'<form></form>')):
+            with self.assertRaisesRegex(RuntimeError, 'version token'):
+                release.media_editor_version('http://candidate', 1, 'cookie')
+
+    def test_media_gate_does_not_accept_failed_background_undo(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE background_jobs(id INTEGER,kind TEXT,resource_id INTEGER,status TEXT,result TEXT)')
+                db.execute("INSERT INTO background_jobs VALUES(1,'media',7,'failed','{}')")
+            with self.assertRaisesRegex(RuntimeError, 'worker failed'):
+                release.wait_media_job(data, 7)
+
     def test_actual_dockerfiles_are_independent_and_equivalent(self):
         release.validate_dockerfiles(Path(__file__).resolve().parent.parent)
 

@@ -1,5 +1,6 @@
 import type {MediaRow} from '../db-types';
-import {saveMediaMetadata} from '../media-metadata.mjs';
+import {mediaHistory} from '../media-history.mjs';
+import {saveMediaMetadata,rollbackMediaPropagation} from '../media-metadata.mjs';
 import {uploadLimitMB} from '../site-settings.mjs';
 import {uploadImage} from '../media.mjs';
 import {mediaUrl,isCloudinaryUrl} from '../asset-identity.mjs';
@@ -10,12 +11,20 @@ import {writeFile,mkdir} from 'node:fs/promises';
 import {join} from 'node:path';
 import type {ManagementActionInput} from './types';
 
-export async function mediaAction({request,redirect,form,action,now}:ManagementActionInput):Promise<Response | undefined>{
- if(action==='save-media'){
-  const result=saveMediaMetadata(Object.fromEntries(form));
+export async function mediaAction({request,redirect,form,action,now,admin}:ManagementActionInput):Promise<Response | undefined>{
+ if(['save-media','restore-media-revision','rollback-media-propagation'].includes(action)){
+  if(action!=='save-media'&&form.get('confirm')!=='yes')return new Response('Geri alma işlemini onaylayın.',{status:400});
+  let values=Object.fromEntries(form);
+  if(action==='restore-media-revision'){
+   const revision=mediaHistory(Number(form.get('id'))).find(row=>row.version===Number(form.get('target_version')));
+   if(!revision)return new Response('Bu görsel sürümü bulunamadı.',{status:404});
+   values={...values,...revision.snapshot};
+  }
+  const result=action==='rollback-media-propagation'?rollbackMediaPropagation(values):saveMediaMetadata(values,{actor:admin?.username,operation:action==='save-media'?'save':'restore'});
   if(result.error)return Response.json({...result,message:result.error,ok:false},{status:result.status});
   const location='/admin/medya/'+result.id+'?kaydedildi=1';
-  if(request.headers.get('accept')?.includes('application/json'))return Response.json({ok:true,saved:true,job:result.job,location,message:'Görsel bilgileri kaydedildi. Haber güncellemeleri sıraya alındı.'},{status:202});
+  const message=action==='rollback-media-propagation'?'Yayılımı güvenle geri alma işlemi sıraya alındı. Sonucu arka plan işlemlerinden izleyin.':action==='restore-media-revision'?'Görselin geçmiş sürümü kaydedildi. Haber güncellemeleri sıraya alındı.':'Görsel bilgileri kaydedildi. Haber güncellemeleri sıraya alındı.';
+  if(request.headers.get('accept')?.includes('application/json'))return Response.json({ok:true,saved:true,job:result.job,location,message},{status:202});
   return redirect(location,303);
  }
  if(action==='upload-media'){

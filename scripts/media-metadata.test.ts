@@ -8,11 +8,12 @@ const dir=mkdtempSync(join(tmpdir(),'media-metadata-'));process.env.DATA_DIR=dir
 const legacy=new DatabaseSync(join(dir,'arena.sqlite'));
 legacy.exec("CREATE TABLE media(id INTEGER PRIMARY KEY,filename TEXT NOT NULL UNIQUE,original_url TEXT,sha256 TEXT NOT NULL,mime TEXT NOT NULL,size INTEGER NOT NULL,created_at INTEGER NOT NULL,alt TEXT NOT NULL DEFAULT ''); INSERT INTO media VALUES(1,'test.png',NULL,'hash','image/png',128,1,'Eski alt');");legacy.close();
 const {db,one}=await import('../src/lib/db.mjs');
+const {mediaVersion}=await import('../src/lib/media-history.mjs');
 const {POST}=await import('../src/pages/api/manage.ts');
 const {GET}=await import('../src/pages/api/media.ts');
 const {mediaImagesHtml}=await import('../src/lib/media-picker-model');
 const send=(values={},csrf='valid',admin=true)=>{
- const form=new FormData();for(const [k,v] of Object.entries({action:'save-media',id:'1',title:'Test başlığı',alt:'Yeni alt',caption:'Görselin altyazısı',description:'Kaynak notu',csrf,...values}))form.set(k,String(v));
+ const form=new FormData();for(const [k,v] of Object.entries({action:'save-media',id:'1',version:mediaVersion(1),title:'Test başlığı',alt:'Yeni alt',caption:'Görselin altyazısı',description:'Kaynak notu',csrf,...values}))form.set(k,String(v));
  return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form,headers:{Accept:'application/json'}}),locals:{admin:admin?{admin_id:1,username:'fixture',token_hash:'fixture',expires_at:4102444800,csrf:'valid'}:null},redirect:(url,status)=>new Response(null,{status,headers:{location:url}})});
 };
 test('Existing media migrates; authorized saves round trip into search and editor HTML',async()=>{

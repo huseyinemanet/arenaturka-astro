@@ -34,6 +34,8 @@ export const managementActions = {
  'restore-page': pagesAction,
  'delete-page': pagesAction,
  'save-media': mediaAction,
+ 'restore-media-revision': mediaAction,
+ 'rollback-media-propagation': mediaAction,
  'upload-media': mediaAction,
  'delete-category': deletionsAction,
  'delete-media': deletionsAction,

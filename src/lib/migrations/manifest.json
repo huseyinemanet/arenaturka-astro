@@ -42,6 +42,12 @@
       "name": "0007-content-history.mjs",
       "checksum": "03775df757ae8ea72932f0715b0a039e81f90b8bd181b4bf0dcb50a572fb1b55",
       "minimumReaderVersion": 6
+    },
+    {
+      "version": 8,
+      "name": "0008-media-history.mjs",
+      "checksum": "de0ed1caa4b8b3c19b80091d2e5e659576c741179cd1bda5e6a88ef6a160dc3c",
+      "minimumReaderVersion": 7
     }
   ]
 }

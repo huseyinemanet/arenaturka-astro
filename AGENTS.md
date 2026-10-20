@@ -21,3 +21,6 @@
 
 - Haber/page HTTP mutations must use the version submitted by the rendered editor/list and withContentWrite. Never substitute the current DB version, force-save stale data or reset version counters after deletion/ID reuse. Keep content, tag/slug changes and history atomic. See docs/CONTENT_HISTORY.md.
 - History restore requires admin CSRF, explicit confirmation and a fresh current version; restore as a new draft while retaining prior saved history. Keep HTTP conflict/history and previous-image trigger checks mandatory in release.py.
+
+- Media metadata saves, revision restores and propagation undo must use the editor's captured alias-aware token. Never refresh a token on behalf of a stale submission. Render fields/token from one read snapshot. See docs/MEDIA_HISTORY.md.
+- Record propagation receipts and checkpoints in the same bounded transaction. Undo must compare entity versions, preserve later edits and report skipped records. Keep real HTTP media conflicts/history/undo and previous-image trigger checks mandatory in release.py. Never reinterpret an undo checkpoint as normal propagation.

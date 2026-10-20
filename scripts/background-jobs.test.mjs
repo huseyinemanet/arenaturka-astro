@@ -11,7 +11,9 @@ const dir=mkdtempSync(join(tmpdir(),'arena-durable-worker-'));process.env.DATA_D
 const {db,run,one}=await import('../src/lib/db.mjs');
 const {jobs}=await import('../src/lib/background-jobs.mjs');
 const {processWorkerTick,runJobChunk}=await import('../src/lib/job-worker.mjs');
-const {saveMediaMetadata}=await import('../src/lib/media-metadata.mjs');
+const {mediaVersion}=await import('../src/lib/media-history.mjs');
+const {saveMediaMetadata:saveMetadata}=await import('../src/lib/media-metadata.mjs');
+const saveMediaMetadata=(input)=>saveMetadata({...input,version:mediaVersion(Number(input.id))});
 const {GET}=await import('../src/pages/api/jobs.ts');
 const {POST}=await import('../src/pages/api/jobs/[id].ts');
 run("INSERT INTO members(id,login,display_name,registered_at) VALUES(1,'worker','Worker',1)");
