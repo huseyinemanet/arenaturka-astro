@@ -117,3 +117,6 @@
 .arena-single-page .ssr-variant:has(> .native-article-cover){display:flex;flex-direction:column;gap:0;width:100%;min-width:0}
 
 .arena-single-page .native-cover-caption{margin-bottom:0!important}
+
+/* Match inline image credits to the cover caption. */
+.arena-single-page .native-article-body figcaption{font-size:13px;line-height:1.5;color:#525252;margin:8px 0 0;font-weight:400;text-wrap:wrap}
