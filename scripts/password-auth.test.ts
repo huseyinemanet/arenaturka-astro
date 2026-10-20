@@ -51,8 +51,17 @@ test.after(()=>{pool.close();db.close();rmSync(data,{recursive:true,force:true})
 test('A credential flow expiring behind a database writer cannot create a session after the lock is released',async()=>{
  const {spawn}=await import('node:child_process');
  run('DELETE FROM login_attempts');run('DELETE FROM member_auth_limits');run('DELETE FROM member_sessions');
- const locker=spawn(process.execPath,['--input-type=module','-e',`import {DatabaseSync} from 'node:sqlite';const db=new DatabaseSync(${JSON.stringify(join(data,'arena.sqlite'))});process.on('message',()=>{db.exec('BEGIN IMMEDIATE');process.send({locked:true});setTimeout(()=>{db.exec('COMMIT');db.close();process.exit()},3200)});process.send({ready:true});`],{stdio:['ignore','ignore','ignore','ipc']});
- const nextMessage=()=>new Promise(resolve=>locker.once('message',resolve));
+ const locker=spawn(process.execPath,['--input-type=module','-e',`import {DatabaseSync} from 'node:sqlite';const db=new DatabaseSync(${JSON.stringify(join(data,'arena.sqlite'))});db.exec('PRAGMA busy_timeout=5000');process.on('message',()=>{db.exec('BEGIN IMMEDIATE');process.send({locked:true});setTimeout(()=>{db.exec('COMMIT');db.close();process.exit()},3200)});process.send({ready:true});`],{stdio:['ignore','ignore','pipe','ipc']});
+ let diagnostic='';locker.stderr?.on('data',chunk=>{diagnostic=(diagnostic+String(chunk)).slice(-2000);});
+ const nextMessage=()=>new Promise((resolve,reject)=>{
+  const cleanup=()=>{clearTimeout(timer);locker.off('message',message);locker.off('exit',exited);locker.off('error',failed);};
+  const message=(value:unknown)=>{cleanup();resolve(value);};
+  const exited=(code:number|null)=>{cleanup();reject(new Error('Isolated lock helper exited: '+code+' '+diagnostic));};
+  const failed=(error:Error)=>{cleanup();reject(error);};
+  const timer=setTimeout(()=>{cleanup();reject(new Error('Isolated lock helper did not respond: '+diagnostic));},10000);
+  if(locker.exitCode!==null){exited(locker.exitCode);return;}
+  locker.once('message',message);locker.once('exit',exited);locker.once('error',failed);
+ });
  try{
   await nextMessage();
   process.kill(pool.status().pid,'SIGSTOP');
