@@ -120,3 +120,6 @@
 
 /* Match inline image credits to the cover caption. */
 .arena-single-page .native-article-body figcaption{font-size:13px;line-height:1.5;color:#525252;margin:8px 0 0;font-weight:400;text-wrap:wrap}
+
+/* Keep image credits attached to their image, with room before the next paragraph. */
+.arena-single-page .native-article-body figure:has(> figcaption){margin-bottom:24px}

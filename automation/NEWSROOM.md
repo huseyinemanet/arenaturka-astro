@@ -1,6 +1,6 @@
 # ArenaTurka gündem masası
 
-20 Ekim 2026. ArenaTurka bağımsız oyun yayın sitesidir. Bu akış, Codex masaüstü zamanlanmış görevi için kaynak keşfi, editoryal seçim ve mevcut Astro CMS editörü üzerinden yayın sözleşmesidir. Sunucuda AI motoru/RSS servisi kurulmuş değildir. Bilgisayar ve Codex açık olmalıdır. Zamanlama duraklatılmıştır; kullanıcı yeniden başlatmayı istemeden etkinleştirme.
+20 Ekim 2026. ArenaTurka bağımsız oyun yayın sitesidir. Bu akış, Codex masaüstü zamanlanmış görevi için kaynak keşfi, editoryal seçim ve mevcut Astro CMS editörü üzerinden yayın sözleşmesidir. Sunucuda AI motoru/RSS servisi kurulmuş değildir. Bilgisayar ve Codex açık olmalıdır. 21 Ekim 2026 kullanıcı kararı: zamanlama etkin, yalnız taslak hazırlama modu geçerlidir. Otomatik yayın yetkisi kaldırılmıştır; bütün kontroller geçse bile haber yayımlama, yayın zamanı planlama veya mevcut taslağı yayına alma. Kullanıcı açıkça yeniden izin vermeden bu sınırı değiştirme.
 
 ## Çalışma alanı ve sınırlar
 
@@ -77,9 +77,9 @@ Mevcut oturumlu tarayıcı üzerinden https://arenaturka.com/admin/haberler ve y
 
 Önce bütün yayın ve taslaklarda olay/başlık/oyun/slug tekrarını kontrol et. Yazım ve inceleme kayıtlarını tamamla. Kaydetmeden önce save_intent kaydet, mevcut form üzerinden Taslak durumunda kaydet. Dönen CMS kimliğini, tüm alanları ve kaydedilmiş gövdeyi yeniden oku; gerçek önizlemede başlık, biçimlendirme, kapak, bağlantılar ve mobil okunabilirliği kontrol et. Taslak makbuzunu kaydet. İnceleme başarısızsa yayına geçme. Galeri/video/X için kaydedilmiş önizlemede gerçek yükleme davranışını, alternatif bağlantıyı ve mobil görünümü doğrula. Cloudinary dosyasının medya kütüphanesinde bulunduğunu, içerikteki görsellerin doğru kayıtlara ait olduğunu, iç bağlantıların ve etiketlerin korunduğunu kontrol et.
 
-Otomasyon yeniden etkinleştirildikten sonra, önceki otomatik editoryal yayın yetkisi kapsamında kontrolleri geçen içerik için tek tek insan onayı gerekmez. Bu migration çalışması deneme haberi yayımlama talebi değildir. Gerçek koşuda yayımlamadan hemen önce sahipliği yenile, kayıtlı cms_id için publish_intent yaz; aynı kaydı Yayında durumunda kaydet. CSRF ve editörün yakaladığı version değerini koru. 409 veya eşzamanlı değişiklikte dur, yeni kaydı oku ve farkları uzlaştır; güncel sürümü körlemesine kullanarak üzerine yazma.
+Kontrolleri geçen kayıt Taslak durumunda kalır. publish_intent/published adımına geçme ve Yayında durumunu seçme. Önceki otomatik yayın yetkisi bu taslak modu için geçerli değildir. Mevcut yayımlanmış haberi otomatik değiştirme; gerekli düzeltmeyi özel raporda bekleyen iş olarak belirt. Kaydedilen taslağın CMS kimliğini, Taslak durumunu ve gerçek önizlemesini doğrula; yeni canonical URL oturumsuz erişimde yayımlanmamış olmalıdır. Taslak makbuzuyla tamamla, yayın makbuzu üretme.
 
-Gerçek herkese açık canonical URL'de başlık, yazar, gövde, kapak ve bağlantıları doğrula. Başarılı HTTP tek başına yeterli değildir. Yalnız bu okumadan sonra published makbuzu kaydet. Belirsiz kayıtta ikinci oluşturma yok. Kullanıcının sonradan yaptığı değişiklikleri ezme. Bu akış için uygulama deploy'u gerekmez.
+CSRF ve editörün yakaladığı version değerini koru. 409 veya eşzamanlı değişiklikte dur, farkları uzlaştır; güncel sürümü körlemesine kullanarak üzerine yazma. Belirsiz kayıtta ikinci oluşturma yok. Kullanıcının sonradan yaptığı değişiklikleri ezme. Bu akış için uygulama deploy'u gerekmez.
 
 ## Koşu ve günlük rapor
 
