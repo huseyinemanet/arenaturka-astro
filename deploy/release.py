@@ -366,6 +366,93 @@ def verify_mail_status(base, cookie, csrf):
     print('PASS mail status UI and authenticated retry CSRF validation', flush=True)
 
 
+def member_editor_version(base, identity, cookie):
+    status, _, body = request(base, '/admin/uyeler?duzenle=' + str(identity), cookie=cookie)
+    found = re.search(r'data-member-id="' + str(identity) + r'" data-member-version="([1-9][0-9]*)"', body.decode())
+    if status != 200 or not found:
+        raise RuntimeError('Member editor did not render its captured identity version')
+    return int(found[1])
+
+
+def member_fixture(data, suffix):
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        identity = db.execute("INSERT INTO members(login,display_name,email,registered_at,source_active) VALUES(?,?,?,?,1)",
+                              ('release_identity_' + suffix, 'Identity fixture', 'identity-' + suffix + '@example.test', int(time.time()))).lastrowid
+    return identity
+
+
+def verify_member_conflicts(base, data, cookie, csrf):
+    identity = member_fixture(data, secrets.token_hex(4))
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        login, email = db.execute('SELECT login,email FROM members WHERE id=?', (identity,)).fetchone()
+    version = member_editor_version(base, identity, cookie)
+    fields = {'action':'update-member','id':identity,'csrf':csrf,'version':version,
+              'login':login,'display_name':'First editor winner','email':email,'group_id':0}
+    if request(base, '/api/manage', fields, 'https://arenaturka.com', cookie)[0] != 303:
+        raise RuntimeError('Member conflict gate could not save the fresh editor')
+    for patch in ({}, {'version':''}):
+        status, _, body = request(base, '/api/manage', {**fields, **patch, 'display_name':'Stale editor input'}, 'https://arenaturka.com', cookie)
+        if status != 409 or not json.loads(body).get('conflict'):
+            raise RuntimeError('Stale/missing member version was not rejected')
+    for mutation in ({'action':'assign-member-group','member_id':identity,'group_id':0},
+                     {'action':'delete-member','id':identity,'confirm':'yes'}):
+        if request(base, '/api/manage', {**mutation,'version':version,'csrf':csrf}, 'https://arenaturka.com', cookie)[0] != 409:
+            raise RuntimeError('Stale member list mutation was not rejected')
+    fresh = member_editor_version(base, identity, cookie)
+    if request(base, '/api/manage', {**fields,'version':fresh,'csrf':'invalid'}, 'https://arenaturka.com', cookie)[0] != 403:
+        raise RuntimeError('Member identity CSRF gate failed')
+    if request(base, '/api/manage', {**fields,'version':fresh}, 'https://foreign.invalid', cookie)[0] != 403:
+        raise RuntimeError('Member identity Origin gate failed')
+    audit_path = '/admin/uye-kimligi/' + str(identity)
+    if request(base, audit_path)[0] != 303:
+        raise RuntimeError('Member identity audit requires authentication')
+    status, headers, body = request(base, audit_path, cookie=cookie)
+    if status != 200 or 'no-store' not in headers.get('Cache-Control','') or 'Yönetimde düzenleme'.encode() not in body:
+        raise RuntimeError('Member identity audit UI failed')
+    raw, member_csrf = secrets.token_hex(32), secrets.token_hex(32)
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        db.execute('INSERT INTO member_sessions VALUES(?,?,?,0)', (hashlib.sha256(raw.encode()).hexdigest(),identity,member_csrf))
+    member_cookie = 'arena_member=' + raw
+    status, _, body = request(base, '/hesabim', cookie=member_cookie)
+    found = re.search(r'name="version" value="([1-9][0-9]*)"', body.decode())
+    if status != 200 or not found or int(found[1]) != fresh:
+        raise RuntimeError('Account form must capture its identity version')
+    # A concurrent administrator update must invalidate the open self-service form.
+    if request(base, '/api/manage', {**fields,'version':fresh,'display_name':'Concurrent admin'}, 'https://arenaturka.com', cookie)[0] != 303:
+        raise RuntimeError('Concurrent member fixture save failed')
+    profile = {'action':'profile','csrf':member_csrf,'version':fresh,'display_name':'Preserved profile input'}
+    status, _, body = request(base, '/hesabim', profile, 'https://arenaturka.com', member_cookie)
+    if status != 409 or b'Preserved profile input' not in body or ('name="version" value="'+str(fresh)+'"').encode() not in body:
+        raise RuntimeError('Stale profile must retain input and original version')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        current = db.execute('SELECT version FROM member_identity_versions WHERE member_id=?', (identity,)).fetchone()[0]
+        if db.execute('SELECT display_name FROM members WHERE id=?',(identity,)).fetchone()[0] != 'Concurrent admin':
+            raise RuntimeError('Stale member write changed the winner')
+        if db.execute("SELECT count(*) FROM member_identity_audit WHERE member_id=? AND operation='admin-update'",(identity,)).fetchone()[0] != 2:
+            raise RuntimeError('Rejected member writes must not append success audit')
+    if request(base, '/hesabim', {**profile,'version':current}, 'https://arenaturka.com', member_cookie)[0] != 303:
+        raise RuntimeError('Fresh account profile save failed')
+    if request(base, '/api/manage', {**fields,'version':current}, 'https://arenaturka.com', cookie)[0] != 409:
+        raise RuntimeError('Self-service write did not invalidate the admin editor')
+    print('PASS HTTP member identity conflicts, profile input preservation, audit access, Origin and CSRF', flush=True)
+
+
+def verify_previous_member_writes(base, data, cookie, csrf):
+    identity = member_fixture(data, secrets.token_hex(4))
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        login, email = db.execute('SELECT login,email FROM members WHERE id=?',(identity,)).fetchone()
+        version = db.execute('SELECT version FROM member_identity_versions WHERE member_id=?',(identity,)).fetchone()[0]
+    fields = {'action':'update-member','id':identity,'login':login,'email':email,'display_name':'Previous reader identity write','group_id':0,'version':version,'csrf':csrf}
+    if request(base,'/api/manage',fields,'https://arenaturka.com',cookie)[0] != 303:
+        raise RuntimeError('Previous image member write failed')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        current = db.execute('SELECT version FROM member_identity_versions WHERE member_id=?',(identity,)).fetchone()[0]
+        audit = db.execute('SELECT fields FROM member_identity_audit WHERE member_id=? AND version=?',(identity,current)).fetchone()
+        if current <= version or not audit or 'display_name' not in json.loads(audit[0]):
+            raise RuntimeError('Previous image member write was not captured by identity triggers')
+    print('PASS previous image member writes advance identity version and audit', flush=True)
+
+
 def isolated_runtime(image, data, core_tests=True, fixtures=None):
     name = 'arenaturka-release-check-' + secrets.token_hex(5)
     with closing(sqlite3.connect(data / 'arena.sqlite')) as copy, copy:
@@ -389,6 +476,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
             command('docker', 'exec', '-w', '/app', name, 'node', '--test',
                     'scripts/production-build.test.mjs', 'scripts/core.test.mjs', stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/mail-reliability.test.mjs',stream=True)
+            command('docker','exec','-w','/app',name,'node','--test','scripts/member-identity.test.mjs',stream=True)
             verify_mail_status(base, cookie='arena_admin='+token, csrf=csrf)
             command('docker','exec',name,'node','scripts/check-mail-processes.mjs',stream=True)
         command('docker', 'exec', name, 'node', 'scripts/healthcheck.mjs', stream=True)
@@ -418,9 +506,11 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
         if core_tests:
             fixtures = verify_editor_conflicts(base, data, cookie, csrf)
             verify_media_conflicts(base, data, cookie, csrf)
+            verify_member_conflicts(base, data, cookie, csrf)
         elif fixtures:
             verify_previous_content_writes(base, data, cookie, csrf, fixtures)
             verify_previous_media_writes(base, data, cookie, csrf)
+            verify_previous_member_writes(base, data, cookie, csrf)
         fields = {'action': 'logout', 'csrf': csrf}
         # Both rejections must leave the session available for the valid POST.
         if request(base, '/api/manage', fields, 'https://foreign.invalid', cookie)[0] != 403:
@@ -591,7 +681,7 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery'],
+                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'member-identity-conflicts-and-audit'],
                  'schema_migrations': migration_summary,
                  'source_hashes': expected}
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')

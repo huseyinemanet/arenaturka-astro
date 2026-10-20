@@ -53,7 +53,7 @@ test('Member deletion requires a different existing recipient when any content e
  assert.equal(deleteMember(3).deleted,true);assert.equal(n('members'),2);
 });
 test('Member transfer preserves all statuses and content, updates author identity and revokes login',async()=>{
- const response=await post({action:'delete-member',id:'1',transfer_to:'2',csrf:'valid',confirm:'yes'});assert.equal(response.status,200);assert.equal((await response.json()).location,'/admin/uyeler');
+ const response=await post({action:'delete-member',id:'1',version:String(one('SELECT version FROM member_identity_versions WHERE member_id=1').version),transfer_to:'2',csrf:'valid',confirm:'yes'});assert.equal(response.status,200);assert.equal((await response.json()).location,'/admin/uyeler');
  assert.equal(one('SELECT id FROM members WHERE id=1'),undefined);assert.equal(n('posts'),2);assert.equal(n('comments'),2);assert.equal(n('guest_comments'),2);
  assert.equal(one('SELECT author_id FROM posts WHERE id=1').author_id,2);assert.equal(one('SELECT author_id FROM posts WHERE id=2').author_id,2);
  assert.equal(one('SELECT author_name FROM comments WHERE id=2').author_name,'İki');assert.equal(one('SELECT author_id FROM comments WHERE id=2').author_id,2);

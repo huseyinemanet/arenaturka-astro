@@ -11,7 +11,7 @@ for(const id of [1,2])run('INSERT INTO members(id,login,display_name,email,regis
 const raw=createMemberSession(1),other=createMemberSession(1),second=createMemberSession(2),member=readMemberSession(raw);
 const url=new URL('https://arenaturka.com/hesabim');
 const context=(origin=url.origin,actor=member)=>({url,request:new Request(url,{method:'POST',headers:{Origin:origin}}),locals:{member:actor}});
-const form=(action,extra={})=>{const f=new FormData();for(const [key,value] of Object.entries({csrf:member.csrf,action,...extra}))f.set(key,value);return f;};
+const form=(action,extra={})=>{const f=new FormData();for(const [key,value] of Object.entries({csrf:member.csrf,version:one('SELECT version FROM member_identity_versions WHERE member_id=1').version,action,...extra}))f.set(key,value);return f;};
 test('Profile changes use session identity and accept only the display name',async()=>{
  const response=await submitMemberAccount(context(),form('profile',{display_name:'Yeni ad',id:'2',role:'admin',email:'attacker@example.com'}));
  assert.equal(response.status,303);assert.equal(one('SELECT display_name FROM members WHERE id=1').display_name,'Yeni ad');

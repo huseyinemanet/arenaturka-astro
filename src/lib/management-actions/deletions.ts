@@ -1,3 +1,4 @@
+import {withMemberWrite} from '../member-identity.mjs';
 import {withContentWrite,contentErrorResponse} from '../content-history.mjs';
 import {deletePost,deleteMember,deleteComment,deleteCategory} from '../delete-content.mjs';
 import {deleteMedia} from '../delete-media.mjs';
@@ -19,7 +20,7 @@ export async function deletionsAction({redirect,form,action,admin}:ManagementAct
  }
  if(['delete-post','delete-member'].includes(action)){
   if(form.get('confirm')!=='yes')return new Response('Silme işlemini onaylayın.',{status:400});
-  const result=action==='delete-post'?withContentWrite('post',Number(form.get('id')),form.get('version'),admin?.username,'delete',()=>deletePost(Number(form.get('id')),{transaction:false})):deleteMember(Number(form.get('id')),Number(form.get('transfer_to')||0));
+  const result=action==='delete-post'?withContentWrite('post',Number(form.get('id')),form.get('version'),admin?.username,'delete',()=>deletePost(Number(form.get('id')),{transaction:false})):withMemberWrite(Number(form.get('id')),form.get('version'),'admin:'+admin.username,'admin-delete',()=>deleteMember(Number(form.get('id')),Number(form.get('transfer_to')||0),{transaction:false}));
   if(result.error)return contentErrorResponse(result);
   return redirect(action==='delete-post'?'/admin/haberler':'/admin/uyeler',303);
  }

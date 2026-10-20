@@ -1,3 +1,4 @@
+import {identityActor,clearIdentityActor} from './member-identity.mjs';
 import {OAuth2Client} from 'google-auth-library';
 import {createHash} from 'node:crypto';
 import {db,one,all,run} from './db.mjs';
@@ -62,7 +63,8 @@ export function memberForGoogle(payload,now=Math.floor(Date.now()/1000)){
   const matches=all('SELECT id,display_name,email,source_active FROM members WHERE lower(email)=lower(?)',payload.email);
   const member=matches.length===1&&matches[0].source_active===1?matches[0]:null;
   if(!member||one('SELECT subject FROM google_accounts WHERE member_id=?',member.id)){db.exec('ROLLBACK');return null;}
-  run('INSERT INTO google_accounts VALUES(?,?,?)',payload.sub,member.id,now);db.exec('COMMIT');return member;
+  identityActor('member:'+member.id,'google-link');
+  run('INSERT INTO google_accounts VALUES(?,?,?)',payload.sub,member.id,now);clearIdentityActor();db.exec('COMMIT');return member;
  }catch(error){db.exec('ROLLBACK');throw error;}
 }
 export function createMemberSession(memberId,now=Math.floor(Date.now()/1000)){
@@ -72,7 +74,7 @@ export function createMemberSession(memberId,now=Math.floor(Date.now()/1000)){
 /** @returns {import('./session-types').MemberSession | null | undefined} */
 export function readMemberSession(raw,now=Math.floor(Date.now()/1000)){
  if(typeof raw!=='string'||raw.length!==64)return null;
- const member=one('SELECT s.*,m.display_name,m.email,m.login,m.role,m.source_active FROM member_sessions s JOIN members m ON m.id=s.member_id WHERE s.token_hash=? AND (s.expires_at=0 OR s.expires_at>?) AND m.source_active=1',digest(raw),now);
+ const member=one('SELECT s.*,m.display_name,m.email,m.login,m.role,m.source_active,(SELECT version FROM member_identity_versions WHERE member_id=m.id AND deleted=0) identity_version FROM member_sessions s JOIN members m ON m.id=s.member_id WHERE s.token_hash=? AND (s.expires_at=0 OR s.expires_at>?) AND m.source_active=1',digest(raw),now);
  // Upgrade an existing, still-valid session without reviving expired sessions.
  if(member&&member.expires_at!==0){run('UPDATE member_sessions SET expires_at=0 WHERE token_hash=?',member.token_hash);member.expires_at=0;}
  return member;

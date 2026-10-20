@@ -26,7 +26,7 @@ const title=row?.action==='close'?'Hesabını kapat':row?.action==='username'?'K
 {row?<Fragment>
  <p>{row.action==='email'?`Yeni adres: ${row.new_value}. ${row.stage==='current'?'Devam ettiğinde yeni adresine ikinci bir doğrulama bağlantısı gönderilecek.':'Onayladığında adresin değişecek, Google bağlantın kaldırılacak ve tüm oturumların kapatılacak. Parolan yoksa yeni adresinle ilk parolanı belirleyebilirsin.'}`:row.action==='username'?`Yeni kullanıcı adın: ${row.new_value}. Eski profil bağlantın yeni adresine yönlendirilecek. Tüm oturumların kapatılacak.`:'Hesabına erişim kapatılacak; e-posta adresin, parola ve Google bağlantın kaldırılacak. Yazıların ve yorumların “Kapatılmış hesap” adıyla kalacak. İçerik metinleri otomatik silinmez. Tüm oturumların sonlandırılacak.'}</p>
  <form method="post" class="auth-form">
- <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="token" value={raw}/>
+ <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="token" value={raw}/><Control tag="input" type="hidden" name="version" value={row.identity_version||''}/>
  {row.action==='close'&&<Fragment><Control tag="label" for="close-confirmation">Onaylamak için HESABIMI KAPAT yaz</Control><Control tag="input" id="close-confirmation" name="confirmation" required autocomplete="off" maxlength="30"/></Fragment>}
  <Control tag="button" type="submit" data-ui-variant={row.action==='close'?'destructive':'default'} data-ui-class="w-full h-11">{row.action==='close'?'Hesabımı kapat':row.action==='email'&&row.stage==='current'?'Yeni adrese doğrulama gönder':'Değişikliği onayla'}</Control>
  </form>

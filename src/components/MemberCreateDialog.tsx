@@ -1,3 +1,5 @@
+import {readAdminResult,navigateAdminResult,adminFailure} from '../lib/admin-actions';
+import {notifyAdmin} from '../lib/admin-toast';
 import {useEffect,useRef,useState} from 'react';
 import {Dialog,DialogTrigger,DialogContent,DialogHeader,DialogTitle,DialogDescription,DialogFooter,DialogClose} from './ui/dialog';
 import {Badge} from './ui/badge';
@@ -21,14 +23,15 @@ export default function MemberCreateDialog({csrf,groups,members,initialMember,re
  const resetAvatar=()=>{setAvatarPreview(null);setAvatarError('');if(avatarInput.current)avatarInput.current.value='';};
  useEffect(()=>()=>{if(avatarPreview)URL.revokeObjectURL(avatarPreview);},[avatarPreview]);
  const returnFocus=useRef<HTMLElement|null>(null);
- const [sections,setSections]=useState<string[]>(['profile']);
+ const [sections,setSections]=useState<string[]>(['profile']),[conflict,setConflict]=useState(false);
+ const [saving,setSaving]=useState(false);
  useEffect(()=>{
   const edit=(event:MouseEvent)=>{
    if(event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey||!(event.target instanceof Element))return;
    const target=event.target.closest<HTMLElement>('[data-member-edit]');
    const found=target&&members.find(item=>item.id===Number(target.dataset.memberId));
    if(!target||!found)return;
-   event.preventDefault();resetAvatar();returnFocus.current=document.getElementById(`member-group-${found.id}`)?.closest('td')?.querySelector<HTMLElement>('button[aria-haspopup="menu"]')||null;setMember(found);setSections(['profile']);setOpen(true);
+   event.preventDefault();setConflict(false);resetAvatar();returnFocus.current=document.getElementById(`member-group-${found.id}`)?.closest('td')?.querySelector<HTMLElement>('button[aria-haspopup="menu"]')||null;setMember(found);setSections(['profile']);setOpen(true);
   };
   document.addEventListener('click',edit);return()=>document.removeEventListener('click',edit);
  },[members]);
@@ -40,10 +43,19 @@ export default function MemberCreateDialog({csrf,groups,members,initialMember,re
  </>;
  const groupField=<div className="grid gap-2"><Label htmlFor="create-member-group">Üye grubu</Label><NativeSelect id="create-member-group" name="group_id" defaultValue={String(member?.assigned_group_id||0)} aria-describedby="create-member-group-help"><NativeSelectOption value="0">Otomatik rütbe</NativeSelectOption>{groups.map(group=><NativeSelectOption key={group.id} value={group.id}>{group.name}</NativeSelectOption>)}</NativeSelect><p id="create-member-group-help" className="text-sm text-muted-foreground">Otomatik rütbe, üyenin yayınlanan haberleri ve onaylı yorumlarına göre belirlenir.</p></div>;
  return <Dialog open={open} onOpenChange={changeOpen}>
-  <DialogTrigger onClick={event=>{returnFocus.current=event.currentTarget;resetAvatar();setMember(null);setSections(['profile']);}} render={<Button type="button"/>}><IconPlusOutline12 aria-hidden="true"/>Yeni Üye Ekle</DialogTrigger>
+  <DialogTrigger onClick={event=>{returnFocus.current=event.currentTarget;resetAvatar();setConflict(false);setMember(null);setSections(['profile']);}} render={<Button type="button"/>}><IconPlusOutline12 aria-hidden="true"/>Yeni Üye Ekle</DialogTrigger>
   <DialogContent finalFocus={returnFocus} className="flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-lg">
    <DialogHeader className="shrink-0 p-4 pr-12"><DialogTitle>{member?'Üyeyi düzenle':'Yeni Üye Ekle'}</DialogTitle><DialogDescription>{member?'Üye bilgilerini güncelle ve değişiklikleri kaydet.':'Yeni bir topluluk üyesi oluştur.'}</DialogDescription></DialogHeader>
-   <form key={member?.id||'new'} action="/api/manage" method="post" encType="multipart/form-data" className="flex min-h-0 flex-col" onInvalidCapture={event=>{
+   <form onSubmit={async event=>{
+     event.preventDefault();if(saving)return;const form=event.currentTarget;setSaving(true);
+     try{
+      const response=await fetch(form.getAttribute('action')!,{method:'POST',body:new FormData(form),headers:{Accept:'application/json'},signal:AbortSignal.timeout(75000)});
+      const result=await readAdminResult(response);
+      if(!result.ok){if(result.conflict)setConflict(true);notifyAdmin(result.message,'error');return;}
+      navigateAdminResult(result);
+     }catch(error){notifyAdmin(adminFailure(error),'error');}
+     finally{setSaving(false);}
+    }} key={member?.id||'new'} action="/api/manage" method="post" encType="multipart/form-data" className="flex min-h-0 flex-col" aria-busy={saving} onInvalidCapture={event=>{
      const field=event.target as HTMLInputElement;
      const section=field.closest<HTMLElement>('[data-member-section]')?.dataset.memberSection;
      if(section&&!sections.includes(section)){
@@ -51,8 +63,9 @@ export default function MemberCreateDialog({csrf,groups,members,initialMember,re
       requestAnimationFrame(()=>{field.focus();field.reportValidity();});
      }
     }}>
-    <input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="action" value={member?"update-member":"create-member"}/><input type="hidden" name="id" value={member?.id||""}/><input type="hidden" name="return_to" value={returnTo}/>
+    <input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="action" value={member?"update-member":"create-member"}/><input type="hidden" name="id" value={member?.id||""}/><input type="hidden" name="version" value={member?.identity_version||""}/><input type="hidden" name="return_to" value={returnTo}/>
     <div className="min-h-0 overflow-y-auto overscroll-contain px-4 pb-4">
+     {conflict&&<p role="alert" className="mb-4 text-sm text-destructive">Bu üyenin bilgileri değişti. Yazdıkların bu formda korunuyor. <a className="underline" href={'/admin/uyeler?duzenle='+member?.id} target="_blank" rel="noopener">Güncel kaydı yeni sekmede aç</a>.</p>}
      {member?<>
       <div className="flex min-w-0 items-center justify-between gap-3 rounded-lg bg-muted/50 p-3">
        <div className="flex min-w-0 flex-1 items-center gap-3"><Button type="button" variant="ghost" className="group/avatar relative size-10 shrink-0 rounded-full p-0" aria-label="Avatarı değiştir" title="Avatarı değiştir" onClick={()=>avatarInput.current?.click()}><Avatar className="size-10"><AvatarImage src={avatarPreview||member.avatar_url} alt=""/><AvatarFallback>{member.display_name.slice(0,2).toLocaleUpperCase('tr')}</AvatarFallback></Avatar><span data-slot="member-avatar-overlay" aria-hidden="true" className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-white opacity-0 transition-opacity group-hover/avatar:opacity-100 group-focus-visible/avatar:opacity-100 motion-reduce:transition-none"><IconCameraOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} className="size-4"/></span></Button>
@@ -80,12 +93,13 @@ export default function MemberCreateDialog({csrf,groups,members,initialMember,re
          <dt>Aktif oturum</dt><dd>{member.active_sessions}</dd>
          <dt>Bekleyen hesap işlemi</dt><dd>{member.pending_actions?'Var':'Yok'}</dd>
         </dl>
+        <p className="text-sm"><a href={'/admin/uye-kimligi/'+member.id} target="_blank" rel="noopener" className="underline">Kimlik değişiklik kaydını aç</a></p>
         <p className="text-sm text-muted-foreground">Parola ve bağlı hesap işlemleri üyenin Hesabım ekranından yönetilir.</p>
        </AccordionContent></AccordionItem>
       </Accordion>
      </>:<div className="grid gap-4">{profileFields}{groupField}</div>}
     </div>
-    <DialogFooter className="mx-0 mb-0 shrink-0"><DialogClose render={<Button variant="outline" type="button"/>}>Vazgeç</DialogClose><Button type="submit">{member?'Değişiklikleri kaydet':'Üye ekle'}</Button></DialogFooter>
+    <DialogFooter className="mx-0 mb-0 shrink-0"><DialogClose render={<Button variant="outline" type="button"/>}>Vazgeç</DialogClose><Button type="submit" disabled={saving}>{saving?'Kaydediliyor…':member?'Değişiklikleri kaydet':'Üye ekle'}</Button></DialogFooter>
    </form>
   </DialogContent>
  </Dialog>;

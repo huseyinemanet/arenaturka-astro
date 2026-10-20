@@ -1,0 +1,18 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import {one} from '../../../lib/db.mjs';
+import {memberAudit} from '../../../lib/member-identity.mjs';
+const id=Number(Astro.params.id);
+if(!Number.isSafeInteger(id)||id<1)return new Response('Geçersiz üye.',{status:400});
+const member=one('SELECT id,display_name FROM members WHERE id=?',id),events=memberAudit(id);
+if(!member&&!events.length)return new Response('Üye bulunamadı.',{status:404});
+Astro.response.headers.set('Cache-Control','private, no-store');
+const fields={account:'Hesap',login:'Kullanıcı adı',display_name:'Görünen ad',email:'E-posta',role:'Yetki',source_active:'Hesap durumu',assigned_group_id:'Üye grubu',credentials:'E-posta / parola doğrulaması',google_link:'Google bağlantısı',avatar:'Avatar'};
+const operations={'admin-create':'Yönetimde oluşturma','admin-update':'Yönetimde düzenleme','admin-delete':'Yönetimde silme','assign-group':'Grup atama',profile:'Profil güncelleme','account-email':'E-posta onayı','account-username':'Kullanıcı adı onayı','account-close':'Hesap kapatma','password-change':'Parola değiştirme','password-reset':'Parola kurtarma','email-register':'E-posta ile kayıt','google-register':'Google ile kayıt','google-link':'Google bağlantısı',update:'Güncelleme',create:'Oluşturma',delete:'Silme',insert:'Ekleme'};
+---
+<Admin title="Kimlik değişiklik kaydı" active="members">
+ <div class="page-heading"><div><h1>Kimlik değişiklik kaydı</h1><p>{member?.display_name||'Silinmiş üye'} · #{id}</p></div><a href={'/admin/uyeler?duzenle='+id}>Üyelere dön</a></div>
+ <section class="panel"><p>Son 100 değişiklik. Eski e-posta adresleri, parolalar ve onay bağlantıları kaydedilmez. Kimlik değişiklikleri bu kayıttan geri alınamaz; e-posta için yeniden doğrulama gerekir.</p>
+ {events.length?<div style="overflow-x:auto"><table class="admin-table"><thead><tr><th>Sürüm</th><th>Zaman</th><th>İşlemi yapan</th><th>İşlem</th><th>Değişen alanlar</th></tr></thead><tbody>{events.map(event=><tr><td>{event.version}</td><td>{new Intl.DateTimeFormat('tr-TR',{dateStyle:'medium',timeStyle:'medium',timeZone:'Europe/Istanbul'}).format(new Date(event.changed_at*1000))}</td><td>{event.actor==='system'?'Sistem / önceki sürüm':event.actor}</td><td>{operations[event.operation]||event.operation}</td><td>{event.fields.map(field=>fields[field]||field).join(', ')}</td></tr>)}</tbody></table></div>:<p>Henüz değişiklik yok.</p>}
+ </section>
+</Admin>

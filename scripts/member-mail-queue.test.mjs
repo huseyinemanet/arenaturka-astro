@@ -48,6 +48,7 @@ test('Account mail stages validate the current session, snapshot and recipient b
  run('DELETE FROM member_mail_outbox');run("INSERT INTO members(id,login,display_name,email,registered_at) VALUES(1,'queueuser','Queue User','old@example.test',1)");
  run("INSERT INTO member_sessions VALUES('session',1,'csrf',10000)");
  const raw='2'.repeat(64);run("INSERT INTO member_account_actions VALUES(?,1,'session','email','current','old@example.test','queueuser','new@example.test',10000)",digest(raw));
+ run('INSERT INTO member_action_versions VALUES(?,?)',digest(raw),one('SELECT version FROM member_identity_versions WHERE member_id=1').version);
  queueMemberEmail('old@example.test','account-current',raw,{now:4000});let sent=0;
  await drainMemberMail({now:4000,deliver:async(email,purpose)=>{assert.equal(email,'old@example.test');assert.equal(purpose,'account-current');sent++;}});assert.equal(sent,1);
  run("UPDATE member_account_actions SET stage='new'");queueMemberEmail('old@example.test','account-new',raw,{now:4001});await drainMemberMail({now:4001,deliver:async()=>sent++});assert.equal(sent,1);

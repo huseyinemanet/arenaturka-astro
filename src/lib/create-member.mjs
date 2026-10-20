@@ -1,7 +1,8 @@
+import {withMemberWrite,identityActor,clearIdentityActor} from './member-identity.mjs';
 import './member-credentials.mjs';
 import {db,one,run} from './db.mjs';
 
-export function createMember(input,now=Math.floor(Date.now()/1000)){
+export function createMember(input,now=Math.floor(Date.now()/1000),actor='system'){
  const login=String(input.login||'').trim(),displayName=String(input.display_name||'').trim(),email=String(input.email||'').trim().toLowerCase(),groupId=Number(input.group_id||0);
  if(!/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,39}$/.test(login))return {error:'Kullanıcı adı 3–40 karakter olmalı; harf, rakam, nokta, tire veya alt çizgi kullanın.',status:400};
  if(!displayName||displayName.length>60||/[\u0000-\u001f\u007f]/.test(displayName))return {error:'Görünen ad 1–60 karakter olmalı.',status:400};
@@ -12,20 +13,23 @@ export function createMember(input,now=Math.floor(Date.now()/1000)){
   if(one('SELECT id FROM members WHERE lower(login)=lower(?)',login)||one('SELECT member_id FROM member_login_history WHERE login=? COLLATE NOCASE',login)){db.exec('ROLLBACK');return {error:'Bu kullanıcı adı zaten kullanılıyor.',status:409};}
   if(one('SELECT id FROM members WHERE lower(email)=?',email)){db.exec('ROLLBACK');return {error:'Bu e-posta adresi zaten kullanılıyor.',status:409};}
   if(groupId&&!one("SELECT id FROM member_groups WHERE id=? AND kind='manual'",groupId)){db.exec('ROLLBACK');return {error:'Geçerli bir özel grup seçin.',status:400};}
+  identityActor(actor,'admin-create');
   const result=run("INSERT INTO members(login,display_name,email,registered_at,role,source_active,assigned_group_id) VALUES(?,?,?,?,'member',1,?)",login,displayName,email,now,groupId||null);
-  db.exec('COMMIT');return {saved:true,id:Number(result.lastInsertRowid)};
+  clearIdentityActor();db.exec('COMMIT');return {saved:true,id:Number(result.lastInsertRowid)};
  }catch(error){db.exec('ROLLBACK');throw error;}
 }
 
-export function updateMember(input){
+export function updateMember(input,{actor='system'}={}){
+ return withMemberWrite(Number(input.id),input.version,actor,'admin-update',()=>updateMemberFields(input));
+}
+function updateMemberFields(input){
  const id=Number(input.id),login=String(input.login||'').trim(),displayName=String(input.display_name||'').trim(),email=String(input.email||'').trim().toLowerCase(),groupId=Number(input.group_id||0);
  if(!Number.isSafeInteger(id)||id<1)return {error:'Geçerli bir üye seçin.',status:400};
  if(!displayName||displayName.length>60||/[\u0000-\u001f\u007f]/.test(displayName))return {error:'Görünen ad 1–60 karakter olmalı.',status:400};
  if(email&&(email.length>254||!/^[^\s@\u0000-\u001f\u007f]+@[^\s@\u0000-\u001f\u007f]+\.[^\s@\u0000-\u001f\u007f]+$/.test(email)))return {error:'Geçerli bir e-posta adresi girin.',status:400};
  if(!Number.isSafeInteger(groupId)||groupId<0)return {error:'Geçerli bir üye grubu seçin.',status:400};
- db.exec('BEGIN IMMEDIATE');
- try{
-  const fail=(error,status)=>{db.exec('ROLLBACK');return {error,status};};
+ {
+  const fail=(error,status)=>({error,status});
   const existing=one('SELECT * FROM members WHERE id=?',id);
   if(!existing)return fail('Üye bulunamadı.',404);
   // Preserve unchanged legacy handles while validating newly entered handles.
@@ -48,9 +52,12 @@ export function updateMember(input){
    run('DELETE FROM member_sessions WHERE member_id=?',id);
   }
   if(emailChanged){
+   // An administrative address replacement is not mailbox verification. Even a
+   // previously verified address must complete recovery before password login.
+   run('DELETE FROM member_credentials WHERE member_id=?',id);
    run('DELETE FROM google_accounts WHERE member_id=?',id);
    run('DELETE FROM member_sessions WHERE member_id=?',id);
   }
-  db.exec('COMMIT');return {saved:true,id};
- }catch(error){db.exec('ROLLBACK');throw error;}
+  return {saved:true,id};
+ }
 }

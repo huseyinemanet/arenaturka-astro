@@ -1,3 +1,4 @@
+import {withMemberWrite,checkMemberVersion,identityActor,clearIdentityActor} from './member-identity.mjs';
 import {liveAccountSession,requestAccountAction} from './member-account-actions.mjs';
 import {db,one,run} from './db.mjs';
 import {safeEqual} from './core.mjs';
@@ -14,8 +15,10 @@ export async function submitMemberAccount({request,url,locals},form){
  if(action==='profile'){
   const name=String(form.get('display_name')||'').trim().normalize('NFC');
   if(name.length<2||name.length>60||/[\u0000-\u001f\u007f]/.test(name))return {status:400,error:'Görünen adın 2 ile 60 karakter arasında olmalı.'};
-  run('UPDATE members SET display_name=? WHERE id=?',name,member.member_id);
-  return {status:303,saved:'profil'};
+  return withMemberWrite(member.member_id,form.get('version'),'member:'+member.member_id,'profile',()=>{
+   if(!liveAccountSession(member))return {status:403,error:'Oturumun sonlandırıldı. Yeniden giriş yap.'};
+   run('UPDATE members SET display_name=? WHERE id=?',name,member.member_id);return {status:303,saved:'profil'};
+  });
  }
  if(action==='revoke-others'){
   run('DELETE FROM member_sessions WHERE member_id=? AND token_hash<>?',member.member_id,member.token_hash);
@@ -32,12 +35,15 @@ export async function submitMemberAccount({request,url,locals},form){
   db.exec('BEGIN IMMEDIATE');
   try{
    if(!liveAccountSession(member)){db.exec('ROLLBACK');return {status:403,error:'Oturumun sonlandırıldı. Yeniden giriş yap.'};}
+   const conflict=checkMemberVersion(member.member_id,form.get('version'));
+   if(conflict){db.exec('ROLLBACK');return conflict;}
+   identityActor('member:'+member.member_id,'password-change');
    const changed=run('UPDATE member_credentials SET password_hash=? WHERE member_id=? AND password_hash=? AND verified_email=?',hash,member.member_id,credential.password_hash,String(member.email).toLowerCase());
    if(!changed.changes){db.exec('ROLLBACK');return {status:409,error:'Hesabın başka bir işlemde değişti. Sayfayı yenileyip tekrar dene.'};}
    run('DELETE FROM member_auth_tokens WHERE member_id=?',member.member_id);
    run('DELETE FROM member_account_actions WHERE member_id=?',member.member_id);
    run('DELETE FROM member_sessions WHERE member_id=? AND token_hash<>?',member.member_id,member.token_hash);
-   db.exec('COMMIT');
+   clearIdentityActor();db.exec('COMMIT');
   }catch(error){db.exec('ROLLBACK');throw error;}
   return {status:303,saved:'parola'};
  }

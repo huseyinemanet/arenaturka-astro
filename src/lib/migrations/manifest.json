@@ -54,6 +54,12 @@
       "name": "0009-mail-worker.mjs",
       "checksum": "c334f71b9999bc5b4cceb4abc71b73ee5360a319de843c93631e14d8cfcc1605",
       "minimumReaderVersion": 8
+    },
+    {
+      "version": 10,
+      "name": "0010-member-identity.mjs",
+      "checksum": "a0300560436122c41d869d46e86ea991ed175a2bd71e31bb43bd6fe33d9a8968",
+      "minimumReaderVersion": 9
     }
   ]
 }

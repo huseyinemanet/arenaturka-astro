@@ -1,6 +1,6 @@
 export type MemberSession = {
  token_hash: string; member_id: number; csrf: string; expires_at: number;
- display_name: string; email: string; login: string; role: string; source_active: number;
+ identity_version: number; display_name: string; email: string; login: string; role: string; source_active: number;
 };
 
 export type LegacyAdminSession = {

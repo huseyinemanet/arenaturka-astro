@@ -235,6 +235,25 @@ class ReleaseSafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'CSRF gate'):
                 release.verify_mail_status('http://candidate', 'cookie', 'csrf')
 
+    def test_member_editor_gate_rejects_missing_captured_version(self):
+        with patch.object(release, 'request', return_value=(200, {}, b'<form></form>')):
+            with self.assertRaisesRegex(RuntimeError, 'captured identity version'):
+                release.member_editor_version('http://candidate', 1, 'cookie')
+
+    def test_member_editor_gate_reads_only_requested_identity(self):
+        with patch.object(release, 'request', return_value=(200, {}, b'<section data-member-id="2" data-member-version="7"></section>')):
+            with self.assertRaisesRegex(RuntimeError, 'captured identity version'):
+                release.member_editor_version('http://candidate', 1, 'cookie')
+
+    def test_member_conflict_gate_stops_if_stale_save_is_accepted(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE members(id INTEGER PRIMARY KEY,login TEXT,display_name TEXT,email TEXT,registered_at INTEGER,source_active INTEGER)')
+            with patch.object(release, 'member_editor_version', return_value=1), patch.object(release, 'request', return_value=(303, {}, b'')):
+                with self.assertRaisesRegex(RuntimeError, 'Stale/missing member version'):
+                    release.verify_member_conflicts('http://candidate', data, 'cookie', 'csrf')
+
     def test_actual_dockerfiles_are_independent_and_equivalent(self):
         release.validate_dockerfiles(Path(__file__).resolve().parent.parent)
 

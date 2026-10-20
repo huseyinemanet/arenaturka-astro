@@ -15,7 +15,7 @@ function fixture(role='member'){
  const id=++count;run('INSERT INTO members(id,login,display_name,email,registered_at,role) VALUES(?,?,?,?,1,?)',id,'original'+id,'Person '+id,'original'+id+'@gmail.com',role);
  const raw=createMemberSession(id),member=readMemberSession(raw),deleted=[];
  const ctx={url:new URL('https://arenaturka.com/hesabim/onay'),request:new Request('https://arenaturka.com/hesabim/onay',{method:'POST',headers:{Origin:'https://arenaturka.com'}}),locals:{member},cookies:{delete:(...args)=>deleted.push(args)}};
- const form=(action,extra={})=>{const f=new FormData();for(const [k,v] of Object.entries({action,csrf:member.csrf,...extra}))f.set(k,v);return f;};
+ const form=(action,extra={})=>{const f=new FormData();for(const [k,v] of Object.entries({action,csrf:member.csrf,version:one('SELECT version FROM member_identity_versions WHERE member_id=?',id).version,...extra}))f.set(k,v);return f;};
  const sent=[],options={mailReady:true,send:(...args)=>sent.push(args)};
  const request=(action,extra={})=>requestAccountAction(ctx,form('request-'+action,extra),options);
  const confirm=(extra={})=>confirmAccountAction(ctx,form('confirm',{token:sent.at(-1)?.[2],...extra}),options);

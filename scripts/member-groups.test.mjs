@@ -54,7 +54,7 @@ test('management actions require admin CSRF, confirm deletion, and preserve data
  const fields={action:'save-member-group',name:'API grubu',kind:'manual',color:'#123abc',csrf:'valid'};
  assert.equal((await post(fields,null)).status,403);assert.equal((await post({...fields,csrf:'wrong'})).status,403);assert.equal(group('API grubu'),undefined);
  assert.equal((await post(fields)).status,303);const id=group('API grubu').id;
- assert.equal((await post({action:'assign-member-group',member_id:1,group_id:id,csrf:'valid'})).status,303);
+ assert.equal((await post({action:'assign-member-group',member_id:1,version:one('SELECT version FROM member_identity_versions WHERE member_id=1').version,group_id:id,csrf:'valid'})).status,303);
  assert.equal((await post({action:'delete-member-group',id,csrf:'valid'})).status,400);assert(group('API grubu'));
  assert.equal((await post({action:'delete-member-group',id,csrf:'valid',confirm:'yes'})).status,303);assert.equal(group('API grubu'),undefined);
 });

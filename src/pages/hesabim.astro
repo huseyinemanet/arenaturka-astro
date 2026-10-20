@@ -10,13 +10,16 @@ if(!member)return Astro.redirect('/giris?sonraki=%2Fhesabim',303);
 Astro.response.headers.set('Cache-Control','private, no-store');
 Astro.response.headers.set('Referrer-Policy','strict-origin');
 let error='';
-let name=member.display_name;
+let name=member.display_name,submittedEmail='',submittedLogin='';
+let version=String(member.identity_version);
 if(Astro.request.method==='POST'){
  let form;try{form=await Astro.request.formData();}catch{form=new FormData();}
  const result=await submitMemberAccount(Astro,form);
  if(result.status===303)return Astro.redirect('/hesabim?kaydedildi='+result.saved,303);
  Astro.response.status=result.status;error=result.error;
  name=String(form.get('display_name')||name).slice(0,60);
+ submittedEmail=String(form.get('email')||'').slice(0,254);submittedLogin=String(form.get('login')||'').slice(0,40);
+ version=String(form.get('version')||'');
 }
 const account=memberAccount(member);
 const notices={'onay-epostasi':'Onay bağlantısı e-postana gönderildi. Aynı tarayıcıda 30 dakika içinde aç. Önceki istek iptal edildi.','yeni-eposta':'Yeni adresine doğrulama gönderdik. Bağlantıyı aynı tarayıcıda aç; adresin henüz değişmedi.','iptal':'Bekleyen hesap işlemleri iptal edildi.',profil:'Profilin güncellendi.',oturumlar:'Diğer cihazlardaki oturumların kapatıldı.',parola:'Parolan değiştirildi. Diğer cihazlardaki oturumların kapatıldı.'};
@@ -25,11 +28,11 @@ const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
 <Site title="Hesabım · ArenaTurka"><NativePage page="about"><div class="account-canvas">
  <section class="member-account" aria-labelledby="account-title">
   <header class="account-heading"><Control tag="img" src={avatarURL(member.member_id,true)} width="56" height="56" alt=""/><div><h1 id="account-title">Hesabım</h1><p>{member.display_name}</p></div><Control tag="a" class="button" data-ui-variant="outline" href={authorPath(member)}>Profilimi gör</Control></header>
-  {error&&<p role="alert" class="account-notice account-error">{error}</p>}
+  {error&&<p role="alert" class="account-notice account-error">{error} <a href="/hesabim" target="_blank" rel="noopener">Güncel hesabı yeni sekmede aç</a></p>}
   {saved&&<p role="status" class="account-notice">{saved}</p>}
   <section class="account-panel" aria-labelledby="profile-title"><h2 id="profile-title">Profil bilgileri</h2>
    <form method="post" action="/hesabim" class="account-form">
-    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="profile"/>
+    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="version" value={version}/><Control tag="input" type="hidden" name="action" value="profile"/>
     <Control tag="label" for="display-name">Görünen adın</Control><Control tag="input" id="display-name" name="display_name" value={name} minlength="2" maxlength="60" autocomplete="nickname" required aria-describedby="name-help"/>
     <p id="name-help">Profilinde ve yorumlarında görünür.</p>
     <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center">Değişiklikleri kaydet</Control>
@@ -37,7 +40,7 @@ const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
   </section>
   <section class="account-panel" aria-labelledby="password-title"><h2 id="password-title">Parola</h2>
    {account.password?<form method="post" action="/hesabim" class="account-form">
-    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="password"/>
+    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="version" value={version}/><Control tag="input" type="hidden" name="action" value="password"/>
     <Control tag="label" for="current-password">Mevcut parola</Control><Control tag="input" id="current-password" name="current_password" type="password" autocomplete="current-password" maxlength="128" required/>
     <Control tag="label" for="new-password">Yeni parola</Control><Control tag="input" id="new-password" name="password" type="password" autocomplete="new-password" minlength="12" maxlength="128" required aria-describedby="new-password-help"/><p id="new-password-help">En az 12 karakter. Diğer oturumlar kapatılır.</p>
     <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="outline">Parolayı değiştir</Control>
@@ -47,30 +50,30 @@ const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
    <p>{account.google?'Google hesabın bağlı.':'Google hesabın bağlı değil.'}</p>
    <p>Açık oturum: <strong>{account.sessions}</strong>.</p>
    <div class="account-actions">
-   <form method="post" action="/hesabim"><Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="revoke-others"/><Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="outline" disabled={account.sessions<2}>Diğer cihazlardan çıkış yap</Control></form>
-   <form method="post" action="/auth/logout"><Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="outline">Bu cihazdan çıkış yap</Control></form>
+   <form method="post" action="/hesabim"><Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="version" value={version}/><Control tag="input" type="hidden" name="action" value="revoke-others"/><Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="outline" disabled={account.sessions<2}>Diğer cihazlardan çıkış yap</Control></form>
+   <form method="post" action="/auth/logout"><Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="version" value={version}/><Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="outline">Bu cihazdan çıkış yap</Control></form>
    </div>
   </section>
   <section class="account-panel" aria-labelledby="identity-title"><h2 id="identity-title">E-posta ve kullanıcı adı</h2>
    <p>Mevcut adresin: {member.email}. Değişiklikler e-posta onayı ister ve tüm oturumları kapatır.</p>
    <form method="post" action="/hesabim" class="account-form">
-    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="request-email"/>
-    <Control tag="label" for="change-email">Yeni e-posta adresi</Control><Control tag="input" id="change-email" name="email" type="email" autocomplete="email" required maxlength="254"/>
+    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="version" value={version}/><Control tag="input" type="hidden" name="action" value="request-email"/>
+    <Control tag="label" for="change-email">Yeni e-posta adresi</Control><Control tag="input" id="change-email" name="email" value={submittedEmail} type="email" autocomplete="email" required maxlength="254"/>
     <p>Her iki adres doğrulanır. Google bağlantın kaldırılır.</p>
     <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="secondary">E-posta değişikliğini başlat</Control>
    </form>
    <form method="post" action="/hesabim" class="account-form account-form-separated">
-    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="request-username"/>
-    <Control tag="label" for="change-login">Yeni kullanıcı adı</Control><Control tag="input" id="change-login" name="login" autocomplete="username" required minlength="3" maxlength="40" placeholder={member.login}/>
+    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="version" value={version}/><Control tag="input" type="hidden" name="action" value="request-username"/>
+    <Control tag="label" for="change-login">Yeni kullanıcı adı</Control><Control tag="input" id="change-login" name="login" value={submittedLogin} autocomplete="username" required minlength="3" maxlength="40" placeholder={member.login}/>
     <p>3–40 karakter; Latin harfi, rakam, . _ -. Eski adın yeniden kullanılamaz; profil bağlantın korunur.</p>
     <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="secondary">Kullanıcı adı değişikliğini başlat</Control>
    </form>
-   <form method="post" action="/hesabim"><Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="cancel-actions"/><Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="outline">Bekleyen hesap işlemlerini iptal et</Control></form>
+   <form method="post" action="/hesabim"><Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="version" value={version}/><Control tag="input" type="hidden" name="action" value="cancel-actions"/><Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="outline">Bekleyen hesap işlemlerini iptal et</Control></form>
   </section>
   <section class="account-panel" aria-labelledby="close-title"><h2 id="close-title">Hesabı kapat</h2>
    <p>E-posta, parola ve Google bağlantın kaldırılır. İçeriklerin “Kapatılmış hesap” adıyla kalır. Kapatma için e-posta onayı gerekir.</p>
    <form method="post" action="/hesabim" class="account-form">
-    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="action" value="request-close"/>
+    <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="version" value={version}/><Control tag="input" type="hidden" name="action" value="request-close"/>
     <label><input type="checkbox" name="understood" value="1" required/> Hesap kapatmanın sonuçlarını okudum.</label>
     <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="destructive">Kapatma onayı gönder</Control>
    </form>

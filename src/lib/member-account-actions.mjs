@@ -1,3 +1,4 @@
+import {checkMemberVersion,identityActor,clearIdentityActor} from './member-identity.mjs';
 import {db,one,run} from './db.mjs';
 import {token,digest,safeEqual} from './core.mjs';
 import {normalizeMemberEmail,validMemberEmail,limitMemberAuth} from './member-credentials.mjs';
@@ -13,15 +14,16 @@ function permitted(context,form,now){
  const {request,url,locals}=context,live=liveAccountSession(locals.member,now);
  return request.headers.get('origin')===url.origin&&live&&safeEqual(String(form.get('csrf')||''),live.csrf)?live:null;
 }
-function issue(member,action,stage,newValue,now){
+function issue(member,action,stage,newValue,now,version){
  const raw=token();
  run('INSERT INTO member_account_actions VALUES(?,?,?,?,?,?,?,?,?)',digest(raw),member.id,member.token_hash,action,stage,normalizeMemberEmail(member.email),member.login,newValue,now+1800);
+ run('INSERT INTO member_action_versions VALUES(?,?)',digest(raw),version);
  return raw;
 }
 export function accountAction(raw,member,now=Math.floor(Date.now()/1000)){
  if(!/^[a-f0-9]{64}$/.test(raw||''))return null;
  const live=liveAccountSession(member,now);if(!live)return null;
- return one('SELECT * FROM member_account_actions WHERE token_hash=? AND member_id=? AND session_hash=? AND old_email=? AND old_login=? AND expires_at>?',digest(raw),live.id,live.token_hash,normalizeMemberEmail(live.email),live.login,now)||null;
+ return one('SELECT a.*,v.version identity_version FROM member_account_actions a LEFT JOIN member_action_versions v ON v.token_hash=a.token_hash WHERE a.token_hash=? AND member_id=? AND session_hash=? AND old_email=? AND old_login=? AND expires_at>?',digest(raw),live.id,live.token_hash,normalizeMemberEmail(live.email),live.login,now)||null;
 }
 export function requestAccountAction(context,form,{send=queueMemberEmail,mailReady=memberMailConfigured(),now=Math.floor(Date.now()/1000)}={}){
  const member=permitted(context,form,now);if(!member)return {status:403,error:'Oturum doğrulanamadı. Yeniden giriş yap.'};
@@ -35,8 +37,11 @@ export function requestAccountAction(context,form,{send=queueMemberEmail,mailRea
  if(action==='close'&&form.get('understood')!=='1')return {status:400,error:'Hesap kapatma açıklamasını okuyup onayla.'};
  db.exec('BEGIN IMMEDIATE');
  try{
+  const conflict=checkMemberVersion(member.id,form.get('version'));
+  if(conflict){db.exec('ROLLBACK');return conflict;}
+  if(!liveAccountSession(context.locals.member,now)){db.exec('ROLLBACK');return invalid();}
   run('DELETE FROM member_account_actions WHERE member_id=? OR expires_at<=?',member.id,now);
-  const raw=issue(member,action,'current',value,now);
+  const raw=issue(member,action,'current',value,now,Number(form.get('version')));
   send(normalizeMemberEmail(member.email),'account-current',raw,{now});
   db.exec('COMMIT');return {status:303,saved:'onay-epostasi'};
  }catch{db.exec('ROLLBACK');return {status:503,error:'Onay isteği kaydedilemedi. Lütfen yeniden dene.'};}
@@ -50,12 +55,15 @@ export function confirmAccountAction(context,form,{send=queueMemberEmail,mailRea
  try{
   // Recheck capability, identity and session inside the same transaction as mutation.
   if(!accountAction(String(form.get('token')||''),context.locals.member,now)){db.exec('ROLLBACK');return invalid();}
+  const conflict=checkMemberVersion(member.id,row.identity_version);
+  if(conflict||String(form.get('version')||'')!==String(row.identity_version)){db.exec('ROLLBACK');return conflict||{status:409,conflict:true,error:'Hesap işleminin sürümü geçersiz. Hesabım sayfasından yeniden başlat.'};}
+  identityActor('member:'+member.id,'account-'+row.action);
   if(row.action==='email'&&row.stage==='current'){
    if(!mailReady){db.exec('ROLLBACK');return {status:503,error:'E-posta gönderimi şu anda kullanılamıyor. Daha sonra tekrar dene.'};}
-   const raw=issue(member,'email','new',row.new_value,now);
+   const raw=issue(member,'email','new',row.new_value,now,row.identity_version);
    try{send(row.new_value,'account-new',raw,{now});}catch{db.exec('ROLLBACK');return {status:503,error:'Onay e-postası kaydedilemedi. Daha sonra yeniden dene.'};}
    run('DELETE FROM member_account_actions WHERE token_hash=?',row.token_hash);
-   db.exec('COMMIT');return {status:303,to:'/hesabim?kaydedildi=yeni-eposta'};
+   clearIdentityActor();db.exec('COMMIT');return {status:303,to:'/hesabim?kaydedildi=yeni-eposta'};
   }
   if(row.action==='email'){
    if(one('SELECT id FROM members WHERE lower(email)=? AND id<>?',row.new_value,member.id)){db.exec('ROLLBACK');return {status:409,error:'Bu adres kullanılamıyor. Başka bir adresle yeniden başlat.'};}
@@ -80,7 +88,7 @@ export function confirmAccountAction(context,form,{send=queueMemberEmail,mailRea
   run('DELETE FROM member_auth_tokens WHERE member_id=? OR email=?',member.id,row.old_email);
   run('DELETE FROM member_account_actions WHERE member_id=?',member.id);
   run('DELETE FROM member_sessions WHERE member_id=?',member.id);
-  db.exec('COMMIT');
+  clearIdentityActor();db.exec('COMMIT');
   context.cookies?.delete('arena_member',{path:'/'});
   return {status:303,to:row.action==='close'?'/giris?durum=kapandi':'/giris?durum='+ (row.action==='email'?'eposta-degisti':'kullanici-adi')};
  }catch(error){db.exec('ROLLBACK');throw error;}

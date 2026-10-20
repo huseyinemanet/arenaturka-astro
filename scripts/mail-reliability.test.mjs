@@ -64,7 +64,7 @@ test('A full outbox during account email confirmation preserves the current appr
  reset();const {requestAccountAction,confirmAccountAction,accountAction}=await import('../src/lib/member-account-actions.mjs');
  run("INSERT INTO member_sessions VALUES('account-session',1,'account-csrf',0)");
  const ctx={request:new Request('https://arenaturka.com/hesabim',{headers:{Origin:'https://arenaturka.com'}}),url:new URL('https://arenaturka.com/hesabim'),locals:{member:{member_id:1,token_hash:'account-session'}}};
- const f=new FormData();f.set('action','request-email');f.set('csrf','account-csrf');f.set('email','new@example.test');let raw;
+ const f=new FormData();f.set('version',String(one('SELECT version FROM member_identity_versions WHERE member_id=1').version));f.set('action','request-email');f.set('csrf','account-csrf');f.set('email','new@example.test');let raw;
  const result=requestAccountAction(ctx,f,{send:(email,purpose,value,options)=>{raw=value;return queueMemberEmail(email,purpose,value,options);}});assert.equal(result.status,303);assert(accountAction(raw,ctx.locals.member));
  for(let i=0;i<499;i++)run("INSERT INTO member_mail_outbox(payload,expires_at,available_at) VALUES('{}',?,?)",now()+1800,now()+1800);
  f.set('token',raw);assert.equal(confirmAccountAction(ctx,f).status,503);assert(accountAction(raw,ctx.locals.member));assert.equal(Number(one("SELECT count(*) n FROM member_account_actions WHERE stage='new'").n),0);

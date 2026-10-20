@@ -1,3 +1,4 @@
+import {identityActor,clearIdentityActor} from './member-identity.mjs';
 import {scrypt,randomBytes,timingSafeEqual} from 'node:crypto';
 import {promisify} from 'node:util';
 import {db,one,all,run,setting} from './db.mjs';
@@ -86,9 +87,10 @@ export async function submitMemberEntry(context,form,{send=queueMemberEmail,mail
   db.exec('BEGIN IMMEDIATE');
   try{
    if(!googleSignup(cookies.get('arena_google_signup')?.value)||one('SELECT id FROM members WHERE lower(email)=? OR lower(login)=lower(?)',pending.email,login)||one('SELECT member_id FROM member_login_history WHERE login=? COLLATE NOCASE',login)||one('SELECT subject FROM google_accounts WHERE subject=?',pending.subject)){db.exec('ROLLBACK');return {status:409,error:'Bu üyelik bilgileri artık kullanılamıyor. Giriş yapmayı veya başka bir kullanıcı adı seçmeyi dene.'};}
+   identityActor('registration','google-register');
    const result=run("INSERT INTO members(login,display_name,email,registered_at,role,source_active) VALUES(?,?,?,?,'member',1)",login,name,pending.email,now),id=Number(result.lastInsertRowid);
    run('INSERT INTO google_accounts VALUES(?,?,?)',pending.subject,id,now);run("INSERT INTO member_terms VALUES(?,?,'google')",id,now);
-   run('DELETE FROM member_google_pending WHERE token_hash=?',pending.token_hash);db.exec('COMMIT');
+   run('DELETE FROM member_google_pending WHERE token_hash=?',pending.token_hash);clearIdentityActor();db.exec('COMMIT');
    cookies.delete('arena_google_signup',{path:'/'});cookies.set('arena_member',createMemberSession(id),memberCookieOptions);
    return {status:303,to:pending.return_to};
   }catch(error){db.exec('ROLLBACK');throw error;}
@@ -135,6 +137,7 @@ export async function submitMemberEntry(context,form,{send=queueMemberEmail,mail
   try{
    // Recheck after password hashing and consume atomically with the account update.
    if(!memberToken(form.get('token'),purpose)){db.exec('ROLLBACK');return {status:400,error:'Bağlantı artık geçerli değil. Yeni bir bağlantı iste.'};}
+   identityActor(action==='verify'?'registration':'member:'+row.member_id,action==='verify'?'email-register':'password-reset');
    if(action==='verify'){
     if(!registrationOpen()){db.exec('ROLLBACK');return {status:403,error:'Yeni üyelik şu anda kapalı.'};}
     const data=JSON.parse(row.payload);
@@ -149,7 +152,7 @@ export async function submitMemberEntry(context,form,{send=queueMemberEmail,mail
     run('DELETE FROM member_sessions WHERE member_id=?',member.id);
     run('DELETE FROM member_account_actions WHERE member_id=?',member.id);
    }
-   run('DELETE FROM member_auth_tokens WHERE email=?',row.email);db.exec('COMMIT');
+   run('DELETE FROM member_auth_tokens WHERE email=?',row.email);clearIdentityActor();db.exec('COMMIT');
    return {status:303,to:action==='verify'?'/giris?durum=dogrulandi':'/giris?durum=parola'};
   }catch(error){db.exec('ROLLBACK');throw error;}
  }

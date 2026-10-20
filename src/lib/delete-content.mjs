@@ -18,14 +18,14 @@ export function deletePost(id,{transaction=true}={}){
  }catch(error){if(transaction)db.exec('ROLLBACK');throw error;}
 }
 
-export function deleteMember(id,transferTo=0){
+export function deleteMember(id,transferTo=0,{transaction=true}={}){
  if(!validId(id)||!Number.isSafeInteger(transferTo)||transferTo<0||id===transferTo)return {error:'Geçerli bir üye ve farklı bir aktarım hedefi seçin.',status:400};
- db.exec('BEGIN IMMEDIATE');
+ if(transaction)db.exec('BEGIN IMMEDIATE');
  try{
-  if(!one('SELECT id FROM members WHERE id=?',id)){db.exec('ROLLBACK');return {error:'Üye bulunamadı.',status:404};}
+  if(!one('SELECT id FROM members WHERE id=?',id)){if(transaction)db.exec('ROLLBACK');return {error:'Üye bulunamadı.',status:404};}
   const content=one('SELECT (SELECT COUNT(*) FROM posts WHERE author_id=?)+(SELECT COUNT(*) FROM comments WHERE author_id=?)+(SELECT COUNT(*) FROM guest_comments WHERE member_id=?) n',id,id,id).n;
   const target=transferTo?one('SELECT id,display_name,email FROM members WHERE id=?',transferTo):null;
-  if((content&&!target)||(transferTo&&!target)){db.exec('ROLLBACK');return {error:'Yazı ve yorumları aktaracağınız mevcut bir üye seçin.',status:400};}
+  if((content&&!target)||(transferTo&&!target)){if(transaction)db.exec('ROLLBACK');return {error:'Yazı ve yorumları aktaracağınız mevcut bir üye seçin.',status:400};}
   if(target){
    run('UPDATE posts SET author_id=? WHERE author_id=?',target.id,id);
    run('UPDATE comments SET author_id=?,author_name=? WHERE author_id=?',target.id,target.display_name,id);
@@ -33,9 +33,10 @@ export function deleteMember(id,transferTo=0){
   }
   run('DELETE FROM member_sessions WHERE member_id=?',id);
   run('DELETE FROM google_accounts WHERE member_id=?',id);
+  run('DELETE FROM member_account_actions WHERE member_id=?',id);
   run('DELETE FROM members WHERE id=?',id);
-  db.exec('COMMIT');return {deleted:true};
- }catch(error){db.exec('ROLLBACK');throw error;}
+  if(transaction)db.exec('COMMIT');return {deleted:true};
+ }catch(error){if(transaction)db.exec('ROLLBACK');throw error;}
 }
 
 // Imported and guest comments can share the same numeric ID. Origin is required.
