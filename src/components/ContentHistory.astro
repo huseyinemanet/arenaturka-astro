@@ -1,4 +1,5 @@
 ---
+import Control from './controls/Control.astro';
 import {contentHistory} from '../lib/content-history.mjs';
 import RelativeTime from './RelativeTime.astro';
 interface Props {kind:'post'|'page';id:number;version:number;csrf:string}
@@ -14,10 +15,10 @@ const operations:Record<string,string>={baseline:'Başlangıç kaydı',create:'O
   <details><summary>Sürüm {entry.version} · {operations[entry.operation]||'Değişiklik'} · <RelativeTime value={entry.changed_at}/></summary>
    <p><strong>{entry.snapshot.title}</strong> · {statusLabels[entry.snapshot.status]||entry.snapshot.status} · {entry.actor==='system'?'Sistem':entry.actor==='migration'?'Başlangıç kaydı':entry.actor}</p>
    <p>Adres: /{entry.snapshot.slug}{entry.snapshot.tags?' · '+entry.snapshot.tags.length+' etiket':''}</p>
-   <p><a class="text-link" href={'/admin/gecmis?tur='+kind+'&id='+id+'&surum='+entry.version} target="_blank" rel="noopener">Bu sürümü güncel kayıtla karşılaştır</a></p>
+   <p><Control tag="a" class="text-link" href={'/admin/gecmis?tur='+kind+'&id='+id+'&surum='+entry.version} target="_blank" rel="noopener">Bu sürümü güncel kayıtla karşılaştır</Control></p>
    {entry.version!==version&&<form data-content-history-restore method="post" action="/api/manage" data-confirm-resource={entry.snapshot.title}>
     <input type="hidden" name="action" value="restore-content-revision"/><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="kind" value={kind}/><input type="hidden" name="id" value={id}/><input type="hidden" name="version" value={version}/><input type="hidden" name="target_version" value={entry.version}/>
-    <button type="submit" class="button secondary">Bu sürümü taslak olarak geri yükle</button>
+    <Control tag="button" type="submit" class="button secondary">Bu sürümü taslak olarak geri yükle</Control>
    </form>}
   </details>
  </li>)}</ol>

@@ -194,6 +194,23 @@ class ReleaseSafetyTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'could not create post'):
                     release.verify_editor_conflicts('http://candidate', data, 'test-cookie', 'csrf')
 
+    def test_previous_content_write_supplies_captured_version_to_newer_previous_images(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE content_versions(kind TEXT,entity_id INTEGER,version INTEGER)')
+                db.execute('CREATE TABLE content_revisions(kind TEXT,entity_id INTEGER,version INTEGER,snapshot TEXT)')
+                db.execute("INSERT INTO content_versions VALUES('post',1,7)")
+            def submit(base, path, fields, origin, cookie):
+                self.assertEqual(fields['version'], 7)
+                with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                    db.execute('UPDATE content_versions SET version=8')
+                    db.execute("INSERT INTO content_revisions VALUES('post',1,8,?)", (release.json.dumps({'title':fields['title']}),))
+                return 303, {}, b''
+            with patch.object(release, 'request', side_effect=submit):
+                release.verify_previous_content_writes('http://candidate', data, 'cookie', 'csrf',
+                    [{'kind':'post','id':1,'fields':{'action':'save-post'}}])
+
     def test_actual_dockerfiles_are_independent_and_equivalent(self):
         release.validate_dockerfiles(Path(__file__).resolve().parent.parent)
 

@@ -258,7 +258,7 @@ def verify_previous_content_writes(base, data, cookie, csrf, fixtures):
         kind, identity = fixture['kind'], fixture['id']
         with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
             before = db.execute('SELECT version FROM content_versions WHERE kind=? AND entity_id=?', (kind, identity)).fetchone()[0]
-        fields = {**fixture['fields'], 'id': identity, 'csrf': csrf, 'title': 'Previous image compatibility write'}
+        fields = {**fixture['fields'], 'id': identity, 'csrf': csrf, 'version': before, 'title': 'Previous image compatibility write'}
         if request(base, '/api/manage', fields, 'https://arenaturka.com', cookie)[0] != 303:
             raise RuntimeError('Previous image content write failed: ' + kind)
         with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
