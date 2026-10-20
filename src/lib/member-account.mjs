@@ -41,6 +41,7 @@ async function handleMemberAccount({request,url,locals},form){
   checkPasswordRequest(request.signal,passwordOptions.deadline);
   db.exec('BEGIN IMMEDIATE');
   try{
+   checkPasswordRequest(request.signal,passwordOptions.deadline);
    if(!liveAccountSession(member)){db.exec('ROLLBACK');return {status:403,error:'Oturumun sonlandırıldı. Yeniden giriş yap.'};}
    const conflict=checkMemberVersion(member.member_id,form.get('version'));
    if(conflict){db.exec('ROLLBACK');return conflict;}

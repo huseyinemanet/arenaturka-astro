@@ -44,9 +44,10 @@ function issueToken(purpose,email,memberId,payload,now){
 }
 const notice={status:303,to:'/giris?durum=eposta'};
 const mailUnavailable={status:503,error:'E-posta isteği kaydedilemedi. Lütfen daha sonra yeniden dene.'};
-function saveEntryMail(purpose,email,payload,eligible,send,now){
+function saveEntryMail(purpose,email,payload,eligible,send,now,passwordOptions={}){
  db.exec('BEGIN IMMEDIATE');
  try{
+  checkPasswordRequest(passwordOptions.signal,passwordOptions.deadline);
   const target=eligible();
   const raw=target?issueToken(purpose,email,target.id??null,payload,now):token();
   const queued=send(email,purpose,raw,{now});
@@ -55,7 +56,7 @@ function saveEntryMail(purpose,email,payload,eligible,send,now){
   // then discard it before commit. No account-enumeration or unwanted email.
   if(!target&&send===queueMemberEmail)run('DELETE FROM member_mail_outbox WHERE id=?',queued);
   db.exec('COMMIT');return notice;
- }catch{db.exec('ROLLBACK');console.error('Üyelik e-posta isteği kaydedilemedi.');return mailUnavailable;}
+ }catch(error){db.exec('ROLLBACK');if(passwordFailure(error))throw error;console.error('Üyelik e-posta isteği kaydedilemedi.');return mailUnavailable;}
 }
 
 export async function submitMemberEntry(context,form,options={}){
@@ -78,6 +79,7 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
   if(form.get('terms')!=='1')return {status:400,error:'Devam etmek için kullanım koşullarını kabul etmelisin.'};
   db.exec('BEGIN IMMEDIATE');
   try{
+   checkPasswordRequest(request.signal,passwordOptions.deadline);
    if(!googleSignup(cookies.get('arena_google_signup')?.value)||one('SELECT id FROM members WHERE lower(email)=? OR lower(login)=lower(?)',pending.email,login)||one('SELECT member_id FROM member_login_history WHERE login=? COLLATE NOCASE',login)||one('SELECT subject FROM google_accounts WHERE subject=?',pending.subject)){db.exec('ROLLBACK');return {status:409,error:'Bu üyelik bilgileri artık kullanılamıyor. Giriş yapmayı veya başka bir kullanıcı adı seçmeyi dene.'};}
    identityActor('registration','google-register');
    const result=run("INSERT INTO members(login,display_name,email,registered_at,role,source_active) VALUES(?,?,?,?,'member',1)",login,name,pending.email,now),id=Number(result.lastInsertRowid);
@@ -97,6 +99,7 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
   let raw;
   db.exec('BEGIN IMMEDIATE');
   try{
+   checkPasswordRequest(request.signal,passwordOptions.deadline);
    const current=one('SELECT m.id FROM members m JOIN member_credentials c ON c.member_id=m.id WHERE m.id=? AND m.source_active=1 AND lower(m.email)=? AND c.verified_email=? AND c.password_hash=?',member.id,email,email,member.password_hash);
    if(!current){db.exec('ROLLBACK');return {status:401,error:'E-posta veya parola hatalı. Yeniden giriş yapmayı dene.'};}
    raw=createMemberSession(member.id);db.exec('COMMIT');
@@ -116,11 +119,11 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
   const password_hash=await hashMemberPassword(password,passwordOptions);
   checkPasswordRequest(request.signal,passwordOptions.deadline);
   if((one('SELECT id FROM members WHERE lower(login)=lower(?)',login)||one('SELECT member_id FROM member_login_history WHERE login=? COLLATE NOCASE',login)))return {status:409,error:'Bu kullanıcı adı kullanılıyor. Başka bir kullanıcı adı seç.'};
-  return saveEntryMail('register',email,{login,display_name,password_hash,terms_at:now},()=>one('SELECT id FROM members WHERE lower(email)=?',email)?null:{},send,now);
+  return saveEntryMail('register',email,{login,display_name,password_hash,terms_at:now},()=>one('SELECT id FROM members WHERE lower(email)=?',email)?null:{},send,now,passwordOptions);
  }
  if(action==='forgot'){
   if(!mailReady)return {status:503,error:'E-posta gönderimi şu anda kullanılamıyor. Lütfen daha sonra tekrar dene.'};
-  return saveEntryMail('reset',email,{},()=>{const matches=all('SELECT id,source_active FROM members WHERE lower(email)=?',email);return matches.length===1&&matches[0].source_active===1?matches[0]:null;},send,now);
+  return saveEntryMail('reset',email,{},()=>{const matches=all('SELECT id,source_active FROM members WHERE lower(email)=?',email);return matches.length===1&&matches[0].source_active===1?matches[0]:null;},send,now,passwordOptions);
  }
  if(action==='verify'||action==='reset'){
   const purpose=action==='verify'?'register':'reset',row=memberToken(form.get('token'),purpose,now);
@@ -130,6 +133,7 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
   checkPasswordRequest(request.signal,passwordOptions.deadline);
   db.exec('BEGIN IMMEDIATE');
   try{
+   checkPasswordRequest(request.signal,passwordOptions.deadline);
    // Recheck after password hashing and consume atomically with the account update.
    if(!memberToken(form.get('token'),purpose)){db.exec('ROLLBACK');return {status:400,error:'Bağlantı artık geçerli değil. Yeni bir bağlantı iste.'};}
    identityActor(action==='verify'?'registration':'member:'+row.member_id,action==='verify'?'email-register':'password-reset');

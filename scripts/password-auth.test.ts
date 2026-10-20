@@ -48,3 +48,18 @@ test('Both login paths and password reset share capacity; overload preserves res
  assert.equal((await submitMemberEntry(member,form({action:'login',csrf:'csrf',email:'fixture@example.test',password:secret}))).status,303);assert(member.jar.has('arena_member'));
 });
 test.after(()=>{pool.close();db.close();rmSync(data,{recursive:true,force:true});});
+test('A credential flow expiring behind a database writer cannot create a session after the lock is released',async()=>{
+ const {spawn}=await import('node:child_process');
+ run('DELETE FROM login_attempts');run('DELETE FROM member_auth_limits');run('DELETE FROM member_sessions');
+ const locker=spawn(process.execPath,['--input-type=module','-e',`import {DatabaseSync} from 'node:sqlite';const db=new DatabaseSync(${JSON.stringify(join(data,'arena.sqlite'))});process.on('message',()=>{db.exec('BEGIN IMMEDIATE');process.send({locked:true});setTimeout(()=>{db.exec('COMMIT');db.close();process.exit()},3200)});process.send({ready:true});`],{stdio:['ignore','ignore','ignore','ipc']});
+ const nextMessage=()=>new Promise(resolve=>locker.once('message',resolve));
+ try{
+  await nextMessage();
+  process.kill(pool.status().pid,'SIGSTOP');
+  const controller=new AbortController(),ctx=context('/giris',{action:'login',csrf:'csrf',email:'fixture@example.test',password:secret},controller.signal,'192.0.2.46');
+  const pending=submitMemberEntry(ctx,form({action:'login',csrf:'csrf',email:'fixture@example.test',password:secret}));
+  const locked=nextMessage();locker.send({lock:true});await locked;
+  process.kill(pool.status().pid,'SIGCONT');
+  assert.equal((await pending).status,503);assert(!ctx.jar.has('arena_member'));assert.equal(one('SELECT count(*) n FROM member_sessions').n,0);
+ }finally{locker.kill('SIGKILL');}
+});

@@ -17,11 +17,11 @@ function reserveAttempt(ip:string,now:number){
 export const POST=async(context:APIContext)=>withAdminResult(context,async()=>{
  const {request,redirect,cookies}=context,now=Math.floor(Date.now()/1000),ip=request.headers.get('x-real-ip')||'local';
  let data:FormData;try{data=await request.formData();}catch{return new Response('Form okunamadı.',{status:400});}
+ const options={signal:request.signal,deadline:Date.now()+3000};
  if(!reserveAttempt(ip,now))return new Response('Çok fazla deneme. 15 dakika sonra tekrar deneyin.',{status:429});
  const username=String(data.get('username')||'').slice(0,80),password=String(data.get('password')||'').slice(0,512);
  const admin=one<{id:number,password_hash:string}>('SELECT * FROM admins WHERE username=?',username);
  try{
-  const options={signal:request.signal,deadline:Date.now()+3000};
   const valid=await checkPassword(password,admin?.password_hash,options);
   checkPasswordRequest(request.signal,options.deadline);
   if(!admin||!valid){
@@ -30,6 +30,7 @@ export const POST=async(context:APIContext)=>withAdminResult(context,async()=>{
   }
   const sid=token();db.exec('BEGIN IMMEDIATE');
   try{
+   checkPasswordRequest(request.signal,options.deadline);
    // Credentials can change while the isolated computation is running.
    if(!one('SELECT id FROM admins WHERE id=? AND username=? AND password_hash=?',admin.id,username,admin.password_hash)){db.exec('ROLLBACK');return new Response('Giriş bilgileri değişti. Yeniden dene.',{status:401});}
    run('DELETE FROM sessions WHERE expires_at<?',now);
