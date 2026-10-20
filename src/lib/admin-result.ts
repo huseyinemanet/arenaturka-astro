@@ -22,6 +22,7 @@ export function actionMessage(data: FormData) {
   case 'update-member': return 'Üye bilgileri güncellendi.';
   case 'create-member': return 'Üye eklendi.';
   case 'delete-member': return 'Üye silindi. Varsa yazı ve yorumları seçilen üyeye aktarıldı.';
+  case 'publish-post': return 'Haber yayınlandı.';
   case 'archive-post': return 'Haber arşivlendi.';
   case 'restore-post': return 'Haber taslaklara geri alındı.';
   case 'moderate-comment': return data.get('status') === 'approved' ? 'Yorum onaylandı.' : 'Yorum gizlendi.';

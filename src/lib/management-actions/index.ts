@@ -45,6 +45,7 @@ export const managementActions = {
  'delete-errors': deletionsAction,
  'restore-content-revision': revisionsAction,
  'save-post': contentAction,
+ 'publish-post': contentAction,
  'archive-post': contentAction,
  'restore-post': contentAction,
  'moderate-comment': contentAction,

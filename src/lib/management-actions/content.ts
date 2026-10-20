@@ -7,6 +7,7 @@ import {one,run} from '../db.mjs';
 import {RESERVED_SLUGS} from '../urls.mjs';
 import {slugOwner,savePostWithHistory} from '../post-slugs.mjs';
 import {cleanHtml,plain,searchable,slugify} from '../core.mjs';
+import type {PostRow} from '../db-types';
 import type {ManagementActionInput} from './types';
 
 export async function contentAction({request,redirect,form,action,now,admin}:ManagementActionInput,{restoring=false}={}):Promise<Response | undefined>{
@@ -42,6 +43,19 @@ export async function contentAction({request,redirect,form,action,now,admin}:Man
   const location='/admin/duzenle/'+target+'?kaydedildi=1';
   if(request.headers.get('accept')?.includes('application/json'))return Response.json({saved:true,location,version:result.version});
   return redirect(location,303);
+ }
+ if(action==='publish-post'){
+  const id=Number(form.get('id'));
+  if(!Number.isSafeInteger(id)||id<1)return new Response('Geçersiz haber',{status:400});
+  const result=await retryDatabaseWrite(()=>withContentWrite('post',id,form.get('version'),admin?.username,action,()=>{
+   const post=one<PostRow>('SELECT * FROM posts WHERE id=?',id);
+   if(post.status!=='draft')return {error:'Yalnızca taslak haberler yayınlanabilir.',status:409};
+   if(!post.title.trim()||!plain(post.content)||!one('SELECT id FROM categories WHERE id=?',post.category_id)||!one('SELECT id FROM members WHERE id=?',post.author_id))return {error:'Başlık, içerik, kategori ve yazar geçerli olmalı',status:400};
+   run("UPDATE posts SET status='published',updated_at=? WHERE id=?",now,id);
+   return {};
+  }));
+  if(result.error)return contentErrorResponse(result);
+  return redirect('/admin/haberler?durum=draft',303);
  }
  if(action==='archive-post'||action==='restore-post'){
   const result=await retryDatabaseWrite(()=>withContentWrite('post',Number(form.get('id')),form.get('version'),admin?.username,action,()=>{run('UPDATE posts SET status=?,updated_at=? WHERE id=?',action==='archive-post'?'archived':'draft',now,Number(form.get('id')));return {};}));

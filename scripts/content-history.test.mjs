@@ -96,3 +96,26 @@ test('restoring historical content preserves exact HTML and an intentionally emp
  const response=await submit({action:'restore-content-revision',kind:'post',id,version:contentVersion('post',id),target_version:original.version,confirm:'yes'});assert.equal(response.status,200);
  const restored=one('SELECT excerpt,content FROM posts WHERE id=?',id);assert.equal(restored.excerpt,'');assert.equal(restored.content,original.snapshot.content);
 });
+
+test('list publication preserves saved content and rejects stale, unauthorized and non-draft requests',async()=>{
+ const {id}=await create('post');
+ await submit({action:'restore-post',id,version:contentVersion('post',id)});
+ const version=contentVersion('post',id),before=one('SELECT * FROM posts WHERE id=?',id),history=contentHistory('post',id);
+ const fields={action:'publish-post',id,version};
+ assert.equal((await submit(fields,{admin:null})).status,403);
+ assert.equal((await submit({...fields,csrf:'wrong'})).status,403);
+ assert.equal((await submit({...fields,version:version-1})).status,409);
+ assert.equal((await submit({...fields,version:''})).status,409);
+ assert.equal(one('SELECT status FROM posts WHERE id=?',id).status,'draft');
+ const response=await submit(fields);assert.equal(response.status,200);
+ const body=await response.json();assert.equal(body.message,'Haber yayınlandı.');assert.equal(body.location,'/admin/haberler?durum=draft');
+ const after=one('SELECT * FROM posts WHERE id=?',id);
+ assert.deepEqual({...after,status:before.status,updated_at:before.updated_at},{...before});
+ assert.equal(after.status,'published');assert.ok(contentVersion('post',id)>version);
+ assert.equal(contentHistory('post',id).length,history.length+1);assert.equal(contentHistory('post',id)[0].operation,'publish-post');
+ assert.equal((await submit(fields)).status,409);
+ assert.equal((await submit({...fields,version:contentVersion('post',id)})).status,409);
+ await submit({action:'archive-post',id,version:contentVersion('post',id)});
+ assert.equal((await submit({...fields,version:contentVersion('post',id)})).status,409);
+ assert.equal((await submit({...fields,id:0})).status,400);
+});

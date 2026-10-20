@@ -6,7 +6,7 @@ interface Props {kind:'post'|'page';id:number;version:number;csrf:string}
 const {kind,id,version,csrf}=Astro.props;
 const statusLabels:Record<string,string>={draft:'Taslak',published:'Yayında',archived:'Arşivde',trash:'Çöpte'};
 const history=contentHistory(kind,id,{summaryOnly:true});
-const operations:Record<string,string>={baseline:'Başlangıç kaydı',create:'Oluşturuldu',save:'Kaydedildi',restore:'Geçmişten geri yüklendi',update:'İçerik güncellendi',tags:'Etiketler değişti','archive-post':'Arşivlendi','restore-post':'Taslağa alındı','trash-page':'Çöpe taşındı','restore-page':'Taslağa alındı'};
+const operations:Record<string,string>={baseline:'Başlangıç kaydı',create:'Oluşturuldu',save:'Kaydedildi',restore:'Geçmişten geri yüklendi',update:'İçerik güncellendi',tags:'Etiketler değişti','publish-post':'Yayınlandı','archive-post':'Arşivlendi','restore-post':'Taslağa alındı','trash-page':'Çöpe taşındı','restore-page':'Taslağa alındı'};
 ---
 <section class="panel content-history" aria-label="İçerik geçmişi">
  <details><summary>İçerik geçmişi · Sürüm {version}</summary>
