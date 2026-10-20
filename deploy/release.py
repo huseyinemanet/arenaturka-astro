@@ -633,8 +633,10 @@ def verify_database_contention(base, data, cookie, csrf, container):
                 wait_state(lambda s:s['writes']['counts']['rejected']>baseline['rejected'])
                 responsive('/giris',200);responsive('/database-missing-again-'+stamp,404)
                 results=[f.result() for f in futures]
-                if any(status!=503 for status in results) or time.monotonic()-started>=3:
-                    raise RuntimeError('Locked database did not bound admission and deadlines')
+                elapsed=time.monotonic()-started
+                if any(status!=503 for status in results) or elapsed>=3:
+                    statuses={status:results.count(status) for status in set(results)}
+                    raise RuntimeError(f'Locked database did not bound admission and deadlines: statuses={statuses}, elapsed={elapsed:.3f}s')
                 if version()!=before or db.execute("SELECT count(*) FROM login_attempts WHERE ip LIKE '198.18.1.%'").fetchone()[0]:
                     raise RuntimeError('Timed-out database request persisted a partial mutation')
             finally:db.execute('ROLLBACK')
