@@ -18,3 +18,6 @@ __pycache__/
 .stage-*/
 deploy/release-state.json
 deploy/runtime.env
+
+# Local editorial run state and source evidence
+.editorial/

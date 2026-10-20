@@ -1,0 +1,68 @@
+{
+  "version": 1,
+  "timezone": "Europe/Istanbul",
+  "sources": [
+    {
+      "name": "IGN",
+      "url": "https://www.ign.com/news",
+      "role": "global"
+    },
+    {
+      "name": "GameSpot",
+      "url": "https://www.gamespot.com/category/news/",
+      "role": "global"
+    },
+    {
+      "name": "PC Gamer",
+      "url": "https://www.pcgamer.com/",
+      "role": "pc"
+    },
+    {
+      "name": "Eurogamer",
+      "url": "https://www.eurogamer.net/",
+      "role": "global"
+    },
+    {
+      "name": "GamesRadar+",
+      "url": "https://www.gamesradar.com/",
+      "role": "global"
+    },
+    {
+      "name": "VGC",
+      "url": "https://www.videogameschronicle.com/",
+      "role": "industry"
+    },
+    {
+      "name": "Gematsu",
+      "url": "https://www.gematsu.com/",
+      "role": "announcements"
+    },
+    {
+      "name": "Rockstar Newswire",
+      "url": "https://www.rockstargames.com/newswire",
+      "role": "primary"
+    },
+    {
+      "name": "PlayStation Blog",
+      "url": "https://blog.playstation.com/",
+      "role": "primary"
+    },
+    {
+      "name": "Xbox Wire",
+      "url": "https://news.xbox.com/",
+      "role": "primary"
+    },
+    {
+      "name": "Steam News",
+      "url": "https://store.steampowered.com/news/",
+      "role": "primary"
+    }
+  ],
+  "watchlist": [
+    {
+      "game": "GTA 6",
+      "reason": "User-selected launch coverage; verify every date from current primary sources."
+    }
+  ],
+  "discovery_note": "These are discovery entrypoints, not verified feeds. Record access failures and actual article timestamps. Follow original announcements and named reporting; never treat copied coverage as independent confirmation."
+}
