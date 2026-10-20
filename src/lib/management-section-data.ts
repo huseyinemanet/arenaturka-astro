@@ -17,7 +17,7 @@ if(section==='haberler'){
  const search=q.toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
  const where=' WHERE p.status=? AND (?=0 OR p.category_id=?) AND (?=\'\' OR p.search_text LIKE ?)';
  const args=[status,category,category,q,'%'+search+'%'];
- rows=all(postSelect+where+' ORDER BY p.created_at DESC LIMIT ? OFFSET ?',...args,limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM posts p'+where,...args).n;
+ rows=all(postSelect.replace('SELECT p.*,',"SELECT p.*,(SELECT version FROM content_versions WHERE kind='post' AND entity_id=p.id) version,")+where+' ORDER BY p.created_at DESC LIMIT ? OFFSET ?',...args,limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM posts p'+where,...args).n;
 }else if(section==='yorumlar'){
  rows=all('SELECT c.*,(SELECT g.author_email FROM guest_comments g WHERE c.origin=\'guest\' AND g.id=-c.id) private_email,p.title,p.slug FROM comment_entries c JOIN posts p ON p.id=c.post_id WHERE (?=\'\' OR c.content LIKE ? OR c.author_name LIKE ?) ORDER BY c.created_at DESC LIMIT ? OFFSET ?',q,'%'+q+'%','%'+q+'%',limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM comment_entries WHERE (?=\'\' OR content LIKE ? OR author_name LIKE ?)',q,'%'+q+'%','%'+q+'%').n;
 }else if(section==='medya'){

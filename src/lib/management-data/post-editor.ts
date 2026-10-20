@@ -8,5 +8,5 @@ const postTags=post?all<Pick<TagRow,'id'|'name'|'normalized'>>('SELECT t.id,t.na
 return {categories,authors,postTags};
 }
 
-export function loadEditablePost(id:number){return one<PostRow>('SELECT * FROM posts WHERE id=?',id);}
+export function loadEditablePost(id:number){return one<PostRow & {version:number}>("SELECT p.*,v.version FROM posts p JOIN content_versions v ON v.kind='post' AND v.entity_id=p.id WHERE p.id=?",id);}
 

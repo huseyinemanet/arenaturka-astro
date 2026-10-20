@@ -4,9 +4,11 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'arena-pages-'));process.env.DATA_DIR=dir;
-const {savePage,changePageState,pageBySlug,publishedPages}=await import('../src/lib/pages.mjs');
+const {savePage:savePageRaw,changePageState,pageBySlug,publishedPages}=await import('../src/lib/pages.mjs');
 const {one,run,db}=await import('../src/lib/db.mjs');
 const {aboutContent}=await import('../src/lib/about.mjs');
+const {contentVersion}=await import('../src/lib/content-history.mjs');
+const savePage=input=>savePageRaw({...input,...(input.id?{version:contentVersion('page',Number(input.id))}:{})});
 const input={title:'Deneme sayfa',content:'<p>Sayfa içeriği</p>',status:'published',footer_visible:'1',menu_order:'5'};
 test('imports all eight existing pages once and preserves actual about layout',()=>{
  assert.equal(publishedPages().length,8);assert.equal(pageBySlug('hakkimizda').content,aboutContent);assert.equal(pageBySlug('yorum-kurallari').footer_visible,0);

@@ -201,7 +201,75 @@ def verify_upgrade(image, data):
     return summary
 
 
-def isolated_runtime(image, data, core_tests=True):
+def verify_editor_conflicts(base, data, cookie, csrf):
+    fixtures = []
+    unique = 'release-' + secrets.token_hex(6)
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        author = db.execute("INSERT INTO members(login,display_name,registered_at) VALUES(?,?,?)", (unique, 'Release editor', int(time.time()))).lastrowid
+        category = db.execute('INSERT INTO categories(name,slug) VALUES(?,?)', (unique, unique)).lastrowid
+    for kind, table, editor, state_action in [('post', 'posts', 'duzenle', 'archive-post'), ('page', 'pages', 'sayfalar', 'trash-page')]:
+        fields = {'action': 'save-' + kind, 'csrf': csrf, 'title': unique + kind, 'slug': unique + '-' + kind,
+                  'content': '<p>Original release fixture</p>', 'status': 'draft', 'footer_visible': '1',
+                  'category_id': category, 'author_id': author}
+        status, headers, _ = request(base, '/api/manage', fields, 'https://arenaturka.com', cookie)
+        location = headers.get('Location', '')
+        match = re.fullmatch('/admin/' + editor + r'/(\d+)\?kaydedildi=1', location)
+        if status != 303 or not match:
+            raise RuntimeError('Content conflict gate could not create ' + kind)
+        identity = int(match[1])
+        status, _, body = request(base, '/admin/' + editor + '/' + str(identity), cookie=cookie)
+        version_match = re.search(r'name="version" value="(\d+)"', body.decode())
+        if status != 200 or not version_match:
+            raise RuntimeError('Editor did not render its version token: ' + kind)
+        version = int(version_match[1])
+        update = {**fields, 'id': identity, 'version': version, 'title': unique + ' changed'}
+        if request(base, '/api/manage', update, 'https://arenaturka.com', cookie)[0] != 303:
+            raise RuntimeError('Fresh editor save failed: ' + kind)
+        if request(base, '/api/manage', {**update, 'title': 'Stale overwrite'}, 'https://arenaturka.com', cookie)[0] != 409:
+            raise RuntimeError('Stale editor overwrote fresh content: ' + kind)
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+            current = db.execute('SELECT version FROM content_versions WHERE kind=? AND entity_id=?', (kind, identity)).fetchone()[0]
+            if db.execute('SELECT title FROM ' + table + ' WHERE id=?', (identity,)).fetchone()[0] != update['title']:
+                raise RuntimeError('Stale save changed content: ' + kind)
+            target = db.execute('SELECT min(version) FROM content_revisions WHERE kind=? AND entity_id=?', (kind, identity)).fetchone()[0]
+        if request(base, '/api/manage', {'action': state_action, 'csrf': csrf, 'id': identity, 'version': current}, 'https://arenaturka.com', cookie)[0] != 303:
+            raise RuntimeError('State change failed: ' + kind)
+        if request(base, '/api/manage', {**fields, 'id': identity, 'version': current, 'status': 'published'}, 'https://arenaturka.com', cookie)[0] != 409:
+            raise RuntimeError('Stale editor republished removed content: ' + kind)
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+            current = db.execute('SELECT version FROM content_versions WHERE kind=? AND entity_id=?', (kind, identity)).fetchone()[0]
+        restore = {'action': 'restore-content-revision', 'kind': kind, 'id': identity, 'version': current,
+                   'target_version': target, 'confirm': 'yes', 'csrf': csrf}
+        if request(base, '/api/manage', restore, 'https://arenaturka.com', cookie)[0] != 303:
+            raise RuntimeError('Revision restore failed: ' + kind)
+        if request(base, '/api/manage', restore, 'https://arenaturka.com', cookie)[0] != 409:
+            raise RuntimeError('Stale revision restore was accepted: ' + kind)
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+            row = db.execute('SELECT title,content,status FROM ' + table + ' WHERE id=?', (identity,)).fetchone()
+            if row != (fields['title'], fields['content'], 'draft'):
+                raise RuntimeError('Revision restore did not preserve content as a draft: ' + kind)
+        fixtures.append({'kind': kind, 'id': identity, 'fields': fields})
+    print('PASS HTTP editor conflicts, removed-content protection and draft revision restore', flush=True)
+    return fixtures
+
+
+def verify_previous_content_writes(base, data, cookie, csrf, fixtures):
+    for fixture in fixtures:
+        kind, identity = fixture['kind'], fixture['id']
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+            before = db.execute('SELECT version FROM content_versions WHERE kind=? AND entity_id=?', (kind, identity)).fetchone()[0]
+        fields = {**fixture['fields'], 'id': identity, 'csrf': csrf, 'title': 'Previous image compatibility write'}
+        if request(base, '/api/manage', fields, 'https://arenaturka.com', cookie)[0] != 303:
+            raise RuntimeError('Previous image content write failed: ' + kind)
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+            after = db.execute('SELECT version FROM content_versions WHERE kind=? AND entity_id=?', (kind, identity)).fetchone()[0]
+            snapshot = json.loads(db.execute('SELECT snapshot FROM content_revisions WHERE kind=? AND entity_id=? ORDER BY version DESC LIMIT 1', (kind, identity)).fetchone()[0])
+            if after <= before or snapshot['title'] != fields['title']:
+                raise RuntimeError('Previous image bypassed content history triggers: ' + kind)
+    print('PASS previous image writes advance content versions and retain history', flush=True)
+
+
+def isolated_runtime(image, data, core_tests=True, fixtures=None):
     name = 'arenaturka-release-check-' + secrets.token_hex(5)
     with closing(sqlite3.connect(data / 'arena.sqlite')) as copy, copy:
         token, csrf = secrets.token_hex(32), secrets.token_hex(32)
@@ -247,6 +315,10 @@ def isolated_runtime(image, data, core_tests=True):
         print('PASS separate worker, durable queue and completed job', flush=True)
         if request(base, '/admin', cookie=cookie)[0] not in (200, 301, 302, 303):
             raise RuntimeError('Authenticated admin check failed')
+        if core_tests:
+            fixtures = verify_editor_conflicts(base, data, cookie, csrf)
+        elif fixtures:
+            verify_previous_content_writes(base, data, cookie, csrf, fixtures)
         fields = {'action': 'logout', 'csrf': csrf}
         # Both rejections must leave the session available for the valid POST.
         if request(base, '/api/manage', fields, 'https://foreign.invalid', cookie)[0] != 403:
@@ -260,6 +332,7 @@ def isolated_runtime(image, data, core_tests=True):
             if connection.execute('SELECT count(*) FROM sessions WHERE admin_id=?', (admin_id,)).fetchone()[0]:
                 raise RuntimeError('POST did not persist its expected result')
         print('PASS isolated SQLite, authenticated POST, origin and CSRF checks', flush=True)
+        return fixtures
     finally:
         # Graceful shutdown avoids leaving a live worker lease for the old image.
         subprocess.run(['docker', 'stop', '-t', '12', name], stdout=subprocess.DEVNULL, check=False)
@@ -278,9 +351,9 @@ def isolated_verify(image, previous, root):
         os.chown(data, 1000, 1000)
         os.chown(data / 'arena.sqlite', 1000, 1000)
         summary = verify_upgrade(image, data)
-        isolated_runtime(image, data)
+        fixtures = isolated_runtime(image, data)
         # Same upgraded database, same auth/write/worker checks, immutable old ID.
-        isolated_runtime(previous, data, core_tests=False)
+        isolated_runtime(previous, data, core_tests=False, fixtures=fixtures)
         command('docker', 'run', '--rm', '-v', str(data) + ':/data', image,
                 'node', 'scripts/migrate.mjs', '--check')
         print('PASS previous image compatibility on the upgraded database', flush=True)
@@ -416,7 +489,7 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility'],
+                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history'],
                  'schema_migrations': migration_summary,
                  'source_hashes': expected}
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')

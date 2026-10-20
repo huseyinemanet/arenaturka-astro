@@ -36,6 +36,12 @@
       "name": "0006-bootstrap-data.mjs",
       "checksum": "94578415321a40da9d4daed8241c1333970d82aaac25872866e05d1d25b665ff",
       "minimumReaderVersion": 6
+    },
+    {
+      "version": 7,
+      "name": "0007-content-history.mjs",
+      "checksum": "03775df757ae8ea72932f0715b0a039e81f90b8bd181b4bf0dcb50a572fb1b55",
+      "minimumReaderVersion": 6
     }
   ]
 }

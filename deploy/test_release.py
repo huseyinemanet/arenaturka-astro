@@ -184,6 +184,16 @@ class ReleaseSafetyTests(unittest.TestCase):
                 command.assert_not_called()
             self.assertEqual(events, ['upgrade', 'candidate', 'previous'])
 
+    def test_content_conflict_gate_fails_closed_when_fixture_save_fails(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE members(id INTEGER PRIMARY KEY,login TEXT,display_name TEXT,registered_at INTEGER)')
+                db.execute('CREATE TABLE categories(id INTEGER PRIMARY KEY,name TEXT,slug TEXT)')
+            with patch.object(release, 'request', return_value=(500, {}, b'failed')):
+                with self.assertRaisesRegex(RuntimeError, 'could not create post'):
+                    release.verify_editor_conflicts('http://candidate', data, 'test-cookie', 'csrf')
+
     def test_actual_dockerfiles_are_independent_and_equivalent(self):
         release.validate_dockerfiles(Path(__file__).resolve().parent.parent)
 

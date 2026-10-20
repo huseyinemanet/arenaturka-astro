@@ -12,6 +12,7 @@ export function actionMessage(data: FormData) {
   case 'trash-page': return 'Sayfa çöpe taşındı.';
   case 'restore-page': return 'Sayfa taslak olarak geri alındı.';
   case 'delete-page': return 'Sayfa kalıcı olarak silindi.';
+  case 'restore-content-revision': return 'Önceki sürüm yeni taslak olarak geri yüklendi.';
   case 'save-page': return 'Sayfa kaydedildi.';
   case 'save-post': return data.get('status') === 'published' ? (data.get('id') ? 'Haber güncellendi ve yayında.' : 'Haber oluşturuldu ve yayınlandı.') : 'Taslak kaydedildi.';
   case 'delete-category': return 'Kategori silindi. Varsa haberleri seçilen kategoriye aktarıldı.';

@@ -6,8 +6,9 @@ import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'arena-pages-api-'));process.env.DATA_DIR=dir;
 const {POST}=await import('../src/pages/api/manage.ts');
 const {one,db}=await import('../src/lib/db.mjs');
+const {contentVersion}=await import('../src/lib/content-history.mjs');
 async function submit(fields,admin={csrf:'test-csrf'}){
- const data=new FormData();for(const [key,value] of Object.entries({csrf:'test-csrf',...fields}))data.set(key,String(value));
+ const data=new FormData();for(const [key,value] of Object.entries({csrf:'test-csrf',...(fields.id?{version:contentVersion('page',Number(fields.id))}:{}),...fields}))data.set(key,String(value));
  return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:data,headers:{accept:'application/json'}}),locals:{admin},redirect:(location,status)=>new Response(null,{status,headers:{location}})});
 }
 test('real admin endpoint rejects unauthorized and invalid requests',async()=>{

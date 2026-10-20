@@ -1,25 +1,26 @@
+import {withContentWrite,contentErrorResponse} from '../content-history.mjs';
 import {deletePost,deleteMember,deleteComment,deleteCategory} from '../delete-content.mjs';
 import {deleteMedia} from '../delete-media.mjs';
 import {deleteErrors} from '../error-log.mjs';
 import type {ManagementActionInput} from './types';
 
-export async function deletionsAction({redirect,form,action}:ManagementActionInput):Promise<Response | undefined>{
+export async function deletionsAction({redirect,form,action,admin}:ManagementActionInput):Promise<Response | undefined>{
  if(['delete-category' ,'delete-media'].includes(action)){
   if(form.get('confirm')!=='yes')return new Response('Silme işlemini onaylayın.',{status:400});
   const result=action==='delete-category'?deleteCategory(Number(form.get('id')),Number(form.get('transfer_category_id')||0)):deleteMedia(Number(form.get('id')));
-  if(result.error)return new Response(result.error,{status:result.status});
+  if(result.error)return contentErrorResponse(result);
   return redirect(action==='delete-category'?'/admin/kategoriler':'/admin/medya',303);
  }
  if(action==='delete-comment'){
   if(form.get('confirm')!=='yes')return new Response('Silme işlemini onaylayın.',{status:400});
   const result=deleteComment(Number(form.get('id')),String(form.get('origin')||''));
-  if(result.error)return new Response(result.error,{status:result.status});
+  if(result.error)return contentErrorResponse(result);
   return redirect('/admin/yorumlar',303);
  }
  if(['delete-post','delete-member'].includes(action)){
   if(form.get('confirm')!=='yes')return new Response('Silme işlemini onaylayın.',{status:400});
-  const result=action==='delete-post'?deletePost(Number(form.get('id'))):deleteMember(Number(form.get('id')),Number(form.get('transfer_to')||0));
-  if(result.error)return new Response(result.error,{status:result.status});
+  const result=action==='delete-post'?withContentWrite('post',Number(form.get('id')),form.get('version'),admin?.username,'delete',()=>deletePost(Number(form.get('id')),{transaction:false})):deleteMember(Number(form.get('id')),Number(form.get('transfer_to')||0));
+  if(result.error)return contentErrorResponse(result);
   return redirect(action==='delete-post'?'/admin/haberler':'/admin/uyeler',303);
  }
  if(action==='delete-errors'){

@@ -1,6 +1,6 @@
 import {notifyAdmin, rememberAdminNotice} from './admin-toast';
 
-export type AdminResult = {ok:boolean; message:string; location?:string; errors?:Record<string,string>; saved?:boolean; item?:unknown};
+export type AdminResult = {ok:boolean; message:string; conflict?:boolean; location?:string; errors?:Record<string,string>; saved?:boolean; item?:unknown};
 export async function readAdminResult(response:Response):Promise<AdminResult> {
  if (response.redirected && new URL(response.url).pathname === '/admin/giris') throw new Error('Oturumun sona erdi. Bu sayfadaki verileri koruyarak başka bir sekmede tekrar giriş yap.');
  if (!response.headers.get('content-type')?.includes('application/json')) {

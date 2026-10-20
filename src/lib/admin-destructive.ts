@@ -3,6 +3,7 @@ export type DestructiveConfirmation = {title:string; description:string; actionL
 // Resolve the exact submitted scope before freezing the request payload.
 export function destructiveConfirmation(data:FormData, resource?:string):DestructiveConfirmation|null {
  const action=String(data.get('action')||'');
+ if(action==='restore-content-revision')return {title:'Bu sürüm taslak olarak geri yüklensin mi?',description:'Mevcut kayıt geçmişte korunur. Bu sekmedeki kaydedilmemiş düzenlemeler bırakılır. Seçilen sürüm yeni taslak olur; otomatik yayımlanmaz.',actionLabel:'Taslak olarak geri yükle'};
  if(action==='delete-errors') {
   const all=data.get('scope')==='all',count=data.getAll('ids').length;
   if(!all&&!count)return null;

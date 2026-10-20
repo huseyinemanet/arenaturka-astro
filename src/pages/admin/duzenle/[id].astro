@@ -1,6 +1,7 @@
 ---
 
 
+import ContentHistory from '../../../components/ContentHistory.astro';
 import FieldCaption from "../../../components/controls/FieldCaption.astro";
 import Required from "../../../components/controls/Required.astro";
 import {adminField} from "../../../lib/admin-fields";
@@ -27,7 +28,8 @@ const asideButtonClass='w-full min-w-0 max-w-full';
  <div class="editor-heading"><Control tag="a" parentClass={"editor-heading"} href="/admin/haberler" class="text-link"><Icon name="left" size={16}/> Tüm haberler</Control><AdminAlert id="save-state" className="admin-alert--inline border-0 p-0 mb-0 bg-transparent w-auto" message={Astro.url.searchParams.has('kaydedildi')?'Tüm değişiklikler kaydedildi.':'Değişiklik yok.'}/></div>
  {Astro.url.searchParams.has('kaydedildi')&&<AdminAlert data-admin-result tone="success" message="Haber kaydedildi."/>}
  <AdminAlert id="editor-error" tone="error" tabIndex={-1} hidden/>
- <form id="post-form" method="post" action="/api/manage" class="editor-layout" data-published={post?.status==='published'?'true':'false'}><Control tag="input" parentClass={"editor-layout"} management type="hidden" name="csrf" value={csrf}/><Control tag="input" parentClass={"editor-layout"} management type="hidden" name="action" value="save-post"/><Control tag="input" parentClass={"editor-layout"} management type="hidden" name="id" value={post?.id||''}/>
+ <div id="editor-conflict" class="panel" hidden><p>Yazdıkların korunuyor. Güncel içerikle karşılaştırdıktan sonra yeni sekmede düzenlemeye devam edebilirsin.</p><a class="text-link" href={Astro.url.pathname} target="_blank" rel="noopener">Güncel kaydı yeni sekmede aç</a> <button type="button" class="button secondary" data-download-editor-draft>Yazdıklarımı indir</button></div>
+ <form id="post-form" method="post" action="/api/manage" class="editor-layout" data-published={post?.status==='published'?'true':'false'}><Control tag="input" parentClass={"editor-layout"} management type="hidden" name="csrf" value={csrf}/><Control tag="input" parentClass={"editor-layout"} management type="hidden" name="action" value="save-post"/><Control tag="input" parentClass={"editor-layout"} management type="hidden" name="id" value={post?.id||''}/><input type="hidden" name="version" value={post?.version||0}/>
   <div class="editor-content-column">
    <section class="panel editor-main"><div class="editor-title-row">{((__field1)=><Control field={__field1} tag="label" class="admin-field-label" for="post-title"><FieldCaption id={__field1.captionId} caption={"Haber başlığı"} required={true}/></Control>)(adminField(Astro.locals,"post-title",true,[]))}<PostPermalinkDialog client:load existing={!!post}/></div><Input data-admin-field="" aria-labelledby={"arena-admin-caption-"+("post-title")} className="title-input" type="text" id="post-title" name="title" defaultValue={post?.title||''} placeholder="Başlığını buraya yaz..." required maxLength={300}/>
     <div class="editor-excerpt" style="margin:12px 0">{((__field3)=><Control field={__field3} tag="label"><span>Kısa açıklama</span><Control field={__field3} management tag="textarea" name="excerpt" rows="4" maxlength="500" placeholder="Boş bırakıldığında içerikten oluşturulur.">{post?.excerpt||''}</Control></Control>)(adminField(Astro.locals,undefined,false,[]))}</div>
@@ -49,8 +51,9 @@ const asideButtonClass='w-full min-w-0 max-w-full';
    <details class="admin-disclosure panel editor-settings editor-metabox"><summary>Yazar{true&&<Required/>}<Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary><div class="editor-metabox-body">{((__field6)=><Control field={__field6} tag="label"><span class="sr-only">Yazar</span><Control field={__field6} tag="select" management name="author_id" required>{authors.map(a=><option value={a.id} selected={post?.author_id===a.id}>{a.display_name}</option>)}</Control></Control>)(adminField(Astro.locals,undefined,false,[]))}</div></details>
   </aside>
  </form>
- {post&&<form id="archive-post-form" action="/api/manage" method="post" hidden><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="id" value={post.id}/><Control tag="input" management type="hidden" name="action" value={post.status==='archived'?'restore-post':'archive-post'}/></form>}
- {post&&<form id="delete-post-form" action="/api/manage" method="post" data-confirm-resource={post.title} hidden><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="id" value={post.id}/><Control tag="input" management type="hidden" name="action" value="delete-post"/></form>}
+ {post&&<form id="archive-post-form" action="/api/manage" method="post" hidden><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="id" value={post.id}/><input type="hidden" name="version" value={post.version}/><Control tag="input" management type="hidden" name="action" value={post.status==='archived'?'restore-post':'archive-post'}/></form>}
+ {post&&<form id="delete-post-form" action="/api/manage" method="post" data-confirm-resource={post.title} hidden><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="id" value={post.id}/><input type="hidden" name="version" value={post.version}/><Control tag="input" management type="hidden" name="action" value="delete-post"/></form>}
+ {post&&<ContentHistory kind="post" id={post.id} version={post.version} csrf={csrf}/>}
  <MediaPicker csrf={csrf}/>
  <script>
  import {initPostEditor} from '../../../lib/post-editor';

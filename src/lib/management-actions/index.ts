@@ -1,3 +1,4 @@
+import {revisionsAction} from './revisions';
 import {membersAction} from './members';
 import {taxonomyAction} from './taxonomy';
 import {pollsAction} from './polls';
@@ -40,6 +41,7 @@ export const managementActions = {
  'delete-post': deletionsAction,
  'delete-member': deletionsAction,
  'delete-errors': deletionsAction,
+ 'restore-content-revision': revisionsAction,
  'save-post': contentAction,
  'archive-post': contentAction,
  'restore-post': contentAction,

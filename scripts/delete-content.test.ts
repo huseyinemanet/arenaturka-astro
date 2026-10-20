@@ -22,7 +22,8 @@ beforeEach(()=>{
  run("INSERT INTO member_sessions VALUES('session',1,'csrf',9999999999)");run("INSERT INTO google_accounts VALUES('google-subject',1,1)");
 });
 const n=(table:string)=>one('SELECT COUNT(*) n FROM '+table).n;
-const post=async(fields:Record<string,string>,admin:any={csrf:'valid'},accept='application/json')=>{const data=new FormData();for(const [k,v]of Object.entries(fields))data.set(k,v);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:data,headers:{Accept:accept}}),locals:{admin},redirect:(location:string,status:number)=>new Response(null,{status,headers:{location}})} as any);};
+const {contentVersion}=await import('../src/lib/content-history.mjs');
+const post=async(fields:Record<string,string>,admin:any={csrf:'valid'},accept='application/json')=>{const data=new FormData();for(const [k,v]of Object.entries({...((fields.action==='delete-post'&&fields.id)?{version:String(contentVersion('post',Number(fields.id)))}:{}),...fields}))data.set(k,v);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:data,headers:{Accept:accept}}),locals:{admin},redirect:(location:string,status:number)=>new Response(null,{status,headers:{location}})} as any);};
 test('Permanent deletions require authenticated CSRF, explicit consent and valid IDs',async()=>{
  for(const action of ['delete-post','delete-member','delete-comment']){
   assert.equal((await post({action,id:'1',csrf:'valid',confirm:'yes'},null)).status,403);

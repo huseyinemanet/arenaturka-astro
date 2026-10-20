@@ -3,19 +3,19 @@ import {db,one,run} from './db.mjs';
 const validId=value=>Number.isSafeInteger(value)&&value>0;
 
 // Related records are removed together. Shared media, tags and categories stay.
-export function deletePost(id){
+export function deletePost(id,{transaction=true}={}){
  if(!validId(id))return {error:'Geçersiz haber.',status:400};
- db.exec('BEGIN IMMEDIATE');
+ if(transaction)db.exec('BEGIN IMMEDIATE');
  try{
-  if(!one('SELECT id FROM posts WHERE id=?',id)){db.exec('ROLLBACK');return {error:'Haber bulunamadı.',status:404};}
+  if(!one('SELECT id FROM posts WHERE id=?',id)){if(transaction)db.exec('ROLLBACK');return {error:'Haber bulunamadı.',status:404};}
   run('DELETE FROM comments WHERE post_id=?',id);
   run('DELETE FROM guest_comments WHERE post_id=?',id);
   run('DELETE FROM post_tags WHERE post_id=?',id);
   run('DELETE FROM source_hashtag_relations WHERE post_id=?',id);
   run('DELETE FROM post_slug_history WHERE post_id=?',id);
   run('DELETE FROM posts WHERE id=?',id);
-  db.exec('COMMIT');return {deleted:true};
- }catch(error){db.exec('ROLLBACK');throw error;}
+  if(transaction)db.exec('COMMIT');return {deleted:true};
+ }catch(error){if(transaction)db.exec('ROLLBACK');throw error;}
 }
 
 export function deleteMember(id,transferTo=0){

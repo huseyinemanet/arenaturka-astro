@@ -1,3 +1,4 @@
+import {withContentWrite} from './content-history.mjs';
 import {db,one,all,run} from './db.mjs';
 import {cleanHtml,plain,slugify} from './core.mjs';
 import {RESERVED_SLUGS,INFO_SLUGS} from './urls.mjs';
@@ -6,24 +7,24 @@ import {RESERVED_SLUGS,INFO_SLUGS} from './urls.mjs';
 export const publishedPages=()=>all("SELECT * FROM pages WHERE status='published' ORDER BY menu_order,title,id");
 /** @returns {import('./db-types').PageRow | undefined} */
 export const pageBySlug=slug=>one("SELECT * FROM pages WHERE slug=? AND status!='trash'",slug);
-export function savePage(input){
+export function savePage(input,{restoring=false,actor='admin'}={}){
  const id=Number(input.id||0),existing=id?one('SELECT * FROM pages WHERE id=?',id):null;
  if(!Number.isSafeInteger(id)||id<0)return {error:'Geçersiz sayfa.',status:400};
  if(id&&!existing)return {error:'Sayfa bulunamadı.',status:404};
- const title=String(input.title||'').trim(),content=cleanHtml(input.content),slug=slugify(input.slug||title),status=String(input.status),order=existing?.menu_order??(one("SELECT COALESCE(MAX(menu_order),0)+10 n FROM pages WHERE status!='trash'").n);
- if(!title||title.length>300||!plain(content)||!['draft','published'].includes(status))return {error:'Başlık, içerik ve durum geçerli olmalı.',status:400};
+ const title=restoring?String(input.title||''):String(input.title||'').trim(),content=restoring?String(input.content||''):cleanHtml(input.content),slug=restoring?String(input.slug||''):slugify(input.slug||title),status=String(input.status),order=existing?.menu_order??(one("SELECT COALESCE(MAX(menu_order),0)+10 n FROM pages WHERE status!='trash'").n);
+ if(!title||(!restoring&&title.length>300)||!plain(content)||!['draft','published'].includes(status))return {error:'Başlık, içerik ve durum geçerli olmalı.',status:400};
  if((RESERVED_SLUGS.has(slug)&&!INFO_SLUGS.includes(slug))||one('SELECT id FROM posts WHERE slug=?',slug)||one('SELECT post_id FROM post_slug_history WHERE slug=?',slug)||one('SELECT id FROM pages WHERE slug=? AND id!=?',slug,id)||one('SELECT page_id FROM page_slug_history WHERE slug=? AND page_id!=?',slug,id))return {error:'Bu bağlantı başka bir içerikte kullanılıyor veya site için ayrılmış. Farklı bir adres seçin.',status:409};
  const now=Math.floor(Date.now()/1000);
- db.exec('BEGIN IMMEDIATE');
- try{
+ return withContentWrite('page',id,input.version,actor,restoring?'restore':'save',()=>{
+  if((RESERVED_SLUGS.has(slug)&&!INFO_SLUGS.includes(slug))||one('SELECT id FROM posts WHERE slug=?',slug)||one('SELECT post_id FROM post_slug_history WHERE slug=?',slug)||one('SELECT id FROM pages WHERE slug=? AND id!=?',slug,id)||one('SELECT page_id FROM page_slug_history WHERE slug=? AND page_id!=?',slug,id))return {error:'Bu bağlantı başka bir içerikte kullanılıyor.',status:409};
   let target=id;
   if(existing){
    if(existing.slug!==slug){run('DELETE FROM page_slug_history WHERE slug=? AND page_id=?',slug,id);run('INSERT OR REPLACE INTO page_slug_history(slug,page_id) VALUES(?,?)',existing.slug,id);}
    // Preserve the original about-page markup when unchanged; sanitize edits.
-   run('UPDATE pages SET title=?,slug=?,content=?,status=?,footer_visible=?,menu_order=?,updated_at=? WHERE id=?',title,slug,input.content===existing.content?existing.content:content,status,input.footer_visible==='1'?1:0,order,now,id);
+   run('UPDATE pages SET title=?,slug=?,content=?,status=?,footer_visible=?,menu_order=?,layout=?,updated_at=? WHERE id=?',title,slug,input.content===existing.content?existing.content:content,status,input.footer_visible==='1'?1:0,order,restoring?input.layout:existing.layout,now,id);
   }else target=Number(run('INSERT INTO pages(title,slug,content,status,footer_visible,menu_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',title,slug,content,status,input.footer_visible==='1'?1:0,order,now,now).lastInsertRowid);
-  db.exec('COMMIT');return {id:target};
- }catch(error){db.exec('ROLLBACK');throw error;}
+  return {id:target};
+ });
 }
 export function changePageState(id,action){
  const page=one('SELECT * FROM pages WHERE id=?',id);if(!page)return {error:'Sayfa bulunamadı.',status:404};

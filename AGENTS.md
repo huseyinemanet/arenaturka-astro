@@ -18,3 +18,6 @@
 
 - All schema changes belong in new numbered, SHA-256 registered files under src/lib/migrations; released files/checksums are immutable. Never add feature-import/request-time DDL, stamp an incompatible database or rewrite its migration ledger. See docs/SCHEMA_MIGRATIONS.md.
 - Startup must migrate under SQLite BEGIN IMMEDIATE in one transaction before web/worker start; prepared children verify only. The Git release requires live-copy upgrade/data-preservation and previous-image compatibility tests on the same upgraded copy before switching. Keep migrations compatible with the current production image; image rollback retains upgraded data.
+
+- Haber/page HTTP mutations must use the version submitted by the rendered editor/list and withContentWrite. Never substitute the current DB version, force-save stale data or reset version counters after deletion/ID reuse. Keep content, tag/slug changes and history atomic. See docs/CONTENT_HISTORY.md.
+- History restore requires admin CSRF, explicit confirmation and a fresh current version; restore as a new draft while retaining prior saved history. Keep HTTP conflict/history and previous-image trigger checks mandatory in release.py.

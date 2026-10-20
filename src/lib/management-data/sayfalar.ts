@@ -12,7 +12,7 @@ const where=" WHERE "+(status?'status=?':"status!='trash'")+" AND (title LIKE ? 
 const canReorder=!q&&!status&&sort==='order';
 const total=one<{n:number}>('SELECT COUNT(*) n FROM pages'+where,...args).n,limit=canReorder?Math.max(1,total):20,page=adminPage(params.get('sayfa'),total,limit);
 if(params.has('sayfa')&&params.get('sayfa')!==String(page))return {redirect:adminListUrl('/admin/sayfalar',params,page)};
-const rows=all<PageRow>('SELECT * FROM pages'+where+' ORDER BY '+({title:'title COLLATE NOCASE,id',date:'updated_at DESC,id',order:'menu_order,title,id'}[sort])+' LIMIT ? OFFSET ?',...args,limit,(page-1)*limit);
+const rows=all<PageRow & {version:number}>("SELECT *,(SELECT version FROM content_versions WHERE kind='page' AND entity_id=pages.id) version FROM pages"+where+' ORDER BY '+({title:'title COLLATE NOCASE,id',date:'updated_at DESC,id',order:'menu_order,title,id'}[sort])+' LIMIT ? OFFSET ?',...args,limit,(page-1)*limit);
 const counts=Object.fromEntries(all('SELECT status,COUNT(*) n FROM pages GROUP BY status').map(r=>[r.status,r.n]));
 return {redirect:undefined,q,status,sort,canReorder,total,limit,page,rows,counts};
 }

@@ -1,0 +1,37 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import {contentRevision,contentVersion} from '../../lib/content-history.mjs';
+import {one} from '../../lib/db.mjs';
+import {plain} from '../../lib/core.mjs';
+import RelativeTime from '../../components/RelativeTime.astro';
+const kind=Astro.url.searchParams.get('tur'),id=Number(Astro.url.searchParams.get('id')),version=Number(Astro.url.searchParams.get('surum'));
+if(!['post','page'].includes(kind||'')||!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(version)||version<1)return new Response('Geçersiz içerik sürümü.',{status:400});
+const selected=contentRevision(kind,id,version),currentVersion=contentVersion(kind,id),current=contentRevision(kind,id,currentVersion);
+if(!selected||!current)return new Response('Bu içerik sürümü bulunamadı.',{status:404});
+const statusLabels:Record<string,string>={draft:'Taslak',published:'Yayında',archived:'Arşivde',trash:'Çöpte'};
+const csrf=Astro.locals.admin.csrf;
+const memberName=(value:number|undefined)=>value?one<{display_name:string}>('SELECT display_name FROM members WHERE id=?',value)?.display_name||'Artık mevcut değil':'Yok';
+const categoryName=(value:number|undefined)=>value?one<{name:string}>('SELECT name FROM categories WHERE id=?',value)?.name||'Artık mevcut değil':'Yok';
+const tagNames=(values:number[]|undefined)=>(values||[]).map(value=>one<{name:string}>('SELECT name FROM tags WHERE id=?',value)?.name||'Silinmiş etiket').join(', ')||'Yok';
+const editor='/admin/'+(kind==='post'?'duzenle':'sayfalar')+'/'+id;
+---
+<Admin title="İçerik geçmişini karşılaştır" active={kind==='post'?'posts':'pages'}>
+ <a class="text-link" href={editor}>Editöre dön</a>
+ <p>Geri yükleme yeni bir taslak oluşturur. Güncel kayıt geçmişte korunur. Sayfa sırası ve ilk oluşturulma tarihi değişmez.</p>
+ <div class="revision-comparison">
+ {[{label:'Seçilen sürüm',entry:selected},{label:'Güncel kayıt',entry:current}].map(({label,entry})=><section class="panel">
+  <h2>{label} · Sürüm {entry.version}</h2><p><RelativeTime value={entry.changed_at}/></p>
+  <dl><dt>Başlık</dt><dd>{entry.snapshot.title}</dd><dt>Adres</dt><dd>/{entry.snapshot.slug}</dd><dt>Durum</dt><dd>{statusLabels[entry.snapshot.status]||entry.snapshot.status}</dd>
+   {kind==='post'?<><dt>Yazar / kategori</dt><dd>{memberName(entry.snapshot.author_id)} / {categoryName(entry.snapshot.category_id)}</dd><dt>Etiketler</dt><dd>{tagNames(entry.snapshot.tags)}</dd><dt>Kapak</dt><dd>{entry.snapshot.cover||'Yok'}</dd></>:<><dt>Footer</dt><dd>{entry.snapshot.footer_visible?'Görünür':'Gizli'}</dd><dt>Yerleşim / sıra</dt><dd>{entry.snapshot.layout==='about'?'Hakkımızda':'Standart'} / {entry.snapshot.menu_order}</dd></>}
+  </dl>
+  {entry.snapshot.excerpt&&<p>{entry.snapshot.excerpt}</p>}
+  <label>İçerik<textarea readonly rows="16" aria-label={label+' içeriği'}>{plain(entry.snapshot.content)}</textarea></label>
+  <details><summary>HTML kaynağı</summary><textarea readonly rows="12" aria-label={label+' HTML kaynağı'}>{entry.snapshot.content}</textarea></details>
+ </section>)}
+ </div>
+ {version!==currentVersion&&<form data-content-history-restore action="/api/manage" method="post">
+  <input type="hidden" name="action" value="restore-content-revision"/><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="kind" value={kind}/><input type="hidden" name="id" value={id}/><input type="hidden" name="version" value={currentVersion}/><input type="hidden" name="target_version" value={version}/>
+  <button class="button primary" type="submit">Seçilen sürümü taslak olarak geri yükle</button>
+ </form>}
+</Admin>
+<style>.revision-comparison{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:20px 0}.revision-comparison section{padding:20px;min-width:0}.revision-comparison h2{font-size:18px}.revision-comparison dl{overflow-wrap:anywhere}.revision-comparison textarea{display:block;width:100%;margin:10px 0;resize:vertical}@media(max-width:800px){.revision-comparison{grid-template-columns:1fr}}</style>
