@@ -1,4 +1,4 @@
-import {left as leftIcon,right as rightIcon} from './nucleo-icons.json';
+import {left as leftIcon,right as rightIcon,close as closeIcon} from './nucleo-icons.json';
 type Photo={url:string;thumbnail?:string;alt:string;caption:string};
 export function initAlbumLightboxes(){
  document.querySelectorAll<HTMLElement>('.arena-album').forEach(album=>{
@@ -24,7 +24,7 @@ function openAlbum(photos:Photo[],initial:number,trigger:HTMLElement){
  const retry=button('Yeniden dene','arena-album-retry',()=>show(index,0,true));retry.hidden=true;
  let index=initial,generation=0;
  const prev=button('Önceki','arena-album-prev',()=>show(index-1,-1)),next=button('Sonraki','arena-album-next',()=>show(index+1,1));prev.hidden=next.hidden=photos.length<2;
- for(const [control,svg] of [[prev,leftIcon],[next,rightIcon]] as const){control.setAttribute('aria-label',control.textContent||'');control.innerHTML=svg;}
+ for(const [control,svg] of [[prev,leftIcon],[next,rightIcon],[closeButton,closeIcon]] as const){control.setAttribute('aria-label',control.textContent||'');control.innerHTML=svg;}
  const strip=document.createElement('nav');strip.className='arena-album-thumbnails';strip.setAttribute('aria-label','Albüm fotoğrafları');strip.hidden=photos.length<2;
  const thumbnails=photos.map((photo,position)=>{
   const control=button(`${position+1}. fotoğraf: ${photo.alt||'Albüm görseli'}`,'arena-album-thumbnail',()=>{if(position!==index)show(position,position<index?-1:1);});
@@ -55,10 +55,17 @@ function openAlbum(photos:Photo[],initial:number,trigger:HTMLElement){
  dialog.addEventListener('keydown',e=>{
   if(e.key==='Tab'){const controls=[...dialog.querySelectorAll<HTMLButtonElement>('button')].filter(b=>!b.hidden&&!b.disabled&&b.tabIndex>=0&&b.getClientRects().length>0),first=controls[0],last=controls.at(-1);if(e.shiftKey&&(document.activeElement===first||!dialog.contains(document.activeElement))){e.preventDefault();last?.focus();}else if(!e.shiftKey&&(document.activeElement===last||!dialog.contains(document.activeElement))){e.preventDefault();first?.focus();}}
   if(e.key==='ArrowLeft'){e.preventDefault();show(index-1,-1);}if(e.key==='ArrowRight'){e.preventDefault();show(index+1,1);}});
- dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('click',e=>{if(e.target===dialog||e.target===stage)close();});
+ let suppressStageClickUntil=0;
+ dialog.addEventListener('cancel',e=>{e.preventDefault();close();});dialog.addEventListener('click',e=>{
+  if(e.target===dialog){close();return;}
+  if(e.target!==stage||performance.now()<suppressStageClickUntil)return;
+  const bounds=image.getBoundingClientRect();
+  if(!image.hidden&&e.clientX>=bounds.left&&e.clientX<=bounds.right&&e.clientY>=bounds.top&&e.clientY<=bounds.bottom)return;
+  close();
+ });
  let start:{x:number;y:number}|null=null;
  stage.addEventListener('touchstart',e=>{if(e.touches.length===1)start={x:e.touches[0].clientX,y:e.touches[0].clientY};else start=null;},{passive:true});
- stage.addEventListener('touchend',e=>{if(!start)return;const dx=e.changedTouches[0].clientX-start.x,dy=e.changedTouches[0].clientY-start.y;start=null;if(dy>100&&Math.abs(dy)>Math.abs(dx)*1.3)close();else if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.3&&photos.length>1)show(index+(dx<0?1:-1),dx<0?1:-1);},{passive:true});
+ stage.addEventListener('touchend',e=>{if(!start)return;const dx=e.changedTouches[0].clientX-start.x,dy=e.changedTouches[0].clientY-start.y;start=null;if(dy>100&&Math.abs(dy)>Math.abs(dx)*1.3){suppressStageClickUntil=performance.now()+500;close();}else if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.3&&photos.length>1){suppressStageClickUntil=performance.now()+500;show(index+(dx<0?1:-1),dx<0?1:-1);}},{passive:true});
  dialog.addEventListener('close',()=>{generation++;preloads.clear();resize.disconnect();dialog.remove();document.documentElement.style.overflow=overflow;if(trigger.isConnected)trigger.focus();},{once:true});
  const pagehide=()=>dialog.close();window.addEventListener('pagehide',pagehide,{once:true});dialog.addEventListener('close',()=>window.removeEventListener('pagehide',pagehide),{once:true});dialog.showModal();show(initial);closeButton.focus();
 }
