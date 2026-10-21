@@ -1,0 +1,19 @@
+---
+import Admin from '../../../../layouts/Admin.astro';
+import Control from '../../../../components/controls/Control.astro';
+import MediaTabs from '../../../../components/MediaTabs.astro';
+import AdminSearchField from '../../../../components/AdminSearchField.astro';
+import AdminEmpty from '../../../../components/AdminEmpty.astro';
+import {listAlbums} from '../../../../lib/albums.mjs';
+const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,150);
+const data=listAlbums(q,Math.max(1,Math.floor(Number(Astro.url.searchParams.get('sayfa'))||1)));
+const href=(page:number)=>'?'+new URLSearchParams({q,sayfa:String(page)});
+---
+<Admin title="Albümler" active="media">
+ <div class="page-heading"><div><h1>Albümler<span class="accent">.</span></h1><p class="muted">Görsellerini bir araya getir, haberlerinde tekrar kullan.</p></div><Control tag="a" class="button primary" href="/admin/medya/albumler/yeni">Albüm oluştur</Control></div>
+ <MediaTabs albums/>
+ <form class="filterbar standalone" role="search"><AdminSearchField value={q} label="Albümlerde ara" placeholder="Albüm adına göre ara…"/><Control tag="button" class="button secondary" type="submit">Ara</Control></form>
+ <div class="album-list">{data.items.map(album=><Control tag="a" class="panel album-card" href={'/admin/medya/albumler/'+album.id}>{album.cover?<img src={album.cover} loading="lazy" width="320" height="200" alt=""/>:<div class="album-cover-empty">Boş albüm</div>}<strong>{album.name}</strong><span class="small muted">{album.count} fotoğraf · {album.usage_count} içerikte kullanılıyor</span></Control>)}</div>
+ {!data.items.length&&<AdminEmpty title="Albüm bulunamadı" description="Yeni bir albüm oluştur veya aramanı değiştir."/>}
+ <nav class="admin-pagination-controls mt-5" aria-label="Albüm sayfaları">{data.page>1&&<Control tag="a" class="button secondary" href={href(data.page-1)}>Önceki</Control>}<span>{data.page} / {data.pages}</span>{data.page<data.pages&&<Control tag="a" class="button secondary" href={href(data.page+1)}>Sonraki</Control>}</nav>
+</Admin>

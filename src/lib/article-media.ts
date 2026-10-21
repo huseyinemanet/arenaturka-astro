@@ -1,3 +1,4 @@
+import {initAlbumLightboxes} from './album-lightbox';
 import {parseMediaUrl} from './editor-media.mjs';
 type TweetWindow=Window & {twttr?:{widgets:{createTweet:(id:string,element:HTMLElement,options:object)=>Promise<HTMLElement|undefined>}}};
 let twitter:Promise<void>|undefined;
@@ -11,6 +12,7 @@ export function loadTwitter(){
  return twitter;
 }
 export function initArticleMedia(){
+ initAlbumLightboxes();
  // Never hydrate editable HTML: runtime iframe/widgets must not enter saved content.
  document.querySelectorAll<HTMLElement>('.arena-embed[data-media-url]').forEach(figure=>{
   if(figure.closest('form,[contenteditable],#visual-editor')||figure.dataset.mediaReady)return;
@@ -31,7 +33,7 @@ export function initArticleMedia(){
   }
  });
  document.querySelectorAll<HTMLImageElement>('.arena-gallery img').forEach(image=>{
-  if(image.closest('form,[contenteditable],#visual-editor')||image.dataset.galleryReady)return;
+  if(image.closest('form,[contenteditable],#visual-editor,.arena-album')||image.dataset.galleryReady)return;
   image.dataset.galleryReady='true';image.tabIndex=0;image.setAttribute('role','button');image.setAttribute('aria-label',(image.alt||'Görsel')+' · Büyüt');
   const open=()=>{
    const dialog=document.createElement('dialog');dialog.className='arena-lightbox';dialog.setAttribute('aria-label',image.alt||'Büyük görsel');

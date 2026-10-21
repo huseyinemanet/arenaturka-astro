@@ -3,6 +3,7 @@ import {membersAction} from './members';
 import {taxonomyAction} from './taxonomy';
 import {pollsAction} from './polls';
 import {pagesAction} from './pages';
+import {albumsAction} from './albums';
 import {mediaAction} from './media';
 import {deletionsAction} from './deletions';
 import {contentAction} from './content';
@@ -33,6 +34,8 @@ export const managementActions = {
  'trash-page': pagesAction,
  'restore-page': pagesAction,
  'delete-page': pagesAction,
+ 'save-album': albumsAction,
+ 'delete-album': albumsAction,
  'save-media': mediaAction,
  'restore-media-revision': mediaAction,
  'rollback-media-propagation': mediaAction,

@@ -1,3 +1,4 @@
+import {validateAlbumContent} from '../albums.mjs';
 import {writeDatabase} from '../db-write.mjs';
 import {retryDatabaseWrite} from '../database-admission.mjs';
 import {withContentWrite,contentErrorResponse} from '../content-history.mjs';
@@ -32,9 +33,10 @@ export async function contentAction({request,redirect,form,action,now,admin}:Man
    if(one('SELECT id FROM pages WHERE slug=?',slug)||one('SELECT page_id FROM page_slug_history WHERE slug=?',slug))return {error:'Bu adres başka bir sayfaya ait.',status:409};
    if(!one('SELECT id FROM categories WHERE id=?',category)||!one('SELECT id FROM members WHERE id=?',author))return {error:'Yazar veya kategori artık mevcut değil.',status:409};
    if(tagSelection?.tags?.some(tag=>tag.id&&!one('SELECT id FROM tags WHERE id=?',tag.id)))return {error:'Seçilen etiket artık mevcut değil.',status:409};
+   const albumCheck=validateAlbumContent(content);if(albumCheck.error)return albumCheck;
    const saved=savePostWithHistory(existing,slug,()=>{
-   if(existing)run('UPDATE posts SET title=?,slug=?,content=?,excerpt=?,category_id=?,author_id=?,status=?,cover=?,search_text=?,updated_at=? WHERE id=?',title,slug,content,excerpt,category,author,status,cover,search,now,id);
-   else target=Number(run('INSERT INTO posts(title,slug,content,excerpt,category_id,author_id,status,cover,search_text,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',title,slug,content,excerpt,category,author,status,cover,search,now,now).lastInsertRowid);
+   if(existing)run('UPDATE posts SET title=?,slug=?,content=?,excerpt=?,category_id=?,author_id=?,status=?,cover=?,search_text=?,updated_at=? WHERE id=?',title,slug,albumCheck.content,excerpt,category,author,status,cover,search,now,id);
+   else target=Number(run('INSERT INTO posts(title,slug,content,excerpt,category_id,author_id,status,cover,search_text,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',title,slug,albumCheck.content,excerpt,category,author,status,cover,search,now,now).lastInsertRowid);
    if(tagSelection)replacePostTags(target,tagSelection.tags);
    },now,{transaction:false});
    return saved?{id:target}:{error:'Bu kalıcı bağlantı başka bir habere ait',status:409};

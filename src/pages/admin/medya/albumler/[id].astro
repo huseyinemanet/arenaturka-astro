@@ -1,0 +1,14 @@
+---
+import Admin from '../../../../layouts/Admin.astro';
+import AlbumEditor from '../../../../components/AlbumEditor';
+import MediaPicker from '../../../../components/MediaPicker.astro';
+import MediaTabs from '../../../../components/MediaTabs.astro';
+import {loadAlbum} from '../../../../lib/albums.mjs';
+const isNew=Astro.params.id==='yeni',album=isNew?null:loadAlbum(Astro.params.id||'');
+if(!isNew&&!album)return new Response('Albüm bulunamadı.',{status:404});
+---
+<Admin title={album?.name||'Albüm oluştur'} active="media"><MediaTabs albums/><AlbumEditor client:load album={album} csrf={Astro.locals.admin.csrf}/><MediaPicker csrf={Astro.locals.admin.csrf}/><div id="album-picker-editor" hidden></div><textarea id="album-picker-source" hidden></textarea></Admin>
+<script>
+import {initMediaPicker} from '../../../../lib/media-picker';
+initMediaPicker({visual:document.querySelector('#album-picker-editor')!,source:document.querySelector('#album-picker-source')!,getMode:()=>'visual',onInsert:()=>{}});
+</script>

@@ -287,6 +287,99 @@ def verify_previous_content_writes(base, data, cookie, csrf, fixtures):
     print('PASS previous image writes advance content versions and retain history', flush=True)
 
 
+def verify_cache_invalidation(base, data, cookie, csrf):
+    if not base.startswith('http://127.0.0.1:'):
+        raise RuntimeError('Cache invalidation fixture requires an isolated loopback candidate')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        before = db.execute('SELECT coalesce(max(id),0) FROM background_jobs').fetchone()[0]
+    status, _, _ = request(base, '/api/maintenance', {'operation': 'clear-cache', 'csrf': csrf}, 'https://arenaturka.com', cookie)
+    if status not in (202, 303):
+        raise RuntimeError('Cache invalidation could not enqueue maintenance')
+    for attempt in range(80):
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+            job = db.execute("SELECT id,status FROM background_jobs WHERE id>? AND operation='clear-cache' ORDER BY id DESC LIMIT 1", (before,)).fetchone()
+        if job and job[1] == 'succeeded':
+            break
+        if job and job[1] == 'failed':
+            raise RuntimeError('Cache invalidation worker failed')
+        time.sleep(.25)
+    else:
+        raise RuntimeError('Cache invalidation worker timed out')
+    for path in ['/', '/robots.txt', '/admin', '/', '/admin']:
+        if request(base, path, cookie=cookie)[0] != 200:
+            raise RuntimeError('Cache invalidation broke public/admin requests: ' + path)
+    print('PASS real worker cache invalidation followed by successful public/admin HTTP requests', flush=True)
+
+
+def verify_albums(base, data, cookie, csrf, fixtures):
+    if not base.startswith('http://127.0.0.1:'):
+        raise RuntimeError('Album fixtures require an isolated loopback candidate')
+    unique = 'release-album-' + secrets.token_hex(6)
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        media = [db.execute('INSERT INTO media(filename,sha256,mime,size,created_at,alt,caption) VALUES(?,?,?,?,?,?,?)',
+                            (unique + str(i) + '.png', unique + str(i), 'image/png', 1, int(time.time()), 'Photo ' + str(i), 'Caption ' + str(i))).lastrowid for i in range(9)]
+    fields = {'action': 'save-album', 'csrf': csrf, 'name': unique, 'media_ids': json.dumps(media[:8])}
+    for origin, token in [('https://foreign.invalid', csrf), ('https://arenaturka.com', 'invalid')]:
+        if request(base, '/api/manage', {**fields, 'csrf': token}, origin, cookie)[0] != 403:
+            raise RuntimeError('Album write bypassed Origin/CSRF')
+    status, headers, _ = request(base, '/api/manage', fields, 'https://arenaturka.com', cookie)
+    found = re.fullmatch(r'/admin/medya/albumler/([a-f0-9]{32})\?kaydedildi=1', headers.get('Location', ''))
+    if status != 303 or not found:
+        raise RuntimeError('Album HTTP creation failed')
+    identity = found[1]
+    status, _, body = request(base, '/api/albums/' + identity, cookie=cookie)
+    detail = json.loads(body) if status == 200 else {}
+    fallback = detail.get('html', '')
+    if '+2 fotoğraf' not in fallback or fallback.count('<img ') != 6:
+        raise RuntimeError('Album did not render six-image fallback')
+    if request(base, '/admin/medya/albumler/' + identity, cookie=cookie)[0] != 200:
+        raise RuntimeError('Album editor unavailable')
+    original = fixtures[0]['fields']
+    post_fields = {**original, 'csrf': csrf, 'title': unique, 'slug': unique, 'content': '<p>Before</p>' + fallback + '<p>After</p>', 'status': 'published'}
+    status, headers, _ = request(base, '/api/manage', post_fields, 'https://arenaturka.com', cookie)
+    found = re.fullmatch(r'/admin/duzenle/(\d+)\?kaydedildi=1', headers.get('Location', ''))
+    if status != 303 or not found:
+        raise RuntimeError('Album could not be embedded in content')
+    post_id = int(found[1])
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        before = db.execute('SELECT content,updated_at FROM posts WHERE id=?', (post_id,)).fetchone()
+        version = db.execute("SELECT version FROM content_versions WHERE kind='post' AND entity_id=?", (post_id,)).fetchone()[0]
+    update = {**fields, 'id': identity, 'version': detail['album']['version'], 'media_ids': json.dumps(list(reversed(media)))}
+    if request(base, '/api/manage', update, 'https://arenaturka.com', cookie)[0] != 303:
+        raise RuntimeError('Album ordered update failed')
+    if request(base, '/api/manage', update, 'https://arenaturka.com', cookie)[0] != 409:
+        raise RuntimeError('Album stale editor was accepted')
+    for action, entity, submitted in [('delete-album', identity, 2), ('delete-media', media[0], '')]:
+        if request(base, '/api/manage', {'action': action, 'id': entity, 'version': submitted, 'confirm': 'yes', 'csrf': csrf}, 'https://arenaturka.com', cookie)[0] != 409:
+            raise RuntimeError('Album/media deletion protection failed')
+    if request(base, '/api/manage', {**update, 'version': 2, 'media_ids': '[]'}, 'https://arenaturka.com', cookie)[0] != 409:
+        raise RuntimeError('Used album was emptied')
+    status, _, body = request(base, '/' + unique)
+    if status != 200 or '+3 fotoğraf' not in body.decode() or 'arena-album-data' not in body.decode():
+        raise RuntimeError('Public album did not resolve current ordered members')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        if db.execute('SELECT content,updated_at FROM posts WHERE id=?', (post_id,)).fetchone() != before or db.execute("SELECT version FROM content_versions WHERE kind='post' AND entity_id=?", (post_id,)).fetchone()[0] != version:
+            raise RuntimeError('Album update rewrote its article')
+    fixtures.append({'kind': 'post', 'id': post_id, 'fields': post_fields, 'album_id': identity})
+    print('PASS HTTP album CRUD, stale writes, deletion protection and dynamic public rendering without article rewrites', flush=True)
+
+
+def verify_previous_album_writes(base, data, cookie, fixtures):
+    for fixture in fixtures:
+        identity = fixture.get('album_id')
+        if not identity:
+            continue
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+            content = db.execute('SELECT content FROM posts WHERE id=?', (fixture['id'],)).fetchone()[0]
+            usage = db.execute("SELECT count(*) FROM media_album_usage WHERE album_id=? AND kind='post' AND entity_id=?", (identity, fixture['id'])).fetchone()[0]
+            if 'arena-album-ref-' + identity not in content or not usage:
+                raise RuntimeError('Previous image stripped the album reference or bypassed usage triggers')
+        status, _, body = request(base, '/' + fixture['fields']['slug'])
+        if status != 200 or 'arena-album-ref-' + identity not in body.decode() or 'arena-gallery' not in body.decode():
+            raise RuntimeError('Previous image cannot display the static album fallback')
+    print('PASS previous-image album identity, static fallback and trigger-backed usage after real HTTP writes', flush=True)
+
+
 def media_editor_version(base, identity, cookie):
     status, _, body = request(base, '/admin/medya/' + str(identity), cookie=cookie)
     found = re.search(r'name="version" value="([a-f0-9]{64})"', body.decode())
@@ -719,12 +812,15 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
             raise RuntimeError('Authenticated admin check failed')
         if core_tests:
             fixtures = verify_editor_conflicts(base, data, cookie, csrf)
+            verify_cache_invalidation(base, data, cookie, csrf)
+            verify_albums(base, data, cookie, csrf, fixtures)
             verify_media_conflicts(base, data, cookie, csrf)
             verify_member_conflicts(base, data, cookie, csrf)
             verify_password_capacity(base,data,cookie,name)
             verify_database_contention(base,data,cookie,csrf,name)
         elif fixtures:
             verify_previous_content_writes(base, data, cookie, csrf, fixtures)
+            verify_previous_album_writes(base, data, cookie, fixtures)
             verify_previous_media_writes(base, data, cookie, csrf)
             verify_previous_member_writes(base, data, cookie, csrf)
         fields = {'action': 'logout', 'csrf': csrf}
@@ -897,7 +993,7 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery'],
+                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
                  'schema_migrations': migration_summary,
                  'source_hashes': expected}
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')

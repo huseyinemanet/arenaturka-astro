@@ -1,3 +1,4 @@
+import {albumId} from './album-identity.mjs';
 import {parseMediaUrl} from './editor-media.mjs';
 import {runPassword} from './password-pool.mjs';
 import sanitizeHtml from 'sanitize-html';
@@ -10,7 +11,7 @@ export const cleanHtml = value => sanitizeHtml(String(value || ''), {
   allowedAttributes: { ...sanitizeHtml.defaults.allowedAttributes, '*':['class','id','style'], a:['href','name','target','rel','aria-label'], figure:['class','data-media-url'], img:['src','alt','width','height','loading','title'], video:['src','controls','poster'], source:['src','type'] },
   allowedSchemes: ['http','https','mailto'], allowProtocolRelative: false,
   allowedStyles: { '*': { 'text-align':[/^(left|right|center|justify)$/], 'font-weight':[/^(bold|normal|[1-9]00)$/], 'color':[/^#[\da-f]{3,8}$/i], 'width':[/^\d+(?:px|%)$/], 'max-width':[/^\d+(?:px|%)$/], 'height':[/^\d+(?:px|%)$/] } },
-  transformTags: { figure: (tag, attrs) => { const media=parseMediaUrl(attrs['data-media-url']); return {tagName:tag,attribs:media?{class:'arena-embed','data-media-url':media.href}:{class:attrs.class||''}}; }, a: sanitizeHtml.simpleTransform('a',{rel:'noopener noreferrer'}) },
+  transformTags: { div: (tag,attrs) => {const classes=String(attrs.class||'').split(/\s+/);if(!classes.includes('arena-album')&&!classes.some(c=>c.startsWith('arena-album-ref-')))return {tagName:tag,attribs:attrs};const id=albumId(attrs.class);return {tagName:tag,attribs:{class:id?'arena-album arena-album-ref-'+id:'arena-album'}};}, figure: (tag, attrs) => { const media=parseMediaUrl(attrs['data-media-url']); return {tagName:tag,attribs:media?{class:'arena-embed','data-media-url':media.href}:{class:attrs.class||''}}; }, a: sanitizeHtml.simpleTransform('a',{rel:'noopener noreferrer'}) },
 });
 export const plain = value => decodeHTML(sanitizeHtml(String(value || ''),{allowedTags:[],allowedAttributes:{}})).replace(/\s+/g,' ').trim();
 export const searchable = value => plain(value).toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g,'');

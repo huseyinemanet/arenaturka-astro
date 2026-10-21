@@ -184,6 +184,24 @@ class ReleaseSafetyTests(unittest.TestCase):
                 command.assert_not_called()
             self.assertEqual(events, ['upgrade', 'candidate', 'previous'])
 
+    def test_cache_invalidation_gate_refuses_live_hosts(self):
+        with self.assertRaisesRegex(RuntimeError, 'isolated loopback'):
+            release.verify_cache_invalidation('https://arenaturka.com', Path('/data'), '', '')
+
+    def test_album_gate_refuses_live_hosts(self):
+        with self.assertRaisesRegex(RuntimeError, 'isolated loopback'):
+            release.verify_albums('https://arenaturka.com', Path('/data'), '', '', [])
+
+    def test_previous_album_gate_requires_reference_after_old_http_save(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE posts(id INTEGER PRIMARY KEY,content TEXT)')
+                db.execute('CREATE TABLE media_album_usage(album_id TEXT,kind TEXT,entity_id INTEGER)')
+                db.execute("INSERT INTO posts VALUES(1,'<p>lost reference</p>')")
+            with self.assertRaisesRegex(RuntimeError, 'stripped the album reference'):
+                release.verify_previous_album_writes('http://candidate', data, '', [{'album_id':'a'*32,'id':1}])
+
     def test_content_conflict_gate_fails_closed_when_fixture_save_fails(self):
         with tempfile.TemporaryDirectory() as temporary:
             data = Path(temporary)

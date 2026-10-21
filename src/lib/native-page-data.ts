@@ -1,3 +1,4 @@
+import {renderAlbums} from './albums.mjs';
 import {richFragment} from './rich-fragment';
 import {decodeHTML} from 'entities';
 import {postData,gameData,avatarURL,memberBadge,optimizePublicImages} from './theme.mjs';
@@ -22,4 +23,4 @@ export function loadChrome():NativeChromeData{
 export {avatarURL,memberBadge};
 
 // Rich stored HTML keeps the existing bounded image transformation.
-export const nativeRichImages=(html:string,priority=false)=>richFragment(optimizePublicImages(html,'desktop',priority));
+export const nativeRichImages=(html:string,priority=false)=>richFragment(optimizePublicImages(renderAlbums(html),'desktop',priority));

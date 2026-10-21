@@ -3,6 +3,8 @@ type Context = {request: Request};
 export function actionMessage(data: FormData) {
  const action = String(data.get('action') || '');
  switch (action) {
+  case 'save-album': return 'Albüm kaydedildi.';
+  case 'delete-album': return 'Albüm silindi. Görseller kütüphanede korundu.';
   case 'save-poll': return 'Anket kaydedildi.';
   case 'copy-poll': return 'Anket yeni taslak olarak kopyalandı.';
   case 'close-poll': return 'Anket bitirildi.';

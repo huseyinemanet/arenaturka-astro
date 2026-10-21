@@ -15,12 +15,12 @@ function fixture(t,sources){
 test('bootstrap, legacy adoption and repeated startup preserve existing content',async(t)=>{
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
  db.exec("CREATE TABLE guest_comments(id INTEGER PRIMARY KEY,post_id INTEGER,author_name TEXT,content TEXT,created_at INTEGER,status TEXT); INSERT INTO guest_comments VALUES(4313,42,'Legacy','Preserved',123,'approved')");
- const result=await migrate(db);assert.equal(result.version,10);assert.equal(result.applied,10);
+ const result=await migrate(db);assert.equal(result.version,11);assert.equal(result.applied,11);
  assert.equal(db.prepare('SELECT content FROM guest_comments WHERE id=4313').get().content,'Preserved');
  assert.ok(db.prepare('PRAGMA table_info(guest_comments)').all().some(row=>row.name==='member_id'));
  db.exec('DELETE FROM pages');
  assert.equal((await migrate(db)).applied,0);assert.equal(db.prepare('SELECT count(*) AS n FROM pages').get().n,0);
- assert.equal(verifyMigrations(db).version,10);
+ assert.equal(verifyMigrations(db).version,11);
 });
 test('failure rolls back the entire batch, schema, data and ledger',async(t)=>{
  const directory=fixture(t,["export function up(db){db.exec('CREATE TABLE example(id INTEGER); INSERT INTO example VALUES(1)')}","export function up(db){db.exec('CREATE TABLE partial(id INTEGER)');throw new Error('deliberate failure')}"]);

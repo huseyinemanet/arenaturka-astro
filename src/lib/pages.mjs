@@ -1,3 +1,4 @@
+import {validateAlbumContent} from './albums.mjs';
 import {withContentWrite} from './content-history.mjs';
 import {db,one,all,run} from './db.mjs';
 import {cleanHtml,plain,slugify} from './core.mjs';
@@ -17,12 +18,13 @@ export function savePage(input,{restoring=false,actor='admin'}={}){
  const now=Math.floor(Date.now()/1000);
  return withContentWrite('page',id,input.version,actor,restoring?'restore':'save',()=>{
   if((RESERVED_SLUGS.has(slug)&&!INFO_SLUGS.includes(slug))||one('SELECT id FROM posts WHERE slug=?',slug)||one('SELECT post_id FROM post_slug_history WHERE slug=?',slug)||one('SELECT id FROM pages WHERE slug=? AND id!=?',slug,id)||one('SELECT page_id FROM page_slug_history WHERE slug=? AND page_id!=?',slug,id))return {error:'Bu bağlantı başka bir içerikte kullanılıyor.',status:409};
+  const albumCheck=validateAlbumContent(content);if(albumCheck.error)return albumCheck;
   let target=id;
   if(existing){
    if(existing.slug!==slug){run('DELETE FROM page_slug_history WHERE slug=? AND page_id=?',slug,id);run('INSERT OR REPLACE INTO page_slug_history(slug,page_id) VALUES(?,?)',existing.slug,id);}
    // Preserve the original about-page markup when unchanged; sanitize edits.
-   run('UPDATE pages SET title=?,slug=?,content=?,status=?,footer_visible=?,menu_order=?,layout=?,updated_at=? WHERE id=?',title,slug,input.content===existing.content?existing.content:content,status,input.footer_visible==='1'?1:0,order,restoring?input.layout:existing.layout,now,id);
-  }else target=Number(run('INSERT INTO pages(title,slug,content,status,footer_visible,menu_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',title,slug,content,status,input.footer_visible==='1'?1:0,order,now,now).lastInsertRowid);
+   run('UPDATE pages SET title=?,slug=?,content=?,status=?,footer_visible=?,menu_order=?,layout=?,updated_at=? WHERE id=?',title,slug,input.content===existing.content?existing.content:albumCheck.content,status,input.footer_visible==='1'?1:0,order,restoring?input.layout:existing.layout,now,id);
+  }else target=Number(run('INSERT INTO pages(title,slug,content,status,footer_visible,menu_order,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',title,slug,albumCheck.content,status,input.footer_visible==='1'?1:0,order,now,now).lastInsertRowid);
   return {id:target};
  });
 }

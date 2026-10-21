@@ -60,6 +60,12 @@
       "name": "0010-member-identity.mjs",
       "checksum": "a0300560436122c41d869d46e86ea991ed175a2bd71e31bb43bd6fe33d9a8968",
       "minimumReaderVersion": 9
+    },
+    {
+      "version": 11,
+      "name": "0011-media-albums.mjs",
+      "checksum": "208a17ba565913d7d24c176bb8a55b1005fc4ea23d0659a194cfeec2c66671df",
+      "minimumReaderVersion": 10
     }
   ]
 }

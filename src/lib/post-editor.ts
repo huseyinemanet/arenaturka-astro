@@ -1,3 +1,4 @@
+import {initEditorAlbums,serializeEditorAlbums} from './editor-albums';
 import {initEditorMedia} from './editor-media-controls';
 import {initEditorPreviews,serializeEditorEmbeds} from './editor-media-preview';
 import {initUnsavedNavigation} from './unsaved-navigation';
@@ -49,7 +50,7 @@ export function initPostEditor(){
  tools.append(...formatting.querySelectorAll('button'));
  formatting.append(tools,form.querySelector<HTMLElement>('.editor-modes')!);
  host.append(source);
- function editorHtml(){const copy=visual.cloneNode(true) as HTMLElement;serializeEditorEmbeds(copy);copy.querySelectorAll('.editor-media-selection').forEach(n=>n.classList.remove('editor-media-selection'));copy.querySelectorAll('.arena-image-reveal,[data-slot="skeleton"]').forEach(n=>n.remove());copy.querySelectorAll('[data-image-loading]').forEach(n=>n.removeAttribute('data-image-loading'));return copy.innerHTML;}
+ function editorHtml(){const copy=visual.cloneNode(true) as HTMLElement;serializeEditorEmbeds(copy);serializeEditorAlbums(copy);copy.querySelectorAll('.editor-media-selection').forEach(n=>n.classList.remove('editor-media-selection'));copy.querySelectorAll('.arena-image-reveal,[data-slot="skeleton"]').forEach(n=>n.remove());copy.querySelectorAll('[data-image-loading]').forEach(n=>n.removeAttribute('data-image-loading'));return copy.innerHTML;}
  function syncContent(){field.value=mode==='source'?source.value:editorHtml();}
  function snapshot(){syncContent();return JSON.stringify([...new FormData(form).entries()]);}
  const initial=snapshot();
@@ -67,6 +68,7 @@ export function initPostEditor(){
   if(next==='source'){source.value=editorHtml();source.hidden=false;visual.hidden=true;}else{visual.innerHTML=source.value;visual.hidden=false;source.hidden=true;}
   mode=next;resizeSource();tools.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.disabled=mode==='source');form!.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b=>{const selected=b.dataset.mode===mode;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));});count();
  }));
+ initEditorAlbums(visual,changed);
  initEditorPreviews(visual);
  initEditorMedia({visual,source,getMode:()=>mode,onChange:changed});
  initMediaPicker({visual,source,getMode:()=>mode,onInsert:changed});

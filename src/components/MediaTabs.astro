@@ -1,0 +1,5 @@
+---
+import Control from './controls/Control.astro';
+const {albums=false}=Astro.props;
+---
+<nav class="tabs mb-5" aria-label="Medya kütüphanesi bölümleri"><Control tag="a" class:list={['tab',{selected:!albums}]} aria-current={!albums?'page':undefined} href="/admin/medya">Tüm görseller</Control><Control tag="a" class:list={['tab',{selected:albums}]} aria-current={albums?'page':undefined} href="/admin/medya/albumler">Albümler</Control></nav>
