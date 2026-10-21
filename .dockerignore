@@ -19,3 +19,5 @@ deploy/runtime.env
 ._*
 
 .editorial
+
+deploy/os-security-scan.json

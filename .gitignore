@@ -21,3 +21,5 @@ deploy/runtime.env
 
 # Local editorial run state and source evidence
 .editorial/
+
+deploy/os-security-scan.json

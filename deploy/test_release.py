@@ -70,6 +70,30 @@ class ReleaseSafetyTests(unittest.TestCase):
             (root / 'src/example.ts').unlink()
             self.assertNotEqual(initial, release.fingerprint(root))
 
+    def test_os_scan_blocks_fixable_high_risk_and_failure(self):
+        import json
+        with tempfile.TemporaryDirectory() as temporary:
+            report = Path(temporary) / 'scan.json'
+            report.write_text(json.dumps({'Results': [{'Vulnerabilities': [
+                {'Severity': 'HIGH', 'FixedVersion': 'patched'}]}]}))
+            with patch.object(release, 'command'):
+                with self.assertRaisesRegex(RuntimeError, 'Fixable'):
+                    release.scan_os_packages('candidate', report)
+            with patch.object(release, 'command', side_effect=RuntimeError('scanner unavailable')):
+                with self.assertRaisesRegex(RuntimeError, 'scanner unavailable'):
+                    release.scan_os_packages('candidate', report)
+
+    def test_os_scan_reports_unfixed_and_lower_severity(self):
+        import json
+        with tempfile.TemporaryDirectory() as temporary:
+            report = Path(temporary) / 'scan.json'
+            report.write_text(json.dumps({'Results': [{'Vulnerabilities': [
+                {'Severity': 'HIGH'}, {'Severity': 'LOW', 'FixedVersion': 'patched'}]}]}))
+            with patch.object(release, 'command'):
+                summary = release.scan_os_packages('candidate', report)
+            self.assertEqual(summary['HIGH'], 1)
+            self.assertEqual(summary['LOW'], 1)
+
     def test_previous_release_base_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

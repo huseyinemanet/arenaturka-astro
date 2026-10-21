@@ -46,7 +46,7 @@ def fingerprint(root):
         for item in sorted(path.rglob('*')) if path.is_dir() else [path]:
             if item.is_symlink():
                 raise RuntimeError('Build input symlinks are not permitted: ' + str(item))
-            if item.is_file() and '__pycache__' not in item.parts and item.name not in ('release-state.json', 'runtime.env', '.DS_Store') and not item.name.startswith('._'):
+            if item.is_file() and '__pycache__' not in item.parts and item.name not in ('release-state.json', 'runtime.env', 'os-security-scan.json', '.DS_Store') and not item.name.startswith('._'):
                 result[str(item.relative_to(root))] = hashlib.sha256(item.read_bytes()).hexdigest()
     return result
 
@@ -54,7 +54,7 @@ def fingerprint(root):
 def validate_dockerfiles(root):
     dockerfile = (root / 'Dockerfile').read_text()
     bases = re.findall(r'(?im)^FROM\s+(\S+)', dockerfile)
-    if bases != ['node:24-bookworm-slim', 'node:24-bookworm-slim']:
+    if bases != ['node:24.22.1-bookworm-slim', 'node:24.22.1-bookworm-slim']:
         raise RuntimeError('Both stages must start from the official Node base, never a release')
     if (root / 'Dockerfile.release').read_text() != dockerfile:
         raise RuntimeError('Dockerfile.release must match the independent Dockerfile')
@@ -917,6 +917,20 @@ def switch(root, old_compose, new_image, new_id, old_id, verify):
         raise
 
 
+def scan_os_packages(image, report):
+    """Keep distro vulnerabilities separate from npm and reject fixable high risks."""
+    command('trivy', 'image', '--scanners', 'vuln', '--pkg-types', 'os',
+            '--format', 'json', '--output', str(report), image, stream=True)
+    result = json.loads(report.read_text())
+    vulnerabilities = [v for row in result.get('Results', []) for v in row.get('Vulnerabilities', [])]
+    summary = {level: sum(v.get('Severity') == level for v in vulnerabilities)
+               for level in ('CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN')}
+    print('OS vulnerability scan: ' + json.dumps(summary), flush=True)
+    if any(v.get('Severity') in ('CRITICAL', 'HIGH') and v.get('FixedVersion') for v in vulnerabilities):
+        raise RuntimeError('Fixable high/critical OS vulnerabilities prevent release')
+    return summary
+
+
 def deploy(root, secret):
     lock = open('/tmp/arenaturka-deployment.lock', 'a')
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
@@ -968,6 +982,11 @@ def deploy(root, secret):
         candidate = inspect('image', image)
         if len(candidate['RootFS']['Layers']) > 32:
             raise RuntimeError('Candidate has unexpected layer depth')
+        runtime = json.loads(command('docker', 'run', '--rm', image, 'node', '-e',
+                                     'console.log(JSON.stringify({node:process.version,sqlite:process.versions.sqlite}))'))
+        if runtime['node'] != 'v24.22.1':
+            raise RuntimeError('Candidate must run patched Node.js v24.22.1')
+        os_scan = scan_os_packages(image, stage / 'os-security-scan.json')
         migration_summary = isolated_verify(image, previous, root)
         if (reviewed_commit(root) != commit or fingerprint(root) != expected
                 or (root / 'compose.yaml').read_text() != compose
@@ -993,9 +1012,10 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
-                 'schema_migrations': migration_summary,
+                 'gates': ['patched-node-runtime', 'os-security-scan', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
+                 'schema_migrations': migration_summary, 'runtime_versions': runtime, 'os_security': os_scan,
                  'source_hashes': expected}
+        atomic_write(root / 'deploy/os-security-scan.json', (stage / 'os-security-scan.json').read_text())
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')
         cleanup(candidate['Id'], previous)
         print(json.dumps({'status': 'verified', 'image': image,
