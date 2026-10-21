@@ -1,0 +1,9 @@
+---
+import MediaTabs from './MediaTabs.astro';
+interface Props {albums?:boolean}
+const {albums=false}=Astro.props;
+---
+<section class="panel media-library-panel">
+ <div class="table-toolbar"><MediaTabs albums={albums} framed/></div>
+ <slot/>
+</section>
