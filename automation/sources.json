@@ -1,61 +1,141 @@
 {
-  "version": 1,
+  "version": 2,
   "timezone": "Europe/Istanbul",
   "sources": [
     {
       "name": "IGN",
       "url": "https://www.ign.com/news",
-      "role": "global"
+      "role": "global",
+      "access": {
+        "preferred": "unavailable_in_current_environment",
+        "status": "policy_blocked",
+        "verified_on": "2026-10-21",
+        "reason": "Reader non-retryable error; browser site-safety gate explicitly denied access. Root cause of domain classification is unavailable.",
+        "coverage_alternatives": [
+          "GameSpot",
+          "PC Gamer",
+          "GamesRadar+",
+          "VGC",
+          "Gematsu"
+        ],
+        "retry_rule": "Do not bypass the policy via another tool, proxy, mirror or feed. Recheck only after the environment policy changes. Alternative reporting does not count as this source read."
+      }
     },
     {
       "name": "GameSpot",
       "url": "https://www.gamespot.com/category/news/",
-      "role": "global"
+      "role": "global",
+      "access": {
+        "preferred": "rendered_browser",
+        "fallback": "rendered_browser",
+        "require_article_timestamp": true,
+        "verified_on": "2026-10-21",
+        "reason": "Reader returned a two-month-old cached listing; live browser returned October 20 articles."
+      }
     },
     {
       "name": "PC Gamer",
       "url": "https://www.pcgamer.com/",
-      "role": "pc"
+      "role": "pc",
+      "access": {
+        "preferred": "web_reader",
+        "fallback": "rendered_browser",
+        "require_article_timestamp": true
+      }
     },
     {
       "name": "Eurogamer",
       "url": "https://www.eurogamer.net/",
-      "role": "global"
+      "role": "global",
+      "access": {
+        "preferred": "unavailable_in_current_environment",
+        "status": "policy_blocked",
+        "verified_on": "2026-10-21",
+        "reason": "Reader non-retryable error; browser site-safety gate explicitly denied access. Root cause of domain classification is unavailable.",
+        "coverage_alternatives": [
+          "GameSpot",
+          "PC Gamer",
+          "GamesRadar+",
+          "VGC",
+          "Gematsu"
+        ],
+        "retry_rule": "Do not bypass the policy via another tool, proxy, mirror or feed. Recheck only after the environment policy changes. Alternative reporting does not count as this source read."
+      }
     },
     {
       "name": "GamesRadar+",
       "url": "https://www.gamesradar.com/",
-      "role": "global"
+      "role": "global",
+      "access": {
+        "preferred": "web_reader",
+        "fallback": "rendered_browser",
+        "require_article_timestamp": true
+      }
     },
     {
       "name": "VGC",
       "url": "https://www.videogameschronicle.com/",
-      "role": "industry"
+      "role": "industry",
+      "access": {
+        "preferred": "web_reader",
+        "fallback": "rendered_browser",
+        "require_article_timestamp": true
+      }
     },
     {
       "name": "Gematsu",
       "url": "https://www.gematsu.com/",
-      "role": "announcements"
+      "role": "announcements",
+      "access": {
+        "preferred": "web_reader",
+        "fallback": "rendered_browser",
+        "require_article_timestamp": true
+      }
     },
     {
       "name": "Rockstar Newswire",
       "url": "https://www.rockstargames.com/newswire",
-      "role": "primary"
+      "role": "primary",
+      "access": {
+        "preferred": "rendered_browser",
+        "fallback": "rendered_browser",
+        "require_article_timestamp": true,
+        "verified_on": "2026-10-21",
+        "reason": "Reader returned zero lines; rendered Newswire loaded dated article links."
+      }
     },
     {
       "name": "PlayStation Blog",
       "url": "https://blog.playstation.com/",
-      "role": "primary"
+      "role": "primary",
+      "access": {
+        "preferred": "web_reader",
+        "fallback": "rendered_browser",
+        "require_article_timestamp": true
+      }
     },
     {
       "name": "Xbox Wire",
       "url": "https://news.xbox.com/",
-      "role": "primary"
+      "role": "primary",
+      "access": {
+        "preferred": "web_reader",
+        "fallback": "rendered_browser",
+        "require_article_timestamp": true
+      }
     },
     {
       "name": "Steam News",
       "url": "https://store.steampowered.com/news/",
-      "role": "primary"
+      "role": "primary",
+      "access": {
+        "preferred": "rendered_browser",
+        "fallback": "rendered_browser",
+        "require_article_timestamp": true,
+        "verified_on": "2026-10-21",
+        "reason": "Reader returned only an image; rendered hub loaded event cards and article dialogs.",
+        "notes": "Hub mixes official app announcements and press curators. Verify publisher/app identity; a curator article is secondary reporting, not an official Steam statement."
+      }
     }
   ],
   "watchlist": [
@@ -64,5 +144,5 @@
       "reason": "User-selected launch coverage; verify every date from current primary sources."
     }
   ],
-  "discovery_note": "These are discovery entrypoints, not verified feeds. Record access failures and actual article timestamps. Follow original announcements and named reporting; never treat copied coverage as independent confirmation."
+  "discovery_note": "Read access instructions per source. URLs are discovery entrypoints, not verified RSS feeds. A loaded header, empty JS shell or stale cached listing is not a successful scan. Record coverage gaps; alternative reporting does not imply the inaccessible source was read."
 }
