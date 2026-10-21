@@ -27,7 +27,7 @@ export function createDatabaseAdmission({capacity=32,timeoutMs=1000,maxAttempts=
  }
  function attempt(){
   scheduled=null;const job=active;if(!job)return;
-  try{check(job);job.authorize?.();job.attempts++;const value=job.callback();if(value&&typeof value.then==='function'){void value.catch(()=>{});throw new Error('Database callbacks must be synchronous');}finish(job,null,value);}
+  try{check(job);job.attempts++;job.authorize?.();const value=job.callback();if(value&&typeof value.then==='function'){void value.catch(()=>{});throw new Error('Database callbacks must be synchronous');}finish(job,null,value);}
   catch(error){
    if(isDatabaseBusy(error)&&job.attempts<maxAttempts&&Date.now()<job.deadline&&!job.signal?.aborted){counts.retries++;scheduled=setTimeout(attempt,Math.min(100,10*2**Math.min(job.attempts,4)));}
    else finish(job,isDatabaseBusy(error)?new DatabaseAdmissionError('DATABASE_TIMEOUT'):error);

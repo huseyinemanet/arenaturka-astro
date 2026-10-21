@@ -18,3 +18,11 @@ test('Every queued write and lock retry rechecks the captured administrator; rev
   assert.equal(unguarded,42);assert.equal(adminUnauthorized().status,401);
  }finally{admission.close();}
 });
+
+test('Authorization reads that encounter SQLite contention share the same bounded attempt count',async()=>{
+ const admission=createDatabaseAdmission({maxAttempts:2,timeoutMs:1000});let checks=0,writes=0;
+ try{
+  await assert.rejects(withDatabaseAuthorization(()=>{checks++;const error=new Error('busy authorization read');error.code='SQLITE_BUSY';throw error;},()=>admission.run(()=>{writes++;})),error=>error.code==='DATABASE_TIMEOUT');
+  assert.equal(checks,2);assert.equal(writes,0);assert.equal(admission.status().counts.retries,1);
+ }finally{admission.close();}
+});
