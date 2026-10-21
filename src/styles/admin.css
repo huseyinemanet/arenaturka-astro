@@ -559,6 +559,7 @@
 
 .admin-surface .comment-card-head > div{gap:0}
 
+.admin-surface [data-software-updates]>.software-updates-note{margin:0;padding:0 var(--admin-card-padding) var(--admin-card-padding);line-height:1.6}
 .admin-surface [data-software-updates]>.site-empty{width:auto;margin:0 var(--admin-card-padding) var(--admin-card-padding)}
 
 /* Empty results inside unpadded admin panels use the shared card inset. */

@@ -21,7 +21,7 @@ test('zero updates renders shadcn Empty without table or copy action',()=>{
  assert.equal(buildSoftwareUpdatePrompt([]),'');
  const html=renderToStaticMarkup(createElement(SoftwareUpdates,{rows:[]}));
  assert.match(html,/data-slot="empty"/);
- assert.match(html,/Yeni kararlı sürüm yok/);
+ assert.match(html,/Uygulanabilir güncelleme yok/);
  assert.doesNotMatch(html,/data-slot="table"|AI güncelleme promptunu kopyala/);
 });
 test('unknown versions cannot produce a false all-current Empty state',()=>{
@@ -29,10 +29,10 @@ test('unknown versions cannot produce a false all-current Empty state',()=>{
  assert.match(html,/Doğrulanmış güncelleme yok/);
  assert.doesNotMatch(html,/Tüm yazılımlar güncel/);
 });
-test('waiting updates remain visible with reasons but cannot enter the copy prompt',()=>{
+test('waiting updates stay out of the visible table and copy prompt',()=>{
  const waiting={...row,key:'sqlite',label:'SQLite',state:'waiting',statusLabel:'Node.js bekleniyor',reason:'Yeni LTS imajı bekleniyor.'};
  const html=renderToStaticMarkup(createElement(SoftwareUpdates,{rows:[waiting]}));
- assert.match(html,/Node.js bekleniyor/);assert.match(html,/Yeni LTS imajı bekleniyor/);
+ assert.doesNotMatch(html,/Paket kanalı veya uyumluluk bekleyenler|Node.js bekleniyor|Yeni LTS imajı bekleniyor|data-slot="table"/);
  assert.match(html,/Uygulanabilir güncelleme yok/);
  assert.doesNotMatch(html,/Tüm yazılımlar güncel|AI güncelleme promptunu kopyala|Güncelleme var/);
  assert.equal(buildSoftwareUpdatePrompt([waiting]),'');
