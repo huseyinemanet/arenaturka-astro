@@ -1,5 +1,11 @@
 import {useEffect,useRef,useState} from 'react';
 import {Button} from './ui/button';
+import {Attachment,AttachmentMedia,AttachmentContent,AttachmentTitle,AttachmentDescription,AttachmentActions,AttachmentAction} from './ui/attachment';
+import {IconGripDotsVerticalOutline12} from 'nucleo-ui-outline-12/components/IconGripDotsVerticalOutline12';
+import {IconArrowUpOutline12} from 'nucleo-ui-outline-12/components/IconArrowUpOutline12';
+import {IconArrowDownOutline12} from 'nucleo-ui-outline-12/components/IconArrowDownOutline12';
+import {IconXmarkOutline12} from 'nucleo-ui-outline-12/components/IconXmarkOutline12';
+import {NUCLEO_STROKE_WIDTH} from '../lib/nucleo-manifest.mjs';
 import {Input} from './ui/input';
 import {Label} from './ui/label';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription,DialogFooter} from './ui/dialog';
@@ -9,11 +15,18 @@ import {readAdminResult,navigateAdminResult,adminFailure} from '../lib/admin-act
 import {initUnsavedNavigation} from '../lib/unsaved-navigation';
 export default function AlbumEditor({album,csrf}:{album:Album|null;csrf:string}){
  const [name,setName]=useState(album?.name||''),[items,setItems]=useState<MediaItem[]>(album?.items||[]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[conflict,setConflict]=useState(false),[confirm,setConfirm]=useState(false),[ready,setReady]=useState(false);
+ const [draggedId,setDraggedId]=useState<number|null>(null),[dropTarget,setDropTarget]=useState<number|null>(null),[announcement,setAnnouncement]=useState('');
  const drag=useRef<number|null>(null),dirty=useRef(false),leaving=useRef(false),saving=useRef(false);
  dirty.current=name!==(album?.name||'')||JSON.stringify(items.map(i=>i.id))!==JSON.stringify((album?.items||[]).map(i=>i.id));
  useEffect(()=>{setReady(true);const receive=(e:Event)=>setItems((e as CustomEvent<MediaItem[]>).detail);document.addEventListener('arena-album-media-selected',receive);return ()=>document.removeEventListener('arena-album-media-selected',receive);},[]);
  useEffect(()=>{initUnsavedNavigation({isDirty:()=>dirty.current||saving.current,isLeaving:()=>leaving.current,allowLeave:()=>{leaving.current=true;}});const restore=(event:PageTransitionEvent)=>{if(event.persisted){leaving.current=false;saving.current=false;setBusy(false);}};window.addEventListener('pageshow',restore);return ()=>window.removeEventListener('pageshow',restore);},[]);
- const move=(from:number,to:number)=>{if(to<0||to>=items.length)return;setItems(current=>{const next=[...current];const [item]=next.splice(from,1);next.splice(to,0,item);return next;});};
+ const resetDrag=()=>{drag.current=null;setDraggedId(null);setDropTarget(null);};
+ const move=(from:number,to:number)=>{if(busy||from<0||to<0||from>=items.length||to>=items.length||from===to)return;setItems(current=>{const next=[...current];const [item]=next.splice(from,1);next.splice(to,0,item);return next;});setAnnouncement(`${items[from].title||items[from].name}, ${to+1}. sıraya taşındı.`);};
+ const remove=(index:number)=>{
+  const item=items[index],next=items[index+1]||items[index-1];
+  setItems(current=>current.filter(i=>i.id!==item.id));setAnnouncement(`${item.title||item.name} albümden çıkarıldı.`);
+  requestAnimationFrame(()=>document.querySelector<HTMLButtonElement>(next?`[data-album-media-id="${next.id}"] .album-drag-handle`:'.album-add-images')?.focus());
+ };
  const save=async(remove=false)=>{
   if(saving.current)return;saving.current=true;setBusy(true);setError('');setConfirm(false);
   try{
@@ -30,9 +43,27 @@ export default function AlbumEditor({album,csrf}:{album:Album|null;csrf:string})
   {conflict&&<p className="mb-4">Yazdıkların korunuyor. <a className="text-link" href={location.pathname} target="_blank" rel="noopener">Güncel albümü yeni sekmede aç</a></p>}
   <form data-field-feedback-ready="true" className="panel p-5 grid gap-5" onSubmit={event=>{event.preventDefault();void save();}} aria-busy={busy}>
    <fieldset disabled={busy||!ready} className="grid gap-5 border-0 p-0 m-0 min-w-0"><div className="grid gap-2"><Label className="justify-start text-left" htmlFor="album-name">Albüm adı</Label><Input id="album-name" name="name" value={name} required maxLength={150} onChange={e=>setName(e.target.value)}/></div>
-   <div className="flex flex-wrap items-center gap-3"><Button type="button" variant="outline" onClick={()=>document.dispatchEvent(new CustomEvent('arena-pick-album-images',{detail:items}))}>Görsel ekle / Yeni görsel yükle</Button><span className="small muted">{items.length} / 200 fotoğraf · İlk fotoğraf albüm kapağıdır.</span></div>
+   <div className="flex flex-wrap items-center gap-3"><Button className="album-add-images" type="button" variant="outline" onClick={()=>document.dispatchEvent(new CustomEvent('arena-pick-album-images',{detail:items}))}>Görsel ekle / Yeni görsel yükle</Button><span className="small muted">{items.length} / 200 fotoğraf · İlk fotoğraf albüm kapağıdır.</span></div>
    {items.length>200&&<p role="alert">En fazla 200 fotoğraf seçebilirsin.</p>}
-   <ol className="album-editor-items">{items.map((item,index)=><li key={item.id} className="album-editor-row" draggable onDragStart={()=>{drag.current=index;}} onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(drag.current!==null)move(drag.current,index);drag.current=null;}} onDragEnd={()=>{drag.current=null;}}><img data-no-skeleton="" src={item.thumbnail} alt="" loading="lazy" width="96" height="60"/><div className="min-w-0"><strong>{index+1}. {item.title||item.name}</strong><p className="small muted">{item.alt||'Alternatif metin eklenmemiş'}</p></div><div className="flex flex-wrap gap-2"><Button type="button" size="sm" variant="outline" disabled={index===0} onClick={()=>move(index,index-1)} aria-label={`${index+1}. görseli yukarı taşı`}>Yukarı</Button><Button type="button" size="sm" variant="outline" disabled={index===items.length-1} onClick={()=>move(index,index+1)} aria-label={`${index+1}. görseli aşağı taşı`}>Aşağı</Button><Button type="button" size="sm" variant="ghost" onClick={()=>setItems(current=>current.filter(i=>i.id!==item.id))}>Albümden çıkar</Button></div></li>)}</ol>
+   <p id="album-order-help" className="sr-only">Kartları sürükleyerek sırala. Tutamaç üzerindeyken yukarı ve aşağı ok tuşlarını veya kartın taşıma düğmelerini kullan. Değişiklikler Kaydet ile uygulanır.</p>
+   <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{announcement}</p>
+   <ol className="media-grid album-editor-items" aria-label="Albüm görselleri">{items.map((item,index)=><li key={item.id} className="album-editor-row" data-album-media-id={item.id} data-dragging={draggedId===item.id||undefined} data-drop-target={dropTarget===item.id&&draggedId!==item.id||undefined} draggable={!busy&&ready}
+    onDragStart={event=>{if(busy||!ready||(event.target instanceof Element&&event.target.closest('button:not(.album-drag-handle)'))){event.preventDefault();return;}drag.current=item.id;setDraggedId(item.id);event.dataTransfer.effectAllowed='move';event.dataTransfer.setData('text/plain',String(item.id));}}
+    onDragOver={event=>{if(drag.current!==null&&!busy){event.preventDefault();event.dataTransfer.dropEffect='move';setDropTarget(item.id);}}}
+    onDragLeave={event=>{if(!event.currentTarget.contains(event.relatedTarget as Node))setDropTarget(null);}}
+    onDrop={event=>{if(drag.current===null)return;event.preventDefault();move(items.findIndex(i=>i.id===drag.current),index);resetDrag();}}
+    onDragEnd={resetDrag}>
+    <Attachment orientation="vertical" className="media-attachment album-editor-card w-full has-data-[slot=attachment-content]:w-full">
+     <AttachmentMedia variant="image"><img data-no-skeleton="" src={item.thumbnail||item.url} alt="" loading="lazy" decoding="async" draggable={false}/><span className="album-item-position">{index+1}{index===0?' · Kapak':''}</span></AttachmentMedia>
+     <Button type="button" variant="outline" size="icon-sm" className="album-drag-handle absolute top-3 left-3 size-9 min-h-9 bg-card max-sm:h-11 max-sm:min-h-11" aria-label={`${index+1}. görseli sırala`} aria-describedby="album-order-help" title="Sürükleyerek veya ok tuşlarıyla sırala" onKeyDown={event=>{if(event.key==='ArrowUp'||event.key==='ArrowDown'){event.preventDefault();move(index,index+(event.key==='ArrowUp'?-1:1));}}}><IconGripDotsVerticalOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/></Button>
+     <AttachmentContent><AttachmentTitle title={item.title||item.name}>{item.title||item.name}</AttachmentTitle><AttachmentDescription title={item.alt||'Alternatif metin eklenmemiş'}>{item.alt||'Alternatif metin eklenmemiş'}</AttachmentDescription></AttachmentContent>
+     <AttachmentActions className="static grid grid-cols-3 w-full gap-1 mt-auto group-data-[orientation=vertical]/attachment:static group-data-[orientation=vertical]/attachment:gap-1">
+      <AttachmentAction className="size-auto h-9 min-h-9 w-full max-sm:h-11 max-sm:min-h-11" type="button" variant="outline" disabled={index===0} onClick={()=>move(index,index-1)} aria-label={`${index+1}. görseli yukarı taşı`} title="Yukarı taşı"><IconArrowUpOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/></AttachmentAction>
+      <AttachmentAction className="size-auto h-9 min-h-9 w-full max-sm:h-11 max-sm:min-h-11" type="button" variant="outline" disabled={index===items.length-1} onClick={()=>move(index,index+1)} aria-label={`${index+1}. görseli aşağı taşı`} title="Aşağı taşı"><IconArrowDownOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/></AttachmentAction>
+      <AttachmentAction className="size-auto h-9 min-h-9 w-full max-sm:h-11 max-sm:min-h-11" type="button" variant="outline" onClick={()=>remove(index)} aria-label={`${index+1}. görseli albümden çıkar`} title="Albümden çıkar"><IconXmarkOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/></AttachmentAction>
+     </AttachmentActions>
+    </Attachment>
+   </li>)}</ol>
    {!items.length&&<p className="muted">Boş albümü kaydedebilirsin. Habere eklemek için en az bir fotoğraf ekle.</p>}
    {published>0&&<p className="album-impact">Bu albüm {published} yayınlanmış içerikte kullanılıyor. Kaydettiğinde bu içeriklerdeki albüm de güncellenecek.</p>}
    <div className="flex flex-wrap gap-3"><Button type="submit" disabled={!name.trim()||items.length>200}>{busy?'Kaydediliyor…':'Kaydet'}</Button>{album&&<Button type="button" variant="destructive" disabled={usage.length>0} onClick={()=>setConfirm(true)}>Albümü sil</Button>}</div>
