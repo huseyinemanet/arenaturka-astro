@@ -2,6 +2,10 @@
 
 ## Güncel ton ayarı: 21 Ekim 2026
 
+Bilgiyi doğrudan anlat. “Bu, ... anlamına gelmiyor”, “Bu demek değil ki”, “X değil, Y” gibi varsayılan bir yanlış anlamayı düzeltmeye çalışan kalıpları rutin açıklama olarak kullanma. Okurun aklına gelmeyen bir iddiayı önce ortaya atıp sonra çürütme. Gerekli sınırı veya koşulu somut biçimde söyle; kaynakta gerçekten bulunan bir yanlış bilgiyi düzeltmek gerekiyorsa bunu açıkça atfet. Son okumada yalnız bu sözleri değil, aynı düşünceyi farklı kelimelerle kuran gereksiz karşıtlıkları da düzelt.
+
+Örnek: “Buradaki sıfırlama, kazanılan ilerlemenin silinmesi anlamına gelmiyor” yerine “Seviye ve toplam AP korunacak; oyuncular ellerindeki puanları yeniden dağıtacak.” Bu örnek yalnız anlatım içindir; oyun bilgisi güncel kaynaktan doğrulanır.
+
 Şapkalı harf kullanılmaz; normal a, i, u tercih edilir. Örnek: resmi, hala, imkan, hikaye. Normal Türkçe karakterler korunur.
 
 Samimi, rahat ve hafif esprili bir oyun yayını sesi. Okura sürekli ne yapacağını söyleme. Haber, ilginç bir gelişmeyi anlaşılır anlatınca zaten işini yapmıştır. Her bilgiye bir tavsiye, tasarruf dersi veya “oyuncuya faydası” paragrafı eklemek gerekmez. Gerektiğinde yorum yap, espriyi konunun içinden çıkar; okura ders veren ya da onu korumaya çalışan bir tona girme.
