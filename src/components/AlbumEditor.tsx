@@ -11,6 +11,7 @@ import type {Album} from '../lib/album-types';
 import type {MediaItem} from '../lib/render-models';
 import {readAdminResult,navigateAdminResult,adminFailure} from '../lib/admin-actions';
 import {initUnsavedNavigation} from '../lib/unsaved-navigation';
+import {confirmDestructiveAction} from '../lib/admin-confirm';
 export default function AlbumEditor({album,csrf}:{album:Album|null;csrf:string}){
  const [name,setName]=useState(album?.name||''),[items,setItems]=useState<MediaItem[]>(album?.items||[]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[conflict,setConflict]=useState(false),[confirm,setConfirm]=useState(false),[ready,setReady]=useState(false);
  const [draggedId,setDraggedId]=useState<number|null>(null),[dropTarget,setDropTarget]=useState<number|null>(null),[announcement,setAnnouncement]=useState('');
@@ -20,8 +21,12 @@ export default function AlbumEditor({album,csrf}:{album:Album|null;csrf:string})
  useEffect(()=>{initUnsavedNavigation({isDirty:()=>dirty.current||saving.current,isLeaving:()=>leaving.current,allowLeave:()=>{leaving.current=true;}});const restore=(event:PageTransitionEvent)=>{if(event.persisted){leaving.current=false;saving.current=false;setBusy(false);}};window.addEventListener('pageshow',restore);return ()=>window.removeEventListener('pageshow',restore);},[]);
  const resetDrag=()=>{drag.current=null;setDraggedId(null);setDropTarget(null);};
  const move=(from:number,to:number)=>{if(busy||from<0||to<0||from>=items.length||to>=items.length||from===to)return;setItems(current=>{const next=[...current];const [item]=next.splice(from,1);next.splice(to,0,item);return next;});setAnnouncement(`${items[from].title||items[from].name}, ${to+1}. sıraya taşındı.`);};
- const remove=(index:number)=>{
+ const remove=async(index:number)=>{
+  if(busy||!ready)return;
   const item=items[index],next=items[index+1]||items[index-1];
+  if(!item)return;
+  const accepted=await confirmDestructiveAction({title:'Görsel albümden çıkarılsın mı?',description:`“${item.title||item.name}” albümden çıkarılacak. Görsel medya kütüphanesinde kalır. Değişiklik Kaydet'e bastığında uygulanır.`,actionLabel:'Albümden çıkar'});
+  if(!accepted)return;
   setItems(current=>current.filter(i=>i.id!==item.id));setAnnouncement(`${item.title||item.name} albümden çıkarıldı.`);
   requestAnimationFrame(()=>document.querySelector<HTMLElement>(next?`[data-album-media-id="${next.id}"]`:'.album-add-images')?.focus());
  };
@@ -56,7 +61,7 @@ export default function AlbumEditor({album,csrf}:{album:Album|null;csrf:string})
      <AttachmentMedia variant="image"><img data-no-skeleton="" src={item.thumbnail||item.url} alt="" loading="lazy" decoding="async" draggable={false}/><span className="album-item-position">{index+1}{index===0?' · Kapak':''}</span></AttachmentMedia>
      <AttachmentContent><AttachmentTitle title={item.title||item.name}>{item.title||item.name}</AttachmentTitle></AttachmentContent>
      <AttachmentActions>
-      <AttachmentAction className="size-8 bg-white text-neutral-900 shadow-sm max-sm:size-11" type="button" variant="outline" onClick={()=>remove(index)} aria-label={`${index+1}. görseli albümden çıkar`} title="Albümden çıkar"><IconXmarkOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/></AttachmentAction>
+      <AttachmentAction className="size-8 bg-white text-neutral-900 shadow-sm max-sm:size-11" type="button" variant="outline" onClick={()=>void remove(index)} aria-label={`${index+1}. görseli albümden çıkar`} title="Albümden çıkar"><IconXmarkOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/></AttachmentAction>
      </AttachmentActions>
     </Attachment>
    </li>)}</ol>
