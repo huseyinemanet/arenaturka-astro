@@ -571,7 +571,6 @@
 .admin-surface .album-editor-items{padding:0;margin:0;list-style:none}
 .admin-surface .album-editor-row{min-width:0;border-radius:12px;cursor:grab}
 .admin-surface .album-editor-row[data-dragging]{opacity:.5;cursor:grabbing}
-.admin-surface .album-editor-row[data-drop-target]{outline:2px solid var(--primary);outline-offset:3px}
+.admin-surface .album-editor-row:focus-visible,.admin-surface .album-editor-row[data-drop-target]{outline:2px solid var(--primary);outline-offset:3px}
 .admin-surface .album-editor-card{height:100%}
-.admin-surface .album-editor-card .album-drag-handle{z-index:1;cursor:grab;touch-action:pan-y}
 .admin-surface .album-editor-card .album-item-position{position:absolute;bottom:8px;left:8px;padding:3px 7px;border-radius:5px;background:#000b;color:#fff;font-size:12px;pointer-events:none}
