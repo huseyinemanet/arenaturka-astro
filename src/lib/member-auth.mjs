@@ -40,8 +40,9 @@ export function consumeGoogleState(state,browser,now=Math.floor(Date.now()/1000)
  if(typeof state!=='string'||typeof browser!=='string'||state.length!==64||browser.length!==64)return null;
  const row=one('SELECT * FROM oauth_states WHERE state_hash=?',digest(state));
  if(!row||row.expires_at<=now||!safeEqual(row.browser_hash,digest(browser)))return null;
+ const adminFlow=one('SELECT session_hash,identity_version,created_at FROM admin_oauth_flows WHERE state_hash=?',digest(state));
  const deleted=run('DELETE FROM oauth_states WHERE state_hash=?',digest(state));
- return deleted.changes===1?row:null;
+ return deleted.changes===1?{...row,adminFlow}:null;
 }
 export async function verifyGoogleCode(code,state){
  const client=new OAuth2Client(process.env.GOOGLE_OAUTH_CLIENT_ID,process.env.GOOGLE_OAUTH_CLIENT_SECRET,googleCallback());
@@ -67,9 +68,9 @@ export function memberForGoogle(payload,now=Math.floor(Date.now()/1000)){
   run('INSERT INTO google_accounts VALUES(?,?,?)',payload.sub,member.id,now);clearIdentityActor();db.exec('COMMIT');return member;
  }catch(error){db.exec('ROLLBACK');throw error;}
 }
-export function createMemberSession(memberId,now=Math.floor(Date.now()/1000)){
+export function createMemberSession(memberId,now=Math.floor(Date.now()/1000),{adminVerified=false}={}){
  const raw=token();run('DELETE FROM member_sessions WHERE expires_at<>0 AND expires_at<=?',now);
- run('INSERT INTO member_sessions VALUES(?,?,?,?)',digest(raw),memberId,token(),0);return raw;
+ run('INSERT INTO member_sessions VALUES(?,?,?,?)',digest(raw),memberId,token(),0);if(adminVerified)grantAdminSession(digest(raw),now);return raw;
 }
 /** @returns {import('./session-types').MemberSession | null | undefined} */
 export function readMemberSession(raw,now=Math.floor(Date.now()/1000),{upgrade=true}={}){
@@ -85,7 +86,19 @@ export function readMemberSession(raw,now=Math.floor(Date.now()/1000),{upgrade=t
  * @param {import('./session-types').MemberSession | null | undefined} member
  * @returns {import('./session-types').MemberAdminSession | null}
  */
-export function memberAdminSession(member){
- if(member?.role!=='admin'||member.source_active!==1)return null;
+export function memberAdminSession(member,now=Math.floor(Date.now()/1000)){
+ if(member?.role!=='admin'||member.source_active!==1||!one(`SELECT 1 FROM admin_elevations e JOIN member_sessions s ON s.token_hash=e.session_hash JOIN members m ON m.id=s.member_id JOIN member_identity_versions v ON v.member_id=m.id AND v.deleted=0 WHERE e.session_hash=? AND e.expires_at>? AND e.identity_version=v.version AND m.role='admin' AND m.source_active=1 AND (s.expires_at=0 OR s.expires_at>?)`,member.token_hash,now,now))return null;
  return {auth_kind:'member',member_id:member.member_id,username:member.login,token_hash:member.token_hash,csrf:member.csrf,expires_at:member.expires_at};
+}
+
+export const ADMIN_ELEVATION_SECONDS=12*3600;
+export function grantAdminSession(sessionHash,now=Math.floor(Date.now()/1000),expectedVersion=null){
+ const current=one(`SELECT v.version FROM member_sessions s JOIN members m ON m.id=s.member_id JOIN member_identity_versions v ON v.member_id=m.id AND v.deleted=0 WHERE s.token_hash=? AND m.role='admin' AND m.source_active=1 AND (s.expires_at=0 OR s.expires_at>?)`,sessionHash,now);
+ if(!current||(expectedVersion!==null&&current.version!==expectedVersion))return false;
+ run('INSERT INTO admin_elevations VALUES(?,?,?,?) ON CONFLICT(session_hash) DO UPDATE SET identity_version=excluded.identity_version,verified_at=excluded.verified_at,expires_at=excluded.expires_at',sessionHash,current.version,now,now+ADMIN_ELEVATION_SECONDS);return true;
+}
+export function beginAdminGoogle(member,now=Math.floor(Date.now()/1000)){
+ const flow=beginGoogle('/',now),url=new URL(flow.url),state=url.searchParams.get('state');
+ run('INSERT INTO admin_oauth_flows VALUES(?,?,?,?)',digest(state),member.token_hash,member.identity_version,now);
+ url.searchParams.set('max_age','0');flow.url=url.href;return flow;
 }

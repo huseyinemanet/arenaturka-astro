@@ -66,6 +66,12 @@
       "name": "0011-media-albums.mjs",
       "checksum": "208a17ba565913d7d24c176bb8a55b1005fc4ea23d0659a194cfeec2c66671df",
       "minimumReaderVersion": 10
+    },
+    {
+      "version": 12,
+      "name": "0012-admin-elevation.mjs",
+      "checksum": "0c4873da217db5a9064f36ed50dfbefc0a321dce772f110dab333b50180c1ff6",
+      "minimumReaderVersion": 11
     }
   ]
 }

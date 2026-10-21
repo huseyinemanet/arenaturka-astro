@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Exercise the exact rate-limit map in a disposable loopback Nginx instance."""
+from collections import Counter
+from http.server import BaseHTTPRequestHandler,ThreadingHTTPServer
+from pathlib import Path
+import http.client
+import socket
+import subprocess
+import tempfile
+import threading
+import time
+
+class Upstream(BaseHTTPRequestHandler):
+    def do_POST(self):self.send_response(204);self.end_headers()
+    def do_GET(self):self.send_response(204);self.end_headers()
+    def log_message(self,*args):pass
+
+def main():
+    upstream=ThreadingHTTPServer(('127.0.0.1',0),Upstream)
+    threading.Thread(target=upstream.serve_forever,daemon=True).start()
+    with socket.socket() as reservation:
+        reservation.bind(('127.0.0.1',0));port=reservation.getsockname()[1]
+    with tempfile.TemporaryDirectory(prefix='arena-nginx-check-',dir='/dev/shm') as directory:
+        root=Path(directory);root.chmod(0o755)
+        policy=(Path(__file__).with_name('auth-limits-nginx.conf')).read_text()
+        config=root/'nginx.conf'
+        config.write_text(f'''pid {root}/pid;
+error_log {root}/error.log;
+events {{ worker_connections 64; }}
+http {{
+ access_log off;
+ {policy}
+ server {{ listen 127.0.0.1:{port};
+ set_real_ip_from 127.0.0.2;
+ real_ip_header CF-Connecting-IP;
+ location / {{ limit_req zone=arena_auth burst=10 nodelay; limit_req_status 429;
+ proxy_pass http://127.0.0.1:{upstream.server_port}; }}
+ }}
+}}''')
+        subprocess.run(['nginx','-t','-c',str(config)],check=True,capture_output=True)
+        subprocess.run(['nginx','-c',str(config)],check=True)
+        try:
+            def request(path='/admin/dogrula',method='POST',source='127.0.0.1',ip='198.51.100.1'):
+                connection=http.client.HTTPConnection('127.0.0.1',port,timeout=5,source_address=(source,0))
+                connection.request(method,path,headers={'CF-Connecting-IP':ip,'X-Real-IP':ip,'X-Forwarded-For':ip})
+                response=connection.getresponse();status=response.status;response.read();connection.close();return status
+            for _ in range(20):assert request(method='GET')==204
+            untrusted=[request(ip='198.51.100.'+str(i+1)) for i in range(16)]
+            assert untrusted.count(429)>=5 and untrusted.count(204)==11,Counter(untrusted)
+            # Only the configured trusted proxy may select distinct client keys.
+            assert all(request(source='127.0.0.2',ip='203.0.113.'+str(i+1))==204 for i in range(16))
+            trusted=[request(source='127.0.0.2',ip='192.0.2.10') for _ in range(16)]
+            assert trusted.count(429)>=5,Counter(trusted)
+            print('PASS Nginx 30/min burst 10, 429, GET exemption, trusted proxy clients and untrusted spoof resistance')
+        finally:
+            subprocess.run(['nginx','-c',str(config),'-s','quit'],check=True)
+            for _ in range(40):
+                if not (root/'pid').exists():break
+                time.sleep(.05)
+    upstream.shutdown()
+
+if __name__=='__main__':main()

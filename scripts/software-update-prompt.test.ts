@@ -21,7 +21,7 @@ test('zero updates renders shadcn Empty without table or copy action',()=>{
  assert.equal(buildSoftwareUpdatePrompt([]),'');
  const html=renderToStaticMarkup(createElement(SoftwareUpdates,{rows:[]}));
  assert.match(html,/data-slot="empty"/);
- assert.match(html,/Tüm yazılımlar güncel/);
+ assert.match(html,/Yeni kararlı sürüm yok/);
  assert.doesNotMatch(html,/data-slot="table"|AI güncelleme promptunu kopyala/);
 });
 test('unknown versions cannot produce a false all-current Empty state',()=>{

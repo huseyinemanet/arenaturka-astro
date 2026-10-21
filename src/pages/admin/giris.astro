@@ -8,6 +8,7 @@ import AdminAlert from "../../components/AdminAlert";
 import Management from '../../layouts/Management.astro';
 import Icon from '../../components/Icon.astro';
 if(Astro.locals.admin)return Astro.redirect('/admin');
+if(Astro.locals.member?.role==='admin')return Astro.redirect('/admin/dogrula',303);
 const error=Astro.url.searchParams.has('hata');
 ---
 <Management title="Yönetici girişi">

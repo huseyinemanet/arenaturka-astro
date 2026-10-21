@@ -757,6 +757,47 @@ def verify_database_contention(base, data, cookie, csrf, container):
     print('PASS HTTP SQLite contention, responsive public/error routes, bounded retry/deadline, conflicts, disconnect cancellation and recovery',flush=True)
 
 
+def verify_admin_elevation(base, data):
+    if not base.startswith('http://127.0.0.1:'):
+        raise RuntimeError('Elevation fault checks require an isolated candidate')
+    raw, csrf, salt = secrets.token_hex(32), secrets.token_hex(32), secrets.token_hex(16)
+    password = 'synthetic elevation password 123'
+    hashed = salt + ':' + hashlib.scrypt(password.encode(), salt=salt.encode(), n=32768, r=8, p=1, dklen=64, maxmem=64*1024*1024).hex()
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        member_id = db.execute("INSERT INTO members(login,display_name,email,registered_at,role,source_active) VALUES(?,?,?,1,'admin',1)",
+                               ('elevation-'+raw, 'Release admin', raw+'@example.test')).lastrowid
+        db.execute('INSERT INTO member_credentials VALUES(?,?,?,1)', (member_id, hashed, raw+'@example.test'))
+        db.execute('INSERT INTO member_sessions VALUES(?,?,?,0)', (hashlib.sha256(raw.encode()).hexdigest(), member_id, csrf))
+    cookie='arena_member='+raw
+    fields={'csrf': csrf, 'password': password}
+    if request(base,'/api/jobs',cookie=cookie)[0]!=401 or request(base,'/admin',cookie=cookie)[0]!=303:
+        raise RuntimeError('Persistent membership bypassed fresh administrator verification')
+    if request(base,'/admin/dogrula',cookie=cookie)[0]!=200:
+        raise RuntimeError('Administrator reauthentication form unavailable')
+    if request(base,'/admin/dogrula',dict(fields,csrf='invalid'),'https://arenaturka.com',cookie)[0]!=403:
+        raise RuntimeError('Administrator reauthentication accepted invalid CSRF')
+    if request(base,'/admin/dogrula',fields,'https://foreign.invalid',cookie)[0]!=403:
+        raise RuntimeError('Administrator reauthentication accepted foreign Origin')
+    if request(base,'/admin/dogrula',fields,'https://arenaturka.com',cookie)[0]!=303 or request(base,'/api/jobs',cookie=cookie)[0]!=200:
+        raise RuntimeError('Fresh administrator password did not grant panel access')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        duration=db.execute('SELECT expires_at-verified_at FROM admin_elevations WHERE session_hash=?',(hashlib.sha256(raw.encode()).hexdigest(),)).fetchone()[0]
+        if duration!=43200:raise RuntimeError('Administrator elevation must last exactly 12 hours')
+        db.execute('UPDATE admin_elevations SET verified_at=1,expires_at=2 WHERE session_hash=?',(hashlib.sha256(raw.encode()).hexdigest(),))
+    status,_,body=request(base,'/api/manage',{'action':'save-page','csrf':csrf,'title':'Unsaved editor content'},'https://arenaturka.com',cookie,{'Accept':'application/json'})
+    if status!=401 or json.loads(body).get('ok') is not False:
+        raise RuntimeError('Expired editor save must return JSON 401 without redirect')
+    if request(base,'/hesabim',cookie=cookie)[0]!=200:
+        raise RuntimeError('Expired administration unexpectedly revoked normal membership')
+    if request(base,'/admin/dogrula',fields,'https://arenaturka.com',cookie)[0]!=303:
+        raise RuntimeError('Administrator reauthentication did not recover')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        db.execute("UPDATE members SET role='member' WHERE id=?",(member_id,))
+    if request(base,'/api/jobs',cookie=cookie)[0]!=401:
+        raise RuntimeError('Role removal did not revoke administration')
+    print('PASS real HTTP administrator elevation, 12h expiry, CSRF/Origin, JSON editor preservation and revocation',flush=True)
+
+
 def isolated_runtime(image, data, core_tests=True, fixtures=None):
     name = 'arenaturka-release-check-' + secrets.token_hex(5)
     with closing(sqlite3.connect(data / 'arena.sqlite')) as copy, copy:
@@ -767,6 +808,8 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
                      (hashlib.sha256(token.encode()).hexdigest(), admin_id, csrf, int(time.time()) + 600))
     try:
         command('docker', 'run', '-d', '--name', name, '--memory', '384m',
+                '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
+                '--pids-limit', '128', '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m,mode=1777',
                 '-p', '127.0.0.1::4321', '-v', str(data) + ':/data',
                 '-e', 'SITE_ENV=production', '-e', 'PUBLIC_SITE_URL=https://arenaturka.com',
                 '-e', 'SERVER_BACKUPS=off', image)
@@ -775,6 +818,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
         ready(base)
         smoke(base)
         if core_tests:
+            verify_admin_elevation(base, data)
             command('docker', 'exec', '-w', '/app', name, 'node',
                     'scripts/check-production-build.mjs', stream=True)
             command('docker', 'exec', '-w', '/app', name, 'node', '--test',
@@ -917,6 +961,21 @@ def switch(root, old_compose, new_image, new_id, old_id, verify):
         raise
 
 
+def scan_npm_packages(image):
+    result = subprocess.run(['docker', 'run', '--rm', image, 'npm', 'audit', '--json', '--ignore-scripts'],
+                            text=True, capture_output=True, check=False)
+    if result.returncode not in (0, 1):
+        raise RuntimeError('npm security audit failed')
+    report = json.loads(result.stdout)
+    if 'metadata' not in report or 'error' in report:
+        raise RuntimeError('npm security audit returned no verified inventory')
+    counts = report['metadata']['vulnerabilities']
+    if counts.get('high', 0) or counts.get('critical', 0):
+        raise RuntimeError('High/critical npm vulnerabilities prevent release')
+    return {'checkedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+            'counts': counts, 'vulnerabilities': report.get('vulnerabilities', {})}
+
+
 def scan_os_packages(image, report):
     """Keep distro vulnerabilities separate from npm and reject fixable high risks."""
     command('trivy', 'image', '--scanners', 'vuln', '--pkg-types', 'os',
@@ -986,6 +1045,7 @@ def deploy(root, secret):
                                      'console.log(JSON.stringify({node:process.version,sqlite:process.versions.sqlite}))'))
         if runtime['node'] != 'v24.22.1':
             raise RuntimeError('Candidate must run patched Node.js v24.22.1')
+        npm_scan = scan_npm_packages(image)
         os_scan = scan_os_packages(image, stage / 'os-security-scan.json')
         migration_summary = isolated_verify(image, previous, root)
         if (reviewed_commit(root) != commit or fingerprint(root) != expected
@@ -1012,9 +1072,12 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['patched-node-runtime', 'os-security-scan', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
+                 'gates': ['patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
                  'schema_migrations': migration_summary, 'runtime_versions': runtime, 'os_security': os_scan,
                  'source_hashes': expected}
+        audit_path = root / 'data/security-audit.json'
+        atomic_write(audit_path, json.dumps(npm_scan | {'os': os_scan}) + '\n')
+        os.chown(audit_path, 1000, 1000)
         atomic_write(root / 'deploy/os-security-scan.json', (stage / 'os-security-scan.json').read_text())
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')
         cleanup(candidate['Id'], previous)

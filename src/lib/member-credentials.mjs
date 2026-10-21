@@ -109,7 +109,7 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
    checkPasswordRequest(request.signal,passwordOptions.deadline);
    const current=one('SELECT m.id FROM members m JOIN member_credentials c ON c.member_id=m.id WHERE m.id=? AND m.source_active=1 AND lower(m.email)=? AND c.verified_email=? AND c.password_hash=?',member.id,email,email,member.password_hash);
    if(!current){db.exec('ROLLBACK');return {status:401,error:'E-posta veya parola hatalı. Yeniden giriş yapmayı dene.'};}
-   raw=createMemberSession(member.id);db.exec('COMMIT');
+   raw=createMemberSession(member.id,undefined,{adminVerified:true});db.exec('COMMIT');
   }catch(error){db.exec('ROLLBACK');throw error;}
   },passwordOptions);if(result)return result;
   cookies.set('arena_member',raw,memberCookieOptions);

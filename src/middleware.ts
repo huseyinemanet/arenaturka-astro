@@ -1,3 +1,4 @@
+import {securityHeaders} from './lib/security-headers.mjs';
 import {writeDatabase} from './lib/db-write.mjs';
 import {databaseFailure,withDatabaseRequest} from './lib/database-admission.mjs';
 import {withErrorLogging} from './lib/error-log.mjs';
@@ -34,10 +35,11 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   if(member&&memberRaw)cookies.set('arena_member',memberRaw,memberCookieOptions);
   if(!['GET','HEAD','OPTIONS'].includes(request.method)) {
     if(request.headers.get('origin')!==url.origin) return new Response('Geçersiz istek kaynağı',{status:403});
-    if(Number(request.headers.get('content-length')||0)>16*1024*1024) return new Response('Dosya çok büyük',{status:413});
+    if(url.pathname!=='/api/security-report'&&Number(request.headers.get('content-length')||0)>16*1024*1024) return new Response('Dosya çok büyük',{status:413});
   }
-  if((url.pathname.startsWith('/admin')||url.pathname.startsWith('/api/')) && url.pathname!=='/admin/giris' && url.pathname!=='/api/login' && !/^\/api\/polls\/[1-9]\d*(?:\/vote)?\/?$/.test(url.pathname) && !admin) {
-    return context.redirect('/admin/giris',303);
+  if((url.pathname.startsWith('/admin')||url.pathname.startsWith('/api/')) && !['/admin/giris','/admin/dogrula','/api/login','/api/security-report'].includes(url.pathname) && !/^\/api\/polls\/[1-9]\d*(?:\/vote)?\/?$/.test(url.pathname) && !admin) {
+    if(url.pathname.startsWith('/api/'))return Response.json({ok:false,message:'Yönetici doğrulaman sona erdi. Bu sayfadaki verileri koruyarak başka bir sekmede /admin/dogrula adresini aç.',reauthenticate:'/admin/dogrula'},{status:401,headers:{'Cache-Control':'private, no-store'}});
+    return context.redirect(member?.role==='admin'?'/admin/dogrula':'/admin/giris',303);
   }
   const response=await next();
   response.headers.set('X-Robots-Tag',robotsForPage(url.pathname,response.status,url.searchParams.has('preview')));
@@ -47,4 +49,4 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   else if(response.headers.get('content-type')?.includes('text/html')&&!response.headers.has('Cache-Control'))response.headers.set('Cache-Control','private, no-cache');
   return response;
 };
-export const onRequest=defineMiddleware((context,next)=>withDatabaseRequest(context.request,()=>withErrorLogging(context,()=>handleRequest(context,next))));
+export const onRequest=defineMiddleware(async(context,next)=>securityHeaders(await withDatabaseRequest(context.request,()=>withErrorLogging(context,()=>handleRequest(context,next)))));

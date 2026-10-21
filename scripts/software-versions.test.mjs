@@ -3,7 +3,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clearSoftwareVersionCache,readSoftwareVersions,compareVersions,versionResult,classifyUpdate,summarizeSoftware} from '../src/lib/software-versions.mjs';
+import {clearSoftwareVersionCache,readSoftwareVersions,compareVersions,versionResult,classifyUpdate,summarizeSoftware,securityResult} from '../src/lib/software-versions.mjs';
 import {overallState} from '../src/lib/technical-status.mjs';
 test('waiting releases stay visible without degrading healthy checks or hiding real issues',()=>{
  const waiting=[{key:'sqlite',state:'waiting'},{key:'nginx',state:'waiting'},{key:'docker',state:'waiting'}];
@@ -64,4 +64,13 @@ test('Version invalidation waits for an in-flight writer and removes its complet
  const gate=new Promise(resolve=>{release=resolve;}),began=new Promise(resolve=>{started=resolve;});
  t.mock.method(globalThis,'fetch',async()=>{started();await gate;throw new Error('Synthetic offline source');});
  try{const reading=readSoftwareVersions(directory,{software:[]},'3.0.0');await began;let finished=false;const clearing=clearSoftwareVersionCache(directory).then(()=>{finished=true;});await new Promise(resolve=>setImmediate(resolve));assert.equal(finished,false);release();await Promise.all([reading,clearing]);assert.equal(existsSync(join(directory,'software-versions.json')),false);}finally{release();rmSync(directory,{recursive:true,force:true});}
+});
+
+test('security findings remain separate from update availability and stale scans are never verified',()=>{
+ const now=Date.now(),audit={checkedAt:new Date(now).toISOString(),vulnerabilities:{astro:{severity:'high'}}};
+ assert.equal(securityResult({key:'npm:astro',state:'ok'},audit,now).securityStatus,'vulnerable');
+ assert.equal(securityResult({key:'npm:react'},audit,now).securityStatus,'verified');
+ assert.equal(securityResult({key:'npm:react'},audit,now+86400001).securityStatus,'unknown');
+ assert.equal(securityResult({key:'npm:react'},undefined,now).securityStatus,'unknown');
+ assert.equal(securityResult({key:'node',installed:'24.22.0'},audit,now).securityStatus,'vulnerable');
 });

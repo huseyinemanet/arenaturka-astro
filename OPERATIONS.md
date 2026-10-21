@@ -113,3 +113,13 @@ Only the canonical Git release.py may publish. Its mandatory database-contention
 ## Security patch baseline
 
 Both independent stages use node:24.22.1-bookworm-slim. The release checks the candidate's actual Node version, then runs Trivy OS-package scanning separately from npm audit. A failed scan or fixable high/critical OS issue stops publication. The last verified report is ignored deploy/os-security-scan.json; summary counts and runtime versions are recorded in release-state.json. The scanner must be installed from its official release with archive SHA-256 verification. Preserve the established release gates.
+
+## Hardened administration
+
+Member login remains persistent; administrator access additionally requires a session-bound elevation lasting exactly 12 hours. Fresh password/Google login grants elevation; existing sessions reverify at /admin/dogrula. Identity changes revoke elevation through migration 0012 triggers. Protected APIs return private JSON 401 without redirecting editors. Legacy administrator sessions already expire after 12 hours. A rollback to the pre-elevation image restores its older administration policy, despite database compatibility.
+
+Production and candidate runtimes use read-only root, /tmp tmpfs (64 MB, noexec/nosuid), no capabilities, no-new-privileges and 128 PIDs. Persistent writes stay in /data. CSP initially uses Report-Only; reports retain bounded directive counts only, never URLs or samples. Permissions-Policy disables camera, microphone and geolocation.
+
+Install reviewed Nginx controls with sudo python3 /opt/arenaturka-astro/deploy/install-host-security.py. It applies authentication-only 30 requests/minute/IP with burst 10, 429 rejection and one-day HSTS. After HTTPS/redirect checks, repeat with --hsts-max-age 31536000. No preload or includeSubDomains. The optional --ssh disables root/password/keyboard-interactive login only after independent arenadeploy key, sudo, Git and offsite backup checks. The arenaturka SSH alias uses arenadeploy; canonical Git access uses sudo git-upload-pack/git-receive-pack. The administrative account has passwordless sudo, so protect its SSH key as a root credential.
+
+Mac launchd runs scripts/offsite-backup.py from this Git repository; export and status acknowledgment use sudo over SSH. Its local destination/retention remain unchanged. The root-owned /usr/local/sbin/arenaturka-astro-export is installed from deploy/astro-export.py and streams private recovery files only to the protected Mac archive. Do not keep site backups on the server.

@@ -1,0 +1,27 @@
+---
+import Management from '../../layouts/Management.astro';
+import {one} from '../../lib/db.mjs';
+import {googleConfigured} from '../../lib/member-auth.mjs';
+import {verifyAdminPassword} from '../../lib/admin-elevation.mjs';
+const member=Astro.locals.member;
+if(!member||member.role!=='admin')return Astro.redirect('/admin/giris',303);
+if(Astro.locals.admin)return Astro.redirect('/admin',303);
+let error='';
+if(Astro.request.method==='POST'){
+ let form;try{form=await Astro.request.formData();}catch{Astro.response.status=400;error='Form okunamadı.';}
+ if(form){const result=await verifyAdminPassword(Astro,form);if(result.status===303)return Astro.redirect('/admin',303);Astro.response.status=result.status;error=result.error||'Doğrulama tamamlanamadı.';if(result.status===503)Astro.response.headers.set('Retry-After','1');}
+}
+const hasPassword=!!one('SELECT 1 FROM member_credentials WHERE member_id=?',member.member_id);
+const hasGoogle=googleConfigured()&&!!one('SELECT 1 FROM google_accounts WHERE member_id=?',member.member_id);
+---
+<Management title="Yönetici doğrulaması">
+ <section id="main" class="management-login" tabindex="-1"><div class="login-card stack">
+  <h1>Yönetici doğrulaması</h1>
+  <p class="muted">Yönetim panelini 12 saat kullanmak için kimliğini doğrula. Açık editörünü bu sekmeye taşımadan tekrar kaydedebilirsin.</p>
+  {error&&<p role="alert">{error}</p>}
+  {hasPassword&&<form method="post" class="stack"><input type="hidden" name="csrf" value={member.csrf}/><label class="stack">Parola<input name="password" type="password" autocomplete="current-password" required maxlength="128"/></label><button class="button primary" type="submit">Doğrula</button></form>}
+  {hasGoogle&&<a class="button secondary" href="/auth/google?admin=1">Google ile doğrula</a>}
+  {!hasPassword&&!hasGoogle&&<p role="alert">Doğrulanmış bir giriş yöntemi gerekiyor. Hesabından çıkıp yeniden giriş yap.</p>}
+  <a href="/hesabim" class="text-link">Hesabıma dön</a>
+ </div></section>
+</Management>

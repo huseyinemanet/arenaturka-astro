@@ -41,7 +41,8 @@ export function classifyUpdate(row, now=Date.now()) {
 }
 export function summarizeSoftware(rows) {
  const updates=rows.filter(row=>row.state==='warning').length, waiting=rows.filter(row=>row.state==='waiting').length, unknown=rows.filter(row=>row.state==='unknown').length;
- return {rows,updates,waiting,unknown,state:updates?'warning':unknown?'unknown':'ok'};
+ const securityFindings=rows.filter(row=>row.securityStatus==='vulnerable').length,securityUnknown=rows.filter(row=>row.securityStatus==='unknown').length;
+ return {rows,updates,waiting,unknown,securityFindings,securityUnknown,state:updates||securityFindings?'warning':unknown||securityUnknown?'unknown':'ok'};
 }
 async function get(url, json=true) {
  const response=await fetch(url,{signal:AbortSignal.timeout(10000),headers:{'User-Agent':'ArenaTurka-Version-Check','Accept':json?'application/json':'text/html'}});
@@ -73,6 +74,13 @@ async function latest(row) {
  if(['docker','compose'].includes(row.key)) return value.tag_name?.replace(/^(?:docker-)?v/,'');
  return value.version;
 }
+export function securityResult(row,audit,now=Date.now()){
+ const checked=Date.parse(audit?.checkedAt),fresh=Number.isFinite(checked)&&now-checked<=24*HOUR&&checked-now<=60000;
+ if(row.key==='node'){const baseline=({'22':'22.23.4','24':'24.22.1','26':'26.12.1'})[String(row.installed).replace(/^v/,'').split('.')[0]],comparison=baseline?compareVersions(row.installed,baseline):null;return {...row,securityStatus:comparison===null?'unknown':comparison<0?'vulnerable':'baseline',securityLabel:comparison===null?'Node güvenlik tabanı doğrulanamadı':comparison<0?'Bilinen güvenlik açığı':'21 Ekim Node güvenlik tabanı sağlandı'};}
+ if(!row.key.startsWith('npm:'))return row;
+ const vulnerability=fresh?audit.vulnerabilities?.[row.key.slice(4)]:null;
+ return {...row,securityStatus:!fresh?'unknown':vulnerability?'vulnerable':'verified',securityLabel:!fresh?'Güvenlik taraması güncel değil':vulnerability?'Bilinen güvenlik açığı':'Son npm taramasında açık yok',securityCheckedAt:audit?.checkedAt};
+}
 export async function readSoftwareVersions(dataDir,host,sqlite) {
  let rows;
  try {rows=await inventory(host,sqlite);} catch {return {rows:[],state:'unknown',updates:0,waiting:0,unknown:1,checkedAt:null};}
@@ -101,7 +109,10 @@ export async function readSoftwareVersions(dataDir,host,sqlite) {
   })().finally(()=>{pending=null;});
   cache=await pending;
  }
- rows=rows.map(row=>classifyUpdate(versionResult({...row,...cache.entries?.[row.key],...(['nginx','docker','compose'].includes(row.key)&&host?.stale?{installed:null}:{})})));
+ let audit;try{audit=JSON.parse(await readFile(join(dataDir,'security-audit.json'),'utf8'));}catch{}
+ rows=rows.map(row=>securityResult(classifyUpdate(versionResult({...row,...cache.entries?.[row.key],...(['nginx','docker','compose'].includes(row.key)&&host?.stale?{installed:null}:{})})),audit));
+ const securityAge=now-Date.parse(audit?.checkedAt),securityFresh=Number.isFinite(securityAge)&&securityAge>=-60000&&securityAge<=24*HOUR;
+ if(audit?.os){const high=Number(audit.os.HIGH||0),critical=Number(audit.os.CRITICAL||0);if(high||critical)rows.push({key:'os-security',label:'Container işletim sistemi güvenliği',installed:'Debian 12',source:'https://security-tracker.debian.org/tracker/',state:securityFresh?'waiting':'unknown',statusLabel:securityFresh?'Dağıtım yaması bekleniyor':'Güvenlik taraması güncel değil',reason:`Son Trivy taraması: ${critical} kritik, ${high} yüksek paket kaydı. Düzeltmesi bulunan yüksek/kritik kayıtlar yayını engeller. Paket kaydı sayısı, uygulamada kanıtlanmış açık sayısı değildir.`,checkedAt:audit.checkedAt});}
  return {...summarizeSoftware(rows),checkedAt:cache.attemptedAt};
 }
 

@@ -11,6 +11,14 @@ services:
         - nucleo_license_key
     restart: unless-stopped
     init: true
+    read_only: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 128
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
     ports:
       - "127.0.0.1:14321:4321"
     volumes:
