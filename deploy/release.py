@@ -770,7 +770,7 @@ def verify_admin_elevation(base, data):
         db.execute('INSERT INTO member_sessions VALUES(?,?,?,0)', (hashlib.sha256(raw.encode()).hexdigest(), member_id, csrf))
     cookie='arena_member='+raw
     fields={'csrf': csrf, 'password': password}
-    if request(base,'/api/jobs',cookie=cookie)[0]!=401 or request(base,'/admin',cookie=cookie)[0]!=303:
+    if request(base,'/api/jobs?kind=maintenance',cookie=cookie)[0]!=401 or request(base,'/admin',cookie=cookie)[0]!=303:
         raise RuntimeError('Persistent membership bypassed fresh administrator verification')
     if request(base,'/admin/dogrula',cookie=cookie)[0]!=200:
         raise RuntimeError('Administrator reauthentication form unavailable')
@@ -778,7 +778,7 @@ def verify_admin_elevation(base, data):
         raise RuntimeError('Administrator reauthentication accepted invalid CSRF')
     if request(base,'/admin/dogrula',fields,'https://foreign.invalid',cookie)[0]!=403:
         raise RuntimeError('Administrator reauthentication accepted foreign Origin')
-    if request(base,'/admin/dogrula',fields,'https://arenaturka.com',cookie)[0]!=303 or request(base,'/api/jobs',cookie=cookie)[0]!=200:
+    if request(base,'/admin/dogrula',fields,'https://arenaturka.com',cookie)[0]!=303 or request(base,'/api/jobs?kind=maintenance',cookie=cookie)[0]!=200:
         raise RuntimeError('Fresh administrator password did not grant panel access')
     with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
         duration=db.execute('SELECT expires_at-verified_at FROM admin_elevations WHERE session_hash=?',(hashlib.sha256(raw.encode()).hexdigest(),)).fetchone()[0]
@@ -793,7 +793,7 @@ def verify_admin_elevation(base, data):
         raise RuntimeError('Administrator reauthentication did not recover')
     with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
         db.execute("UPDATE members SET role='member' WHERE id=?",(member_id,))
-    if request(base,'/api/jobs',cookie=cookie)[0]!=401:
+    if request(base,'/api/jobs?kind=maintenance',cookie=cookie)[0]!=401:
         raise RuntimeError('Role removal did not revoke administration')
     print('PASS real HTTP administrator elevation, 12h expiry, CSRF/Origin, JSON editor preservation and revocation',flush=True)
 
@@ -961,7 +961,7 @@ def switch(root, old_compose, new_image, new_id, old_id, verify):
         raise
 
 
-def scan_npm_packages(image):
+def scan_npm_packages(image, block=True):
     result = subprocess.run(['docker', 'run', '--rm', image, 'npm', 'audit', '--json', '--ignore-scripts'],
                             text=True, capture_output=True, check=False)
     if result.returncode not in (0, 1):
@@ -970,13 +970,13 @@ def scan_npm_packages(image):
     if 'metadata' not in report or 'error' in report:
         raise RuntimeError('npm security audit returned no verified inventory')
     counts = report['metadata']['vulnerabilities']
-    if counts.get('high', 0) or counts.get('critical', 0):
+    if block and (counts.get('high', 0) or counts.get('critical', 0)):
         raise RuntimeError('High/critical npm vulnerabilities prevent release')
     return {'checkedAt': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
             'counts': counts, 'vulnerabilities': report.get('vulnerabilities', {})}
 
 
-def scan_os_packages(image, report):
+def scan_os_packages(image, report, block=True):
     """Keep distro vulnerabilities separate from npm and reject fixable high risks."""
     command('trivy', 'image', '--scanners', 'vuln', '--pkg-types', 'os',
             '--format', 'json', '--output', str(report), image, stream=True)
@@ -985,7 +985,7 @@ def scan_os_packages(image, report):
     summary = {level: sum(v.get('Severity') == level for v in vulnerabilities)
                for level in ('CRITICAL', 'HIGH', 'MEDIUM', 'LOW', 'UNKNOWN')}
     print('OS vulnerability scan: ' + json.dumps(summary), flush=True)
-    if any(v.get('Severity') in ('CRITICAL', 'HIGH') and v.get('FixedVersion') for v in vulnerabilities):
+    if block and any(v.get('Severity') in ('CRITICAL', 'HIGH') and v.get('FixedVersion') for v in vulnerabilities):
         raise RuntimeError('Fixable high/critical OS vulnerabilities prevent release')
     return summary
 

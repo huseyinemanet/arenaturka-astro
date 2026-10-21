@@ -36,7 +36,7 @@ export default function SoftwareUpdates({rows}:{rows:SoftwareRow[]}) {
   catch{setCopyState('failed');notifyAdmin('Panoya erişilemedi. Promptu açıp elle kopyalayabilirsin.','error');}
  }
  return <div data-software-updates>
-  <p className="small muted">Sürüm güncelliği ve güvenlik taraması ayrı değerlendirilir. npm güvenlik sonuçları son yayındaki taramayı gösterir ve 24 saat sonra yeniden doğrulama gerektirir.</p>
+  <p className="small muted">Sürüm güncelliği ve güvenlik taraması ayrı değerlendirilir. npm güvenlik sonuçları son sunucu taramasını gösterir ve 24 saat sonra yeniden doğrulama gerektirir.</p>
   {securityRows.length>0?<div role="alert">Bilinen güvenlik açığı bulunanlar: {securityRows.map(row=>row.label).join(', ')}</div>:null}
   {unknown.length>0?<div role="status" className="report-details small muted">Sürümü doğrulanamayanlar: {unknown.map(row=>row.label).join(', ')}. Bu yazılımlar güncel kabul edilmedi.</div>:null}
   {updates.length ? <>

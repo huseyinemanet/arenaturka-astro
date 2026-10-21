@@ -8,7 +8,7 @@ export const GET=async({url,cookies,redirect,request})=>{
  const browser=cookies.get('arena_oauth')?.value;
  cookies.delete('arena_oauth',{path:'/'});
  const state=await writeDatabase(()=>consumeGoogleState(url.searchParams.get('state'),browser),{signal:request.signal});
- const fail=(error:string)=>redirect('/giris?hata='+error+(state&&state.return_to!=='/'?'&sonraki='+encodeURIComponent(String(state.return_to)):''),303);
+ const fail=(error:string)=>redirect((state?.adminFlow?'/admin/dogrula':'/giris')+'?hata='+error+(state&&state.return_to!=='/'?'&sonraki='+encodeURIComponent(String(state.return_to)):''),303);
  if(!state||url.searchParams.has('error'))return fail('dogrulama');
  if(!googleConfigured())return fail('yapilandirma');
  try{

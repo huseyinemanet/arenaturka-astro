@@ -75,7 +75,7 @@ async function latest(row) {
  return value.version;
 }
 export function securityResult(row,audit,now=Date.now()){
- const checked=Date.parse(audit?.checkedAt),fresh=Number.isFinite(checked)&&now-checked<=24*HOUR&&checked-now<=60000;
+ const checked=Date.parse(audit?.checkedAt),fresh=!audit?.failed&&Number.isFinite(checked)&&now-checked<=24*HOUR&&checked-now<=60000;
  if(row.key==='node'){const baseline=({'22':'22.23.4','24':'24.22.1','26':'26.12.1'})[String(row.installed).replace(/^v/,'').split('.')[0]],comparison=baseline?compareVersions(row.installed,baseline):null;return {...row,securityStatus:comparison===null?'unknown':comparison<0?'vulnerable':'baseline',securityLabel:comparison===null?'Node güvenlik tabanı doğrulanamadı':comparison<0?'Bilinen güvenlik açığı':'21 Ekim Node güvenlik tabanı sağlandı'};}
  if(!row.key.startsWith('npm:'))return row;
  const vulnerability=fresh?audit.vulnerabilities?.[row.key.slice(4)]:null;
@@ -111,7 +111,7 @@ export async function readSoftwareVersions(dataDir,host,sqlite) {
  }
  let audit;try{audit=JSON.parse(await readFile(join(dataDir,'security-audit.json'),'utf8'));}catch{}
  rows=rows.map(row=>securityResult(classifyUpdate(versionResult({...row,...cache.entries?.[row.key],...(['nginx','docker','compose'].includes(row.key)&&host?.stale?{installed:null}:{})})),audit));
- const securityAge=now-Date.parse(audit?.checkedAt),securityFresh=Number.isFinite(securityAge)&&securityAge>=-60000&&securityAge<=24*HOUR;
+ const securityAge=now-Date.parse(audit?.checkedAt),securityFresh=!audit?.failed&&Number.isFinite(securityAge)&&securityAge>=-60000&&securityAge<=24*HOUR;
  if(audit?.os){const high=Number(audit.os.HIGH||0),critical=Number(audit.os.CRITICAL||0);if(high||critical)rows.push({key:'os-security',label:'Container işletim sistemi güvenliği',installed:'Debian 12',source:'https://security-tracker.debian.org/tracker/',state:securityFresh?'waiting':'unknown',statusLabel:securityFresh?'Dağıtım yaması bekleniyor':'Güvenlik taraması güncel değil',reason:`Son Trivy taraması: ${critical} kritik, ${high} yüksek paket kaydı. Düzeltmesi bulunan yüksek/kritik kayıtlar yayını engeller. Paket kaydı sayısı, uygulamada kanıtlanmış açık sayısı değildir.`,checkedAt:audit.checkedAt});}
  return {...summarizeSoftware(rows),checkedAt:cache.attemptedAt};
 }

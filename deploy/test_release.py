@@ -94,6 +94,10 @@ class ReleaseSafetyTests(unittest.TestCase):
             self.assertEqual(summary['HIGH'], 1)
             self.assertEqual(summary['LOW'], 1)
 
+    def test_admin_elevation_gate_cannot_target_live_hosts(self):
+        with self.assertRaisesRegex(RuntimeError, 'isolated candidate'):
+            release.verify_admin_elevation('https://arenaturka.com', Path('/unused'))
+
     def test_previous_release_base_is_rejected(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

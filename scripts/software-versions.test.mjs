@@ -72,5 +72,6 @@ test('security findings remain separate from update availability and stale scans
  assert.equal(securityResult({key:'npm:react'},audit,now).securityStatus,'verified');
  assert.equal(securityResult({key:'npm:react'},audit,now+86400001).securityStatus,'unknown');
  assert.equal(securityResult({key:'npm:react'},undefined,now).securityStatus,'unknown');
+ assert.equal(securityResult({key:'npm:react'},{...audit,failed:true},now).securityStatus,'unknown');
  assert.equal(securityResult({key:'node',installed:'24.22.0'},audit,now).securityStatus,'vulnerable');
 });

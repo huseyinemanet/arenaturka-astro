@@ -30,7 +30,7 @@ test('Google elevation grants only the original session and linked subject; othe
  for(const failure of ['subject','session','old-token']){
   const a=fixture();nonce=String(one('SELECT nonce FROM oauth_states ORDER BY rowid DESC LIMIT 1').nonce);subject=failure==='subject'?'another-subject':'subject'+a.id;iat=failure==='old-token'?1:Math.floor(Date.now()/1000);
   if(failure==='session')a.values.set('arena_member',createMemberSession(a.id));
-  assert.match((await GET(a.context)).headers.get('location')||'',/^\/giris\?hata=/);
+  assert.match((await GET(a.context)).headers.get('location')||'',/^\/admin\/dogrula\?hata=/);
   assert.equal(memberAdminSession(readMemberSession(a.raw)),null);
  }
 });
