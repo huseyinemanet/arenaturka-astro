@@ -4,6 +4,7 @@ import {Attachment,AttachmentMedia,AttachmentContent,AttachmentTitle,AttachmentA
 import {IconXmarkOutline12} from 'nucleo-ui-outline-12/components/IconXmarkOutline12';
 import {NUCLEO_STROKE_WIDTH} from '../lib/nucleo-manifest.mjs';
 import {Input} from './ui/input';
+import {Separator} from './ui/separator';
 import {Label} from './ui/label';
 import {Dialog,DialogContent,DialogHeader,DialogTitle,DialogDescription,DialogFooter} from './ui/dialog';
 import type {Album} from '../lib/album-types';
@@ -33,14 +34,14 @@ export default function AlbumEditor({album,csrf}:{album:Album|null;csrf:string})
    if(!result.location?.startsWith('/admin/medya/albumler'))throw new Error('Kayıt doğrulanamadı.');leaving.current=true;navigateAdminResult(result);
   }catch(cause){setError(adminFailure(cause));saving.current=false;setBusy(false);}
  };
- const usage=album?.usage||[],published=usage.filter(u=>u.current&&u.status==='published').length;
- return <>
-  <div className="page-heading"><h1>{album?'Albümü düzenle':'Albüm oluştur'}<span className="accent">.</span></h1></div>
+ const usage=album?.usage||[];
+ return <div className="album-editor">
+  <div className="album-editor-toolbar sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 bg-white"><h1>{album?'Albümü düzenle':'Albüm oluştur'}<span className="accent">.</span></h1><Button type="submit" form="album-editor-form" disabled={busy||!ready||!name.trim()||items.length>200}>{busy?'Kaydediliyor…':'Kaydet'}</Button></div>
   {error&&<div role="alert" className="panel p-4 mb-4">{error}</div>}
   {conflict&&<p className="mb-4">Yazdıkların korunuyor. <a className="text-link" href={location.pathname} target="_blank" rel="noopener">Güncel albümü yeni sekmede aç</a></p>}
-  <form data-field-feedback-ready="true" className="panel p-5 grid gap-5" onSubmit={event=>{event.preventDefault();void save();}} aria-busy={busy}>
-   <fieldset disabled={busy||!ready} className="grid gap-5 border-0 p-0 m-0 min-w-0"><div className="grid gap-2"><Label className="justify-start text-left" htmlFor="album-name">Albüm adı</Label><Input id="album-name" name="name" value={name} required maxLength={150} onChange={e=>setName(e.target.value)}/></div>
-   <div className="flex flex-wrap items-center gap-3"><Button className="album-add-images" type="button" variant="outline" onClick={()=>document.dispatchEvent(new CustomEvent('arena-pick-album-images',{detail:items}))}>Görsel ekle / Yeni görsel yükle</Button><span className="small muted">{items.length} / 200 fotoğraf · İlk fotoğraf albüm kapağıdır.</span></div>
+  <form id="album-editor-form" data-field-feedback-ready="true" className="p-5 grid gap-5" onSubmit={event=>{event.preventDefault();void save();}} aria-busy={busy}>
+   <fieldset disabled={busy||!ready} className="grid gap-5 border-0 p-0 m-0 min-w-0"><div className="album-editor-fields"><div className="grid gap-2 min-w-0"><Label className="w-full justify-start justify-self-start text-left" htmlFor="album-name">Albüm adı</Label><Input id="album-name" name="name" value={name} required maxLength={150} onChange={e=>setName(e.target.value)}/></div>
+   <div className="flex flex-col items-start gap-2 min-w-0"><span className="small muted">{items.length} / 200 fotoğraf · İlk fotoğraf albüm kapağıdır.</span><Button className="album-add-images" type="button" variant="outline" onClick={()=>document.dispatchEvent(new CustomEvent('arena-pick-album-images',{detail:items}))}>Görsel ekle / Yeni görsel yükle</Button></div></div>
    {items.length>200&&<p role="alert">En fazla 200 fotoğraf seçebilirsin.</p>}
    <p id="album-order-help" className="sr-only">Kartları sürükleyerek sırala. Klavyeyle kartı seçip yukarı ve aşağı ok tuşlarını kullan. Değişiklikler Kaydet ile uygulanır.</p>
    <p role="status" aria-live="polite" aria-atomic="true" className="sr-only">{announcement}</p>
@@ -60,11 +61,10 @@ export default function AlbumEditor({album,csrf}:{album:Album|null;csrf:string})
     </Attachment>
    </li>)}</ol>
    {!items.length&&<p className="muted">Boş albümü kaydedebilirsin. Habere eklemek için en az bir fotoğraf ekle.</p>}
-   {published>0&&<p className="album-impact">Bu albüm {published} yayınlanmış içerikte kullanılıyor. Kaydettiğinde bu içeriklerdeki albüm de güncellenecek.</p>}
-   <div className="flex flex-wrap gap-3"><Button type="submit" disabled={!name.trim()||items.length>200}>{busy?'Kaydediliyor…':'Kaydet'}</Button>{album&&<Button type="button" variant="destructive" disabled={usage.length>0} onClick={()=>setConfirm(true)}>Albümü sil</Button>}</div>
+   <div className="flex flex-wrap gap-3">{album&&<Button type="button" variant="destructive" disabled={usage.length>0} onClick={()=>setConfirm(true)}>Albümü sil</Button>}</div>
    </fieldset>
   </form>
-  {usage.length>0&&<section className="panel p-5 mt-5"><h2 className="admin-section-title">Kullanıldığı içerikler</h2><p className="small muted mb-4">İçeriklerde veya sürüm geçmişinde kullanılan albümler silinemez.</p><ul className="grid gap-3">{usage.map(u=><li key={u.kind+u.id}><a className="text-link" href={(u.kind==='post'?'/admin/duzenle/':'/admin/sayfalar/')+u.id} target="_blank" rel="noopener">{u.title}</a> <span className="small muted">· {({published:'Yayında',draft:'Taslak',archived:'Arşiv',trash:'Çöp',deleted:'Silinmiş'}[u.status]||u.status)} · {u.current?'İçerikte':'Yalnız geçmişte'}{u.history?` · ${u.history} geçmiş sürüm`:''}</span></li>)}</ul></section>}
+  {usage.length>0&&<section className="album-usage" aria-labelledby="album-usage-title"><div className="album-usage-heading"><h2 id="album-usage-title" className="admin-section-title">Kullanıldığı içerikler <span className="muted">({usage.length})</span></h2><p className="small muted">İçeriklerde veya sürüm geçmişinde kullanılan albümler silinemez.</p></div><ul className="album-usage-list">{usage.map((u,index)=><li key={u.kind+u.id}>{index>0&&<Separator className="h-px w-full bg-neutral-200"/>}<a className="album-usage-row" href={(u.kind==='post'?'/admin/duzenle/':'/admin/sayfalar/')+u.id} target="_blank" rel="noopener"><img data-no-skeleton="" data-optimized-image="1" src={u.thumbnail||'/tema/images/fallback-160.webp'} alt="" width="64" height="40" loading="lazy" decoding="async"/><span className="min-w-0"><span className="album-usage-title" title={u.title}>{u.title}</span><span className="small muted">{({published:'Yayında',draft:'Taslak',archived:'Arşiv',trash:'Çöp',deleted:'Silinmiş'}[u.status]||u.status)} · {u.current?'İçerikte':'Yalnız geçmişte'}{u.history?` · ${u.history} geçmiş sürüm`:''}</span></span></a></li>)}</ul></section>}
   <Dialog open={confirm} onOpenChange={setConfirm}><DialogContent><DialogHeader><DialogTitle>Albüm silinsin mi?</DialogTitle><DialogDescription>Albüm silinecek. Fotoğraflar medya kütüphanesinde kalacak.</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={()=>setConfirm(false)}>Vazgeç</Button><Button variant="destructive" onClick={()=>void save(true)}>Albümü sil</Button></DialogFooter></DialogContent></Dialog>
- </>;
+ </div>;
 }

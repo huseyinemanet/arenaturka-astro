@@ -43,9 +43,9 @@ test('Canonical parser strips untrusted preview; six-grid and full payload stay 
  assert(!albumHtml({...album,name:'<script>evil</script>'}).includes('<script>'));
 });
 test('Content saves validate inside transaction; library/album deletion includes history; album save never rewrites posts',async()=>{
- const saved=await send({action:'save-post',title:'GT6 album',content:'<p>Before</p>'+albumHtml(loadAlbum(id))+'<p>After</p>',category_id:'1',author_id:'1',status:'published',tags:'album-tag'});assert.equal(saved.status,200);
+ const saved=await send({action:'save-post',title:'GT6 album',content:'<p>Before</p>'+albumHtml(loadAlbum(id))+'<p>After</p>',category_id:'1',author_id:'1',status:'published',tags:'album-tag',cover:'https://res.cloudinary.com/dr0lghkx2/image/upload/v123/albums/1.png'});assert.equal(saved.status,200);
  const post=one('SELECT * FROM posts WHERE title=?','GT6 album'),before=JSON.stringify(post),v=one("SELECT version FROM content_versions WHERE kind='post' AND entity_id=?",post.id).version;
- assert(albumUsage(id).some(u=>u.current&&u.status==='published'));
+ assert(albumUsage(id).some(u=>u.current&&u.status==='published'));assert.match(albumUsage(id).find(u=>u.id===post.id).thumbnail,/c_limit,w_160,f_webp,q_auto:good/);
  assert.equal(one('SELECT count(*) n FROM media_album_usage u WHERE revision>0 AND NOT EXISTS(SELECT 1 FROM content_revisions r WHERE r.kind=u.kind AND r.entity_id=u.entity_id AND r.version=u.revision)').n,0);
  assert.equal(deleteMedia(1).status,409);assert.throws(()=>run('DELETE FROM media WHERE id=1'),/album/);
  assert.equal((await writeDatabase(()=>deleteAlbum(id,1))).status,409);

@@ -1,9 +1,11 @@
 import {randomBytes} from 'node:crypto';
 import {db,all,one,run} from './db.mjs';
 import {mediaSelection} from './media-view.mjs';
+import {mediaUrl} from './asset-identity.mjs';
+import {cloudinaryVariantUrl} from './images.mjs';
 import {albumHtml,mapAlbumBlocks,albumReferences,ALBUM_ID} from './album-html.mjs';
 /** @returns {import('./album-types').AlbumUsage[]} */
-export function albumUsage(id){return all(`SELECT u.kind,u.entity_id id,coalesce(p.title,g.title,'Silinmiş içerik') title,coalesce(p.status,g.status,'deleted') status,max(u.revision=0) current,count(NULLIF(u.revision,0)) history FROM media_album_usage u LEFT JOIN posts p ON u.kind='post' AND p.id=u.entity_id LEFT JOIN pages g ON u.kind='page' AND g.id=u.entity_id WHERE u.album_id=? GROUP BY u.kind,u.entity_id ORDER BY current DESC,title`,id);}
+export function albumUsage(id){return all(`SELECT u.kind,u.entity_id id,coalesce(p.title,g.title,'Silinmiş içerik') title,coalesce(p.status,g.status,'deleted') status,max(u.revision=0) current,count(NULLIF(u.revision,0)) history,p.cover,m.filename,m.cloudinary_url,m.original_url FROM media_album_usage u LEFT JOIN posts p ON u.kind='post' AND p.id=u.entity_id LEFT JOIN pages g ON u.kind='page' AND g.id=u.entity_id LEFT JOIN media m ON p.cover LIKE '/media/%' AND m.filename=substr(p.cover,8) WHERE u.album_id=? GROUP BY u.kind,u.entity_id ORDER BY current DESC,title`,id).map(({cover,filename,cloudinary_url,original_url,...usage})=>{const source=filename?mediaUrl({filename,cloudinary_url,original_url}):cover;return {...usage,thumbnail:cloudinaryVariantUrl(source,160)||source||'/tema/images/fallback-160.webp'};});}
 function readSnapshot(callback){if(db.isTransaction)return callback();db.exec('BEGIN');try{const result=callback();db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error;}}
 export function loadAlbums(ids){return readSnapshot(()=>loadAlbumRows(ids));}
 function loadAlbumRows(ids){
