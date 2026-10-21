@@ -20,6 +20,6 @@ export function albumHtml(album,{runtime=false}={}){
  const items=album.items||[],count=items.length;if(!count||!ALBUM_ID.test(album.id))return '';
  const e=escapeMedia;
  const grid=items.slice(0,6).map((item,index)=>`<figure><a href="${e(item.url)}"${runtime?` data-album-index="${count>6&&index===5?6:index}"`:''} aria-label="${e(item.alt||album.name)} · Büyüt"><img src="${e(item.thumbnail||item.url)}" alt="${e(item.alt)}" width="480" height="300" loading="lazy" decoding="async" data-optimized-image="1">${index===5&&count>6?`<span class="arena-album-more">+${count-6} fotoğraf</span>`:''}</a></figure>`).join('');
- const payload=runtime?`<template class="arena-album-data">${e(JSON.stringify(items.map(({url,alt,caption})=>({url,alt,caption}))))}</template>`:'';
+ const payload=runtime?`<template class="arena-album-data">${e(JSON.stringify(items.map(({url,thumbnail,alt,caption})=>({url,thumbnail,alt,caption}))))}</template>`:'';
  return `<div class="arena-album arena-album-ref-${album.id}"><p class="arena-album-heading">${e(album.name)} <span>· ${count} fotoğraf</span></p><div class="arena-gallery arena-album-grid arena-album-count-${Math.min(count,3)}">${grid}</div>${payload}</div>`;
 }
