@@ -7,7 +7,7 @@
     "build": "astro build",
     "start": "node scripts/start-production.mjs",
     "import": "node scripts/import.mjs",
-    "test": "tsx --test scripts/*.test.mjs scripts/*.test.ts",
+    "test": "tsx --test --test-concurrency=1 scripts/*.test.mjs scripts/*.test.ts",
     "performance:check": "node scripts/check-performance.mjs",
     "icons:generate": "tsx scripts/build-nucleo-icons.ts",
     "prebuild": "node scripts/check-current-origin.mjs && npm run icons:generate",

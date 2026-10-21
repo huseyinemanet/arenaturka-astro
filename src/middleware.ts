@@ -1,6 +1,7 @@
+import {AdminAuthorizationError,adminUnauthorized} from './lib/admin-authorization.mjs';
 import {securityHeaders} from './lib/security-headers.mjs';
 import {writeDatabase} from './lib/db-write.mjs';
-import {databaseFailure,withDatabaseRequest} from './lib/database-admission.mjs';
+import {databaseFailure,withDatabaseRequest,withDatabaseAuthorization} from './lib/database-admission.mjs';
 import {withErrorLogging} from './lib/error-log.mjs';
 import {robotsForPage} from './lib/site-config.mjs';
 import { defineMiddleware } from 'astro:middleware';
@@ -37,11 +38,20 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
     if(request.headers.get('origin')!==url.origin) return new Response('Geçersiz istek kaynağı',{status:403});
     if(url.pathname!=='/api/security-report'&&Number(request.headers.get('content-length')||0)>16*1024*1024) return new Response('Dosya çok büyük',{status:413});
   }
-  if((url.pathname.startsWith('/admin')||url.pathname.startsWith('/api/')) && !['/admin/giris','/admin/dogrula','/api/login','/api/security-report'].includes(url.pathname) && !/^\/api\/polls\/[1-9]\d*(?:\/vote)?\/?$/.test(url.pathname) && !admin) {
-    if(url.pathname.startsWith('/api/'))return Response.json({ok:false,message:'Yönetici doğrulaman sona erdi. Bu sayfadaki verileri koruyarak başka bir sekmede /admin/dogrula adresini aç.',reauthenticate:'/admin/dogrula'},{status:401,headers:{'Cache-Control':'private, no-store'}});
+  const requiresAdmin=(url.pathname.startsWith('/admin')||url.pathname.startsWith('/api/')) && !['/admin/giris','/admin/dogrula','/api/login','/api/security-report'].includes(url.pathname) && !/^\/api\/polls\/[1-9]\d*(?:\/vote)?\/?$/.test(url.pathname);
+  if(requiresAdmin&&!admin) {
+    if(url.pathname.startsWith('/api/'))return adminUnauthorized();
     return context.redirect(member?.role==='admin'?'/admin/dogrula':'/admin/giris',303);
   }
-  const response=await next();
+  const protectedAdmin=admin&&requiresAdmin;
+  const authorize=()=>{
+    if(!admin)throw new AdminAuthorizationError();
+    const valid='auth_kind' in admin&&admin.auth_kind==='member'
+      ?memberAdminSession(readMemberSession(memberRaw,undefined,{upgrade:false}))?.token_hash===admin.token_hash
+      :!!one('SELECT 1 FROM sessions WHERE token_hash=? AND expires_at>?',admin.token_hash,Math.floor(Date.now()/1000));
+    if(!valid)throw new AdminAuthorizationError();
+  };
+  const response=await (protectedAdmin?withDatabaseAuthorization(authorize,next):next());
   response.headers.set('X-Robots-Tag',robotsForPage(url.pathname,response.status,url.searchParams.has('preview')));
   response.headers.set('X-Content-Type-Options','nosniff');
   if(!response.headers.has('Referrer-Policy'))response.headers.set('Referrer-Policy','strict-origin-when-cross-origin');

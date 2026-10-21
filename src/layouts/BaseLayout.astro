@@ -30,7 +30,7 @@ const profile=member?one<{login:string}>('SELECT login FROM members WHERE id=?',
  <Control tag="a" class="skip-link" href={skipTo}>İçeriğe geç</Control>
  {!management&&<nav class="mobile-member-access" aria-label="Üyelik">{member?<Control tag="a" href="/hesabim"><Control tag="img" src={avatarURL(member.member_id,true)} width="20" height="20" alt=""/>{member.display_name} · Hesabım</Control>:<Fragment><Control tag="a" href={memberLoginHref(Astro.url)}>Giriş yap</Control>{setting('member_registration_enabled','0')==='1'&&<Control tag="a" href="/kayit">Üye ol</Control>}</Fragment>}</nav>}
  <slot/>
- {member&&<HeaderMemberMenu client:load name={member.display_name} avatar={avatarURL(member.member_id,true)} profileHref={'/profil/'+encodeURIComponent(profile?.login||'')} csrf={member.csrf} isAdmin={!!Astro.locals.admin}/>}
+ {member&&<HeaderMemberMenu client:load name={member.display_name} avatar={avatarURL(member.member_id,true)} profileHref={'/profil/'+encodeURIComponent(profile?.login||'')} csrf={member.csrf} isAdmin={member.role==='admin'}/>}
  <slot name="after-member"/>
  <script is:inline defer src="/tema/site.js?v=header-loop-5s-20261020"></script>
  <slot name="page-scripts"/>

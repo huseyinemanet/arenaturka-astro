@@ -10,6 +10,7 @@ export function databaseFailure(error){
 }
 const requests=new AsyncLocalStorage();
 export const withDatabaseRequest=(request,callback)=>requests.run({signal:request.signal},callback);
+export const withDatabaseAuthorization=(authorize,callback)=>requests.run({...requests.getStore(),authorize},callback);
 // Callbacks must be synchronous and atomic: either one statement or a complete
 // transaction that rolls back on failure. Never replay HTTP/network operations.
 export function createDatabaseAdmission({capacity=32,timeoutMs=1000,maxAttempts=12}={}){
@@ -26,7 +27,7 @@ export function createDatabaseAdmission({capacity=32,timeoutMs=1000,maxAttempts=
  }
  function attempt(){
   scheduled=null;const job=active;if(!job)return;
-  try{check(job);job.attempts++;const value=job.callback();if(value&&typeof value.then==='function'){void value.catch(()=>{});throw new Error('Database callbacks must be synchronous');}finish(job,null,value);}
+  try{check(job);job.authorize?.();job.attempts++;const value=job.callback();if(value&&typeof value.then==='function'){void value.catch(()=>{});throw new Error('Database callbacks must be synchronous');}finish(job,null,value);}
   catch(error){
    if(isDatabaseBusy(error)&&job.attempts<maxAttempts&&Date.now()<job.deadline&&!job.signal?.aborted){counts.retries++;scheduled=setTimeout(attempt,Math.min(100,10*2**Math.min(job.attempts,4)));}
    else finish(job,isDatabaseBusy(error)?new DatabaseAdmissionError('DATABASE_TIMEOUT'):error);
@@ -41,7 +42,7 @@ export function createDatabaseAdmission({capacity=32,timeoutMs=1000,maxAttempts=
    if(signal?.aborted){reject(new DatabaseAdmissionError('DATABASE_ABORTED'));return;}
    if(Date.now()>=deadline){reject(new DatabaseAdmissionError('DATABASE_TIMEOUT'));return;}
    if(queue.length+(active?1:0)>=capacity){counts.rejected++;reject(new DatabaseAdmissionError('DATABASE_BUSY'));return;}
-   const job={callback,signal,deadline,resolve,reject,attempts:0,timer:null,abort:null};
+   const job={callback,signal,deadline,authorize:Object.hasOwn(options,'authorize')?options.authorize:scope.authorize,resolve,reject,attempts:0,timer:null,abort:null};
    job.abort=()=>finish(job,new DatabaseAdmissionError('DATABASE_ABORTED'));
    job.timer=setTimeout(()=>finish(job,new DatabaseAdmissionError('DATABASE_TIMEOUT')),Math.max(1,deadline-Date.now()));
    signal?.addEventListener('abort',job.abort,{once:true});counts.accepted++;queue.push(job);counts.peakPending=Math.max(counts.peakPending,queue.length+(active?1:0));pump();

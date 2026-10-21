@@ -577,7 +577,7 @@ def password_capacity_status(base, cookie):
 def verify_password_capacity(base, data, cookie, container):
     if not container.startswith('arenaturka-release-check-'):
         raise RuntimeError('Password load tests require a disposable candidate container')
-    if request(base, '/api/password-capacity')[0] != 303:
+    if request(base, '/api/password-capacity')[0] != 401:
         raise RuntimeError('Password status endpoint must require authentication')
     state = password_capacity_status(base, cookie)
     if not state.get('ready') or state.get('pid') == state.get('webPid'):
@@ -672,7 +672,7 @@ def database_capacity_status(base, cookie):
 def verify_database_contention(base, data, cookie, csrf, container):
     if not container.startswith('arenaturka-release-check-'):
         raise RuntimeError('Database lock tests require a disposable candidate container')
-    if request(base,'/api/database-capacity')[0] != 303:
+    if request(base,'/api/database-capacity')[0] != 401:
         raise RuntimeError('Database status endpoint must require authentication')
     from concurrent.futures import ThreadPoolExecutor
     from urllib.parse import urlsplit, urlencode
@@ -791,6 +791,29 @@ def verify_admin_elevation(base, data):
         raise RuntimeError('Expired administration unexpectedly revoked normal membership')
     if request(base,'/admin/dogrula',fields,'https://arenaturka.com',cookie)[0]!=303:
         raise RuntimeError('Administrator reauthentication did not recover')
+    # Hold a writer lock so expiry occurs after HTTP authorization but before a write retry.
+    from concurrent.futures import ThreadPoolExecutor
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        before_jobs=db.execute('SELECT count(*) FROM background_jobs').fetchone()[0]
+        db.execute('BEGIN IMMEDIATE')
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            future=pool.submit(request,base,'/api/maintenance',{'operation':'recount','csrf':csrf},'https://arenaturka.com',cookie)
+            try:
+                for attempt in range(40):
+                    state=database_capacity_status(base,cookie)
+                    if state['writes']['active']:break
+                    time.sleep(.01)
+                else:raise RuntimeError('Administrator write did not reach database admission')
+                db.execute('UPDATE admin_elevations SET verified_at=1,expires_at=2 WHERE session_hash=?',(hashlib.sha256(raw.encode()).hexdigest(),))
+                db.commit()
+                if future.result(timeout=5)[0]!=401:
+                    raise RuntimeError('Queued administrator write ignored post-wait expiry')
+                if db.execute('SELECT count(*) FROM background_jobs').fetchone()[0]!=before_jobs:
+                    raise RuntimeError('Expired administrator request enqueued background work')
+            finally:
+                if db.in_transaction:db.rollback()
+    if request(base,'/admin/dogrula',fields,'https://arenaturka.com',cookie)[0]!=303:
+        raise RuntimeError('Administrator access did not recover after queued expiry')
     with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
         db.execute("UPDATE members SET role='member' WHERE id=?",(member_id,))
     if request(base,'/api/jobs?kind=maintenance',cookie=cookie)[0]!=401:

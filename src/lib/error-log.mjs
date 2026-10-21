@@ -1,3 +1,4 @@
+import {AdminAuthorizationError,adminUnauthorized} from './admin-authorization.mjs';
 import {randomUUID} from 'node:crypto';
 import {db,all,one,run} from './db.mjs';
 import {createDatabaseAdmission,databaseFailure} from './database-admission.mjs';
@@ -26,7 +27,7 @@ export function recordError({request,admin,member,status=500,message,stack='',ip
    run('DELETE FROM error_logs WHERE created_at<? OR id NOT IN (SELECT id FROM error_logs ORDER BY id DESC LIMIT 5000)',now-30*86400);
    db.exec('COMMIT');
   }catch(error){db.exec('ROLLBACK');throw error;}
- },{signal:null}).catch(()=>{});
+ },{signal:null,authorize:null}).catch(()=>{});
  pending.add(saved);void saved.finally(()=>pending.delete(saved));
  return requestId;
 }
@@ -51,6 +52,7 @@ export async function withErrorLogging(context,operation){
  const requestId=randomUUID();
  let response;
  try{response=await operation();}catch(error){
+  if(error instanceof AdminAuthorizationError)return adminUnauthorized();
   const failure=databaseFailure(error);
   if(failure)return new Response(failure.error,{status:failure.status,headers:{'Cache-Control':'private, no-store','Retry-After':'1','X-Request-ID':requestId,'X-Robots-Tag':'noindex, nofollow'}});
   recordError({request:context.request,admin:context.locals.admin,member:context.locals.member,status:500,message:error instanceof Error?error.message:'Beklenmeyen sunucu hatası',stack:error instanceof Error?error.stack:'',ip:context.request.headers.get('x-real-ip')||'',requestId});
