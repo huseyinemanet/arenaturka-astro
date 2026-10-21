@@ -42,7 +42,7 @@ export function consumeGoogleState(state,browser,now=Math.floor(Date.now()/1000)
  if(!row||row.expires_at<=now||!safeEqual(row.browser_hash,digest(browser)))return null;
  const adminFlow=one('SELECT session_hash,identity_version,created_at FROM admin_oauth_flows WHERE state_hash=?',digest(state));
  const deleted=run('DELETE FROM oauth_states WHERE state_hash=?',digest(state));
- return deleted.changes===1?{...row,adminFlow}:null;
+ return deleted.changes===1?{...row,adminFlow,adminFlowRequested:row.return_to==='/admin/dogrula'}:null;
 }
 export async function verifyGoogleCode(code,state){
  const client=new OAuth2Client(process.env.GOOGLE_OAUTH_CLIENT_ID,process.env.GOOGLE_OAUTH_CLIENT_SECRET,googleCallback());
@@ -100,5 +100,8 @@ export function grantAdminSession(sessionHash,now=Math.floor(Date.now()/1000),ex
 export function beginAdminGoogle(member,now=Math.floor(Date.now()/1000)){
  const flow=beginGoogle('/',now),url=new URL(flow.url),state=url.searchParams.get('state');
  run('INSERT INTO admin_oauth_flows VALUES(?,?,?,?)',digest(state),member.token_hash,member.identity_version,now);
+ // This reserved return marker survives session/identity revocation cascades.
+ // Public OAuth return validation never accepts /admin paths.
+ run('UPDATE oauth_states SET return_to=? WHERE state_hash=?','/admin/dogrula',digest(state));
  url.searchParams.set('max_age','0');flow.url=url.href;return flow;
 }

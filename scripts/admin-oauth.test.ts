@@ -27,11 +27,15 @@ test('Google elevation grants only the original session and linked subject; othe
  const success=fixture();nonce=String(one('SELECT nonce FROM oauth_states ORDER BY rowid DESC LIMIT 1').nonce);subject='subject'+success.id;
  assert.equal((await GET(success.context)).headers.get('location'),'/admin');
  assert(memberAdminSession(readMemberSession(success.raw)));assert.equal(success.values.get('arena_member'),success.raw);
- for(const failure of ['subject','session','old-token']){
+ for(const failure of ['subject','session','old-token','logout','identity-change']){
   const a=fixture();nonce=String(one('SELECT nonce FROM oauth_states ORDER BY rowid DESC LIMIT 1').nonce);subject=failure==='subject'?'another-subject':'subject'+a.id;iat=failure==='old-token'?1:Math.floor(Date.now()/1000);
   if(failure==='session')a.values.set('arena_member',createMemberSession(a.id));
+  if(failure==='logout')run('DELETE FROM member_sessions WHERE token_hash=?',a.member.token_hash);
+  if(failure==='identity-change')run("UPDATE members SET display_name='Changed identity' WHERE id=?",a.id);
   assert.match((await GET(a.context)).headers.get('location')||'',/^\/admin\/dogrula\?hata=/);
   assert.equal(memberAdminSession(readMemberSession(a.raw)),null);
+  if(failure==='logout')assert.equal(one('SELECT count(*) n FROM member_sessions WHERE member_id=?',a.id).n,0);
+  if(failure==='identity-change')assert.equal(a.values.get('arena_member'),a.raw);
  }
 });
 test.after(()=>{db.close();rmSync(directory,{recursive:true,force:true});});

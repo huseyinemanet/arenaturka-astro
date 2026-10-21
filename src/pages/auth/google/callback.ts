@@ -8,8 +8,8 @@ export const GET=async({url,cookies,redirect,request})=>{
  const browser=cookies.get('arena_oauth')?.value;
  cookies.delete('arena_oauth',{path:'/'});
  const state=await writeDatabase(()=>consumeGoogleState(url.searchParams.get('state'),browser),{signal:request.signal});
- const fail=(error:string)=>redirect((state?.adminFlow?'/admin/dogrula':'/giris')+'?hata='+error+(state&&state.return_to!=='/'?'&sonraki='+encodeURIComponent(String(state.return_to)):''),303);
- if(!state||url.searchParams.has('error'))return fail('dogrulama');
+ const fail=(error:string)=>redirect((state?.adminFlowRequested?'/admin/dogrula':'/giris')+'?hata='+error+(state&&state.return_to!=='/'?'&sonraki='+encodeURIComponent(String(state.return_to)):''),303);
+ if(!state||url.searchParams.has('error')||(state.adminFlowRequested&&!state.adminFlow))return fail('dogrulama');
  if(!googleConfigured())return fail('yapilandirma');
  try{
   const code=url.searchParams.get('code');if(!code||code.length>4096)return fail('dogrulama');
