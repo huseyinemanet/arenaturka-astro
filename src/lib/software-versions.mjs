@@ -108,6 +108,5 @@ export async function readSoftwareVersions(dataDir,host,sqlite) {
 // Wait for any in-flight writer before removing the saved version report.
 export async function clearSoftwareVersionCache(dataDir) {
  if(pending)await pending;
- cache=null;
  await rm(join(dataDir,'software-versions.json'),{force:true});
 }

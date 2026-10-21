@@ -1,6 +1,9 @@
+import {mkdtempSync,rmSync,writeFileSync,existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compareVersions,versionResult,classifyUpdate,summarizeSoftware} from '../src/lib/software-versions.mjs';
+import {clearSoftwareVersionCache,readSoftwareVersions,compareVersions,versionResult,classifyUpdate,summarizeSoftware} from '../src/lib/software-versions.mjs';
 import {overallState} from '../src/lib/technical-status.mjs';
 test('waiting releases stay visible without degrading healthy checks or hiding real issues',()=>{
  const waiting=[{key:'sqlite',state:'waiting'},{key:'nginx',state:'waiting'},{key:'docker',state:'waiting'}];
@@ -50,4 +53,15 @@ test('unverified and stale upstream results never claim current',()=>{
  assert.equal(versionResult(row,now-61000).state,'unknown');
  assert.equal(versionResult({...row,installed:'8.0.0'},now).state,'unknown');
  assert.equal(versionResult(row,now).label,'Astro');
+});
+
+test('Version cache invalidation removes the saved report, preserves other data and is repeatable',async()=>{
+ const directory=mkdtempSync(join(tmpdir(),'arena-version-clear-'));
+ try{writeFileSync(join(directory,'software-versions.json'),'{}');writeFileSync(join(directory,'keep.json'),'retained');await clearSoftwareVersionCache(directory);assert.equal(existsSync(join(directory,'software-versions.json')),false);assert.equal(existsSync(join(directory,'keep.json')),true);await clearSoftwareVersionCache(directory);}finally{rmSync(directory,{recursive:true,force:true});}
+});
+test('Version invalidation waits for an in-flight writer and removes its completed report',async t=>{
+ const directory=mkdtempSync(join(tmpdir(),'arena-version-writer-'));let release,started;
+ const gate=new Promise(resolve=>{release=resolve;}),began=new Promise(resolve=>{started=resolve;});
+ t.mock.method(globalThis,'fetch',async()=>{started();await gate;throw new Error('Synthetic offline source');});
+ try{const reading=readSoftwareVersions(directory,{software:[]},'3.0.0');await began;let finished=false;const clearing=clearSoftwareVersionCache(directory).then(()=>{finished=true;});await new Promise(resolve=>setImmediate(resolve));assert.equal(finished,false);release();await Promise.all([reading,clearing]);assert.equal(existsSync(join(directory,'software-versions.json')),false);}finally{release();rmSync(directory,{recursive:true,force:true});}
 });
