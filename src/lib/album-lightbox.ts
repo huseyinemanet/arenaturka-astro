@@ -9,7 +9,7 @@ export function initAlbumLightboxes(){
   album.querySelectorAll<HTMLAnchorElement>('[data-album-index]').forEach(link=>link.addEventListener('click',event=>{if(event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;event.preventDefault();openAlbum(photos,Number(link.dataset.albumIndex)||0,link);}));
  });
 }
-function openAlbum(photos:Photo[],initial:number,trigger:HTMLElement){
+export function openAlbum(photos:Photo[],initial:number,trigger:HTMLElement){
  const dialog=document.createElement('dialog');dialog.className='arena-album-lightbox';dialog.setAttribute('aria-label','Fotoğraf albümü');
  const top=document.createElement('div');top.className='arena-album-lightbox-top';
  const counter=document.createElement('span');counter.setAttribute('aria-live','polite');counter.setAttribute('aria-atomic','true');

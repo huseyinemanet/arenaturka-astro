@@ -1,4 +1,4 @@
-import {initAlbumLightboxes} from './album-lightbox';
+import {initAlbumLightboxes,openAlbum} from './album-lightbox';
 import {parseMediaUrl} from './editor-media.mjs';
 type TweetWindow=Window & {twttr?:{widgets:{createTweet:(id:string,element:HTMLElement,options:object)=>Promise<HTMLElement|undefined>}}};
 let twitter:Promise<void>|undefined;
@@ -36,11 +36,10 @@ export function initArticleMedia(){
   if(image.closest('form,[contenteditable],#visual-editor,.arena-album')||image.dataset.galleryReady)return;
   image.dataset.galleryReady='true';image.tabIndex=0;image.setAttribute('role','button');image.setAttribute('aria-label',(image.alt||'Görsel')+' · Büyüt');
   const open=()=>{
-   const dialog=document.createElement('dialog');dialog.className='arena-lightbox';dialog.setAttribute('aria-label',image.alt||'Büyük görsel');
-   const close=document.createElement('button');close.type='button';close.textContent='Kapat';
-   const full=document.createElement('img');full.src=image.currentSrc||image.src;full.alt=image.alt;
-   dialog.append(close,full);document.body.append(dialog);close.onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog)dialog.close();};
-   dialog.addEventListener('close',()=>{dialog.remove();image.focus();},{once:true});dialog.showModal();close.focus();
+   const gallery=image.closest('.arena-gallery')!;
+   const images=[...gallery.querySelectorAll<HTMLImageElement>('img')].filter(item=>!item.closest('form,[contenteditable],#visual-editor,.arena-album'));
+   const photos=images.map(item=>({url:item.currentSrc||item.src,alt:item.alt,caption:item.closest('figure')?.querySelector('figcaption')?.textContent?.trim()||''}));
+   openAlbum(photos,images.indexOf(image),image);
   };
   image.addEventListener('click',open);image.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}});
  });
