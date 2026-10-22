@@ -4,12 +4,9 @@ import Control from "../../components/controls/Control.astro";
 import Admin from '../../layouts/Admin.astro';
 import SiteHealthPanel from '../../components/SiteHealthPanel.astro';
 import Icon from '../../components/Icon.astro';
-import AdminAlert from '../../components/AdminAlert';
-import RelativeTime from '../../components/RelativeTime.astro';
 import MailQueue from '../../components/MailQueue.astro';
 import BackgroundJobs from '../../components/BackgroundJobs.astro';
 import {maintenanceActions} from '../../lib/maintenance.mjs';
-import {maintenance} from '../../lib/maintenance-service.mjs';
 
 const actionIcons={'optimize':'database','check':'shield','rebuild-search':'search','recount':'chart-column','cleanup':'broom','clear-cache':'refresh'};
 ---
@@ -27,7 +24,6 @@ const actionIcons={'optimize':'database','check':'shield','rebuild-search':'sear
  <p class="small muted maintenance-note">İşlemler arka planda küçük adımlarla yürütülür. Sayfadan ayrılsanız da devam eder; ilerleme ve hatalar kaydedilir.</p>
  <BackgroundJobs kind="maintenance"/>
  <MailQueue/>
- <p class="small muted maintenance-links"><Control tag="a" parentClass={"small muted maintenance-links"} href="/admin/teknik">Site Sağlığı</Control> · <Control tag="a" parentClass={"small muted maintenance-links"} href="/admin/hata-kaydi">Hata kaydı</Control></p>
  </SiteHealthPanel>
 </Admin>
 
