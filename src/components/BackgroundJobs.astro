@@ -13,7 +13,7 @@ const labels={queued:'Sırada',running:'Çalışıyor',succeeded:'Tamamlandı',f
  <p class="small muted" data-worker-state hidden={worker.healthy}>İşleyiciye ulaşılamıyor. İşler kayıtlı; işleyici açıldığında devam edecek.</p>
  {!list.length&&<p class="small muted">Henüz işlem yok.</p>}
  {list.map(job=><article class="background-job" data-job-id={job.id} data-state={state(job)}>
-  <div class="job-heading"><div class="job-identity"><h3>{operations[job.operation]||'Arka plan işlemi'}</h3><span class="job-meta">#{job.id} · <RelativeTime value={job.createdAt}/></span></div><strong class="job-status" data-job-status>{job.status==='succeeded'&&job.result.ok===false?'Sorun bulundu':labels[job.status]}</strong></div>
+  <div class="job-heading"><div class="job-identity"><h3>{operations[job.operation]||'Arka plan işlemi'}</h3><span class="job-meta">#{job.id} · <RelativeTime value={new Date(job.createdAt).toISOString()}/></span></div><strong class="job-status" data-job-status>{job.status==='succeeded'&&job.result.ok===false?'Sorun bulundu':labels[job.status]}</strong></div>
   <p class="job-phase" data-job-phase role="status">{job.phase}</p>
   <div class="job-progress" data-job-progress-area hidden={!['queued','running'].includes(job.status)}><progress data-job-progress max={Math.max(job.total,1)} value={job.processed} aria-label="İşlem ilerlemesi"/><span class="small muted" data-job-count>{job.total?`${job.processed} / ${job.total}`:'Hazırlanıyor'}</span></div>
   <p class="small" data-job-error hidden={!job.errorCode} role="alert">{job.errorCode?'İşlem tamamlanamadı. Son kaydedilen noktadan yeniden deneyebilirsiniz.':''}</p>
