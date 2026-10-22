@@ -1,5 +1,6 @@
 ---
 
+import {renderArticleTables} from '../../lib/article-tables';
 import ArticleTags from "../ArticleTags";
 import Control from "../controls/Control.astro";
 import HomeFrame from './HomeFrame.astro';
@@ -21,7 +22,7 @@ const chrome=loadChrome(),featured=options.featured||[];
 const values={...chrome.values,...(page==='detail'?postValues(options.post):{}),list_title:options.title||'Son Haberler'};
 const games=page==='about'?[]:nativeGames(page==='detail'),cheats=page==='home'?nativeCheats():[];
 const tags=page==='detail'?all<TagRow>('SELECT t.* FROM tags t JOIN post_tags pt ON pt.tag_id=t.id WHERE pt.post_id=? ORDER BY t.normalized',options.post.id):[];
-const body=page==='detail'?nativeRichImages(normalizeContent(options.post.content,tags.map(t=>t.name))):'';
+const body=page==='detail'?renderArticleTables(nativeRichImages(normalizeContent(options.post.content,tags.map(t=>t.name)))):'';
 const optimizable=(post:PostTemplateSource)=>nativeImageAttributes({src:post.cover||'/tema/assets/6bdcba94dbe4f7df.png'})['data-optimized-image'];
 const firstFeature=featured.find(optimizable);
 const prefix=nativeRichImages(options.prefix||'',!firstFeature);

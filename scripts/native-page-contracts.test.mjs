@@ -1,3 +1,4 @@
+import {renderArticleTables} from '../src/lib/article-tables';
 import {enhanceControls} from '../src/lib/ui-controls';
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -31,7 +32,8 @@ const normalize=html=>{
 const hosts=(html,member)=>html.replace(/(<nav class="latest-news"[^>]*>[\s\S]*?)(<\/nav>)/g,(_,content,end)=>content+(member?'<span data-header-member-menu class="member-menu-slot"><a class="member-entry" href="/hesabim"><img class="member-entry-avatar" src="'+escape(avatarURL(member.member_id,true))+'" width="20" height="20" alt=""/><span class="member-entry-name">'+escape(member.display_name)+'</span></a></span>':'<a class="member-entry" href="/giris?sonraki=%2F">Giriş yap</a>')+end);
 async function compare(page,rows,options={},member=null){
  const actual=await renderer.render('src/components/native/NativePage.astro',{page,posts:rows,options},{},{locals:{member}});
- const expected=hosts(nativePage(page,rows,options),member);
+ const legacy=hosts(nativePage(page,rows,options),member);
+ const expected=page==='detail'?renderArticleTables(legacy):legacy;
  assert.equal(createHash('sha256').update(JSON.stringify(normalize(actual))).digest('hex'),createHash('sha256').update(JSON.stringify(normalize(expected))).digest('hex'),page+' '+JSON.stringify({featured:options.featured?.length,rows:rows.length,member:!!member}));
  assert.doesNotMatch(actual,/<astro-island/,'Presentation components are server rendered');
 }
