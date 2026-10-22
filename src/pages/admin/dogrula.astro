@@ -33,7 +33,6 @@ const hasGoogle=googleConfigured()&&!!one('SELECT 1 FROM google_accounts WHERE m
     <Control tag="button" type="submit" data-ui-class="w-full h-11">Doğrula</Control>
    </form>}
    {!hasPassword&&!hasGoogle&&<p class="auth-alert auth-error" role="alert">Doğrulanmış bir giriş yöntemi gerekiyor. Hesabından çıkıp yeniden giriş yap.</p>}
-   <p class="auth-help">Doğruladıktan sonra açık editör sekmene dönüp çalışmanı kaydedebilirsin.</p>
    <nav class="auth-links" aria-label="Hesap işlemleri"><a href="/hesabim">Hesabıma dön</a></nav>
   </AuthShell>
  </NativePage>
