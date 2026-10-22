@@ -60,7 +60,7 @@ def main():
         try:
             with pending.open('wb') as output:subprocess.run(SSH+['sudo -n /usr/local/sbin/arenaturka-astro-export'],stdout=output,check=True,timeout=900)
             report=verify(pending);target=DEST/(report['snapshot']+'.tar.gz');os.replace(pending,target)
-            for old in sorted(DEST.glob('????????T????????????Z.tar.gz'))[:-14]:old.unlink()
+            for old in sorted(DEST.glob('????????T????????????Z.tar.gz'))[:-2]:old.unlink()
             report['server_retained']=0;report['local_retained']=len(list(DEST.glob('????????T????????????Z.tar.gz')))
             (DEST/'last-verification.json').write_text(json.dumps(report,indent=2))
             acknowledge="import sys,json,os,pathlib; p=pathlib.Path('/opt/arenaturka-astro/data/offsite-backup-status.json'); temp=p.with_suffix('.pending'); temp.write_text(sys.stdin.read()); os.chmod(temp,0o600); os.chown(temp,1000,1000); os.replace(temp,p)"
