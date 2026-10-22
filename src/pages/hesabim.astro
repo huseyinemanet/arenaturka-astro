@@ -1,6 +1,7 @@
 ---
 import Site from '../layouts/Site.astro';
 import NativePage from '../components/native/NativePage.astro';
+import Icon from '../components/Icon.astro';
 import Control from '../components/controls/Control.astro';
 import {memberAccount,submitMemberAccount} from '../lib/member-account.mjs';
 import {authorPath} from '../lib/urls.mjs';
@@ -10,7 +11,7 @@ const member=Astro.locals.member;
 if(!member)return Astro.redirect('/giris?sonraki=%2Fhesabim',303);
 Astro.response.headers.set('Cache-Control','private, no-store');
 Astro.response.headers.set('Referrer-Policy','strict-origin');
-let error='';
+let error='',avatarError=false;
 let name=member.display_name,submittedEmail='',submittedLogin='';
 let version=String(member.identity_version);
 let selectedAvatar=selectedAvatarPreset(member.member_id);
@@ -22,7 +23,7 @@ if(Astro.request.method==='POST'){
  name=String(form.get('display_name')||name).slice(0,60);
  submittedEmail=String(form.get('email')||'').slice(0,254);submittedLogin=String(form.get('login')||'').slice(0,40);
  version=String(form.get('version')||'');
- if(form.get('action')==='avatar')selectedAvatar=String(form.get('avatar')||'');
+ if(form.get('action')==='avatar'){selectedAvatar=String(form.get('avatar')||'');avatarError=true;}
 }
 const account=memberAccount(member);
 const notices={avatar:'Avatarın güncellendi.','onay-epostasi':'Onay bağlantısı e-postana gönderildi. Aynı tarayıcıda 30 dakika içinde aç. Önceki istek iptal edildi.','yeni-eposta':'Yeni adresine doğrulama gönderdik. Bağlantıyı aynı tarayıcıda aç; adresin henüz değişmedi.','iptal':'Bekleyen hesap işlemleri iptal edildi.',profil:'Profilin güncellendi.',oturumlar:'Diğer cihazlardaki oturumların kapatıldı.',parola:'Parolan değiştirildi. Diğer cihazlardaki oturumların kapatıldı.'};
@@ -30,20 +31,19 @@ const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
 ---
 <Site title="Hesabım · ArenaTurka"><NativePage page="about"><div class="account-canvas">
  <section class="member-account" aria-labelledby="account-title">
-  <header class="account-heading"><Control tag="img" src={avatarURL(member.member_id,true)} width="56" height="56" alt=""/><div><h1 id="account-title">Hesabım</h1><p>{member.display_name}</p></div><Control tag="a" class="button" data-ui-variant="outline" href={authorPath(member)}>Profilimi gör</Control></header>
+  <header class="account-heading"><button type="button" class="account-avatar-trigger" data-avatar-toggle aria-label="Avatarını değiştir" aria-controls="avatar-picker" aria-expanded={avatarError?'true':'false'} title="Avatarını değiştir"><img src={avatarURL(member.member_id,true)} width="56" height="56" alt=""/></button><div><h1 id="account-title">Hesabım</h1><p>{member.display_name}</p></div><Control tag="a" class="button" data-ui-variant="outline" href={authorPath(member)}>Profilimi gör</Control></header>
   {error&&<p role="alert" class="account-notice account-error">{error} <a href="/hesabim" target="_blank" rel="noopener">Güncel hesabı yeni sekmede aç</a></p>}
   {saved&&<p role="status" class="account-notice">{saved}</p>}
-  <section class="account-panel" aria-labelledby="avatar-title"><h2 id="avatar-title">Oyun avatarın</h2>
-   <p>Bir karakter seç. Profilinde, yorumlarında ve haberlerinde aynı avatar görünür.</p>
-   <form method="post" action="/hesabim" class="account-form">
+  <details class="account-panel avatar-panel" id="avatar-picker" aria-labelledby="avatar-title" open={avatarError}>
+   <summary class="avatar-summary"><span class="avatar-summary-copy"><strong id="avatar-title">Oyun avatarın</strong><span>Bir karakter seç. Profilinde, yorumlarında ve haberlerinde aynı avatar görünür.</span></span><Icon name="chevron-down" size={18} class="avatar-chevron"/></summary>
+   <form method="post" action="/hesabim" class="account-form avatar-form">
     <input type="hidden" name="csrf" value={member.csrf}/><input type="hidden" name="version" value={version}/><input type="hidden" name="action" value="avatar"/>
     <fieldset class="avatar-options"><legend class="sr-only">Avatar seç</legend>
-     <label class="avatar-option avatar-default"><input type="radio" name="avatar" value="" checked={selectedAvatar===''} required/><span>Varsayılan avatar</span></label>
-     {avatarPresets.map(p=><label class="avatar-option"><input type="radio" name="avatar" value={p.key} checked={selectedAvatar===p.key} required/><img src={p.thumbnail} width="72" height="72" alt="" loading="lazy"/><span>{p.name}<small>{p.game}</small></span></label>)}
+     {avatarPresets.map(p=><label class="avatar-option"><input type="radio" name="avatar" value={p.key} checked={selectedAvatar===p.key} required/><img src={p.thumbnail} width="56" height="56" alt="" loading="lazy"/><span>{p.name}<small>{p.game}</small></span></label>)}
     </fieldset>
     <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center">Avatarı kaydet</Control>
    </form>
-  </section>
+  </details>
   <section class="account-panel" aria-labelledby="profile-title"><h2 id="profile-title">Profil bilgileri</h2>
    <form method="post" action="/hesabim" class="account-form">
     <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="version" value={version}/><Control tag="input" type="hidden" name="action" value="profile"/>
@@ -95,12 +95,28 @@ const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
   <p class="account-help">Hesabınla ilgili yardım için <a href="/iletisim">bize ulaş</a>.</p>
  </section>
 </div></NativePage></Site>
+<script>
+ const picker=document.querySelector<HTMLDetailsElement>('#avatar-picker');
+ const trigger=document.querySelector<HTMLButtonElement>('[data-avatar-toggle]');
+ if(picker&&trigger){
+  const sync=()=>trigger.setAttribute('aria-expanded',String(picker.open));
+  picker.addEventListener('toggle',sync);sync();
+  trigger.addEventListener('click',()=>{
+   picker.open=!picker.open;sync();
+   if(picker.open){
+    picker.querySelector('summary')?.focus({preventScroll:true});
+    picker.scrollIntoView({block:'nearest',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
+   }
+  });
+ }
+</script>
 <style>
- .avatar-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;padding:0;margin:0 0 12px;min-width:0}.avatar-option{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border:2px solid var(--border);border-radius:10px;text-align:center;cursor:pointer;min-width:0}.avatar-option:has(input:checked){border-color:var(--foreground);background:var(--muted)}.avatar-option:has(input:focus-visible){outline:2px solid var(--foreground);outline-offset:3px}.avatar-option input{position:absolute;top:8px;left:8px;width:16px!important;height:16px;accent-color:var(--foreground)}.avatar-option img{width:64px;height:64px;object-fit:cover;border-radius:50%}.avatar-option span{font-size:12px;line-height:1.4;overflow-wrap:anywhere}.avatar-option small{display:block;font-size:10px;font-weight:400;color:var(--muted-foreground);margin-top:3px}.avatar-default{grid-column:1/-1;flex-direction:row;padding:12px 12px 12px 32px}.avatar-default input{top:50%;transform:translateY(-50%)}
+ .account-avatar-trigger{display:block;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;flex:none}.account-avatar-trigger img{display:block;object-fit:cover}.account-avatar-trigger:hover{box-shadow:0 0 0 3px var(--border)}.account-avatar-trigger:focus-visible,.avatar-summary:focus-visible{outline:2px solid var(--foreground);outline-offset:4px}.account-panel.avatar-panel{display:block;padding:0}.avatar-summary{display:flex;align-items:center;gap:16px;padding:20px 24px;cursor:pointer;list-style:none}.avatar-summary::-webkit-details-marker{display:none}.avatar-summary-copy{display:grid;gap:4px;flex:1;min-width:0}.avatar-summary-copy strong{font-size:18px;font-weight:600;line-height:1.4}.avatar-summary-copy>span{font-size:13px;line-height:1.5;color:var(--muted-foreground)}.avatar-summary :global(.avatar-chevron){flex:none;transition:transform .15s}.avatar-panel[open] .avatar-summary :global(.avatar-chevron){transform:rotate(180deg)}.avatar-form{padding:0 24px 24px}.avatar-options{max-height:440px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable}
+ .avatar-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;padding:0;margin:0 0 12px;min-width:0}.avatar-option{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border:2px solid var(--border);border-radius:10px;text-align:center;cursor:pointer;min-width:0}.avatar-option:has(input:checked){border-color:var(--foreground);background:var(--muted)}.avatar-option:has(input:focus-visible){outline:2px solid var(--foreground);outline-offset:3px}.avatar-option input{position:absolute;top:8px;left:8px;width:16px!important;height:16px;accent-color:var(--foreground)}.avatar-option img{width:56px;height:56px;object-fit:cover;border-radius:50%}.avatar-option span{font-size:12px;line-height:1.4;overflow-wrap:anywhere}.avatar-option small{display:block;font-size:10px;font-weight:400;color:var(--muted-foreground);margin-top:3px}
  .account-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}.account-actions form{display:grid;min-width:0}.account-form-separated{padding-top:20px;border-top:1px solid var(--border)}
  .account-canvas{width:100%;background:#f7f7f7}
  .member-account{width:100%;box-sizing:border-box;max-width:640px;margin:0 auto;padding:40px 24px;color:var(--foreground);font-family:Inter,Arial,sans-serif;display:grid;gap:24px}
  .account-heading{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.account-heading img{border-radius:50%}.account-heading div{flex:1;min-width:120px;display:flex;flex-direction:column;gap:0}.account-heading h1{font-size:26px;line-height:1.3;margin:0;letter-spacing:-.5px}.member-account p{font-size:14px;line-height:1.6;margin:0;color:var(--muted-foreground)}
  .account-panel{display:grid;gap:16px;padding:24px;border:1px solid var(--border);border-radius:14px;background:var(--background)}.account-panel h2{margin:0;font-size:18px;line-height:1.4;font-weight:600}.account-form{display:grid;gap:8px}.account-form label{font-size:14px;font-weight:500}.account-form input:not([type=checkbox]){width:100%;box-sizing:border-box}.account-form p{font-size:12px;margin-bottom:12px}.member-account a{color:inherit;text-underline-offset:3px}.account-panel form{margin:0}.account-panel button{max-width:100%;white-space:normal}.account-panel,.account-form{min-width:0}.account-form>label:has(input[type=checkbox]){display:flex;align-items:flex-start;gap:8px;line-height:1.5}.account-form input[type=checkbox]{flex:none;margin-top:4px}.account-notice{padding:12px 16px;border:1px solid #86efac;border-radius:8px;background:#f0fdf4;color:#166534!important}.account-error{border-color:#fecaca;background:#fef2f2;color:#991b1b!important}.account-help{text-align:center}
- @media(max-width:480px){.account-actions{grid-template-columns:1fr}.member-account{padding:28px 16px}.account-panel{padding:20px}.account-heading>a{width:100%}}
+ @media(max-width:480px){.avatar-form{padding:0 16px 20px}.avatar-summary{padding:18px 20px}.avatar-options{gap:8px}.avatar-option{padding:10px 4px}.avatar-option img{width:48px;height:48px}.account-actions{grid-template-columns:1fr}.member-account{padding:28px 16px}.account-panel{padding:20px}.account-heading>a{width:100%}}
 </style>

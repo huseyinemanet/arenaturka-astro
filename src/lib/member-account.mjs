@@ -21,11 +21,10 @@ async function handleMemberAccount({request,url,locals},form){
  if(action==='cancel-actions'){await writeDatabase(()=>run('DELETE FROM member_account_actions WHERE member_id=?',member.member_id),{signal:request.signal});return {status:303,saved:'iptal'};}
  if(action==='avatar'){
   const key=String(form.get('avatar')??'');
-  if(key&&!avatarPreset(key))return {status:400,error:'Listeden geçerli bir avatar seç.'};
+  if(!avatarPreset(key))return {status:400,error:'Listeden geçerli bir avatar seç.'};
   return retryDatabaseWrite(()=>withMemberWrite(member.member_id,form.get('version'),'member:'+member.member_id,'avatar',()=>{
    if(!liveAccountSession(member))return {status:403,error:'Oturumun sonlandırıldı. Yeniden giriş yap.'};
-   if(key)run('INSERT INTO member_avatar_presets(member_id,preset_key) VALUES(?,?) ON CONFLICT(member_id) DO UPDATE SET preset_key=excluded.preset_key',member.member_id,key);
-   else run('DELETE FROM member_avatar_presets WHERE member_id=?',member.member_id);
+   run('INSERT INTO member_avatar_presets(member_id,preset_key) VALUES(?,?) ON CONFLICT(member_id) DO UPDATE SET preset_key=excluded.preset_key',member.member_id,key);
    return {status:303,saved:'avatar'};
   }),{signal:request.signal});
  }

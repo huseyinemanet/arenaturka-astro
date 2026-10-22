@@ -36,10 +36,10 @@ test('Selection uses the live member and updates common, news and comment render
  assert.equal((await submitMemberAccount(context(),form('sonic',{csrf:'bad'}))).status,403);
  assert.equal((await submitMemberAccount(context(),form('sonic',{version:''}))).status,409);
 });
-test('Default restores the prior avatar; custom administrative assignments override presets, even from older writers',async()=>{
+test('Empty selections are rejected; custom administrative assignments override presets, even from older writers',async()=>{
  const original=avatarURL(9001);
- assert.equal((await submitMemberAccount(context(),form(''))).status,303);
- assert.equal(selectedAvatarPreset(9001),'');assert.notEqual(avatarURL(9001),original);
+ assert.equal((await submitMemberAccount(context(),form(''))).status,400);
+ assert.equal(avatarURL(9001),original);
  await submitMemberAccount(context(),form('sonic'));
  run('INSERT INTO member_avatars(member_id,media_id) VALUES(9001,NULL)');
  assert.equal(selectedAvatarPreset(9001),'');
@@ -47,5 +47,14 @@ test('Default restores the prior avatar; custom administrative assignments overr
  run('UPDATE members SET source_active=0 WHERE id=9001');
  assert.equal(avatarURL(9001),'/tema/avatars/fallback.svg');
  assert.equal((await submitMemberAccount(context(),form('lara'))).status,403);
+});
+test('Corrected character labels retain legacy selections without rewriting member data',()=>{
+ assert.equal(avatarPresets.find(p=>p.key==='agent47').name,'Agent 47');
+ assert.equal(avatarPresets.find(p=>p.key==='agent47').src,'/tema/avatars/31.jpg');
+ assert.equal(avatarPresets.find(p=>p.key==='heather').name,'Heather Mason');
+ run("INSERT INTO member_avatar_presets(member_id,preset_key) VALUES(9001,'kratos') ON CONFLICT(member_id) DO UPDATE SET preset_key=excluded.preset_key");
+ assert.equal(selectedAvatarPreset(9001),'agent47');
+ assert.equal(one('SELECT preset_key FROM member_avatar_presets WHERE member_id=9001').preset_key,'kratos');
+ run("UPDATE member_avatar_presets SET preset_key='leon' WHERE member_id=9001");assert.equal(selectedAvatarPreset(9001),'heather');
 });
 test.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});

@@ -562,6 +562,9 @@ def verify_member_conflicts(base, data, cookie, csrf):
     status, _, body = request(base, '/hesabim', cookie=member_cookie)
     if status != 200 or body.count(b'/tema/avatars/thumbs/25.jpg.webp') < 3:
         raise RuntimeError('Selected avatar missing from account/header/catalog')
+    accordion = re.search(rb'<details[^>]*id="avatar-picker"[^>]*>', body)
+    if not accordion or re.search(rb'\sopen(?:[\s=>])', accordion[0]):
+        raise RuntimeError('Avatar accordion must start closed')
     status, _, body = request(base, '/profil/' + login)
     if status != 200 or b'/tema/avatars/25.jpg' not in body:
         raise RuntimeError('Public profile did not resolve the selected avatar')
@@ -569,9 +572,15 @@ def verify_member_conflicts(base, data, cookie, csrf):
         current = db.execute('SELECT version FROM member_identity_versions WHERE member_id=?', (identity,)).fetchone()[0]
     if request(base, '/hesabim', {**avatar,'version':current,'avatar':'unknown'}, 'https://arenaturka.com', member_cookie)[0] != 400:
         raise RuntimeError('Unknown avatar was accepted')
-    if request(base, '/hesabim', {**avatar,'version':current,'avatar':''}, 'https://arenaturka.com', member_cookie)[0] != 303:
-        raise RuntimeError('Default avatar restoration failed')
-    print('PASS HTTP avatar selection, header/profile propagation, stale form, catalog validation and reset', flush=True)
+    status, _, body = request(base, '/hesabim', {**avatar,'version':current,'avatar':''}, 'https://arenaturka.com', member_cookie)
+    if status != 400:
+        raise RuntimeError('Empty avatar selection was accepted')
+    accordion = re.search(rb'<details[^>]*id="avatar-picker"[^>]*>', body)
+    if not accordion or not re.search(rb'\sopen(?:[\s=>])', accordion[0]):
+        raise RuntimeError('Rejected avatar form must remain expanded')
+    if b'Varsay\xc4\xb1lan avatar' in body:
+        raise RuntimeError('Removed default avatar option is still rendered')
+    print('PASS HTTP avatar selection, header/profile propagation, stale form and nonempty catalog validation', flush=True)
 
 
 
