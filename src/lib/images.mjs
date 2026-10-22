@@ -32,12 +32,3 @@ export function optimizeImages(html,{variant='tablet',lookup=()=>null,priority=f
   return '<picture class="optimized-picture"><source media="'+hiddenMedia[variant]+'" srcset="'+EMPTY_IMAGE+'">'+tag+'</picture>';
  });
 }
-
-export function headerSlideAttributes(source,deferred=false){
- const prefix=deferred?'data-':'';
- const widths=[480,640,960];
- const url=w=>source.startsWith('/tema/header-images/')?source+'-'+w+'.webp':cloudinaryVariantUrl(source,w)||source;
- const src=url(960);
- const srcset=widths.map(w=>encode(url(w))+' '+w+'w').join(', ');
- return prefix+'src="'+encode(src)+'" '+prefix+'srcset="'+srcset+'" '+prefix+'sizes="(max-width: 809.98px) 100vw, (max-width: 1399.98px) 720px, 960px" data-optimized-image="1"';
-}

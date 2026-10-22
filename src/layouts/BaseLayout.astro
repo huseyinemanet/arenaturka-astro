@@ -35,8 +35,6 @@ const profile=member?one<{login:string}>('SELECT login FROM members WHERE id=?',
  <slot name="after-member"/>
  <script is:inline defer src="/tema/site.js?v=header-loop-5s-20261020"></script>
  <slot name="page-scripts"/>
- <script is:inline defer src="/tema/header-slider.js?v=image-performance-20261019"></script>
- <script is:inline defer src="/tema/header-liquid.js?v=image-performance-20261019"></script>
  <script is:inline defer src="/tema/location.js?v=footer-visible-20261019"></script>
  {toaster&&<AdminToaster client:load/>}<slot name="footer"/><LoadingFeedback/><InteractionSounds/>
 </body></html>

@@ -1,6 +1,5 @@
 import './pages.mjs';
 import {db,all,one,run} from './db.mjs';
-import slides from './header-slides.json' with {type:'json'};
 import {all as pageRows} from './db.mjs';
 
 import {mediaReferenceKey,referencedMedia} from './asset-identity.mjs';
@@ -21,7 +20,7 @@ export function deleteMedia(id){
   const used=text=>referencedMedia(text,keys);
   for(const post of all('SELECT title,cover,content FROM posts'))if(used(post.cover)||used(post.content))return reject('Görsel “'+post.title+'” haberinde kullanılıyor. Önce içerikteki kullanımını kaldırın.',409);
   for(const table of ['comments','guest_comments'])for(const comment of all('SELECT content FROM '+table))if(used(comment.content))return reject('Görsel bir yorumda kullanılıyor. Önce yorumdaki kullanımını kaldırın.',409);
-  if(used(JSON.stringify(slides))||used(JSON.stringify(pageRows('SELECT content FROM pages')))||all('SELECT value FROM settings').some(setting=>used(setting.value)))return reject('Görsel site içeriğinde kullanılıyor. Önce içerikteki kullanımını kaldırın.',409);
+  if(used(JSON.stringify(pageRows('SELECT content FROM pages')))||all('SELECT value FROM settings').some(setting=>used(setting.value)))return reject('Görsel site içeriğinde kullanılıyor. Önce içerikteki kullanımını kaldırın.',409);
   // Library-only deletion: Cloudinary and local files are deliberately retained.
   run('DELETE FROM media WHERE id=?',id);db.exec('COMMIT');return {deleted:true};
  }catch(error){db.exec('ROLLBACK');throw error;}

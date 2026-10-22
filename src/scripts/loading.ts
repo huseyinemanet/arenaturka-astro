@@ -60,8 +60,7 @@ function alignReveal(image: HTMLImageElement, overlay: HTMLElement) {
 }
 function startReveal(image: HTMLImageElement) {
   clearReveal(image);
-  // Header slides already own a crossfade. Cached images stay visible immediately.
-  if (motion.matches || image.classList.contains('arena-header-slide') || !image.getClientRects().length) return;
+  if (motion.matches || !image.getClientRects().length) return;
   const overlay = skeleton('arena-image-reveal');
   overlay.classList.remove('animate-pulse', 'bg-muted', 'rounded-md');
   const style = getComputedStyle(image);

@@ -13,10 +13,9 @@ import {relativeTime,absoluteTime} from './relative-time.mjs';
 import {semanticTemplate,singleContentPage} from './markup.mjs';
 import {commentFormToken} from './guest-comments.mjs';
 import {normalizeContent} from './content.mjs';
-import {optimizeImages,headerSlideAttributes} from './images.mjs';
+import {optimizeImages} from './images.mjs';
 import rawTemplates from './theme-templates.json' with {type:'json'};
 import {all,one,number,postSelect,setting} from './db.mjs';
-import headerSlides from './header-slides.json' with {type:'json'};
 import avatarFiles from '../../public/tema/avatars/manifest.json' with {type:'json'};
 import {categoryPath,pagePath,postPath,authorPath,navKey} from './urls.mjs';
 import {plain,SITE} from './core.mjs';
@@ -47,7 +46,7 @@ export function nativeVariants(page,posts=[],options={}){
  const articleBody=single?normalizeContent(options.post.content,all('SELECT t.name FROM tags t JOIN post_tags pt ON pt.tag_id=t.id WHERE pt.post_id=?',options.post.id).map(t=>t.name))+nativeTags(options.post.id):'';
  return ['desktop','tablet','mobile'].map(variant=>{
   const t=templates[page][variant],content=variant==='desktop'||!options.contentOnlyOnce;
-  const v={...defaults,...data,header_art:headerArt(),header_search:headerSearch(variant),about_body:content?options.content||'':''};
+  const v={...defaults,...data,header_search:headerSearch(variant),about_body:content?options.content||'':''};
   if(content){
    v.games=games.map(c=>fill(t.game,c)).join('');
    if(single){
@@ -79,7 +78,6 @@ export function nativeTags(postId){return renderArticleTags(all('SELECT t.* FROM
 
 export function avatarURL(id,thumbnail=false){if(one('SELECT source_active FROM members WHERE id=?',id)?.source_active===0)return '/tema/avatars/fallback.svg';const custom=customMemberAvatar(id,thumbnail);if(custom)return custom;const file=avatarFiles[String(id)]||'fallback.svg';return '/tema/avatars/'+(thumbnail&&!file.endsWith('.svg')?'thumbs/'+file+'.webp':file);}
 const commentPageURL=(post,page)=>page>1?postPath(post)+'/yorumlar/sayfa/'+page:postPath(post);
-function headerArt(){return '<div class="arena-header-hero"><div class="arena-header-slides">'+headerSlides.map((slide,i)=>'<img class="arena-header-slide'+(!i?' is-active':'')+'" data-game="'+escape(slide.game)+'" '+headerSlideAttributes('/tema/header-images/'+slide.id,i>0)+' width="1672" height="941" alt="" decoding="'+(!i?'sync':'async')+'"'+(!i?' fetchpriority="high"':'')+'/>').join('')+'</div><div class="arena-header-fx"><canvas class="arena-header-canvas"></canvas></div><div class="arena-header-shine"></div></div>';}
 export function decorateNavigation(html,path){const active=navKey(path);return html.replace(/<a\b([^>]*data-nav="([^"]+)"[^>]*)>/g,(full,attrs,key)=>'<a'+attrs+(key===active||(active==='platform'&&key==='platform-'+path.split('/')[2])?' aria-current="page"':'')+'>');}
 
 

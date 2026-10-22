@@ -43,7 +43,7 @@ test('Media usage guard includes covers, all statuses, variants, aliases, commen
  run("INSERT INTO media(filename,sha256,mime,size,created_at,cloudinary_url) SELECT 'alias.png','hash','image/png',1,1,cloudinary_url FROM media WHERE id=1");
  run("INSERT INTO comments(id,post_id,author_id,author_name,content,created_at) VALUES(1,1,1,'Bir','<img src=\"/media/alias.png\">',1)");assert.equal(deleteMedia(1).status,409);run('DELETE FROM comments');
  run("INSERT INTO guest_comments(id,post_id,author_name,content,created_at,request_hash) VALUES(1,1,'Bir','<img src=\"/media/shared.png\">',1,'test')");assert.equal(deleteMedia(1).status,409);run('DELETE FROM guest_comments');
- run("UPDATE media SET cloudinary_url='https://res.cloudinary.com/dr0lghkx2/image/upload/arenaturka/astro/header-games-20261019/gta-v.webp' WHERE id=1");assert.equal(deleteMedia(1).status,409);
+ run("INSERT INTO settings(key,value) VALUES('test_site_image','/media/shared.png')");assert.equal(deleteMedia(1).status,409);
 });
 test('Unused media removes only its library record and preserves files and other records',async()=>{
  const file=join(dir,'shared.png');writeFileSync(file,'retained');
