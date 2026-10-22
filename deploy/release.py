@@ -2,6 +2,7 @@
 """Run on the production host after reviewing/updating its source tree."""
 from contextlib import closing
 import argparse
+import base64
 import fcntl
 import hashlib
 import json
@@ -132,7 +133,7 @@ def request(base, path, fields=None, origin=None, cookie='', extra_headers=None)
     if cookie:
         headers['Cookie'] = cookie
     headers.update(extra_headers or {})
-    data = urllib.parse.urlencode(fields).encode() if fields is not None else None
+    data = fields if isinstance(fields, bytes) else (urllib.parse.urlencode(fields).encode() if fields is not None else None)
     req = urllib.request.Request(base + path, data=data, headers=headers)
     try:
         response = urllib.request.build_opener(NoRedirect).open(req, timeout=15)
@@ -546,6 +547,32 @@ def verify_member_conflicts(base, data, cookie, csrf):
     if request(base, '/api/manage', {**fields,'version':current}, 'https://arenaturka.com', cookie)[0] != 409:
         raise RuntimeError('Self-service write did not invalidate the admin editor')
     print('PASS HTTP member identity conflicts, profile input preservation, audit access, Origin and CSRF', flush=True)
+    # The new catalog is exercised only on the disposable candidate database.
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        avatar_version = db.execute('SELECT version FROM member_identity_versions WHERE member_id=?', (identity,)).fetchone()[0]
+    avatar = {'action':'avatar','csrf':member_csrf,'version':avatar_version,'avatar':'lara'}
+    for origin, token in [('https://foreign.invalid', member_csrf), ('https://arenaturka.com', 'invalid')]:
+        if request(base, '/hesabim', {**avatar,'csrf':token}, origin, member_cookie)[0] != 403:
+            raise RuntimeError('Avatar Origin/CSRF guard failed')
+    if request(base, '/hesabim', avatar, 'https://arenaturka.com', member_cookie)[0] != 303:
+        raise RuntimeError('Avatar selection failed')
+    status, _, body = request(base, '/hesabim', {**avatar,'avatar':'sonic'}, 'https://arenaturka.com', member_cookie)
+    if status != 409 or not re.search(rb'value="sonic"[^>]*checked', body):
+        raise RuntimeError('Stale avatar must retain its submitted selection')
+    status, _, body = request(base, '/hesabim', cookie=member_cookie)
+    if status != 200 or body.count(b'/tema/avatars/thumbs/25.jpg.webp') < 3:
+        raise RuntimeError('Selected avatar missing from account/header/catalog')
+    status, _, body = request(base, '/profil/' + login)
+    if status != 200 or b'/tema/avatars/25.jpg' not in body:
+        raise RuntimeError('Public profile did not resolve the selected avatar')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        current = db.execute('SELECT version FROM member_identity_versions WHERE member_id=?', (identity,)).fetchone()[0]
+    if request(base, '/hesabim', {**avatar,'version':current,'avatar':'unknown'}, 'https://arenaturka.com', member_cookie)[0] != 400:
+        raise RuntimeError('Unknown avatar was accepted')
+    if request(base, '/hesabim', {**avatar,'version':current,'avatar':''}, 'https://arenaturka.com', member_cookie)[0] != 303:
+        raise RuntimeError('Default avatar restoration failed')
+    print('PASS HTTP avatar selection, header/profile propagation, stale form, catalog validation and reset', flush=True)
+
 
 
 def verify_previous_member_writes(base, data, cookie, csrf):
@@ -562,6 +589,27 @@ def verify_previous_member_writes(base, data, cookie, csrf):
         if current <= version or not audit or 'display_name' not in json.loads(audit[0]):
             raise RuntimeError('Previous image member write was not captured by identity triggers')
     print('PASS previous image member writes advance identity version and audit', flush=True)
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        image_bytes = base64.b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aZ1sAAAAASUVORK5CYII=') + secrets.token_bytes(16)
+        media_key = hashlib.sha256(image_bytes).hexdigest()
+        db.execute("INSERT OR IGNORE INTO media(filename,sha256,mime,size,created_at,cloudinary_url) VALUES(?,?,'image/png',?,1,?)", (media_key+'.png',media_key,len(image_bytes),'https://res.cloudinary.com/dr0lghkx2/image/upload/v1/arenaturka/astro/release-avatar.png'))
+        media_id = db.execute('SELECT id FROM media WHERE sha256=? ORDER BY id LIMIT 1',(media_key,)).fetchone()[0]
+        db.execute("INSERT INTO member_avatar_presets VALUES(?,'lara')", (identity,))
+        current = db.execute('SELECT version FROM member_identity_versions WHERE member_id=?',(identity,)).fetchone()[0]
+    boundary = 'ArenaAvatar' + secrets.token_hex(12)
+    multipart = b''
+    for key, value in {**fields,'version':current}.items():
+        multipart += ('--'+boundary+'\r\nContent-Disposition: form-data; name="'+key+'"\r\n\r\n'+str(value)+'\r\n').encode()
+    multipart += ('--'+boundary+'\r\nContent-Disposition: form-data; name="avatar_file"; filename="avatar.png"\r\nContent-Type: image/png\r\n\r\n').encode()+image_bytes+('\r\n--'+boundary+'--\r\n').encode()
+    if request(base,'/api/manage',multipart,'https://arenaturka.com',cookie,{'Content-Type':'multipart/form-data; boundary='+boundary})[0] != 303:
+        raise RuntimeError('Previous image custom avatar assignment failed')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        if db.execute('SELECT 1 FROM member_avatar_presets WHERE member_id=?',(identity,)).fetchone():
+            raise RuntimeError('Previous image custom avatar did not clear the preset')
+        if db.execute('SELECT media_id FROM member_avatars WHERE member_id=?',(identity,)).fetchone()[0] != media_id:
+            raise RuntimeError('Previous image custom avatar was not retained')
+    print('PASS previous image custom avatar overrides the preserved preset through migration triggers', flush=True)
+
 
 
 def password_capacity_status(base, cookie):

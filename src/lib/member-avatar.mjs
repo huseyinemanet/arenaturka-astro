@@ -1,3 +1,4 @@
+import {avatarPreset,selectedAvatarPreset} from './avatar-presets.mjs';
 import {writeDatabase} from './db-write.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {join} from 'node:path';
@@ -9,6 +10,8 @@ import {cloudinaryVariantUrl} from './images.mjs';
 
 export const MEMBER_AVATAR_MAX_BYTES=2*1024*1024;
 export function customMemberAvatar(id,thumbnail=false){
+ const preset=avatarPreset(selectedAvatarPreset(id));
+ if(preset)return thumbnail?preset.thumbnail:preset.src;
  const media=one('SELECT media.* FROM member_avatars a JOIN media ON media.id=a.media_id WHERE a.member_id=?',id);
  if(!media)return null;
  const url=mediaUrl(media);

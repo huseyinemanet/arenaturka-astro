@@ -72,6 +72,12 @@
       "name": "0012-admin-elevation.mjs",
       "checksum": "0c4873da217db5a9064f36ed50dfbefc0a321dce772f110dab333b50180c1ff6",
       "minimumReaderVersion": 11
+    },
+    {
+      "version": 13,
+      "name": "0013-avatar-presets.mjs",
+      "checksum": "3bff1b6fd5e0364eb422ba03dfab1d302bd7a85a769e6146f045b7adc2f6379c",
+      "minimumReaderVersion": 12
     }
   ]
 }

@@ -1,3 +1,4 @@
+import {avatarPreset} from './avatar-presets.mjs';
 import {databaseFailure,retryDatabaseWrite} from './database-admission.mjs';
 import {writeDatabase} from './db-write.mjs';
 import {passwordFailure,checkPasswordRequest} from './password-pool.mjs';
@@ -18,6 +19,16 @@ async function handleMemberAccount({request,url,locals},form){
  const action=String(form.get('action')||'');
  if(action.startsWith('request-'))return writeDatabase(()=>requestAccountAction({request,url,locals},form,{transaction:false}),{signal:request.signal});
  if(action==='cancel-actions'){await writeDatabase(()=>run('DELETE FROM member_account_actions WHERE member_id=?',member.member_id),{signal:request.signal});return {status:303,saved:'iptal'};}
+ if(action==='avatar'){
+  const key=String(form.get('avatar')??'');
+  if(key&&!avatarPreset(key))return {status:400,error:'Listeden geçerli bir avatar seç.'};
+  return retryDatabaseWrite(()=>withMemberWrite(member.member_id,form.get('version'),'member:'+member.member_id,'avatar',()=>{
+   if(!liveAccountSession(member))return {status:403,error:'Oturumun sonlandırıldı. Yeniden giriş yap.'};
+   if(key)run('INSERT INTO member_avatar_presets(member_id,preset_key) VALUES(?,?) ON CONFLICT(member_id) DO UPDATE SET preset_key=excluded.preset_key',member.member_id,key);
+   else run('DELETE FROM member_avatar_presets WHERE member_id=?',member.member_id);
+   return {status:303,saved:'avatar'};
+  }),{signal:request.signal});
+ }
  if(action==='profile'){
   const name=String(form.get('display_name')||'').trim().normalize('NFC');
   if(name.length<2||name.length>60||/[\u0000-\u001f\u007f]/.test(name))return {status:400,error:'Görünen adın 2 ile 60 karakter arasında olmalı.'};

@@ -4,6 +4,7 @@ import NativePage from '../components/native/NativePage.astro';
 import Control from '../components/controls/Control.astro';
 import {memberAccount,submitMemberAccount} from '../lib/member-account.mjs';
 import {authorPath} from '../lib/urls.mjs';
+import {avatarPresets,selectedAvatarPreset} from '../lib/avatar-presets.mjs';
 import {avatarURL} from '../lib/theme.mjs';
 const member=Astro.locals.member;
 if(!member)return Astro.redirect('/giris?sonraki=%2Fhesabim',303);
@@ -12,6 +13,7 @@ Astro.response.headers.set('Referrer-Policy','strict-origin');
 let error='';
 let name=member.display_name,submittedEmail='',submittedLogin='';
 let version=String(member.identity_version);
+let selectedAvatar=selectedAvatarPreset(member.member_id);
 if(Astro.request.method==='POST'){
  let form;try{form=await Astro.request.formData();}catch{form=new FormData();}
  const result=await submitMemberAccount(Astro,form);
@@ -20,9 +22,10 @@ if(Astro.request.method==='POST'){
  name=String(form.get('display_name')||name).slice(0,60);
  submittedEmail=String(form.get('email')||'').slice(0,254);submittedLogin=String(form.get('login')||'').slice(0,40);
  version=String(form.get('version')||'');
+ if(form.get('action')==='avatar')selectedAvatar=String(form.get('avatar')||'');
 }
 const account=memberAccount(member);
-const notices={'onay-epostasi':'Onay bağlantısı e-postana gönderildi. Aynı tarayıcıda 30 dakika içinde aç. Önceki istek iptal edildi.','yeni-eposta':'Yeni adresine doğrulama gönderdik. Bağlantıyı aynı tarayıcıda aç; adresin henüz değişmedi.','iptal':'Bekleyen hesap işlemleri iptal edildi.',profil:'Profilin güncellendi.',oturumlar:'Diğer cihazlardaki oturumların kapatıldı.',parola:'Parolan değiştirildi. Diğer cihazlardaki oturumların kapatıldı.'};
+const notices={avatar:'Avatarın güncellendi.','onay-epostasi':'Onay bağlantısı e-postana gönderildi. Aynı tarayıcıda 30 dakika içinde aç. Önceki istek iptal edildi.','yeni-eposta':'Yeni adresine doğrulama gönderdik. Bağlantıyı aynı tarayıcıda aç; adresin henüz değişmedi.','iptal':'Bekleyen hesap işlemleri iptal edildi.',profil:'Profilin güncellendi.',oturumlar:'Diğer cihazlardaki oturumların kapatıldı.',parola:'Parolan değiştirildi. Diğer cihazlardaki oturumların kapatıldı.'};
 const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
 ---
 <Site title="Hesabım · ArenaTurka"><NativePage page="about"><div class="account-canvas">
@@ -30,6 +33,17 @@ const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
   <header class="account-heading"><Control tag="img" src={avatarURL(member.member_id,true)} width="56" height="56" alt=""/><div><h1 id="account-title">Hesabım</h1><p>{member.display_name}</p></div><Control tag="a" class="button" data-ui-variant="outline" href={authorPath(member)}>Profilimi gör</Control></header>
   {error&&<p role="alert" class="account-notice account-error">{error} <a href="/hesabim" target="_blank" rel="noopener">Güncel hesabı yeni sekmede aç</a></p>}
   {saved&&<p role="status" class="account-notice">{saved}</p>}
+  <section class="account-panel" aria-labelledby="avatar-title"><h2 id="avatar-title">Oyun avatarın</h2>
+   <p>Bir karakter seç. Profilinde, yorumlarında ve haberlerinde aynı avatar görünür.</p>
+   <form method="post" action="/hesabim" class="account-form">
+    <input type="hidden" name="csrf" value={member.csrf}/><input type="hidden" name="version" value={version}/><input type="hidden" name="action" value="avatar"/>
+    <fieldset class="avatar-options"><legend class="sr-only">Avatar seç</legend>
+     <label class="avatar-option avatar-default"><input type="radio" name="avatar" value="" checked={selectedAvatar===''} required/><span>Varsayılan avatar</span></label>
+     {avatarPresets.map(p=><label class="avatar-option"><input type="radio" name="avatar" value={p.key} checked={selectedAvatar===p.key} required/><img src={p.thumbnail} width="72" height="72" alt="" loading="lazy"/><span>{p.name}<small>{p.game}</small></span></label>)}
+    </fieldset>
+    <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center">Avatarı kaydet</Control>
+   </form>
+  </section>
   <section class="account-panel" aria-labelledby="profile-title"><h2 id="profile-title">Profil bilgileri</h2>
    <form method="post" action="/hesabim" class="account-form">
     <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="version" value={version}/><Control tag="input" type="hidden" name="action" value="profile"/>
@@ -82,6 +96,7 @@ const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
  </section>
 </div></NativePage></Site>
 <style>
+ .avatar-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;padding:0;margin:0 0 12px;min-width:0}.avatar-option{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border:2px solid var(--border);border-radius:10px;text-align:center;cursor:pointer;min-width:0}.avatar-option:has(input:checked){border-color:var(--foreground);background:var(--muted)}.avatar-option:has(input:focus-visible){outline:2px solid var(--foreground);outline-offset:3px}.avatar-option input{position:absolute;top:8px;left:8px;width:16px!important;height:16px;accent-color:var(--foreground)}.avatar-option img{width:64px;height:64px;object-fit:cover;border-radius:50%}.avatar-option span{font-size:12px;line-height:1.4;overflow-wrap:anywhere}.avatar-option small{display:block;font-size:10px;font-weight:400;color:var(--muted-foreground);margin-top:3px}.avatar-default{grid-column:1/-1;flex-direction:row;padding:12px 12px 12px 32px}.avatar-default input{top:50%;transform:translateY(-50%)}
  .account-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}.account-actions form{display:grid;min-width:0}.account-form-separated{padding-top:20px;border-top:1px solid var(--border)}
  .account-canvas{width:100%;background:#f7f7f7}
  .member-account{width:100%;box-sizing:border-box;max-width:640px;margin:0 auto;padding:40px 24px;color:var(--foreground);font-family:Inter,Arial,sans-serif;display:grid;gap:24px}
