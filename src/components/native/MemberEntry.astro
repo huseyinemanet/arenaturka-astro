@@ -1,15 +1,12 @@
 ---
 import Control from '../controls/Control.astro';
 import {icon} from '../../lib/icons.mjs';
-import '../../styles/member-auth.css';
+import AuthShell from './AuthShell.astro';
 const {model:m}=Astro.props;
 const modes={login:'/giris',register:'/kayit',forgot:'/parolami-unuttum',reset:'/parola-sifirla',verify:'/eposta-dogrula'};
 const showForm=m.mode==='login'||m.mode==='forgot'||m.mode==='register'&&m.open||['reset','verify'].includes(m.mode)&&m.tokenValid;
 ---
-<section class="member-auth static-page" aria-labelledby="auth-title">
- <div class="auth-shell">
-  <Control tag="a" href="/" class="auth-brand"><Control tag="img" src="/tema/assets/logo-symbol.svg" width="28" height="28" alt=""/>ArenaTurka</Control>
-  <div class="auth-card">
+<AuthShell>
    <header><h1 id="auth-title">{m.title}</h1><p>{m.mode==='login'?'ArenaTurka hesabınla devam et.':m.mode==='register'?'Topluluğa katıl, yorumlarda yerini al.':m.mode==='forgot'?'Kayıtlı e-posta adresine parola belirleme bağlantısı gönderelim. Google ile kaydolduysan da bu adımı kullanabilirsin.':m.mode==='reset'?'Hesabın için güçlü ve benzersiz bir parola seç.':'Üyeliğini etkinleştirmek için adresini doğrula.'}</p></header>
    {m.error&&<p class="auth-alert auth-error" role="alert">{m.error}</p>}
    {m.notice&&<p class="auth-alert" role="status">{m.notice}</p>}
@@ -34,7 +31,4 @@ const showForm=m.mode==='login'||m.mode==='forgot'||m.mode==='register'&&m.open|
     <Control tag="button" type="submit" data-ui-class="w-full h-11">{m.mode==='login'?'Giriş yap':m.mode==='register'?m.pending?'Üyeliğimi tamamla':'Üye ol':m.mode==='forgot'?'Bağlantı gönder':m.mode==='reset'?'Parolayı kaydet':'E-posta adresimi doğrula'}</Control>
    </form>}
    <nav class="auth-links" aria-label="Üyelik işlemleri">{m.mode==='login'?<Fragment>{m.open&&<a href={'/kayit?sonraki='+encodeURIComponent(m.next)}>Hesabın yok mu? Üye ol</a>}<a href="/iletisim">Giriş için yardım al</a></Fragment>:<a href={'/giris?sonraki='+encodeURIComponent(m.next)}>Giriş yapmaya dön</a>}</nav>
-  </div>
-  <p class="auth-legal"><a href="/kullanim-kosullari">Kullanım Koşulları</a> · <a href="/gizlilik">Gizlilik Politikası</a></p>
- </div>
-</section>
+</AuthShell>

@@ -1,0 +1,11 @@
+---
+import Control from '../controls/Control.astro';
+import '../../styles/member-auth.css';
+---
+<section class="member-auth static-page" aria-labelledby="auth-title">
+ <div class="auth-shell">
+  <Control tag="a" href="/" class="auth-brand"><Control tag="img" src="/tema/assets/logo-symbol.svg" width="28" height="28" alt=""/>ArenaTurka</Control>
+  <div class="auth-card"><slot/></div>
+  <p class="auth-legal"><a href="/kullanim-kosullari">Kullanım Koşulları</a> · <a href="/gizlilik">Gizlilik Politikası</a></p>
+ </div>
+</section>
