@@ -38,9 +38,9 @@ test('Discovery SSR exposes reasons, accessible dismiss button, real discussion 
   assert.doesNotMatch(escaped,/<script>unsafe/);assert.match(escaped,/&lt;script&gt;unsafe/);
   assert.match(html,/Okumaya devam et/);assert.match(html,/Ortak etiket/);assert.match(html,/Aynı kategori/);assert.match(html,/Son haberler/);
   const next=await renderer.render('src/components/native/ArticleDiscovery.astro',{mode:'next',posts:related.slice(0,1)});
-  assert.match(next,/data-article-next[^>]*hidden/);assert.match(next,/aria-label="Sonraki haber kartını kapat"/);assert.match(next,/fixture-2/);
+  assert.match(next,/data-article-next[^>]*hidden/);assert.match(next,/aria-label="Sonraki haber kartını kapat"/);assert.match(next,/fixture-2/);assert.match(next,/data-nucleo="close"/);assert.doesNotMatch(next,/Haberi oku/);
   const discussion=await renderer.render('src/components/native/ArticleDiscovery.astro',{mode:'talking',posts:talking});
-  assert.match(discussion,/Şu an konuşulanlar/);assert.match(discussion,/1 yeni yorum/);
+  assert.match(discussion,/Şu an konuşulanlar/);assert.match(discussion,/1 yeni yorum/);assert.match(discussion,/<img[^>]+width="64"/);assert.doesNotMatch(discussion,/talking-rank/);
  }finally{await renderer.close();}
 });
 
