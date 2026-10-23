@@ -50,13 +50,16 @@ export const uiIcons = {
   "right": "IconArrowRightOutline12",
   "play": "IconCirclePlayOutline12",
   "loader": "IconLoaderOutline12",
-  "close": "IconXmarkOutline12"
+  "close": "IconXmarkOutline12",
+  "mail": "IconEnvelopeOutline12"
 };
 export const socialIcons = {
   "facebook": "IconFacebook",
   "twitter": "IconXTwitter",
   "instagram": "IconInstagram",
-  "google": "IconGoogle"
+  "google": "IconGoogle",
+  "whatsapp": "IconWhatsapp",
+  "telegram": "IconTelegram"
 };
 
 // Shared optical weight for the 12px UI family at every display size.

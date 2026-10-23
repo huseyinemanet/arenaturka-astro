@@ -1,0 +1,13 @@
+---
+import Control from '../controls/Control.astro';
+import Icon from '../Icon.astro';
+import {articleShareLinks} from '../../lib/article-share';
+interface Props {title:string;url:string}
+const {title,url}=Astro.props;
+const links=articleShareLinks(title,url);
+---
+<nav class="article-share" aria-label="Haberi paylaş">
+ {links.map(link=><span class="article-share-item"><Control tag="a" class="icon-button article-share-button" data-ui-variant="outline" data-ui-size="icon" href={link.href} target={link.external?'_blank':undefined} rel="external nofollow noopener noreferrer" aria-label={link.label} aria-description={link.external?'Yeni sekmede açılır':undefined}>
+ <Icon name={link.icon} size={link.icon==='mail'?16:18}/>
+ </Control><span class="article-share-tooltip" aria-hidden="true">{link.label}</span></span>)}
+</nav>

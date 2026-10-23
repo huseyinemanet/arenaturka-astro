@@ -23,13 +23,22 @@ export function loadArticleDiscussion(post:PostWithAuthor,page:number){
  return {comments,related,talking,next};
 }
 
-// Shared tags first, then category, then newest. The fallback fills rather than replaces matches.
-export function loadArticleRecommendations(post:PostWithAuthor){
- return all<PostWithAuthor & {recommendation_reason:string}>(postSelect.replace(" FROM posts p",`,
-  (SELECT COUNT(*) FROM post_tags candidate JOIN post_tags current ON current.tag_id=candidate.tag_id WHERE candidate.post_id=p.id AND current.post_id=?) shared_tags,
-  CASE WHEN EXISTS(SELECT 1 FROM post_tags candidate JOIN post_tags current ON current.tag_id=candidate.tag_id WHERE candidate.post_id=p.id AND current.post_id=?) THEN 'Ortak etiket' WHEN p.category_id=? THEN 'Aynı kategori' ELSE 'Son haberler' END recommendation_reason FROM posts p`)+`
-  WHERE p.status='published' AND p.id!=?
-  ORDER BY (shared_tags>0) DESC,shared_tags DESC,(p.category_id=?) DESC,p.created_at DESC,p.id DESC LIMIT 3`,post.id,post.id,post.category_id,post.id,post.category_id);
+// Bound the recent candidate pool, then shuffle within relevance tiers on every render.
+export function loadArticleRecommendations(post:PostWithAuthor,random:()=>number=Math.random){
+ const candidates=all<{id:number;category_id:number;shared_tags:number}>(`
+  SELECT p.id,p.category_id,
+   (SELECT COUNT(*) FROM post_tags candidate JOIN post_tags current ON current.tag_id=candidate.tag_id WHERE candidate.post_id=p.id AND current.post_id=?) shared_tags
+  FROM posts p WHERE p.status='published' AND p.id!=?
+  ORDER BY (shared_tags>0) DESC,shared_tags DESC,(p.category_id=?) DESC,p.created_at DESC,p.id DESC LIMIT 30`,post.id,post.id,post.category_id);
+ for(let i=candidates.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
+ const selected=candidates.sort((a,b)=>b.shared_tags-a.shared_tags||Number(b.category_id===post.category_id)-Number(a.category_id===post.category_id)).slice(0,3);
+ if(!selected.length)return [];
+ // Only hydrate full article bodies for the three chosen cards.
+ const posts=all<PostWithAuthor>(postSelect+` WHERE p.status='published' AND p.id IN (${selected.map(()=>'?').join(',')})`,...selected.map(p=>p.id));
+ return selected.flatMap(candidate=>{
+  const item=posts.find(p=>p.id===candidate.id);
+  return item?[{...item,recommendation_reason:candidate.shared_tags?'Ortak etiket':candidate.category_id===post.category_id?'Aynı kategori':'Son haberler'}]:[];
+ });
 }
 
 // Retain the catch-all's early visibility check, including comment pagination.

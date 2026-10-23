@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'arena-discovery-'));process.env.DATA_DIR=dir;
 const {db,run}=await import('../src/lib/db.mjs');
-const {loadArticlePost,loadArticleDiscussion}=await import('../src/lib/public-page-data');
+const {loadArticlePost,loadArticleDiscussion,loadArticleRecommendations}=await import('../src/lib/public-page-data');
 after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
 run("INSERT INTO members(id,login,display_name,registered_at) VALUES(1,'fixture','Fixture',1)");
 run("INSERT INTO categories(id,name,slug) VALUES(1,'Oyun','oyun'),(2,'Teknoloji','teknoloji')");
@@ -14,9 +14,10 @@ for(const [id,category,status,time] of [[1,1,'published',10],[2,2,'published',1]
 }
 run("INSERT INTO tags(id,name,normalized,letter,source_usage_count,created_at) VALUES(1,'ESO','eso','E',0,1)");
 run('INSERT INTO post_tags(post_id,tag_id) VALUES(1,1),(2,1),(5,1)');
-test('Shared tags precede category; latest fallback fills remaining places deterministically and excludes drafts/current post',()=>{
+test('Shared tags precede category; latest fallback fills remaining places and excludes drafts/current post',()=>{
  const result=loadArticleDiscussion(loadArticlePost('fixture-1')!,1);
- assert.deepEqual(result.related.map(p=>p.id),[2,3,6]);
+ assert.deepEqual(result.related.slice(0,2).map(p=>p.id),[2,3]);
+ assert.ok([4,6].includes(result.related[2].id));
  assert.deepEqual(result.related.map(p=>p.recommendation_reason),['Ortak etiket','Aynı kategori','Son haberler']);
 });
 test('Talking ranks approved recent comments only and keeps the real empty state',()=>{
@@ -49,4 +50,17 @@ test('Next article follows publication chronology, breaks equal-time ties by ID 
  assert.equal(loadArticleDiscussion(loadArticlePost('fixture-4')!,1).next?.id,1);
  assert.equal(loadArticleDiscussion(loadArticlePost('fixture-1')!,1).next?.id,3);
  assert.equal(loadArticleDiscussion(loadArticlePost('fixture-2')!,1).next,undefined);
+});
+
+test('Per-render shuffle varies the cards within relevance tiers, keeps unique published candidates and bounds the recent pool',()=>{
+ const post=loadArticlePost('fixture-1')!;
+ for(let id=10;id<=45;id++)run("INSERT INTO posts(id,title,slug,content,category_id,author_id,status,created_at,updated_at) VALUES(?,?,?,'<p>Haber</p>',1,1,'published',?,?)",id,'Haber '+id,'fixture-'+id,id,id);
+ const first=loadArticleRecommendations(post,()=>.5),second=loadArticleRecommendations(post,()=>.999);
+ assert.notDeepEqual(first.map(p=>p.id),second.map(p=>p.id));
+ for(const cards of [first,second]){
+  assert.equal(cards.length,3);assert.equal(new Set(cards.map(p=>p.id)).size,3);
+  assert.equal(cards[0].id,2);assert.equal(cards[0].recommendation_reason,'Ortak etiket');
+  for(const card of cards.slice(1)){assert.equal(card.category_id,1);assert.ok(card.id>=17);assert.equal(card.status,'published');}
+  assert.ok(cards.every(p=>p.id!==1&&p.id!==5));
+ }
 });

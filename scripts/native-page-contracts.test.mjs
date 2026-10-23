@@ -23,7 +23,7 @@ const normalize=(html,discovery=false)=>{
  html=enhanceControls(html);
  const visit=n=>{
   // Discovery areas have a new design; compare the unchanged article shell below.
-  if(discovery&&(n.attribs?.class||'').split(' ').some(c=>['at-htyw','at-18g74zb','article-recommendations','article-next'].includes(c)))return null;
+  if(discovery&&(n.attribs?.class||'').split(' ').some(c=>['at-htyw','at-18g74zb','article-recommendations','article-next','article-share'].includes(c)))return null;
   if(n.type==='text')return n.data.trim()?['text',n.data]:null;
   if(n.type==='comment')return n.data.trim()?['comment',n.data]:null;
   const attributes=Object.fromEntries(Object.entries(n.attribs||{}).sort(([a],[b])=>a.localeCompare(b)));
