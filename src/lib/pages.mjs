@@ -49,3 +49,10 @@ export function reorderPages(order,previous){
   db.exec('COMMIT');return {ok:true};
  }catch(error){db.exec('ROLLBACK');throw error;}
 }
+
+// The application-owned partnership flow has a dedicated route, not editable CMS HTML.
+export function publicFooterPages(){
+ const pages=publishedPages().filter(p=>p.footer_visible).map(p=>({slug:String(p.slug),title:String(p.title)}));
+ if(!pages.some(p=>p.slug==='is-birligi'))pages.push({slug:'is-birligi',title:'İş birliği'});
+ return pages;
+}

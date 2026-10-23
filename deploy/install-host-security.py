@@ -52,7 +52,7 @@ add_header Strict-Transport-Security "max-age='''+hsts+'''" always;
         if not policy.startswith("default-src 'self'") or any(c in policy for c in ['\n','\r','"','$']):
             raise RuntimeError('Invalid running-image CSP policy')
         text+='proxy_hide_header Content-Security-Policy-Report-Only;\nadd_header Content-Security-Policy "'+policy+'" always;\n'
-    install({Path('/etc/nginx/conf.d/arenaturka-auth-limits.conf'):(ROOT/'auth-limits-nginx.conf').read_text(),extra:text,Path('/etc/nginx/snippets/cloudflare-realip.conf'):(ROOT/'cloudflare-realip.conf').read_text()},
+    install({Path('/etc/nginx/conf.d/arenaturka-member-privacy.conf'):(ROOT/'member-privacy-nginx.conf').read_text(),Path('/etc/nginx/conf.d/arenaturka-auth-limits.conf'):(ROOT/'auth-limits-nginx.conf').read_text(),extra:text,Path('/etc/nginx/snippets/cloudflare-realip.conf'):(ROOT/'cloudflare-realip.conf').read_text()},
             ['nginx','-t'],['systemctl','reload','nginx'])
     if args.ssh:
         user=Path('/home/arenadeploy/.ssh/authorized_keys')

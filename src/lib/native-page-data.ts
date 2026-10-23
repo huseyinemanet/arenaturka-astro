@@ -3,7 +3,7 @@ import {richFragment} from './rich-fragment';
 import {decodeHTML} from 'entities';
 import {postData,gameData,avatarURL,memberBadge,optimizePublicImages} from './theme.mjs';
 import {all,postSelect} from './db.mjs';
-import {publishedPages} from './pages.mjs';
+import {publicFooterPages} from './pages.mjs';
 import {siteSetting} from './site-settings.mjs';
 import {SITE} from './core.mjs';
 import type {PostTemplateSource,NativeChromeData} from './render-models';
@@ -15,7 +15,7 @@ export function nativeGames(detail=false):Record<string,string>[]{return gameDat
 export function nativeCheats(){return all<PostTemplateSource>(postSelect+" WHERE p.status='published' AND p.search_text LIKE '%hile%' ORDER BY p.created_at DESC,p.id DESC LIMIT 8");}
 export function loadChrome():NativeChromeData{
  const latest=all<{slug:string;title:string}>("SELECT slug,title FROM posts WHERE status='published' ORDER BY created_at DESC,id DESC LIMIT 5");
- const pages=publishedPages().filter(p=>p.footer_visible).map(p=>({slug:String(p.slug),title:String(p.title)}));
+ const pages=publicFooterPages();
  const values:Record<string,string>={asset_base:'/tema/assets/',home_url:SITE+'/',news_url:SITE+'/haberler',games_url:SITE+'/oyunlar',reviews_url:SITE+'/incelemeler',cheats_url:SITE+'/hileler',copyright:'© '+new Date().getFullYear()+' '+siteSetting('copyright_name'),footer_note:siteSetting('footer_note')};
  for(const p of ['PC','PlayStation','Xbox','Nintendo','Mobil'])values['platform_'+p.toLowerCase()]=SITE+'/platform/'+p.toLowerCase();
  return {latest,pages,values};

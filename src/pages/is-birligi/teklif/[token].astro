@@ -1,0 +1,27 @@
+---
+import Site from '../../../layouts/Site.astro';
+import NativePage from '../../../components/native/NativePage.astro';
+import Control from '../../../components/controls/Control.astro';
+import {quoteByToken,requestById,money,statuses,salesEnabled} from '../../../lib/partnerships.mjs';
+import {partnershipPageState,submitPartnership} from '../../../lib/partnership-form.mjs';
+import '../../../styles/partnerships.css';
+Astro.response.headers.set('Cache-Control','private, no-store');Astro.response.headers.set('Referrer-Policy','same-origin');
+const quote=quoteByToken(Astro.params.token);
+if(!quote)return new Response('Teklif bulunamadı veya yenisiyle değiştirildi. ArenaTurka ile iletişime geçin.',{status:404,headers:{'Cache-Control':'private, no-store','Referrer-Policy':'same-origin'}});
+const state=partnershipPageState(Astro.cookies,'quote:'+quote.id);
+let result;
+if(Astro.request.method==='POST'){result=await submitPartnership(Astro,{...quote,token:Astro.params.token});if(result.accepted)return Astro.redirect(Astro.url.pathname,303);Astro.response.status=result.status;}
+else if(!['GET','HEAD'].includes(Astro.request.method))return new Response('İşlem desteklenmiyor',{status:405});
+const r=requestById(quote.request_id),brand=JSON.parse(String(r.payload)).brand,now=Math.floor(Date.now()/1000),expired=Number(quote.expires_at)<=now&&!r.paid_quote_id;
+const when=(v)=>new Intl.DateTimeFormat('tr-TR',{dateStyle:'long',timeStyle:'short',timeZone:'Europe/Istanbul'}).format(new Date(Number(v)*1000));
+---
+<Site title="İş birliği teklifiniz · ArenaTurka"><NativePage page="about"><article class="static-page partnership-page"><div class="static-content partnership-quote">
+ <span class="partnership-eyebrow">SİZE ÖZEL TEKLİF · SÜRÜM {quote.revision}</span><h1>{quote.title}</h1><p>{brand} için hazırlanan iş birliği teklifi. Bu özel bağlantıyı yalnız yetkili kişilerle paylaşın.</p>
+ {result?.error&&<p role="alert" class="partnership-notice error">{result.error}</p>}
+ <section aria-label="Teklif özeti"><dl><dt>Durum</dt><dd>{expired?'Teklifin süresi doldu':statuses[String(r.status)]}</dd><dt>Yayın tarihi</dt><dd>{when(quote.publish_at)} (Türkiye saati)</dd><dt>Teklif son tarihi</dt><dd>{when(quote.expires_at)}</dd>{!!quote.visible_from&&<><dt>Ana sayfa görünürlüğü</dt><dd>{when(quote.visible_from)} ile {when(quote.visible_until)} arasında</dd></>}<dt>Net bedel</dt><dd>{money(quote.net)}</dd><dt>KDV</dt><dd>{money(quote.vat)}</dd><dt>Toplam</dt><dd class="partnership-total">{money(quote.total)}</dd></dl></section>
+ <section><h2>Çalışmanın kapsamı</h2><pre>{quote.scope}</pre></section><section><h2>Onaylanacak materyal</h2><pre>{quote.material}</pre></section><section><h2>Yayın ve iptal koşulları</h2><pre>{quote.terms}</pre></section>
+ <section>
+ {expired?<div class="partnership-notice">Teklifin süresi doldu. Ödeme yapmayın; güncel fiyat ve takvim için <a href="mailto:arenaturka@gmail.com">bizimle iletişime geçin</a>.</div>:!salesEnabled()&&['offered','accepted'].includes(String(r.status))?<p class="partnership-notice">Ödeme ve teklif kabulü şu anda kapalı. ArenaTurka ekibiyle iletişime geçebilirsiniz.</p>:r.status==='offered'?<form method="post"><input type="hidden" name="csrf" value={state.token}/><input type="hidden" name="quote_id" value={String(quote.id)}/><label class="partnership-check"><input type="checkbox" name="accept" value="1" required/>Bu teklifin yetkili muhatabı olarak kapsamı, materyali, tarihleri, toplam bedeli ve yayın/iptal koşullarını kabul ediyorum.</label><p class="partnership-help">Kabulünüz kaydedilir. Bu düğme kartınızdan ödeme almaz ve yayını başlatmaz.</p><Control tag="button" type="submit" disabled={!state.ready}>Teklifi kabul et</Control></form>:r.status==='accepted'?<><p class="partnership-notice success">Teklif kabulünüz kaydedildi. Ödeme doğrulandıktan sonra yayına hazırlayacağız.</p>{r.payment_url?<Control tag="a" class="button primary" href={String(r.payment_url)} rel="noreferrer noopener" target="_blank">Güvenli ödeme sayfasına git</Control>:<p>Ödeme bağlantınız ekip tarafından hazırlanıyor. Bu özel bağlantıdan tekrar kontrol edebilirsiniz.</p>}</>:<p class="partnership-notice">{statuses[String(r.status)]}. Sorularınız için başvuru numaranızla bize ulaşın: #{r.id}.</p>}
+ <p class="partnership-help">Faturanız ayrıca düzenlenir. Ödeme ve iade durumu sağlayıcı kayıtları kontrol edilerek güncellenir.</p>
+ </section>
+</div></article></NativePage></Site>

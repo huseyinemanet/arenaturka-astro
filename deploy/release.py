@@ -910,6 +910,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
             command('docker','exec','-w','/app',name,'node','--test','scripts/mail-reliability.test.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/contact-mail.test.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','scripts/check-contact-http.mjs',stream=True)
+            command('docker','exec','-w','/app',name,'node','scripts/check-partnership-http.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/member-identity.test.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/password-capacity.test.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/database-admission.test.mjs',stream=True)
@@ -1158,7 +1159,7 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
+                 'gates': ['patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
                  'schema_migrations': migration_summary, 'runtime_versions': runtime, 'os_security': os_scan,
                  'source_hashes': expected}
         audit_path = root / 'data/security-audit.json'

@@ -1,0 +1,7 @@
+---
+import Control from './controls/Control.astro';
+import {nextAdminFieldId} from '../lib/admin-fields';
+const {name,label,value='',type='text',required=false,textarea=false,rows=4,maxlength=5000,readonly=false}=Astro.props;
+const id=nextAdminFieldId(Astro.locals);
+---
+<div class="partnership-admin-field"><Control tag="label" for={id}>{label}</Control>{textarea?<Control tag="textarea" id={id} name={name} readonly={readonly} required={required} rows={rows} maxlength={maxlength}>{value}</Control>:<Control tag="input" id={id} name={name} readonly={readonly} value={value} type={type} required={required} maxlength={maxlength}/>}</div>

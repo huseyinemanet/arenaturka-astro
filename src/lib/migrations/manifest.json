@@ -84,6 +84,12 @@
       "name": "0014-contact-mail.mjs",
       "checksum": "1096924fda578ba7f558f417d00beac750daa03d4507d560c7e57f3e1e896f46",
       "minimumReaderVersion": 13
+    },
+    {
+      "version": 15,
+      "name": "0015-partnerships.mjs",
+      "checksum": "f44239d02d64be6e4bede5b254ecf7afe1a6d0dd62995d45c24f0d9c8b0ef5b6",
+      "minimumReaderVersion": 14
     }
   ]
 }

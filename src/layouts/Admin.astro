@@ -4,7 +4,7 @@ import Control from "../components/controls/Control.astro";
 import Management from './Management.astro';
 import Icon from '../components/Icon.astro';
 const {title='Genel bakış',active='dashboard'}=Astro.props;
-const nav=[['dashboard','/admin','grid','Genel bakış'],['posts','/admin/haberler','news','Haberler'],['pages','/admin/sayfalar','file','Sayfalar'],['polls','/admin/anketler','poll','Anketler'],['comments','/admin/yorumlar','chat','Yorumlar'],['categories','/admin/kategoriler','folder','Kategoriler'],['tags','/admin/etiketler','tag','Etiketler'],['media','/admin/medya','image','Medya kütüphanesi'],['members','/admin/uyeler','users','Üyeler']];
+const nav=[['dashboard','/admin','grid','Genel bakış'],['posts','/admin/haberler','news','Haberler'],['pages','/admin/sayfalar','file','Sayfalar'],['partnerships','/admin/is-birlikleri','chat','İş birlikleri'],['polls','/admin/anketler','poll','Anketler'],['comments','/admin/yorumlar','chat','Yorumlar'],['categories','/admin/kategoriler','folder','Kategoriler'],['tags','/admin/etiketler','tag','Etiketler'],['media','/admin/medya','image','Medya kütüphanesi'],['members','/admin/uyeler','users','Üyeler']];
 const activeIcon=nav.find(([key])=>key===active)?.[2]||({technical:'activity',settings:'settings'}[active])||'grid';
 ---
 <Management title={title}>

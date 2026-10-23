@@ -7,7 +7,7 @@ export const authorPath=author=>'/profil/'+encodeURIComponent(author.login);
 export const tagPath=t=>'/konu-etiketleri/'+encodeURIComponent(t.normalized);
 export const INFO_SLUGS=['hakkimizda','cerez-politikasi','kullanim-kosullari','gizlilik','yorum-kurallari','iletisim','reklam','dmca'];
 const INFO_ALIASES={'kullanim-sartlari':'kullanim-kosullari','gizlilik-politikasi':'gizlilik'};
-export const RESERVED_SLUGS=new Set([...INFO_SLUGS,'site-haritasi','haberler','oyunlar','oyun','hileler','incelemeler','konu-etiketleri','kategori','yazar','profil','platform','arama','arsiv','admin','api','auth','giris','kayit','parolami-unuttum','parola-sifirla','eposta-dogrula','hesabim','tema','tema-servis','_theme','media','avatar','yazi','bilgi','yorum-gonder','sitemap.xml','sitemap-static.xml','sitemap-boards.xml','sitemap-topics.xml','sitemap-tags.xml','robots.txt','favicon.svg','404']);
+export const RESERVED_SLUGS=new Set([...INFO_SLUGS,'is-birligi','site-haritasi','haberler','oyunlar','oyun','hileler','incelemeler','konu-etiketleri','kategori','yazar','profil','platform','arama','arsiv','admin','api','auth','giris','kayit','parolami-unuttum','parola-sifirla','eposta-dogrula','hesabim','tema','tema-servis','_theme','media','avatar','yazi','bilgi','yorum-gonder','sitemap.xml','sitemap-static.xml','sitemap-boards.xml','sitemap-topics.xml','sitemap-tags.xml','robots.txt','favicon.svg','404']);
 export const isPostSlug=slug=>!!slug&&!RESERVED_SLUGS.has(slug)&&!/[\\/?#]/.test(slug);
 export const postPath=p=>'/'+encodeURIComponent(p.slug);
 export const infoPath=slug=>slug==='site-haritasi'?'/sitemap.xml':'/'+slug;

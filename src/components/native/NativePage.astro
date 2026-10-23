@@ -12,6 +12,7 @@ import Comments from './Comments.astro';
 import {loadChrome,nativeGames,nativeCheats,postValues,nativeRichImages} from '../../lib/native-page-data';
 import {normalizeContent} from '../../lib/content.mjs';
 import {all} from '../../lib/db.mjs';
+import {sponsorForPost,sponsoredHTML} from '../../lib/partnerships.mjs';
 import type {TagRow} from '../../lib/db-types';
 import {renderEmptyState} from '../SharedEmpty';
 import {nativeImageAttributes} from '../../lib/native-images';
@@ -22,6 +23,7 @@ const chrome=loadChrome(),featured=options.featured||[];
 const values={...chrome.values,...(page==='detail'?postValues(options.post):{}),list_title:options.title||'Son Haberler'};
 const games=page==='home'?nativeGames():[],cheats=page==='home'?nativeCheats():[];
 const tags=page==='detail'?all<TagRow>('SELECT t.* FROM tags t JOIN post_tags pt ON pt.tag_id=t.id WHERE pt.post_id=? ORDER BY t.normalized',options.post.id):[];
+const sponsor=page==='detail'?sponsorForPost(options.post.id):null;
 const body=page==='detail'?renderArticleTables(nativeRichImages(normalizeContent(options.post.content,tags.map(t=>t.name)))):'';
 const optimizable=(post:PostTemplateSource)=>nativeImageAttributes({src:post.cover||'/tema/assets/6bdcba94dbe4f7df.png'})['data-optimized-image'];
 const firstFeature=featured.find(optimizable);
@@ -31,9 +33,11 @@ const prefixUsesImage=optimizedCount(prefix)>optimizedCount(options.prefix||'');
 const firstOptimized=firstFeature||(!prefixUsesImage&&options.content===undefined&&!Astro.slots.has('rows')?posts.find(optimizable):undefined);
 ---
 {page==='about'?<AboutFrame values={values} chrome={chrome} management={management}><slot/><Fragment set:html={nativeRichImages(options.content||'',true)}/></AboutFrame>:page==='detail'?<ArticleFrame values={values} chrome={chrome} related={options.related} next={options.next} talking={options.talking} games={games}>
- <Fragment slot="body"><Fragment set:html={body}/><ArticleTags tags={tags}/></Fragment>
+ <Fragment slot="body">{sponsor&&<aside class="article-sponsor-disclosure" aria-label="Ücretli iş birliği"><strong>Sponsorlu içerik</strong><span>Bu içerik {sponsor.brand} ile ücretli iş birliği kapsamında yayımlanmıştır.</span></aside>}<Fragment set:html={sponsor?sponsoredHTML(body):body}/><ArticleTags tags={tags}/></Fragment>
  <Comments slot="comments" post={options.post} comments={options.comments} page={options.page} member={options.member} availability={options.availability}/>
 </ArticleFrame>:<HomeFrame values={values} chrome={chrome} featured={featured} priorityPost={firstOptimized} games={games} cheats={cheats}>
  <Fragment slot="rows"><slot name="prefix"/><Fragment set:html={prefix}/>{Astro.slots.has('rows')?<slot name="rows"/>:options.content!==undefined?<Fragment set:html={nativeRichImages(options.content,!firstFeature&&!prefixUsesImage)}/>:posts.length?posts.map(post=><PostCard post={post} heading={featured.length?'h3':'h2'} priority={!firstFeature&&post===firstOptimized}/>):!featured.length?<Fragment set:html={renderEmptyState({icon:'file',title:'Henüz haber yok',description:'Haberler yayımlandığında burada görünecek.'})}/>:null}</Fragment>
  <Fragment slot="more">{options.more&&posts.length?<LoadMore/>:<Fragment set:html={nativeRichImages(options.pagination||'')}/>}</Fragment>
 </HomeFrame>}
+
+<style is:global>.article-sponsor-disclosure{display:flex;flex-direction:column;gap:6px;border-left:3px solid #c73c00;background:#fff5ee;padding:16px 20px;margin:0 0 24px;font:400 14px/1.7 Inter,Arial,sans-serif;color:#713317}.article-sponsor-disclosure strong{font-size:12px;text-transform:uppercase;letter-spacing:.04em}</style>

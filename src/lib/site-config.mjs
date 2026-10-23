@@ -10,7 +10,7 @@ export function siteConfig(env=process.env){
 export const SEO=siteConfig();
 
 export function robotsForPage(path,status=200,preview=false,config=SEO){
- const privatePage=/^\/(?:admin|api|auth|giris|kayit|parolami-unuttum|parola-sifirla|eposta-dogrula|hesabim|tema-servis|yorum-gonder)(?:\/|$)/.test(path);
+ const privatePage=/^\/(?:is-birligi|admin|api|auth|giris|kayit|parolami-unuttum|parola-sifirla|eposta-dogrula|hesabim|tema-servis|yorum-gonder)(?:\/|$)/.test(path);
  const searchPage=/^\/(?:arama|konu-etiketleri\/arama|kategori\/[^/]+\/arama)(?:\/|$)/.test(path);
  return !config.indexable||status>=400||preview||privatePage||searchPage?'noindex,nofollow,noarchive':config.robots;
 }

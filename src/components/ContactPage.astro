@@ -16,7 +16,7 @@ const parts=staticPageParts(item);
  <NativePage page="about"><article class="static-page contact-page"><div class="static-content">
   <header class="static-intro"><h1>{item.title}</h1><p>Bir haber ipucu, iş birliği fikri veya düzeltme talebiniz mi var? Mesajınızı buradan iletin.</p></header>
   <div class="contact-layout">
-  <div class="contact-reference"><Fragment set:html={parts.sections}/></div>
+  <div class="contact-reference"><p>Markanız için sponsorlu içerik veya tanıtım mı planlıyorsunuz? <a href="/is-birligi">İş birliği seçeneklerini inceleyin.</a></p><Fragment set:html={parts.sections}/></div>
   <section class="contact-form-panel" id="iletisim-formu" aria-labelledby="contact-form-title">
    <div class="contact-form-heading"><span class="contact-form-icon"><Icon name="write" size={24}/></span><div><h2 id="contact-form-title">Bize mesaj gönderin</h2><p>Üyelik gerektirmez. Tüm alanları doldurun.</p></div></div>
    {state.received?<div class="contact-notice contact-success" role="status"><h3>Mesajınız alındı.</h3><p>İlginiz için teşekkür ederiz. Gerekirse yazdığınız e-posta adresinden size ulaşacağız.</p><a href="/iletisim#iletisim-formu">Yeni bir mesaj yazın</a></div>:<>

@@ -1,0 +1,14 @@
+---
+import Site from '../layouts/Site.astro';
+import NativePage from '../components/native/NativePage.astro';
+import PartnershipApplication from '../components/PartnershipApplication.astro';
+import {partnershipPageState,submitPartnership} from '../lib/partnership-form.mjs';
+Astro.response.headers.set('Cache-Control','private, no-store');
+// Keep native same-origin form Origin headers; suppress external referrers.
+Astro.response.headers.set('Referrer-Policy','same-origin');
+const state=partnershipPageState(Astro.cookies);
+let result;
+if(Astro.request.method==='POST'){result=await submitPartnership(Astro);if(result.accepted)return Astro.redirect('/is-birligi#basvuru',303);Astro.response.status=result.status;}
+else if(!['GET','HEAD'].includes(Astro.request.method)){return new Response('İşlem desteklenmiyor',{status:405,headers:{Allow:'GET, HEAD, POST'}});}
+---
+<Site title="ArenaTurka ile iş birliği" description="Oyun ve teknoloji dünyasına ulaşın. Sponsorlu içerik, ek görünürlük ve özel kampanyalar için ücretsiz iş birliği başvurusu yapın."><NativePage page="about"><PartnershipApplication state={state} result={result}/></NativePage></Site>

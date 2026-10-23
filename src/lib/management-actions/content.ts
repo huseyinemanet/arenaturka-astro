@@ -1,3 +1,4 @@
+import {publicationError} from '../partnerships.mjs';
 import {validateAlbumContent} from '../albums.mjs';
 import {writeDatabase} from '../db-write.mjs';
 import {retryDatabaseWrite} from '../database-admission.mjs';
@@ -33,6 +34,7 @@ export async function contentAction({request,redirect,form,action,now,admin}:Man
    if(one('SELECT id FROM pages WHERE slug=?',slug)||one('SELECT page_id FROM page_slug_history WHERE slug=?',slug))return {error:'Bu adres başka bir sayfaya ait.',status:409};
    if(!one('SELECT id FROM categories WHERE id=?',category)||!one('SELECT id FROM members WHERE id=?',author))return {error:'Yazar veya kategori artık mevcut değil.',status:409};
    if(tagSelection?.tags?.some(tag=>tag.id&&!one('SELECT id FROM tags WHERE id=?',tag.id)))return {error:'Seçilen etiket artık mevcut değil.',status:409};
+   const sponsorError=publicationError(id,status);if(sponsorError)return {error:sponsorError,status:409};
    const albumCheck=validateAlbumContent(content);if(albumCheck.error)return albumCheck;
    const saved=savePostWithHistory(existing,slug,()=>{
    if(existing)run('UPDATE posts SET title=?,slug=?,content=?,excerpt=?,category_id=?,author_id=?,status=?,cover=?,search_text=?,updated_at=? WHERE id=?',title,slug,albumCheck.content,excerpt,category,author,status,cover,search,now,id);
@@ -53,6 +55,7 @@ export async function contentAction({request,redirect,form,action,now,admin}:Man
    const post=one<PostRow>('SELECT * FROM posts WHERE id=?',id);
    if(post.status!=='draft')return {error:'Yalnızca taslak haberler yayınlanabilir.',status:409};
    if(!post.title.trim()||!plain(post.content)||!one('SELECT id FROM categories WHERE id=?',post.category_id)||!one('SELECT id FROM members WHERE id=?',post.author_id))return {error:'Başlık, içerik, kategori ve yazar geçerli olmalı',status:400};
+   const sponsorError=publicationError(id,'published');if(sponsorError)return {error:sponsorError,status:409};
    run("UPDATE posts SET status='published',updated_at=? WHERE id=?",now,id);
    return {};
   }));

@@ -1,0 +1,33 @@
+---
+import Admin from '../../../layouts/Admin.astro';
+import Control from '../../../components/controls/Control.astro';
+import {all,one,run,date} from '../../../lib/db.mjs';
+import {salesEnabled,statuses,partnershipReady} from '../../../lib/partnerships.mjs';
+import {writeDatabase} from '../../../lib/db-write.mjs';
+import {safeEqual} from '../../../lib/core.mjs';
+import {readPartnershipForm} from '../../../lib/partnership-form.mjs';
+let error='';
+if(Astro.request.method==='POST'){
+ const parsed=await readPartnershipForm(Astro.request,['csrf','previous','enabled','account','billing','service']);
+ if(parsed.error){error=parsed.error;Astro.response.status=parsed.status;}else{
+ const f=Object.fromEntries(parsed.form);
+ if(!safeEqual(String(f.csrf||''),Astro.locals.admin.csrf)){error='Oturum doğrulanamadı.';Astro.response.status=403;}else{
+ try{const result=await writeDatabase(()=>{
+ if(String(salesEnabled()?1:0)!==f.previous)return {error:'Satış ayarı başka bir oturumda değişti.',status:409};
+ if(f.enabled==='1'&&(!partnershipReady()||[f.account,f.billing,f.service].some(v=>v!=='1')))return {error:'Ödeme hesabı, hizmet kabulü ve faturalandırma kontrollerinin tamamını doğrulayın.',status:422};
+ run("INSERT INTO settings(key,value) VALUES('partnership_sales_enabled',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",f.enabled==='1'?'1':'0');
+ run("INSERT INTO settings(key,value) VALUES('partnership_sales_verified',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",JSON.stringify({actor:Astro.locals.admin.username,at:Math.floor(Date.now()/1000),enabled:f.enabled==='1'}));return {saved:true};
+ },{signal:Astro.request.signal});if(result.saved)return Astro.redirect('/admin/is-birlikleri?kaydedildi=1',303);error=result.error;Astro.response.status=result.status;
+ }catch{error='Ayar kaydedilemedi. Lütfen tekrar deneyin.';Astro.response.status=503;}
+ }}
+}
+const page=Math.max(1,Math.floor(Number(Astro.url.searchParams.get('sayfa'))||1)),filter=Astro.url.searchParams.get('durum')||'',validFilter=Object.hasOwn(statuses,filter)?filter:'';
+const rows=all('SELECT r.*,q.total,q.expires_at FROM partnership_requests r LEFT JOIN partnership_quotes q ON q.id=r.current_quote_id WHERE (?=\'\' OR r.status=?) ORDER BY r.id DESC LIMIT 20 OFFSET ?',validFilter,validFilter,(page-1)*20);
+const total=Number(one('SELECT count(*) n FROM partnership_requests WHERE (?=\'\' OR status=?)',validFilter,validFilter).n);
+---
+<Admin title="İş birlikleri" active="partnerships"><div class="page-heading"><div><h1>İş birlikleri</h1><p class="muted">Başvuruları değerlendirin, teklif hazırlayın ve doğruladığınız ödemeleri kaydedin.</p></div><Control tag="a" href="/is-birligi" target="_blank" rel="noopener" data-ui-variant="outline">Başvuru sayfası</Control></div>
+ {error&&<p class="admin-alert" role="alert">{error}</p>}{Astro.url.searchParams.has('kaydedildi')&&<p role="status">Satış ayarı kaydedildi.</p>}
+ <details class="panel p-5 mb-5"><summary><b>Ücretli satış {salesEnabled()?'açık':'kapalı'}</b></summary><p class="muted">Başvurular satış kapalıyken de alınır. Teklif kabulü, ödeme bağlantısı ve ödeme kaydı açılmadan önce kontrolleri tamamlayın.</p><form method="post"><input type="hidden" name="csrf" value={Astro.locals.admin.csrf}/><input type="hidden" name="previous" value={salesEnabled()?'1':'0'}/>{salesEnabled()?<><input type="hidden" name="enabled" value="0"/><Control tag="button" type="submit" data-ui-variant="outline">Ücretli satışı kapat</Control></>:<div class="space-y-4"><input type="hidden" name="enabled" value="1"/><label class="flex gap-3"><input type="checkbox" name="account" value="1" required/>İşletmem adına ödeme hesabı onaylandı.</label><label class="flex gap-3"><input type="checkbox" name="service" value="1" required/>Sponsorlu içerik hizmeti için ödeme bağlantısı kullanımı sağlayıcı tarafından kabul edildi; komisyon ve aktarım koşullarını kontrol ettim.</label><label class="flex gap-3"><input type="checkbox" name="billing" value="1" required/>Fatura ve vergi bilgileriyle teklif koşullarını kontrol ettim.</label><Control tag="button" type="submit" disabled={!partnershipReady()}>Kontroller tamamlandı, satışı aç</Control></div>}</form></details>
+ <section class="panel p-5"><form method="get" class="filterbar"><Control tag="label" for="partnership-filter">Durum</Control><Control tag="select" id="partnership-filter" name="durum"><option value="">Tümü</option>{Object.entries(statuses).map(([value,label])=><option value={value} selected={filter===value}>{label}</option>)}</Control><Control tag="button" type="submit" data-ui-variant="outline">Filtrele</Control></form>
+ <div class="table-scroll"><table class="admin-table"><thead><tr><th>BAŞVURU</th><th>DURUM</th><th>TARİH</th></tr></thead><tbody>{rows.map(r=><tr><td><a class="table-title" href={'/admin/is-birlikleri/'+r.id}>#{r.id} · {JSON.parse(String(r.payload)).brand}</a><small class="muted block">{JSON.parse(String(r.payload)).email}</small></td><td>{statuses[String(r.status)]}{r.expires_at&&Number(r.expires_at)<Date.now()/1000&&!r.paid_quote_id?<small class="block muted">Teklif süresi doldu</small>:null}</td><td>{date(r.created_at)}</td></tr>)}</tbody></table></div>{!rows.length&&<p class="muted">Bu listede başvuru yok.</p>}<nav class="flex gap-4 mt-5" aria-label="Başvuru sayfaları">{page>1&&<a href={'?durum='+validFilter+'&sayfa='+(page-1)}>Önceki</a>}<span>{page} / {Math.max(1,Math.ceil(total/20))}</span>{page*20<total&&<a href={'?durum='+validFilter+'&sayfa='+(page+1)}>Sonraki</a>}</nav>
+ </section></Admin>
