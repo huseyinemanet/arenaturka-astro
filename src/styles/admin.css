@@ -322,7 +322,7 @@
 
 .arena-management .management-sidebar{position:sticky;top:16px;min-width:0;max-width:100%;padding:0 10px 0 0;border:0}
 
-.arena-management #main.admin-main{width:100%;min-width:0;max-width:1640px;margin:0;min-height:0;padding:0 0 0 var(--admin-space);background:#fff;border:0;border-left:1px solid var(--admin-card-border);border-radius:0}
+.arena-management #main.admin-main{width:100%;min-width:0;max-width:1640px;margin:0;min-height:0;padding:0 0 0 var(--admin-space);background:#fff;border:0;border-radius:0}
 
 .arena-management .management-menu nav{padding:0}
 
