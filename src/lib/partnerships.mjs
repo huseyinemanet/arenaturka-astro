@@ -1,3 +1,4 @@
+import {safePartnershipURL,partnershipFieldError} from './partnership-validation.mjs';
 import {createHash,createHmac,randomBytes} from 'node:crypto';
 import {parseDocument} from 'htmlparser2';
 import {findAll,getOuterHTML} from 'domutils';
@@ -17,20 +18,22 @@ export const quoteToken=id=>partnershipReady()?sign('quote:'+id):'';
 export const quoteURL=q=>SITE+'/is-birligi/teklif/'+quoteToken(q.id);
 export const offerEmail=(r,q)=>`${JSON.parse(r.payload).brand} iş birliği teklifiniz hazır.\n\nKapsamı, onaylı materyali, yayın tarihini ve ${money(q.total)} toplam bedeli aşağıdaki özel bağlantıdan inceleyip kabul edebilirsiniz:\n${quoteURL(q)}\n\nBu bağlantıyı yalnız yetkili kişilerle paylaşın. Kabul, tahsilat veya yayın yapıldığı anlamına gelmez. Ödeme bağlantısı kabulünüzden sonra iletilecektir.\n\nArenaTurka`;
 export function safeURL(value,{payment=false}={}){
- try{const u=new URL(String(value).trim());if(u.protocol!=='https:'||u.username||u.password||u.port||u.hostname==='localhost'||/^(?:\d+\.|\[)/.test(u.hostname))return '';if(payment&&!['iyzi.link','iyzico.link','link.iyzico.com','www.iyzico.com','www.paytr.com','paytr.com'].includes(u.hostname))return '';return u.href.length<=2000?u.href:'';}catch{return '';}
+ const url=safePartnershipURL(value);if(!url)return '';
+ if(payment&&!['iyzi.link','iyzico.link','link.iyzico.com','www.iyzico.com','www.paytr.com','paytr.com'].includes(new URL(url).hostname))return '';
+ return url;
 }
 export function validateApplication(input){
  const fields={service:30,brand:120,website:2000,date:10,flexible:1,brief:5000,material_url:2000,name:80,email:254,budget:120};const values={},errors={};
  for(const [k,max]of Object.entries(fields)){values[k]=String(input[k]||'').trim();if(values[k].length>max||/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/.test(values[k]))errors[k]='Bu alan çok uzun veya geçersiz karakter içeriyor.';}
  if(!Object.hasOwn(services,values.service))errors.service='Bir hizmet seçin.';
  if(values.brand.length<2)errors.brand='Marka veya proje adını yazın.';
- if(!safeURL(values.website))errors.website='https:// ile başlayan geçerli bir web adresi yazın.';
+
  if(values.flexible!=='1'&&(!/^\d{4}-\d{2}-\d{2}$/.test(values.date)||!Number.isFinite(Date.parse(values.date))||new Date(values.date).toISOString().slice(0,10)!==values.date||values.date<new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Istanbul'})))errors.date='Bugün veya sonrası bir tarih seçin ya da esnek tarihi işaretleyin.';
  if(values.flexible==='1')values.date='';
  if(values.brief.length<20)errors.brief='İhtiyacınızı en az 20 karakterle anlatın.';
- if(values.material_url&&!safeURL(values.material_url))errors.material_url='Geçerli bir HTTPS bağlantısı yazın.';
+
  if(values.name.length<2||/[\r\n]/.test(values.name))errors.name='Yetkili adını yazın.';
- if(!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(values.email))errors.email='Geçerli bir e-posta adresi yazın.';
+ for(const name of ['website','material_url','email','budget']){const message=partnershipFieldError(name,values[name]);if(message&&!errors[name])errors[name]=message;}
  return {values,errors};
 }
 export function receiveApplication(values,token,ip,now=Math.floor(Date.now()/1000)){

@@ -6,8 +6,8 @@ import {nativeSelectWrapperClass,nativeSelectIconClass} from '../../lib/control-
 import Icon from '../Icon.astro';
 // A server-only primitive for the existing native markup. Keep native tags,
 // attributes, children and form ownership while supplying registry appearance.
-interface Props extends ProducerContext{tag:string;field?:AdminField;fullWidth?:boolean;[key:string]:any}
-const {tag:Tag,parentClass,choiceLabel,management=false,field,fullWidth=false,...attributes}=Astro.props;
+interface Props extends ProducerContext{tag:string;field?:AdminField;fullWidth?:boolean;initiallyHidden?:boolean;[key:string]:any}
+const {tag:Tag,parentClass,choiceLabel,management=false,field,fullWidth=false,initiallyHidden=false,...attributes}=Astro.props;
 for(const key of Object.keys(attributes))if(key.startsWith('data-astro-cid-')&&attributes[key]===true)attributes[key]='';
 if(management&&['input','select','textarea'].includes(Tag)&&attributes.type!=='hidden'){
  attributes['data-admin-field']='';
@@ -19,6 +19,7 @@ if(management&&['input','select','textarea'].includes(Tag)&&attributes.type!=='h
 }
 if(Tag==='label'&&field)attributes.for=field.id;
 const output=producerAttributes(Tag,attributes,{parentClass,choiceLabel,management,publicPath:Astro.locals.publicPath});
+if(initiallyHidden)output.hidden=true;
 const select=Tag==='select'&&output['data-slot']==='native-select'&&!attributes['data-slot'];
 const voidElement=['input','img'].includes(Tag);
 ---

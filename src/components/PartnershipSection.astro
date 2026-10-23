@@ -1,0 +1,8 @@
+---
+import Icon from './Icon.astro';
+const {title,icon,description}=Astro.props;
+---
+<section class="panel pa-card">
+ <header class="pa-card-heading">{icon&&<Icon name={icon} size={16}/>}<div><h2>{title}</h2>{description&&<p>{description}</p>}</div><slot name="actions"/></header>
+ <div class="pa-card-body"><slot/></div>
+</section>

@@ -1,0 +1,130 @@
+.admin-surface .partnership-sales{margin-bottom:24px}
+.admin-surface .partnership-sales .panel-header h2,.admin-surface .partnership-list .panel-header h2{display:flex;align-items:center;gap:8px;margin:0;font-size:14px;font-weight:600}
+.admin-surface .partnership-sales-body{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:32px;padding:12px var(--admin-card-padding) var(--admin-card-padding)}
+.admin-surface .partnership-sales-explanation{max-width:420px;font-size:13px;line-height:1.7}
+.admin-surface .partnership-admin-icon{display:grid;place-items:center;width:40px;height:40px;border:1px solid var(--admin-card-border);border-radius:8px;margin-bottom:12px;color:#737373}
+.admin-surface .partnership-sales-explanation h3{font-size:15px;font-weight:600;margin:0 0 6px}
+.admin-surface .partnership-sales-explanation p{margin:0 0 10px}
+.admin-surface .partnership-sales-form{display:grid;gap:16px;align-content:start;min-width:0}
+.admin-surface .partnership-sales-form>button{justify-self:start;white-space:normal;height:auto;min-height:36px;text-align:left}
+.admin-surface .partnership-sales-form fieldset{border:0;padding:0;margin:0;min-width:0;display:grid;gap:0}
+.admin-surface .partnership-sales-form legend{font-size:12px;font-weight:600;margin:0 0 4px;padding:0}
+.admin-surface label.pa-check{display:flex;flex-direction:row;align-items:flex-start;gap:12px;padding:12px 0;margin:0;font-size:13px;line-height:1.6;cursor:pointer}
+.admin-surface .pa-check input{flex:0 0 16px;width:16px;height:16px;min-height:0;margin:3px 0 0;accent-color:#c73c00}
+.admin-surface .pa-check span{display:block;min-width:0}
+.admin-surface .pa-check strong{display:block;font-size:13px;font-weight:500;color:var(--foreground)}
+.admin-surface .pa-check small{display:block;margin-top:3px;font-size:12px;line-height:1.6;color:var(--muted-foreground,#737373)}
+.admin-surface .partnership-filter{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:center;gap:10px}
+.admin-surface .partnership-filter>[data-slot=native-select-wrapper]{width:100%;min-width:0}
+.admin-surface .partnership-filter>button{width:auto;justify-self:end}
+.admin-surface .partnership-table td:first-child{min-width:200px;width:35%}
+.admin-surface .partnership-table .table-title{font-weight:500;color:var(--foreground)}
+.admin-surface .partnership-table-email{display:block;font-size:12px;color:var(--muted-foreground,#737373);margin-top:4px;overflow-wrap:anywhere}
+.admin-surface .partnership-table td:last-child{width:1%}
+@media(max-width:809px){.admin-surface .partnership-sales-body{grid-template-columns:1fr;gap:16px}.admin-surface .partnership-sales-explanation{max-width:none}.admin-surface .partnership-sales-form{border-top:1px solid var(--admin-card-border);padding-top:16px}}
+
+/* Muted status colors keep labels readable and distinguish action from outcome. */
+.admin-surface .admin-badge.partnership-status{background:var(--partnership-status-bg,#f5f5f5);color:var(--partnership-status-text,#525252);border-color:var(--partnership-status-border,#e5e5e5)}
+.admin-surface .partnership-status[data-status=new]{--partnership-status-bg:#eff6ff;--partnership-status-text:#1d4ed8;--partnership-status-border:#dbeafe}
+.admin-surface .partnership-status[data-status=needs_info]{--partnership-status-bg:#fffbeb;--partnership-status-text:#92400e;--partnership-status-border:#fde68a}
+.admin-surface .partnership-status[data-status=rejected]{--partnership-status-bg:#fff1f2;--partnership-status-text:#9f1239;--partnership-status-border:#ffe4e6}
+.admin-surface .partnership-status[data-status=offered]{--partnership-status-bg:#f5f3ff;--partnership-status-text:#6d28d9;--partnership-status-border:#ede9fe}
+.admin-surface .partnership-status[data-status=accepted]{--partnership-status-bg:#ecfeff;--partnership-status-text:#155e75;--partnership-status-border:#cffafe}
+.admin-surface .partnership-status[data-status=paid]{--partnership-status-bg:#f0fdf4;--partnership-status-text:#166534;--partnership-status-border:#dcfce7}
+.admin-surface .partnership-status[data-status=refund_pending]{--partnership-status-bg:#fff7ed;--partnership-status-text:#9a3412;--partnership-status-border:#ffedd5}
+.admin-surface .partnership-status[data-status=refunded]{--partnership-status-bg:#f0fdfa;--partnership-status-text:#115e59;--partnership-status-border:#ccfbf1}
+.admin-surface .partnership-status[data-status=cancelled]{--partnership-status-bg:#f1f5f9;--partnership-status-text:#475569;--partnership-status-border:#e2e8f0}
+.admin-surface .partnership-status[data-status=completed]{--partnership-status-bg:#ecfdf5;--partnership-status-text:#065f46;--partnership-status-border:#a7f3d0}
+.admin-surface .partnership-table time{cursor:help;text-decoration:underline dotted #d4d4d4;text-underline-offset:4px}
+
+.admin-surface :is(.partnership-sales,.partnership-list) .admin-badge{border:0}
+
+/* Partnership detail uses the same panel, control and badge primitives as lists. */
+.admin-surface .pa-detail-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.admin-surface .pa-detail-top>span,.admin-surface .pa-record-meta{font-size:12px;color:var(--muted-foreground,#737373)}
+.admin-surface .pa-detail-heading{align-items:center;gap:16px;margin-bottom:24px}
+.admin-surface .pa-detail-heading h1{overflow-wrap:anywhere}
+.admin-surface .pa-detail-heading .admin-badge{border:0;flex:none}
+.admin-surface .pa-detail-heading p{font-size:13px;line-height:1.6;margin-top:6px}
+.admin-surface .pa-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,300px);gap:20px;align-items:start}
+.admin-surface :is(.pa-detail-main,.pa-detail-sidebar){display:grid;gap:20px;min-width:0}
+.admin-surface .pa-card{min-width:0;overflow:hidden}
+.admin-surface .pa-card-heading{display:flex;align-items:flex-start;gap:10px;border-bottom:1px solid var(--admin-card-border,#e5e5e5);padding:16px 18px}
+.admin-surface .pa-card-heading>svg{flex:none;color:#737373;margin-top:2px}
+.admin-surface .pa-card-heading>div{min-width:0;flex:1}
+.admin-surface .pa-card-heading h2{font:600 14px/1.5 Inter,Arial,sans-serif;letter-spacing:0;margin:0}
+.admin-surface .pa-card-heading p{font-size:12px;line-height:1.6;color:var(--muted-foreground,#737373);margin:0}
+.admin-surface .pa-card-body{padding:18px;font-size:13px;line-height:1.7;min-width:0}
+.admin-surface .pa-card-body>p{font-size:13px;margin:0 0 12px;overflow-wrap:anywhere}
+.admin-surface .pa-card-body>p:last-child{margin-bottom:0}
+.admin-surface .pa-card-body h3{font-size:13px;margin:20px 0 10px}
+.admin-surface .pa-preserve{white-space:pre-wrap;overflow-wrap:anywhere}
+.admin-surface .pa-card-body .pa-brief{font-size:14px;line-height:1.8;margin:0 0 20px}
+.admin-surface .pa-facts{display:grid;grid-template-columns:1fr 1fr;gap:16px;border-block:1px solid var(--admin-card-border,#e5e5e5);padding:16px 0;margin:0 0 16px}
+.admin-surface .pa-facts dt{display:flex;align-items:center;gap:7px;font-size:11px;color:var(--muted-foreground,#737373)}
+.admin-surface .pa-facts dd{margin:0;padding-left:21px;font-size:13px;font-weight:500;overflow-wrap:anywhere}
+.admin-surface .pa-material-link{display:flex;align-items:center;gap:12px;border:1px solid var(--admin-card-border,#e5e5e5);border-radius:6px;padding:12px}
+.admin-surface .pa-material-link>span{flex:1;min-width:0}
+.admin-surface .pa-material-link small{display:block;color:var(--muted-foreground,#737373);font-size:11px}
+.admin-surface .pa-material-link:hover{background:#fafafa}
+.admin-surface .pa-hint{font-size:12px;line-height:1.65;color:var(--muted-foreground,#737373);margin:0}
+.admin-surface .pa-form{display:grid;gap:16px;margin-top:16px;min-width:0}
+.admin-surface .pa-operation-form{margin-top:0}
+.admin-surface .pa-form button{justify-self:start;max-width:100%;white-space:normal;height:auto;min-height:36px}
+.admin-surface .pa-operation-form>button{justify-self:stretch;width:100%}
+.admin-surface .partnership-admin-field{display:grid;gap:7px;min-width:0;margin-top:12px}
+.admin-surface .pa-form .partnership-admin-field{margin-top:0}
+.admin-surface .partnership-admin-field :is(input,textarea){width:100%;min-width:0}
+.admin-surface .partnership-admin-field label{font-size:12px;line-height:1.6}
+.admin-surface .partnership-admin-field textarea{resize:vertical}
+.admin-surface .pa-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.admin-surface .pa-empty-inline{display:flex;align-items:flex-start;gap:12px}
+.admin-surface .pa-empty-icon{display:grid;place-items:center;flex:none;width:36px;height:36px;background:#f5f5f5;border-radius:8px;color:#737373}
+.admin-surface .pa-empty-inline h3{font-size:13px;margin:0 0 4px;font-weight:500}
+.admin-surface .pa-empty-inline p{font-size:12px;line-height:1.7;margin:0;color:var(--muted-foreground,#737373)}
+.admin-surface .pa-empty-inline .text-link{margin-top:10px;color:#c73c00}
+.admin-surface .pa-contact{display:flex;align-items:center;gap:10px;margin-bottom:16px}
+.admin-surface .pa-contact-avatar{width:36px;height:36px;border-radius:50%;background:#f5f5f5;display:grid;place-items:center;font-weight:500;flex:none}
+.admin-surface .pa-contact strong{display:block;font-size:13px;font-weight:500}
+.admin-surface .pa-contact div>span{display:block;font-size:11px;color:var(--muted-foreground,#737373)}
+.admin-surface .pa-contact-link{display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.6;margin-top:10px}
+.admin-surface .pa-contact-link>span{min-width:0;overflow-wrap:anywhere;flex:1}
+.admin-surface .pa-contact-link>svg{flex:none;color:#737373}
+.admin-surface .pa-contact-link:hover>span{color:#c73c00;text-decoration:underline}
+.admin-surface .pa-note{font-size:13px;margin:0}
+.admin-surface .pa-record-meta{margin:0;font-size:11px}
+.admin-surface .pa-history{list-style:none;padding:0;margin:0}
+.admin-surface .pa-history li{position:relative;display:flex;gap:12px;padding:0 0 18px}
+.admin-surface .pa-history li:before{content:'';position:absolute;width:1px;left:3px;top:16px;bottom:-5px;background:#e5e5e5}
+.admin-surface .pa-history li:last-child{padding-bottom:0}
+.admin-surface .pa-history li:last-child:before{display:none}
+.admin-surface .pa-history-dot{position:relative;z-index:1;width:7px;height:7px;border-radius:50%;background:#d4d4d4;flex:none;margin-top:7px}
+.admin-surface .pa-history li:first-child .pa-history-dot{background:#c73c00}
+.admin-surface .pa-history strong{display:block;font-size:12px;line-height:1.5;font-weight:500}
+.admin-surface .pa-history p{font-size:11px;line-height:1.5;color:var(--muted-foreground,#737373);margin:0}
+.admin-surface .pa-quote-history-row{display:flex;justify-content:space-between;align-items:start;gap:12px;padding:12px 0;border-bottom:1px solid #e5e5e5}
+.admin-surface .pa-quote-history-row:first-child{padding-top:0}
+.admin-surface .pa-quote-history-row:last-child{border:0;padding-bottom:0}
+.admin-surface .pa-quote-history strong{font-size:12px;font-weight:500;overflow-wrap:anywhere}
+.admin-surface .pa-quote-history small{display:block;font-size:11px;color:var(--muted-foreground,#737373)}
+.admin-surface .pa-quote-history b{font-weight:500;white-space:nowrap}
+.admin-surface .pa-refund-fields{display:grid;gap:12px}
+@media(max-width:1100px){.admin-surface .pa-detail-grid{grid-template-columns:1fr}.admin-surface .pa-detail-sidebar{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}.admin-surface .pa-record-meta{grid-column:1/-1}}
+@media(max-width:650px){.admin-surface .pa-detail-sidebar,.admin-surface .pa-columns,.admin-surface .pa-facts{grid-template-columns:1fr}.admin-surface .pa-detail-heading{align-items:flex-start;flex-direction:column}.admin-surface .pa-card-heading,.admin-surface .pa-card-body{padding:16px}}
+
+.admin-surface .partnership-sales-form legend{font-size:14px;line-height:1.5;margin-bottom:6px}
+.admin-surface .partnership-sales-form .pa-check{padding:7px 0;gap:10px}
+.admin-surface .partnership-sales-form .pa-check small{margin-top:0;line-height:1.5}
+.admin-surface .pa-offer-guide{list-style:none;counter-reset:offer-guide;display:grid;gap:16px;margin:18px 0;padding:0}
+.admin-surface .pa-offer-guide li{counter-increment:offer-guide;position:relative;padding-left:34px}
+.admin-surface .pa-offer-guide li:before{content:counter(offer-guide);position:absolute;left:0;top:1px;display:grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#f5f5f5;color:#525252;font-size:11px;font-weight:500}
+.admin-surface .pa-offer-guide strong{display:block;font-size:12px;font-weight:500}
+.admin-surface .pa-offer-guide span{display:block;font-size:12px;line-height:1.65;color:var(--muted-foreground,#737373);margin-top:0}
+.admin-surface .pa-offer-how{padding:14px 0;margin:14px 0;border-block:1px solid var(--admin-card-border,#e5e5e5)}
+.admin-surface .pa-offer-how h3{font-size:12px;margin:0 0 4px;font-weight:500}
+.admin-surface .pa-offer-how p{font-size:12px;line-height:1.7;color:var(--muted-foreground,#737373);margin:0}
+
+.admin-surface .pa-facts dt>svg{width:14px;height:14px;flex:none}
+
+.admin-surface .pa-material-notice{margin:0}
+.admin-surface .admin-alert.pa-material-notice{--background:#fffbeb;--foreground:#854d0e;--border:#fde68a;--admin-alert-color:#854d0e}
