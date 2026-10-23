@@ -8,39 +8,43 @@
 .partnership-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(360px,1fr);gap:40px;align-items:start}
 .partnership-reference{min-width:0}
 .partnership-page .partnership-intro{padding:0 0 24px}
-.partnership-page .partnership-eyebrow{margin-bottom:8px}
+.partnership-page .partnership-eyebrow{position:relative;display:table;width:fit-content;max-width:calc(100% - 18px);padding:1px 6px;margin-bottom:8px;color:#525252;font:600 11px/18px 'SFMono-Regular',Consolas,'Liberation Mono',monospace;letter-spacing:.04em;text-transform:uppercase}
+.partnership-eyebrow [data-partnership-typewriter]{position:relative;display:block;white-space:pre}
+.partnership-eyebrow-background{position:absolute;inset:0;width:100%;background:#e5e5e5;border-radius:3px}
+.partnership-page .partnership-eyebrow-background:after{content:'';position:absolute;left:calc(100% + 5px);top:3px;bottom:3px;width:11px;background:linear-gradient(to right, #a3a3a3 0 3px,transparent 3px 7px,#d4d4d4 7px 10px,transparent 10px)}
 .partnership-page .partnership-intro h1{font-size:clamp(36px,4.5vw,56px);margin:0 0 12px}
 .partnership-page .partnership-intro p{font-size:16px;line-height:1.65;margin:0 0 18px}
 .partnership-page .partnership-intro small{margin-top:8px;font-size:12px}
 .partnership-page .partnership-services{grid-template-columns:1fr;gap:22px;padding:24px 0}
 .partnership-services>div{display:grid;grid-template-columns:28px minmax(0,1fr);column-gap:18px;align-items:start}
-.partnership-page .partnership-services svg{grid-row:1/3;margin:2px 0 0}
-.partnership-page .partnership-services h2{font-size:17px;margin:0 0 4px}
+.partnership-page .partnership-services svg{grid-row:1/3;align-self:center;margin:0}
+.partnership-page .partnership-services h2{font-size:17px;margin:0 0 2px}
 .partnership-page .partnership-services p{font-size:14px;line-height:1.65;margin:0}
 .partnership-page .partnership-process{padding:28px 0 0}
 .partnership-page .partnership-process h2{font-size:21px;margin:0 0 20px}
 .partnership-page .partnership-process ol{display:grid;grid-template-columns:1fr;gap:0;padding:0;margin:0;position:relative}
 .partnership-page .partnership-process li{position:relative;padding:0 0 24px 50px;min-height:74px}
 .partnership-page .partnership-process li:before{content:none}
-.partnership-timeline-node{position:absolute;left:0;top:0;width:32px;height:32px;z-index:1;border-radius:50%;background:#fff8f3}
-.partnership-timeline-node svg{display:block;overflow:visible;transform:rotate(-90deg)}
-.partnership-timeline-node circle{fill:none;stroke-width:1.5}
-.timeline-ring-track{stroke:#eedbd1}
-.timeline-ring-progress{stroke:#c73c00;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;animation:partnership-ring-one 9s linear infinite}
+.partnership-timeline-node{position:absolute;left:0;top:0;width:32px;height:32px;z-index:1;border-radius:50%;background:#fff}
+/* Motion is orchestrated by partnership-timeline.ts; static/reduced-motion state uses numbers. */
+.partnership-timeline-node .timeline-ring{display:block;overflow:visible;transform:rotate(-90deg)}
+.partnership-timeline-node circle{fill:none;stroke-width:1}
+.timeline-ring-track{stroke:#e5e5e5}
+.timeline-ring-success{stroke:#16a34a;stroke-linecap:round;stroke-dasharray:1;stroke-dashoffset:1;opacity:0}
+.timeline-ring-progress{stroke-linecap:round;stroke-dasharray:.08 .92;filter:drop-shadow(0 0 1px #ec965b)}
+.timeline-spinner{transform-origin:16px 16px;opacity:0}
 .partnership-page .partnership-timeline-node span{position:absolute;inset:0;display:grid;place-items:center;font:600 12px/1 Inter,Arial,sans-serif;color:#a15d40}
-.partnership-timeline-link{position:absolute;left:15px;top:32px;bottom:0;width:2px;background:#eee5df;overflow:hidden}
-.partnership-timeline-link:after{content:'';position:absolute;left:0;width:2px;height:24px;top:-24px;opacity:0;background:linear-gradient(to bottom,transparent,#e89158 45%,#c73c00);box-shadow:0 0 5px #ed9c6b;animation:partnership-light-one 9s linear infinite}
-.partnership-process li:nth-child(2) .timeline-ring-progress{animation-name:partnership-ring-two}
-.partnership-process li:nth-child(3) .timeline-ring-progress{animation-name:partnership-ring-three}
-.partnership-process li:nth-child(2) .partnership-timeline-link:after{animation-name:partnership-light-two}
-.partnership-process .timeline-ring-progress,.partnership-process .partnership-timeline-link:after{animation-play-state:paused}
-.partnership-process.is-running .timeline-ring-progress,.partnership-process.is-running .partnership-timeline-link:after{animation-play-state:running}
+.partnership-page .partnership-timeline-node .timeline-check{opacity:0;color:#16a34a;transform:scale(.7) rotate(-18deg)}
+.timeline-check svg{display:block}
+.partnership-timeline-link{position:absolute;left:15px;top:32px;bottom:0;width:1px;background:#e5e5e5;overflow:hidden}
+.timeline-connector-light{position:absolute;left:0;top:0;width:1px;height:24px;opacity:0;background:linear-gradient(to bottom,transparent,#a3a3a3 45%,#737373)}
 .partnership-page .partnership-process b{font-size:14px;margin:0 0 4px}
 .partnership-page .partnership-process span{font-size:14px;line-height:1.6}
 .partnership-page .partnership-faq{margin-top:0;border-top:1px solid #e5e5e5;padding-top:24px}
 .partnership-page .partnership-faq h2{font-size:21px;margin:0 0 6px}
 .partnership-faq [data-slot=accordion-trigger]{font:500 14px/1.6 Inter,Arial,sans-serif;color:#171717;text-align:left;white-space:normal;box-shadow:none}
-.partnership-faq [data-slot=accordion-content] p{font:400 14px/1.7 Inter,Arial,sans-serif;color:#525252;margin:0}
+.partnership-faq [data-slot=accordion-trigger][aria-expanded=true]{padding-bottom:4px}
+.partnership-faq [data-slot=accordion-content] p{font:400 14px/1.7 Inter,Arial,sans-serif;color:#525252;margin:0;padding-inline-start:30px}
 .partnership-page .partnership-form-panel{position:sticky;top:24px;max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:24px;scroll-margin-top:24px;background:#fff}
 .partnership-page .partnership-form-intro{margin-bottom:20px}
 .partnership-page .partnership-form-intro h2{font-size:22px;margin:0 0 6px}
@@ -51,11 +55,6 @@
 .partnership-form-panel .partnership-check{flex-direction:row;align-items:center;gap:10px}
 .partnership-check input{flex:none;height:16px;accent-color:#c73c00}
 .partnership-actions{gap:8px;padding-top:16px}
-@keyframes partnership-ring-one{0%{stroke-dashoffset:1;opacity:1}12%,86%{stroke-dashoffset:0;opacity:1}94%,100%{stroke-dashoffset:0;opacity:0}}
-@keyframes partnership-ring-two{0%,30%{stroke-dashoffset:1;opacity:1}42%,86%{stroke-dashoffset:0;opacity:1}94%,100%{stroke-dashoffset:0;opacity:0}}
-@keyframes partnership-ring-three{0%,60%{stroke-dashoffset:1;opacity:1}72%,86%{stroke-dashoffset:0;opacity:1}94%,100%{stroke-dashoffset:0;opacity:0}}
-@keyframes partnership-light-one{0%,12%{top:-24px;opacity:0}13%{top:-24px;opacity:1}30%{top:100%;opacity:1}31%,100%{top:100%;opacity:0}}
-@keyframes partnership-light-two{0%,42%{top:-24px;opacity:0}43%{top:-24px;opacity:1}60%{top:100%;opacity:1}61%,100%{top:100%;opacity:0}}
 @media(min-width:810px){
  .arena-native-site .arena-single-page:has(.partnership-page)>.at-kArFr,
  .arena-native-site .native-about-pane:has(.partnership-page){overflow:clip!important}
@@ -68,7 +67,7 @@
  .partnership-page .partnership-faq{padding-top:20px}
 }
 @media(max-width:380px){.partnership-page .partnership-form-panel{padding:16px}}
-@media(prefers-reduced-motion:reduce){.partnership-process .timeline-ring-progress{animation:none;stroke-dashoffset:0}.partnership-process .partnership-timeline-link:after{animation:none;display:none}}
+
 
 .partnership-faq-question{display:flex;align-items:center;gap:12px;min-width:0}
 .partnership-faq-question>svg{flex:none;color:#737373}
