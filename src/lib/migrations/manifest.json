@@ -78,6 +78,12 @@
       "name": "0013-avatar-presets.mjs",
       "checksum": "3bff1b6fd5e0364eb422ba03dfab1d302bd7a85a769e6146f045b7adc2f6379c",
       "minimumReaderVersion": 12
+    },
+    {
+      "version": 14,
+      "name": "0014-contact-mail.mjs",
+      "checksum": "1096924fda578ba7f558f417d00beac750daa03d4507d560c7e57f3e1e896f46",
+      "minimumReaderVersion": 13
     }
   ]
 }

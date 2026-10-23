@@ -15,12 +15,12 @@ function fixture(t,sources){
 test('bootstrap, legacy adoption and repeated startup preserve existing content',async(t)=>{
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
  db.exec("CREATE TABLE guest_comments(id INTEGER PRIMARY KEY,post_id INTEGER,author_name TEXT,content TEXT,created_at INTEGER,status TEXT); INSERT INTO guest_comments VALUES(4313,42,'Legacy','Preserved',123,'approved')");
- const result=await migrate(db);assert.equal(result.version,13);assert.equal(result.applied,13);
+ const result=await migrate(db);assert.equal(result.version,14);assert.equal(result.applied,14);
  assert.equal(db.prepare('SELECT content FROM guest_comments WHERE id=4313').get().content,'Preserved');
  assert.ok(db.prepare('PRAGMA table_info(guest_comments)').all().some(row=>row.name==='member_id'));
  db.exec('DELETE FROM pages');
  assert.equal((await migrate(db)).applied,0);assert.equal(db.prepare('SELECT count(*) AS n FROM pages').get().n,0);
- assert.equal(verifyMigrations(db).version,13);
+ assert.equal(verifyMigrations(db).version,14);
 });
 test('failure rolls back the entire batch, schema, data and ledger',async(t)=>{
  const directory=fixture(t,["export function up(db){db.exec('CREATE TABLE example(id INTEGER); INSERT INTO example VALUES(1)')}","export function up(db){db.exec('CREATE TABLE partial(id INTEGER)');throw new Error('deliberate failure')}"]);
@@ -50,7 +50,7 @@ test('two processes serialize on SQLite lock and apply each migration exactly on
  await Promise.all([run(),run()]);const db=new DatabaseSync(path);t.after(()=>db.close());assert.equal(db.prepare('SELECT count(*) AS n FROM example').get().n,1);assert.equal(db.prepare('SELECT count(*) AS n FROM schema_migrations').get().n,1);
 });
 test('feature modules do not initialize schema',()=>{
- for(const name of ['pages','polls','category-order','member-credentials','member-mail-queue','background-jobs'])assert.doesNotMatch(readFileSync(resolve(`src/lib/${name}.mjs`),'utf8'),/CREATE TABLE|ALTER TABLE|CREATE INDEX/i);
+ for(const name of ['pages','polls','category-order','member-credentials','member-mail-queue','contact-mail','contact-form','background-jobs'])assert.doesNotMatch(readFileSync(resolve(`src/lib/${name}.mjs`),'utf8'),/CREATE TABLE|ALTER TABLE|CREATE INDEX/i);
 });
 test('failed later upgrade preserves an already applied ledger and existing records',async(t)=>{
  const first="export function up(db){db.exec('CREATE TABLE example(id INTEGER); INSERT INTO example VALUES(7)')}";

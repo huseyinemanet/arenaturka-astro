@@ -1,6 +1,7 @@
 ---
 import Control from './controls/Control.astro';
 import RelativeTime from './RelativeTime.astro';
+import ContactQueue from './ContactQueue.astro';
 import {mailQueueStatus} from '../lib/member-mail-queue.mjs';
 const {worker,counts,rows}=mailQueueStatus();
 const labels:Record<string,string>={pending:'Bekliyor',failed:'Başarısız',sent:'SMTP kabul etti',expired:'Süresi doldu',cancelled:'İptal edildi'};
@@ -20,6 +21,7 @@ const purposes:Record<string,string>={register:'Üyelik doğrulama',reset:'Parol
   {row.retryable&&<form method="post" action="/api/manage"><input type="hidden" name="action" value="retry-member-mail"/><input type="hidden" name="id" value={Number(row.id)}/><input type="hidden" name="csrf" value={Astro.locals.admin.csrf}/><Control tag="button" type="submit" class="button secondary small-button">Yeniden dene</Control></form>}
  </li>)}</ol>}
 </section>
+<ContactQueue/>
 <style>
 .mail-queue{margin-top:20px;padding:0;overflow:hidden}.mail-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px}.mail-heading h2{margin:0}.mail-queue .mail-worker{margin:4px 0 0;font-size:12px}.mail-counts{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin:0;padding:12px 18px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--muted)}.mail-counts div{min-width:0}.mail-counts dt{font-size:11px;line-height:1.5;color:var(--muted-foreground)}.mail-counts dd{font-size:18px;font-weight:500;font-variant-numeric:tabular-nums;margin:3px 0 0}.mail-help{padding:10px 18px}.mail-help summary{font-size:12px;color:var(--muted-foreground);cursor:pointer;width:fit-content}.mail-help summary:focus-visible{outline:2px solid var(--primary);outline-offset:4px}.mail-help p{margin:8px 0 0;line-height:1.6}.mail-queue ol{list-style:none;padding:0;margin:0}.mail-queue li{padding:10px 18px;border-top:1px solid var(--border)}.mail-row-heading,.mail-identity{display:flex;align-items:baseline;gap:8px 12px}.mail-row-heading{justify-content:space-between}.mail-identity{flex-wrap:wrap;min-width:0}.mail-identity strong{font-size:13px;font-weight:500}.mail-status{font-size:11px;line-height:1.5;padding:2px 8px;border:1px solid var(--border);border-radius:999px;white-space:nowrap;color:var(--muted-foreground)}li[data-state=sent] .mail-status{color:#15803d;background:#f0fdf4;border-color:#bbf7d0}li[data-state=failed] .mail-status{color:#b91c1c;background:#fef2f2;border-color:#fecaca}li[data-state=pending] .mail-status{color:#1d4ed8;background:#eff6ff;border-color:#bfdbfe}.mail-queue li p{font-size:12px;line-height:1.6;color:var(--muted-foreground);margin:3px 0 0;overflow-wrap:anywhere}.mail-queue li p[role=alert]{color:#b91c1c}.mail-queue li form{margin-top:8px}.mail-queue>p{padding:0 18px 14px;margin:0;font-size:13px;color:var(--muted-foreground)}@media(max-width:640px){.mail-heading,.mail-queue li{padding:12px 14px}.mail-counts{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 8px;padding:12px 14px}.mail-help{padding:10px 14px}.mail-row-heading{align-items:flex-start;gap:8px}.mail-status{font-size:10px}}
 </style>

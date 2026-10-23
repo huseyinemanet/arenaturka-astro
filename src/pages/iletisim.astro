@@ -1,0 +1,18 @@
+---
+import ContactPage from '../components/ContactPage.astro';
+import {pageBySlug} from '../lib/pages.mjs';
+import {contactPageState,submitContact} from '../lib/contact-form.mjs';
+const item=pageBySlug('iletisim');
+if(!item||(item.status!=='published'&&!(Astro.locals.admin&&Astro.url.searchParams.has('preview'))))return new Response('Sayfa bulunamadı',{status:404});
+Astro.response.headers.set('Cache-Control','private, no-store');
+Astro.response.headers.set('Referrer-Policy','strict-origin');
+const state=contactPageState(Astro.cookies);
+let result:Awaited<ReturnType<typeof submitContact>>|undefined;
+if(Astro.request.method==='POST'){
+ result=await submitContact(Astro);
+ if(result.accepted)return Astro.redirect('/iletisim#iletisim-formu',303);
+ Astro.response.status=result.status;
+ if(result.status===429||result.status===503)Astro.response.headers.set('Retry-After',result.status===429?'3600':'60');
+}else if(!['GET','HEAD'].includes(Astro.request.method)){Astro.response.status=405;Astro.response.headers.set('Allow','GET, HEAD, POST');}
+---
+<ContactPage item={item} state={state} result={result}/>
