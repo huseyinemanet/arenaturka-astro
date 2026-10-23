@@ -1,0 +1,15 @@
+---
+import {typewriterEyebrowHTML} from '../lib/typewriter-eyebrow.mjs';
+import '../styles/typewriter-eyebrow.css';
+interface Props {text?:string}
+const {text}=Astro.props;
+---
+{text&&<Fragment set:html={typewriterEyebrowHTML(text)}/>}
+<script>
+import {initTypewriterEyebrows} from '../lib/typewriter-eyebrow.ts';
+let cleanup: (()=>void) | undefined;
+function init(){cleanup?.();cleanup=initTypewriterEyebrows();}
+init();
+document.addEventListener('astro:page-load',init);
+document.addEventListener('astro:before-swap',()=>cleanup?.());
+</script>

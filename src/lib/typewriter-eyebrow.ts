@@ -1,5 +1,5 @@
 /** Reveal the complete, accessible label without changing its layout or adding a cursor. */
-export function initPartnershipTypewriter(): () => void {
+export function initTypewriterEyebrows(): () => void {
  const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
  const animations = new Map<Element, Animation>();
  const started = new Set<Element>();
@@ -14,16 +14,16 @@ export function initPartnershipTypewriter(): () => void {
  const observer = new IntersectionObserver(entries => {
   for (const entry of entries) {
    if (!entry.isIntersecting) continue;
-   const text = entry.target.querySelector('[data-partnership-typewriter]');
+   const text = entry.target.querySelector('[data-typewriter-eyebrow]');
    if (text) started.add(text);
-   const background = entry.target.querySelector('.partnership-eyebrow-background');
+   const background = entry.target.querySelector('.typewriter-eyebrow-background');
    if (background) started.add(background);
    observer.unobserve(entry.target);
   }
   update();
  }, {threshold: .8});
  if (!motion.matches) {
-  document.querySelectorAll('[data-partnership-typewriter]').forEach(element => {
+  document.querySelectorAll('[data-typewriter-eyebrow]').forEach(element => {
    const characters = Array.from(element.textContent ?? '').length;
    if (!characters) return;
    const animation = element.animate([
@@ -32,7 +32,7 @@ export function initPartnershipTypewriter(): () => void {
    ], {duration: characters * 70, delay: 120, easing: `steps(${characters}, end)`, fill: 'both'});
    animation.pause();
    animations.set(element, animation);
-   const background = element.parentElement?.querySelector('.partnership-eyebrow-background');
+   const background = element.parentElement?.querySelector('.typewriter-eyebrow-background');
    if (background) {
     const reveal = background.animate([{width: '12px'}, {width: '100%'}], {
      duration: characters * 70, delay: 120, easing: `steps(${characters}, end)`, fill: 'both',

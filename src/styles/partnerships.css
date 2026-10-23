@@ -8,10 +8,6 @@
 .partnership-layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(360px,1fr);gap:40px;align-items:start}
 .partnership-reference{min-width:0}
 .partnership-page .partnership-intro{padding:0 0 24px}
-.partnership-page .partnership-eyebrow{position:relative;display:table;width:fit-content;max-width:calc(100% - 18px);padding:1px 6px;margin-bottom:8px;color:#525252;font:600 11px/18px 'SFMono-Regular',Consolas,'Liberation Mono',monospace;letter-spacing:.04em;text-transform:uppercase}
-.partnership-eyebrow [data-partnership-typewriter]{position:relative;display:block;white-space:pre}
-.partnership-eyebrow-background{position:absolute;inset:0;width:100%;background:#e5e5e5;border-radius:3px}
-.partnership-page .partnership-eyebrow-background:after{content:'';position:absolute;left:calc(100% + 5px);top:3px;bottom:3px;width:11px;background:linear-gradient(to right, #a3a3a3 0 3px,transparent 3px 7px,#d4d4d4 7px 10px,transparent 10px)}
 .partnership-page .partnership-intro h1{font-size:clamp(36px,4.5vw,56px);margin:0 0 12px}
 .partnership-page .partnership-intro p{font-size:16px;line-height:1.65;margin:0 0 18px}
 .partnership-page .partnership-intro small{margin-top:8px;font-size:12px}
