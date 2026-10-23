@@ -43,7 +43,6 @@
 .partnership-page .partnership-faq{margin-top:0;border-top:1px solid #e5e5e5;padding-top:24px}
 .partnership-page .partnership-faq h2{font-size:21px;margin:0 0 6px}
 .partnership-faq [data-slot=accordion-trigger]{font:500 14px/1.6 Inter,Arial,sans-serif;color:#171717;text-align:left;white-space:normal;box-shadow:none}
-.partnership-faq [data-slot=accordion-trigger][aria-expanded=true]{padding-bottom:4px}
 .partnership-faq [data-slot=accordion-content] p{font:400 14px/1.7 Inter,Arial,sans-serif;color:#525252;margin:0;padding-inline-start:30px}
 .partnership-page .partnership-form-panel{position:sticky;top:24px;max-height:calc(100dvh - 48px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding:24px;scroll-margin-top:24px;background:#fff}
 .partnership-page .partnership-form-intro{margin-bottom:20px}

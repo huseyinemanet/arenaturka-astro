@@ -10,5 +10,5 @@ const questions = [
  ['Her başvuru yayımlanır mı?', 'Hayır. Editoryal uygunluğu, içerik haklarını ve yayın takvimini kontrol ediyoruz. Ücretli içerikler de bu değerlendirmeden geçer.'],
 ];
 export default function PartnershipFAQ(){
- return <Accordion>{questions.map(([question,answer],index)=>{const QuestionIcon=questionIcons[index];return <AccordionItem key={question} value={index}><AccordionTrigger><span className="partnership-faq-question"><QuestionIcon width={18} height={18} strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/>{question}</span></AccordionTrigger><AccordionContent><p>{answer}</p></AccordionContent></AccordionItem>})}</Accordion>;
+ return <Accordion>{questions.map(([question,answer],index)=>{const QuestionIcon=questionIcons[index];return <AccordionItem key={question} value={index}><AccordionTrigger className="aria-expanded:pb-1"><span className="partnership-faq-question"><QuestionIcon width={18} height={18} strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/>{question}</span></AccordionTrigger><AccordionContent><p>{answer}</p></AccordionContent></AccordionItem>})}</Accordion>;
 }
