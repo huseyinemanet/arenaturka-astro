@@ -2,6 +2,7 @@
 export function initArticleNext(){
  const card=document.querySelector<HTMLElement>('[data-article-next]');
  const body=document.querySelector<HTMLElement>('.native-article-body');
+ const footers=Array.from(document.querySelectorAll<HTMLElement>('footer.native-responsive-chrome .native-chrome-variant > div'));
  if(!card||!body||card.dataset.initialized)return;
  card.dataset.initialized='true';
  let elapsed=false,dismissed=false,frame=0;
@@ -12,7 +13,8 @@ export function initArticleNext(){
   const reached=window.scrollY>160&&rect.top+rect.height*.6<=readingLine;
   const editing=document.activeElement?.matches('input,textarea,[contenteditable="true"]');
   const overlay=!!document.querySelector('[role="dialog"],dialog[open],.article-lightbox:not([hidden])');
-  card.hidden=dismissed||!elapsed||!reached||document.hidden||!!editing||overlay;
+  const atFooter=footers.some(footer=>{const bounds=footer.getBoundingClientRect();return bounds.height>0&&bounds.top<=window.innerHeight;});
+  card.hidden=atFooter||dismissed||!elapsed||!reached||document.hidden||!!editing||overlay;
  };
  const schedule=()=>{if(!frame)frame=requestAnimationFrame(update);};
  const timer=window.setTimeout(()=>{elapsed=true;update();},12000);
