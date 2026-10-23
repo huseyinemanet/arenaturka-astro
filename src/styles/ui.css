@@ -4,6 +4,7 @@
 @import "tw-animate-css";
 @import "./overlays.css";
 @import "./pagination.css";
+@import "./typography.css";
 /* Only application sources should generate utilities, never historical builds. */
 @source "../";
 @theme inline {

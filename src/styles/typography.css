@@ -1,0 +1,20 @@
+/* Shared Inter alternates apply to all text surfaces, including native table
+   cells, form controls and portalled management UI. Font shorthands and the
+   important font-sans utility must not reset this policy to normal. */
+body.arena-native-site {
+ --arena-text-features: "cv11" 1, "cv06" 1, "ss01" 1;
+ --at-font-open-type-features: var(--arena-text-features);
+}
+body.arena-native-site :is(.about-intro,.static-intro) h1 { --at-font-open-type-features: "cv11" 1; }
+body.arena-native-site :is(.about-section,.static-section) h2 { --at-font-open-type-features: "cv11" 1, "ss01" 1; }
+@layer utilities {
+ body.arena-native-site,
+ body.arena-native-site *,
+ body.arena-native-site *::before,
+ body.arena-native-site *::after {
+  font-feature-settings: var(--at-font-open-type-features,var(--arena-text-features)) !important;
+ }
+ /* Keep the existing monospace code presentation. */
+ body.arena-native-site :is(pre,code,kbd,samp),
+ body.arena-native-site :is(pre,code,kbd,samp) * { font-feature-settings: normal !important; }
+}
