@@ -19,9 +19,11 @@ run("INSERT INTO members(id,login,display_name,email,registered_at) VALUES(1,'ö
 run("INSERT INTO categories(id,name,description,slug) VALUES(1,'Oyun & teknoloji','','oyun')");
 for(let id=1;id<=8;id++)run("INSERT INTO posts(id,title,slug,content,excerpt,category_id,author_id,created_at,updated_at,search_text) VALUES(?,?,?,?,?,1,1,1700000000,1700000000,'oyun hile')",id,'Türkçe <başlık> & "alıntı" '+id,'fixture-'+id,'<h3>İçerik &amp; tablo</h3><p>Türkçe içerik.</p>','Açıklama & ayrıntılar');
 const posts=all(postSelect+' ORDER BY p.id');
-const normalize=html=>{
+const normalize=(html,discovery=false)=>{
  html=enhanceControls(html);
  const visit=n=>{
+  // Discovery areas have a new design; compare the unchanged article shell below.
+  if(discovery&&(n.attribs?.class||'').split(' ').some(c=>['at-htyw','at-18g74zb','article-recommendations','article-next'].includes(c)))return null;
   if(n.type==='text')return n.data.trim()?['text',n.data]:null;
   if(n.type==='comment')return n.data.trim()?['comment',n.data]:null;
   const attributes=Object.fromEntries(Object.entries(n.attribs||{}).sort(([a],[b])=>a.localeCompare(b)));
@@ -34,7 +36,7 @@ async function compare(page,rows,options={},member=null){
  const actual=await renderer.render('src/components/native/NativePage.astro',{page,posts:rows,options},{},{locals:{member}});
  const legacy=hosts(nativePage(page,rows,options),member);
  const expected=page==='detail'?renderArticleTables(legacy):legacy;
- assert.equal(createHash('sha256').update(JSON.stringify(normalize(actual))).digest('hex'),createHash('sha256').update(JSON.stringify(normalize(expected))).digest('hex'),page+' '+JSON.stringify({featured:options.featured?.length,rows:rows.length,member:!!member}));
+ assert.equal(createHash('sha256').update(JSON.stringify(normalize(actual,page==='detail'))).digest('hex'),createHash('sha256').update(JSON.stringify(normalize(expected,page==='detail'))).digest('hex'),page+' '+JSON.stringify({featured:options.featured?.length,rows:rows.length,member:!!member}));
  assert.doesNotMatch(actual,/<astro-island/,'Presentation components are server rendered');
 }
 

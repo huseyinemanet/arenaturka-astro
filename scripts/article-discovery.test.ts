@@ -1,0 +1,52 @@
+import test,{after} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const dir=mkdtempSync(join(tmpdir(),'arena-discovery-'));process.env.DATA_DIR=dir;
+const {db,run}=await import('../src/lib/db.mjs');
+const {loadArticlePost,loadArticleDiscussion}=await import('../src/lib/public-page-data');
+after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
+run("INSERT INTO members(id,login,display_name,registered_at) VALUES(1,'fixture','Fixture',1)");
+run("INSERT INTO categories(id,name,slug) VALUES(1,'Oyun','oyun'),(2,'Teknoloji','teknoloji')");
+for(const [id,category,status,time] of [[1,1,'published',10],[2,2,'published',1],[3,1,'published',2],[4,2,'published',50],[5,1,'draft',99],[6,2,'published',50]] as const){
+ run('INSERT INTO posts(id,title,slug,content,category_id,author_id,status,created_at,updated_at) VALUES(?,?,?,?,?,1,?,?,?)',id,'Haber '+id,'fixture-'+id,'<p>Haber</p>',category,status,time,time);
+}
+run("INSERT INTO tags(id,name,normalized,letter,source_usage_count,created_at) VALUES(1,'ESO','eso','E',0,1)");
+run('INSERT INTO post_tags(post_id,tag_id) VALUES(1,1),(2,1),(5,1)');
+test('Shared tags precede category; latest fallback fills remaining places deterministically and excludes drafts/current post',()=>{
+ const result=loadArticleDiscussion(loadArticlePost('fixture-1')!,1);
+ assert.deepEqual(result.related.map(p=>p.id),[2,3,6]);
+ assert.deepEqual(result.related.map(p=>p.recommendation_reason),['Ortak etiket','Aynı kategori','Son haberler']);
+});
+test('Talking ranks approved recent comments only and keeps the real empty state',()=>{
+ const post=loadArticlePost('fixture-1')!;
+ assert.equal(loadArticleDiscussion(post,1).talking.length,0);
+ const now=Math.floor(Date.now()/1000);
+ for(const [postId,status,time] of [[2,'approved',now],[3,'approved',now-31*86400],[4,'pending',now],[5,'approved',now],[1,'approved',now]] as const)
+ run('INSERT INTO guest_comments(post_id,author_name,content,status,created_at,request_hash) VALUES(?,?,?,?,?,?)',postId,'Fixture','Yorum',status,time,'fixture-'+postId);
+ assert.deepEqual(loadArticleDiscussion(post,1).talking.map(p=>[p.id,p.recent_comments]),[[2,1]]);
+});
+
+test('Discovery SSR exposes reasons, accessible dismiss button, real discussion counts and escaped headlines',async()=>{
+ const {astroRenderer}=await import('./helpers/render-astro.mjs');
+ const renderer=await astroRenderer();
+ try{
+  const {related,talking}=loadArticleDiscussion(loadArticlePost('fixture-1')!,1);
+  const html=await renderer.render('src/components/native/ArticleDiscovery.astro',{mode:'related',posts:related});
+  const escaped=await renderer.render('src/components/native/ArticleDiscovery.astro',{mode:'related',posts:[{...related[0],title:'<script>unsafe</script>'}]});
+  assert.doesNotMatch(escaped,/<script>unsafe/);assert.match(escaped,/&lt;script&gt;unsafe/);
+  assert.match(html,/Okumaya devam et/);assert.match(html,/Ortak etiket/);assert.match(html,/Aynı kategori/);assert.match(html,/Son haberler/);
+  const next=await renderer.render('src/components/native/ArticleDiscovery.astro',{mode:'next',posts:related.slice(0,1)});
+  assert.match(next,/data-article-next[^>]*hidden/);assert.match(next,/aria-label="Sonraki haber kartını kapat"/);assert.match(next,/fixture-2/);
+  const discussion=await renderer.render('src/components/native/ArticleDiscovery.astro',{mode:'talking',posts:talking});
+  assert.match(discussion,/Şu an konuşulanlar/);assert.match(discussion,/1 yeni yorum/);
+ }finally{await renderer.close();}
+});
+
+test('Next article follows publication chronology, breaks equal-time ties by ID and ends without wrapping',()=>{
+ assert.equal(loadArticleDiscussion(loadArticlePost('fixture-6')!,1).next?.id,4);
+ assert.equal(loadArticleDiscussion(loadArticlePost('fixture-4')!,1).next?.id,1);
+ assert.equal(loadArticleDiscussion(loadArticlePost('fixture-1')!,1).next?.id,3);
+ assert.equal(loadArticleDiscussion(loadArticlePost('fixture-2')!,1).next,undefined);
+});

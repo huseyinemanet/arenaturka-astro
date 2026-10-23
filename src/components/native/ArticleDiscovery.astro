@@ -1,0 +1,24 @@
+---
+import PublicImage from './PublicImage.astro';
+import {postValues} from '../../lib/native-page-data';
+import type {PostTemplateSource} from '../../lib/render-models';
+interface Props {mode:'related'|'talking'|'next';posts:(PostTemplateSource & {recommendation_reason?:string;recent_comments?:number})[]}
+const {mode,posts}=Astro.props;
+---
+{mode==='talking'?<section class="article-talking" aria-labelledby="article-talking-title">
+ <h2 id="article-talking-title">Şu an konuşulanlar</h2><p class="discovery-note">Son 30 günde yorum alan haberler</p>
+ {posts.length?<ol>{posts.map((post,index)=>{const v=postValues(post);return <li><a href={v.url}><span class="talking-rank" aria-hidden="true">{String(index+1).padStart(2,'0')}</span><span><span class="discovery-category">{v.category}</span><h3>{post.title}</h3><span class="discovery-note">{post.recent_comments} yeni yorum</span></span></a></li>;})}</ol>:<p class="talking-empty">Son 30 günde henüz yorum yok. Bir habere yorum yaparak sohbeti başlat.</p>}
+</section>:mode==='related'?posts.length>0&&<section class="article-recommendations" aria-labelledby="article-related-title">
+ <header><h2 id="article-related-title">Okumaya devam et</h2><p class="discovery-note">Önce ortak etiketler, sonra aynı kategori, ardından son haberler.</p></header>
+ <div class="discovery-grid">{posts.map(post=>{const v=postValues(post);return <a class="discovery-card" href={v.url}>
+ <PublicImage attributes={{src:v.cover,alt:'',width:'480',height:'270',loading:'lazy'}} priority={false}/>
+ <span class="discovery-reason">{post.recommendation_reason||'Önerilen haber'}</span><span class="discovery-category">{v.category}</span><h3>{post.title}</h3>
+ </a>;})}</div>
+</section>:posts.length>0&&<aside class="article-next" data-article-next hidden aria-label="Sonraki haber">
+ <div class="article-next-top"><span>Sonraki haber</span><button type="button" data-next-dismiss aria-label="Sonraki haber kartını kapat">×</button></div>
+ {posts.map(post=>{const v=postValues(post);return <a href={v.url}><PublicImage attributes={{src:v.cover,alt:'',width:'144',height:'108',loading:'lazy'}} priority={false}/><span><span class="discovery-category">{v.category}</span><strong>{post.title}</strong><span class="next-read">Haberi oku <span aria-hidden="true">↗</span></span></span></a>;})}
+</aside>}
+<script>
+ import {initArticleNext} from '../../lib/article-next';
+ initArticleNext();
+</script>
