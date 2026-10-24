@@ -3,6 +3,8 @@ import Site from '../layouts/Site.astro';
 import NativePage from './native/NativePage.astro';
 import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
+import TypewriterEyebrow from './TypewriterEyebrow.astro';
+import {staticPageEyebrow} from '../lib/typewriter-eyebrow.mjs';
 import {staticPageParts} from '../lib/static-page.mjs';
 import {contactPageState,submitContact} from '../lib/contact-form.mjs';
 import {contactTopics} from '../lib/contact-mail.mjs';
@@ -14,7 +16,7 @@ const parts=staticPageParts(item);
 ---
 <Site title={item.title+' · ArenaTurka'} description="Haber ihbarı, iş birliği, düzeltme ve teknik sorunlar için ArenaTurka’ya ulaşın.">
  <NativePage page="about"><article class="static-page contact-page"><div class="static-content">
-  <header class="static-intro"><h1>{item.title}</h1><p>Bir haber ipucu, iş birliği fikri veya düzeltme talebiniz mi var? Mesajınızı buradan iletin.</p></header>
+  <header class="static-intro"><TypewriterEyebrow text={staticPageEyebrow('iletisim',item.title)}/><h1>{item.title}</h1><p>Bir haber ipucu, iş birliği fikri veya düzeltme talebiniz mi var? Mesajınızı buradan iletin.</p></header>
   <div class="contact-layout">
   <div class="contact-reference"><p>Markanız için sponsorlu içerik veya tanıtım mı planlıyorsunuz? <a href="/is-birligi">İş birliği seçeneklerini inceleyin.</a></p><Fragment set:html={parts.sections}/></div>
   <section class="contact-form-panel" id="iletisim-formu" aria-labelledby="contact-form-title">
