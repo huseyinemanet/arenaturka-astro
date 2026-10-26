@@ -5,6 +5,7 @@ import {IconCheckOutline12} from 'nucleo-ui-outline-12/components/IconCheckOutli
 import {Table,TableBody,TableCell,TableHead,TableHeader,TableRow} from './ui/table';
 import {IconBoltLightningOutline12} from 'nucleo-ui-outline-12/components/IconBoltLightningOutline12';
 import {Button} from './ui/button';
+import {Empty} from './ui/empty';
 import {buildSoftwareUpdatePrompt,pendingUpdates} from '../lib/software-update-prompt.mjs';
 
 type SoftwareRow={key:string;label:string;installed:string|null;latest?:string;targetVersion?:string;state:string;source:string;note?:string;reason?:string;checkedAt?:string;statusLabel?:string;securityStatus?:string;securityLabel?:string;securityCheckedAt?:string};
@@ -45,6 +46,6 @@ export default function SoftwareUpdates({rows}:{rows:SoftwareRow[]}) {
    <div>
     {renderTable(table,'Uygulanabilir güncellemeler')}
    </div>
-  </> : <div className="software-update-status">{unknown.length||securityRows.length?<IconBoltLightningOutline12 aria-hidden="true"/>:<IconCheckOutline12 aria-hidden="true"/>}<div><h3>{unknown.length?'Doğrulanmış güncelleme yok':'Uygulanabilir güncelleme yok'}</h3><p>{unknown.length?'Bazı sürümler doğrulanamadı. Kontrol tamamlanınca sonuçlar burada görünecek.':'Kontrol edilen yazılımlar için uygulanabilir yeni bir kararlı sürüm bulunmuyor.'}</p></div></div>}
+  </> : <Empty className="software-update-status">{unknown.length||securityRows.length?<IconBoltLightningOutline12 aria-hidden="true"/>:<IconCheckOutline12 aria-hidden="true"/>}<div><h3>{unknown.length?'Doğrulanmış güncelleme yok':'Uygulanabilir güncelleme yok'}</h3><p>{unknown.length?'Bazı sürümler doğrulanamadı. Kontrol tamamlanınca sonuçlar burada görünecek.':'Kontrol edilen yazılımlar için uygulanabilir yeni bir kararlı sürüm bulunmuyor.'}</p></div></Empty>}
  </div>;
 }

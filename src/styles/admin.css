@@ -572,7 +572,7 @@
 .admin-surface .software-security-alert p{font-size:12px;line-height:1.6;margin:3px 0 10px}
 .admin-surface .software-security-alert ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
 .admin-surface .software-security-alert li{font-size:11px;font-weight:500;line-height:1.5;background:#fff;border:1px solid #f2c9c4;border-radius:5px;padding:4px 8px;overflow-wrap:anywhere}
-.admin-surface .software-update-status{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--border);border-radius:8px;background:#fafafa;color:#525252}
+.admin-surface .software-update-status{margin:0;min-height:0;text-align:left;flex-direction:row;justify-content:flex-start;display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--border);border-radius:8px;background:#fafafa;color:#525252}
 .admin-surface .software-update-status h3{margin:0;font-size:13px;font-weight:600;line-height:1.5;color:#141617}
 .admin-surface .software-update-status p{margin:4px 0 0;font-size:12px;line-height:1.6}
 .admin-surface [data-software-updates]>.panel-header{padding:0;gap:12px;flex-wrap:wrap}
