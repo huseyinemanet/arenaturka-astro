@@ -23,3 +23,7 @@
     height: 0;
   }
 }
+
+.public-comment-form .comment-guest-entry{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
+.public-comment-form .comment-google{gap:10px;color:var(--foreground)!important;text-decoration:none!important}
+.public-comment-form .comment-google svg{width:20px;height:20px;flex:none}
