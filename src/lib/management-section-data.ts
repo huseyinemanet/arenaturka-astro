@@ -14,12 +14,13 @@ const status=['published','draft','archived'].includes(url.searchParams.get('dur
 const page=Math.max(1,Math.min(10000,Number(url.searchParams.get('sayfa'))||1)),limit=Number(siteSetting(section==='medya'?'admin_media_page_size':'admin_page_size')),offset=(page-1)*limit;
 const categories=all<CategoryRow & {count:number}>('SELECT c.*,COUNT(p.id) count FROM categories c LEFT JOIN posts p ON p.category_id=c.id GROUP BY c.id ORDER BY '+categoryOrderClause);
 const s=stats();
-let rows=[],total=0;
+let rows=[],total=0,draftSelection=[];
 if(section==='haberler'){
  const search=q.toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
  const where=' WHERE p.status=? AND (?=0 OR p.category_id=?) AND (?=\'\' OR p.search_text LIKE ?)';
  const args=[status,category,category,q,'%'+search+'%'];
  rows=all(postSelect.replace('SELECT p.*,',"SELECT p.*,(SELECT version FROM content_versions WHERE kind='post' AND entity_id=p.id) version,")+where+' ORDER BY p.created_at DESC LIMIT ? OFFSET ?',...args,limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM posts p'+where,...args).n;
+ if(status==='draft')draftSelection=all("SELECT p.id,p.title,(SELECT version FROM content_versions WHERE kind='post' AND entity_id=p.id AND deleted=0) version FROM posts p"+where+' ORDER BY p.created_at DESC,p.id DESC LIMIT 100',...args);
 }else if(section==='yorumlar'){
  rows=all('SELECT c.*,(SELECT g.author_email FROM guest_comments g WHERE c.origin=\'guest\' AND g.id=-c.id) private_email,p.title,p.slug FROM comment_entries c JOIN posts p ON p.id=c.post_id WHERE (?=\'\' OR c.content LIKE ? OR c.author_name LIKE ?) ORDER BY c.created_at DESC LIMIT ? OFFSET ?',q,'%'+q+'%','%'+q+'%',limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM comment_entries WHERE (?=\'\' OR content LIKE ? OR author_name LIKE ?)',q,'%'+q+'%','%'+q+'%').n;
 }else if(section==='medya'){
@@ -34,7 +35,7 @@ const editorMembers=section==='uyeler'?memberEditorRecords([...new Set([...rows.
 const initialMember=editorMembers.find(m=>m.id===editMemberId)||null;
 const memberReturnUrl=new URL(url);memberReturnUrl.searchParams.delete('duzenle');memberReturnUrl.searchParams.delete('kaydedildi');
 const transferMembers=section==='uyeler'?all<Pick<MemberRow,'id'|'display_name'>>('SELECT id,display_name FROM members ORDER BY display_name'):[];
-return {q,category,status,page,limit,categories,s,rows,total,levels,manualGroups,editorMembers,initialMember,memberReturnUrl,transferMembers};
+return {q,category,status,page,limit,categories,s,rows,total,draftSelection,levels,manualGroups,editorMembers,initialMember,memberReturnUrl,transferMembers};
 }
 
 export function loadArchivedPostCount(){return one<{n:number}>("SELECT COUNT(*) n FROM posts WHERE status='archived'").n;}
