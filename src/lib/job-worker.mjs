@@ -1,3 +1,5 @@
+import {runContentTransferChunk} from './content-transfer-worker.mjs';
+import {cleanExpiredTransfers} from './content-transfers.mjs';
 import {recordMediaChange,mediaSnapshot} from './media-history.mjs';
 import {rollbackMediaChunk} from './media-rollback.mjs';
 import {jobs} from './background-jobs.mjs';
@@ -15,6 +17,7 @@ const countRules=[['Haberler',"SELECT COUNT(*) n FROM posts WHERE status='publis
 // One bounded chunk per invocation. Parsing happens outside write transactions;
 // compare-and-swap protects edits made by the web process during that work.
 export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=(_job)=>{}}={}){
+ if(job.kind==='maintenance'&&job.operation.startsWith('content-'))return runContentTransferChunk(job,{queue,batchSize,beforeWrite});
  const db=queue.db,c={...job.checkpoint};
  const commit=(changes,write=()=>{})=>{
   beforeWrite(job);
@@ -124,11 +127,14 @@ export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=(_job
  throw new Error('Invalid background checkpoint');
 }
 
+let lastTransferCleanup=0;
 export async function processWorkerTick(owner,{queue=jobs,batchSize=20,beforeWrite=(_job)=>{}}={}){
+ if(Date.now()-lastTransferCleanup>60000){lastTransferCleanup=Date.now();if(queue.db.prepare("SELECT 1 FROM sqlite_master WHERE name='content_transfers'").get())await cleanExpiredTransfers(queue);}
  const job=queue.claim(owner);if(!job)return false;
  try{await runJobChunk(job,{queue,batchSize,beforeWrite});}
  catch(error){
   if(/(?:BUSY|LOCKED)/.test(String(error.code))||/database is locked/i.test(error.message)){queue.release(owner);return false;}
+  if(job.operation.startsWith('content-'))queue.db.prepare("UPDATE content_transfers SET status='failed',summary=?,updated_at=?,version=version+1 WHERE id=? AND status NOT IN ('cancelled','expired') AND job_id IN (SELECT id FROM background_jobs WHERE id=? AND owner=? AND status='running' AND lease_until>=?)").run(JSON.stringify({error:error.publicMessage||'Paket işlenemedi. Dosya biçimini ve disk alanını kontrol edin.'}),Date.now(),job.payload.transferId,job.id,job.owner,Date.now());
   queue.fail(job,'job-failed');
   console.error('Background job failed:',job.id,'job-failed');
  }

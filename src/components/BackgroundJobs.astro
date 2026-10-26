@@ -4,7 +4,7 @@ import Control from './controls/Control.astro';
 import RelativeTime from './RelativeTime.astro';
 const {kind,resource=null}=Astro.props;
 const list=jobs.list(kind,resource),worker=jobs.health();
-const operations:Record<string,string>={optimize:'Veritabanı optimizasyonu',check:'Hata kontrolü','rebuild-search':'Arama verileri',recount:'Toplamların hesaplanması',cleanup:'Geçici kayıt temizliği','clear-cache':'Önbellek temizliği',propagate:'Medya güncellemesi',rollback:'Medya güncellemesini geri alma'};
+const operations:Record<string,string>={'content-export':'İçeriği dışa aktarma','content-check':'Aktarım dosyası kontrolü','content-import':'İçeriği içeri aktarma',optimize:'Veritabanı optimizasyonu',check:'Hata kontrolü','rebuild-search':'Arama verileri',recount:'Toplamların hesaplanması',cleanup:'Geçici kayıt temizliği','clear-cache':'Önbellek temizliği',propagate:'Medya güncellemesi',rollback:'Medya güncellemesini geri alma'};
 const state=job=>job.status==='succeeded'&&job.result.ok===false?'warning':job.status;
 const labels={queued:'Sırada',running:'Çalışıyor',succeeded:'Tamamlandı',failed:'Başarısız'};
 ---

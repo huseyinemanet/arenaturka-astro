@@ -12,22 +12,25 @@ export function contentHistory(kind,id,{summaryOnly=false}={}){
 }
 // The write reservation makes comparison, aggregate mutation and its automatic
 // history snapshots one atomic operation across web, workers and older images.
-export function withContentWrite(kind,id,expectedVersion,actor,operation,change){
+export function withContentWrite(kind,id,expectedVersion,actor,operation,change,{transaction=true}={}){
  if(!['post','page'].includes(kind)||!Number.isSafeInteger(id)||id<0)return {error:'Geçersiz içerik.',status:400};
- db.exec('BEGIN IMMEDIATE');
+ if(!transaction&&!db.isTransaction)throw new Error('An outer transaction is required');
+ const begin=transaction?'BEGIN IMMEDIATE':'SAVEPOINT content_item_write',commit=transaction?'COMMIT':'RELEASE content_item_write';
+ const rollback=()=>{db.exec(transaction?'ROLLBACK':'ROLLBACK TO content_item_write');if(!transaction)db.exec('RELEASE content_item_write');};
+ db.exec(begin);
  try{
   if(id){
    const current=contentVersion(kind,id);
-   if(!current){db.exec('ROLLBACK');return {error:'İçerik bulunamadı.',status:404};}
-   if(!Number.isSafeInteger(Number(expectedVersion))||Number(expectedVersion)<1||Number(expectedVersion)!==current){db.exec('ROLLBACK');return {error:conflictMessage,status:409,conflict:true};}
+   if(!current){rollback();return {error:'İçerik bulunamadı.',status:404};}
+   if(!Number.isSafeInteger(Number(expectedVersion))||Number(expectedVersion)<1||Number(expectedVersion)!==current){rollback();return {error:conflictMessage,status:409,conflict:true};}
   }
   run('INSERT INTO content_write_context VALUES(1,?,?,?,?,?)',kind,id,randomUUID(),String(actor||'admin').slice(0,150),operation);
   const result=change();
-  if(result?.error){db.exec('ROLLBACK');return result;}
+  if(result?.error){rollback();return result;}
   run('DELETE FROM content_write_context');
   const target=result?.id??id,version=contentVersion(kind,target);
-  db.exec('COMMIT');return {...result,id:target,version};
- }catch(error){db.exec('ROLLBACK');throw error;}
+  db.exec(commit);return {...result,id:target,version};
+ }catch(error){rollback();throw error;}
 }
 
 export function contentErrorResponse(result){return result.conflict?Response.json({ok:false,conflict:true,message:result.error},{status:409}):new Response(result.error,{status:result.status});}

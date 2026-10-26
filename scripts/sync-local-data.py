@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Refresh a loopback-only preview from a read-only production snapshot. Never deploys."""
-import argparse,fcntl,hashlib,json,os,re,secrets,shutil,socket,sqlite3,subprocess,sys,tarfile,tempfile,time,urllib.request
+import argparse,fcntl,hashlib,json,os,re,secrets,shutil,signal,socket,sqlite3,subprocess,sys,tarfile,tempfile,time,urllib.request
 from pathlib import Path
 from contextlib import closing
 
@@ -9,7 +9,7 @@ TARGET=ROOT/'data/local-preview'
 PREVIOUS=ROOT/'data/local-preview.previous'
 CONTROL=ROOT/'data/local-preview-control.json'
 CONTENT_TABLES=('posts','pages','members','categories','tags','media','media_albums','media_album_items','post_tags','comments','guest_comments','polls','poll_options','poll_votes','partnership_requests','partnership_quotes','partnership_publications','partnership_events')
-CLEAR_TABLES=('admin_elevations','sessions','member_sessions','member_auth_tokens','member_account_actions','member_google_pending','admin_oauth_flows','oauth_states','google_accounts','member_credentials','member_mail_events','member_mail_outbox','contact_mail_outbox','media_metadata_versions','media_job_changes','background_jobs','background_worker_state','member_mail_worker_state','login_attempts','member_auth_limits','contact_form_limits','comment_limits','poll_limits','partnership_limits')
+CLEAR_TABLES=('content_transfer_items','content_transfer_chunks','content_transfers','admin_elevations','sessions','member_sessions','member_auth_tokens','member_account_actions','member_google_pending','admin_oauth_flows','oauth_states','google_accounts','member_credentials','member_mail_events','member_mail_outbox','contact_mail_outbox','media_metadata_versions','media_job_changes','background_jobs','background_worker_state','member_mail_worker_state','login_attempts','member_auth_limits','contact_form_limits','comment_limits','poll_limits','partnership_limits')
 PREVIEW_ADMIN='Tasarım önizlemesi'
 
 # Executed over SSH, not installed on the server. All production DB access is read-only.
@@ -143,8 +143,60 @@ def prepare_local_copy(directory,previous=None):
  local_environment(directory)
 
 def check_schema(directory):
+ # Only the downloaded/local copy is upgraded. Production remains read-only.
+ result=subprocess.run(['node','scripts/migrate.mjs'],cwd=ROOT,env=local_environment(directory),text=True,capture_output=True)
+ if result.returncode:raise RuntimeError('Local snapshot migrations failed; the existing preview was preserved')
  result=subprocess.run(['node','scripts/migrate.mjs','--check'],cwd=ROOT,env=local_environment(directory),text=True,capture_output=True)
  if result.returncode:raise RuntimeError('Snapshot schema is not compatible with this checkout')
+
+def worker_registry():
+ path=ROOT/'data/local-preview-resources.json'
+ return path,json.loads(path.read_text()) if path.exists() else {'tabs':[],'processes':[]}
+
+def save_worker_registry(path,state):
+ path.parent.mkdir(parents=True,exist_ok=True)
+ pending=path.with_suffix('.pending');pending.write_text(json.dumps(state,indent=2)+'\n');pending.chmod(0o600);os.replace(pending,path)
+
+def stop_content_worker():
+ path,state=worker_registry()
+ for entry in list(state.get('processes',[])):
+  if entry.get('type')!='content-worker':continue
+  if not entry.get('owned') or not isinstance(entry.get('pid'),int):raise RuntimeError('Local worker ownership is not verified')
+  pid=entry['pid'];result=subprocess.run(['ps','-p',str(pid),'-o','args='],text=True,capture_output=True)
+  if result.returncode==0:
+   created=subprocess.run(['ps','-p',str(pid),'-o','lstart='],text=True,capture_output=True).stdout.strip()
+   if 'scripts/background-worker.mjs' not in result.stdout or entry.get('startedAt') and entry['startedAt']!=created:raise RuntimeError('Local worker identity changed; no process was stopped')
+   os.kill(pid,signal.SIGTERM)
+   deadline=time.monotonic()+8
+   while time.monotonic()<deadline:
+    try:
+     if os.waitpid(pid,os.WNOHANG)[0]==pid:break
+    except ChildProcessError:pass
+    try:os.kill(pid,0)
+    except ProcessLookupError:break
+    time.sleep(.1)
+   else:raise RuntimeError('Local worker did not stop; no data was replaced')
+  state['processes'].remove(entry)
+ save_worker_registry(path,state)
+
+def start_content_worker(directory):
+ stop_content_worker()
+ path,state=worker_registry();log=Path(directory)/'content-worker.log'
+ with log.open('ab') as output:process=subprocess.Popen(['node','scripts/background-worker.mjs'],cwd=ROOT,env=local_environment(directory),stdout=output,stderr=output,start_new_session=True)
+ log.chmod(0o600)
+ created=subprocess.run(['ps','-p',str(process.pid),'-o','lstart='],text=True,capture_output=True).stdout.strip()
+ state.setdefault('processes',[]).append({'pid':process.pid,'startedAt':created,'owned':True,'type':'content-worker','keepRunning':True,'dataDir':str(directory),'reason':'Credential-free local content jobs; no mail worker'})
+ save_worker_registry(path,state)
+ deadline=time.monotonic()+10
+ while time.monotonic()<deadline:
+  if process.poll() is not None:break
+  try:
+   with closing(sqlite3.connect((Path(directory)/'arena.sqlite').as_uri()+'?mode=ro',uri=True)) as database:
+    row=database.execute('SELECT pid,heartbeat FROM background_worker_state WHERE id=1').fetchone()
+   if row and row[0]==process.pid and time.time()*1000-row[1]<20000:return
+  except sqlite3.Error:pass
+  time.sleep(.1)
+ stop_content_worker();raise RuntimeError('Local content worker failed to become ready')
 
 def dev(command,directory):
  return subprocess.run(['npx','--no-install','astro','dev',*command],cwd=ROOT,env=local_environment(directory),text=True,capture_output=True,check=True)
@@ -155,7 +207,8 @@ def start(directory):
  while time.monotonic()<deadline:
   try:
    with urllib.request.urlopen('http://127.0.0.1:4345/admin/giris',timeout=3) as response:
-    if response.status==200:return
+    if response.status==200:
+     start_content_worker(directory);return
   except (OSError,TimeoutError):pass
   time.sleep(.3)
  raise RuntimeError('Local preview failed to become ready')
@@ -168,10 +221,16 @@ def refresh(previous_data_dir=None):
  with tempfile.TemporaryDirectory(prefix='.local-preview-import-',dir=ROOT/'data') as temporary:
   stage=Path(temporary);print('Reading production snapshot and media without writing to production…',flush=True)
   manifest=download(stage);check_schema(stage)
-  print('Snapshot verified. Preserving local work and restarting only the local dev server…',flush=True)
-  dev(['stop'],stage)
+  print('Snapshot verified. Preserving local work and restarting the local preview and content worker…',flush=True)
+  stop_content_worker()
+  try:dev(['stop'],stage)
+  except BaseException:
+   if current:start_content_worker(current)
+   raise
   try:
-   with socket.create_connection(('127.0.0.1',4345),timeout=.5):raise RuntimeError('Local port is still in use; nothing was replaced')
+   with socket.create_connection(('127.0.0.1',4345),timeout=.5):
+    if current:start_content_worker(current)
+    raise RuntimeError('Local port is still in use; nothing was replaced')
   except (ConnectionRefusedError,TimeoutError):pass
   preserved=Path(tempfile.mkdtemp(prefix='.local-preview-preserved-',dir=ROOT/'data'));preserved.rmdir()
   activated=False;old_moved=False
@@ -187,6 +246,7 @@ def refresh(previous_data_dir=None):
    verify_database(TARGET/'arena.sqlite',manifest['counts'])
   except BaseException:
    if activated:
+    stop_content_worker()
     try:dev(['stop'],TARGET)
     except Exception:pass
     shutil.rmtree(TARGET,ignore_errors=True)
@@ -205,7 +265,7 @@ def refresh(previous_data_dir=None):
     if retired:os.replace(retired,PREVIOUS)
     raise
    if retired:shutil.rmtree(retired)
-  state={'data_dir':str(TARGET),'previous_data_dir':str(PREVIOUS) if current else None,'source_at':manifest['created_at'],'counts':manifest['counts'],'media_files':len(manifest['media']),'origin':'http://127.0.0.1:4345','production_access':'read-only snapshot','workers_started':False,'mail_delivery_enabled':False}
+  state={'data_dir':str(TARGET),'previous_data_dir':str(PREVIOUS) if current else None,'source_at':manifest['created_at'],'counts':manifest['counts'],'media_files':len(manifest['media']),'origin':'http://127.0.0.1:4345','production_access':'read-only snapshot','workers_started':True,'mail_worker_started':False,'mail_delivery_enabled':False}
   pending=CONTROL.with_suffix('.pending');pending.write_text(json.dumps(state,ensure_ascii=False,indent=2)+'\n');pending.chmod(0o600);os.replace(pending,CONTROL)
   print(json.dumps({'ok':True,**state},ensure_ascii=False),flush=True)
 

@@ -90,6 +90,12 @@
       "name": "0015-partnerships.mjs",
       "checksum": "f44239d02d64be6e4bede5b254ecf7afe1a6d0dd62995d45c24f0d9c8b0ef5b6",
       "minimumReaderVersion": 14
+    },
+    {
+      "version": 16,
+      "name": "0016-content-transfers.mjs",
+      "checksum": "c926ebe3c4c6957ba8169203771e3b0eab029cf4567db8f96c3585a146eeae9c",
+      "minimumReaderVersion": 15
     }
   ]
 }

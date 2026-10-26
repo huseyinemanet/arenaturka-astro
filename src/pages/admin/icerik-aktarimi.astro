@@ -1,0 +1,12 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import SiteHealthPanel from '../../components/SiteHealthPanel.astro';
+import ContentTransfers from '../../components/ContentTransfers';
+import {all} from '../../lib/db.mjs';
+import {transferList} from '../../lib/content-transfers.mjs';
+import {jobs} from '../../lib/background-jobs.mjs';
+---
+<Admin title="İçerik aktarımı" active="technical">
+ <div class="page-heading"><div><h1>Site Sağlığı</h1><p class="muted">Sitenin durumunu izle, teknik bilgileri ve bakım araçlarını yönet.</p></div></div>
+ <SiteHealthPanel active="content"><ContentTransfers client:load csrf={Astro.locals.admin.csrf} initial={transferList()} workerHealthy={jobs.health().healthy} authors={all<{id:number,display_name:string}>('SELECT id,display_name FROM members ORDER BY display_name')}/></SiteHealthPanel>
+</Admin>

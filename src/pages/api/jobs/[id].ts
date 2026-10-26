@@ -8,5 +8,5 @@ export const POST:APIRoute=async({locals,request,params,redirect})=>{
  const id=Number(params.id),job=Number.isSafeInteger(id)&&id>0?jobs.get(id):null;
  if(!job)return new Response('İşlem bulunamadı',{status:404});
  if(!await retryDatabaseWrite(()=>jobs.retry(id),{signal:request.signal}))return new Response('Yalnız başarısız işlemler yeniden denenebilir',{status:409});
- return redirect(job.kind==='media'?'/admin/medya/'+job.resource_id:'/admin/bakim#son-islem',303);
+ return redirect(job.operation.startsWith('content-')?'/admin/icerik-aktarimi':job.kind==='media'?'/admin/medya/'+job.resource_id:'/admin/bakim#son-islem',303);
 };

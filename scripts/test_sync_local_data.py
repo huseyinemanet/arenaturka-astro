@@ -58,12 +58,16 @@ class LocalSyncTests(unittest.TestCase):
      db.executescript('CREATE TABLE admins(id INTEGER PRIMARY KEY,username TEXT UNIQUE,password_hash TEXT);CREATE TABLE sessions(token_hash TEXT,admin_id INTEGER,csrf TEXT,expires_at INTEGER);CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT);')
      db.execute('INSERT INTO admins VALUES(1,?,?)',(sync.PREVIEW_ADMIN if location==previous else 'Production admin','secret-hash'))
      db.execute('INSERT INTO sessions VALUES(?,?,?,?)',('local-hash' if location==previous else 'production-hash',1,'csrf',4102444800))
+   with closing(sqlite3.connect(data/'arena.sqlite')) as db, db:
+    db.executescript("PRAGMA foreign_keys=ON;CREATE TABLE background_jobs(id INTEGER PRIMARY KEY);CREATE TABLE content_transfers(id INTEGER PRIMARY KEY,job_id INTEGER REFERENCES background_jobs(id));CREATE TABLE content_transfer_items(transfer_id INTEGER REFERENCES content_transfers(id));CREATE TABLE content_transfer_chunks(transfer_id INTEGER REFERENCES content_transfers(id));INSERT INTO background_jobs VALUES(1);INSERT INTO content_transfers VALUES(1,1);INSERT INTO content_transfer_items VALUES(1);INSERT INTO content_transfer_chunks VALUES(1);")
    sync.prepare_local_copy(data,previous)
    with closing(sqlite3.connect(data/'arena.sqlite')) as db, db:
     self.assertEqual(db.execute('SELECT title FROM posts').fetchone()[0],'Current content')
     self.assertEqual(db.execute('SELECT token_hash FROM sessions').fetchall(),[('local-hash',)])
     self.assertEqual(db.execute('SELECT value FROM settings WHERE key="partnership_sales_enabled"').fetchone()[0],'0')
     self.assertEqual(db.execute('SELECT DISTINCT password_hash FROM admins').fetchall(),[('disabled',)])
+    self.assertEqual(db.execute('SELECT COUNT(*) FROM background_jobs').fetchone()[0],0)
+    self.assertEqual(db.execute('SELECT COUNT(*) FROM content_transfers').fetchone()[0],0)
  def preview_database(self,directory,title,preview=False):
   directory.mkdir(parents=True,exist_ok=True)
   with closing(sqlite3.connect(directory/'arena.sqlite')) as db, db:
@@ -91,10 +95,21 @@ class LocalSyncTests(unittest.TestCase):
    if fail_export or fail_start:
     self.assertEqual(title(target),'Unsynced local draft');self.assertEqual(title(previous),'Older local draft');self.assertFalse(control.exists())
    else:
-    self.assertEqual(title(target),'Current live content');self.assertEqual(title(previous),'Unsynced local draft');self.assertFalse(json.loads(control.read_text())['workers_started'])
+    self.assertEqual(title(target),'Current live content');self.assertEqual(title(previous),'Unsynced local draft');self.assertTrue(json.loads(control.read_text())['workers_started'])
    self.assertFalse(list((root/'data').glob('.local-preview-import-*')))
    self.assertFalse(list((root/'data').glob('.local-preview-preserved-*')))
  def test_failed_export_never_stops_or_replaces_current_preview(self):self.exercise_refresh(fail_export=True)
  def test_failed_start_restores_local_data_and_retains_previous_recovery(self):self.exercise_refresh(fail_start=True)
  def test_successful_refresh_retains_unsynced_drafts_as_previous_copy(self):self.exercise_refresh()
+ def test_worker_stop_rejects_changed_process_identity(self):
+  with tempfile.TemporaryDirectory() as temporary:
+   root=Path(temporary);path=root/'data/local-preview-resources.json';path.parent.mkdir();path.write_text(json.dumps({'processes':[{'type':'content-worker','owned':True,'pid':123456,'startedAt':'original'}]}))
+   with patch.object(sync,'ROOT',root),patch.object(sync.subprocess,'run',return_value=subprocess.CompletedProcess([],0,'node unrelated.js','')),patch.object(sync.os,'kill') as kill:
+    with self.assertRaisesRegex(RuntimeError,'identity changed'):sync.stop_content_worker()
+    kill.assert_not_called()
+ def test_worker_stop_signals_only_registered_owned_process(self):
+  with tempfile.TemporaryDirectory() as temporary:
+   root=Path(temporary);path=root/'data/local-preview-resources.json';path.parent.mkdir();path.write_text(json.dumps({'processes':[{'type':'content-worker','owned':True,'pid':123456}]}))
+   with patch.object(sync,'ROOT',root),patch.object(sync.subprocess,'run',return_value=subprocess.CompletedProcess([],0,'node scripts/background-worker.mjs','')),patch.object(sync.os,'waitpid',side_effect=ChildProcessError),patch.object(sync.os,'kill',side_effect=[None,ProcessLookupError]) as kill:
+    sync.stop_content_worker();self.assertEqual(kill.call_args_list[0].args,(123456,sync.signal.SIGTERM));self.assertEqual(json.loads(path.read_text())['processes'],[])
 if __name__=='__main__':unittest.main()

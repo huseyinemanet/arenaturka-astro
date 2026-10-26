@@ -19,7 +19,7 @@ Canlı SMTP, OAuth, Cloudinary veya diğer sağlayıcı sırları kopyalanmaz. L
 bu ayarları `.env` dosyalarından da devralmaz. Üretim oturumları, giriş bağlantıları,
 e-posta ve arka plan iş kuyrukları temizlenir. Yalnız mevcut `Tasarım önizlemesi`
 yönetici oturumu lokal kopyadan korunur. Üretim parolalarıyla giriş kapalıdır.
-Satış ayarı yerel kopyada kapalıdır; mail ve iş worker'ları başlatılmaz. Site staging
+Satış ayarı yerel kopyada kapalıdır. İçerik ve bakım worker’ı çalışır; mail worker’ı başlatılmaz. Site staging
 olarak çalışır ve arama motorlarına kapalıdır. Teknik ölçümler canlı sunucunun değil,
 lokal çalışma ortamının durumunu gösterir.
 
@@ -27,3 +27,5 @@ lokal çalışma ortamının durumunu gösterir.
 Normal yenilemede bu parametre gerekmez. Eski dış kaynak dizin otomatik silinmez;
 önceki kopya doğrulandıktan sonra temizlenebilir. Bu işlem Mac kurtarma yedeklerinin
 iki kopyalık saklama düzenini değiştirmez.
+
+İçerik aktarımı için lokal content worker çalışır; mail worker başlatılmaz ve sağlayıcı bilgileri boş kalır. `dev:sync` yalnız kendisine kayıtlı content worker’ı durdurur, yerel kopyayı uyumlu migration’larla hazırlar ve doğru veri dizininde yeniden başlatır. Üretim aktarım kuyruğu ve geçici paket kayıtları lokal kopyadan temizlenir.
