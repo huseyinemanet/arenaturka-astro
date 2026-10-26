@@ -291,7 +291,7 @@
 .admin-surface .members-table .member-stat{text-align:right;font-variant-numeric:tabular-nums}
 .admin-surface .member-cell{display:flex;align-items:center;gap:10px;min-width:0;font:500 13px/1.5 Inter,Arial,sans-serif}
 .admin-surface .member-cell>span{min-width:0}
-.admin-surface .member-cell strong{display:block;font-weight:500;overflow-wrap:anywhere}
+.admin-surface .member-cell strong{display:block;font-weight:500;color:#141617;overflow-wrap:anywhere}
 .admin-surface .member-cell .avatar{width:32px;height:32px;flex:none}
 .admin-surface .category-actions{padding:0 var(--admin-card-padding) var(--admin-card-padding)}
 .admin-surface .media-actions{margin-top:12px}
