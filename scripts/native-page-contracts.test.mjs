@@ -21,13 +21,17 @@ for(let id=1;id<=8;id++)run("INSERT INTO posts(id,title,slug,content,excerpt,cat
 const posts=all(postSelect+' ORDER BY p.id');
 const normalize=(html,discovery=false)=>{
  html=enhanceControls(html);
- const visit=n=>{
+ const visit=(n,searchShell=false)=>{
+  if(n.name==='script'&&n.attribs?.src?.includes('/HeaderSearch.astro?astro&type=script'))return null;
+  // The mobile disclosure is intentional; its unchanged search form is compared below.
+  if((n.attribs?.class||'').split(' ').includes('header-search-shell'))return visit(n.children.find(child=>child.name==='form'),true);
   // Discovery areas have a new design; compare the unchanged article shell below.
   if(discovery&&(n.attribs?.class||'').split(' ').some(c=>['at-htyw','at-18g74zb','article-recommendations','article-next','article-share'].includes(c)))return null;
   if(n.type==='text')return n.data.trim()?['text',n.data]:null;
   if(n.type==='comment')return n.data.trim()?['comment',n.data]:null;
   const attributes=Object.fromEntries(Object.entries(n.attribs||{}).sort(([a],[b])=>a.localeCompare(b)));
-  return [n.name||n.type,attributes,(n.children||[]).map(visit).filter(Boolean)];
+  if(searchShell&&attributes.class){attributes.class=attributes.class.split(' ').filter(c=>!c.startsWith('astro-')).join(' ');if(!attributes.class)delete attributes.class;}
+  return [n.name||n.type,attributes,(n.children||[]).map(child=>visit(child,searchShell)).filter(Boolean)];
  };
  return visit(parseDocument(html.replace(/(name="token" value=")[^"]+/g,'$1TOKEN')));
 };
@@ -121,6 +125,14 @@ test('Category cards and chrome ID/control references remain equivalent',async()
  assert.equal(new Set(ids).size,ids.length);
  const controls=findAll(n=>n.attribs?.role==='combobox',doc.children);
  assert.equal(controls.length,3);
+ const disclosures=findAll(n=>n.name==='details'&&(n.attribs.class||'').split(' ').includes('mobile-search-disclosure'),doc.children);
+ assert.equal(disclosures.length,1,'Only mobile search uses a disclosure');
+ assert(findAll(n=>n.name==='script'&&n.attribs?.src?.includes('/HeaderSearch.astro?astro&type=script'),doc.children).length>0,'Search disclosure ships its focus and close behavior');
+ assert.equal(findAll(n=>n.name==='summary'&&n.attribs['aria-label']==='Aramayı aç',disclosures).length,1);
+ const mobileForms=findAll(n=>n.name==='form',disclosures);
+ assert.equal(mobileForms.length,1);
+ assert.equal(mobileForms[0].attribs.action,'/arama');
+ assert.equal(findAll(n=>n.name==='input'&&n.attribs.name==='q'&&n.attribs.autocomplete==='off',mobileForms).length,1);
  for(const control of controls)assert(ids.includes(control.attribs['aria-controls']));
  assert.equal(findAll(n=>n.name==='main',doc.children).length,1);
 });
