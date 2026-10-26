@@ -18,3 +18,12 @@ body.arena-native-site :is(.about-section,.static-section) h2 { --at-font-open-t
  body.arena-native-site :is(pre,code,kbd,samp),
  body.arena-native-site :is(pre,code,kbd,samp) * { font-feature-settings: normal !important; }
 }
+
+/* CMS emphasis has no Framer .at-text class. Use the preset's real bold face
+   instead of synthesizing a heavier OA Book glyph. */
+.arena-single-page .at-styles-preset-1lmpvw3 :is(strong,b) {
+ font-family: var(--at-font-family-bold,inherit);
+ font-style: var(--at-font-style-bold,normal);
+ font-weight: var(--at-font-weight-bold,700);
+ font-variation-settings: var(--at-font-variation-axes-bold,normal);
+}
