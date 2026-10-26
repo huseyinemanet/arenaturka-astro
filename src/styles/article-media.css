@@ -18,3 +18,8 @@
 @media(prefers-reduced-motion:reduce){.arena-album-lightbox .arena-album-thumbnail{transition:none}}
 
 .arena-album-lightbox img{pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+
+.arena-album-load-status [data-slot="spinner"]{display:block;width:28px;height:28px;animation:album-spinner 1s linear infinite}
+.arena-album-loading-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+@keyframes album-spinner{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.arena-album-load-status [data-slot="spinner"]{animation:none}}
