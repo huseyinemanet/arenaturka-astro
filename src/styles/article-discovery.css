@@ -10,7 +10,7 @@
 @media(max-width:809.98px){.arena-single-page .article-recommendations .at-18g74zb{padding-top:12px}.article-talking{padding:20px}.article-related-heading{margin:24px 20px 0}.article-next{right:16px;bottom:max(16px,env(safe-area-inset-bottom));width:340px}}
 @media(prefers-reduced-motion:reduce){.article-next{animation:none}}
 
-/* Whole card groups fade between pages without clipping card edges. */
+/* Show whole card groups without clipping card edges. */
 .article-carousel-window{margin:0 32px;padding-top:16px;min-width:0}
 .arena-single-page .article-recommendations [data-related-track]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px;overflow:visible;box-sizing:border-box;padding:0}
 .article-recommendations [data-related-track]>.at-161fcob{min-width:0}

@@ -5,14 +5,11 @@ export function initRelatedCarousels(){
   if(!track||!dots)return;
   section.dataset.carouselReady='true';
   const items=Array.from(track.children) as HTMLElement[];
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   let perPage=3,page=0,buttons:HTMLButtonElement[]=[],touch:{x:number;y:number}|null=null;
-  const show=(next:number,animate=true)=>{
+  const show=(next:number)=>{
    page=Math.max(0,Math.min(buttons.length-1,next));
    items.forEach((item,index)=>{
-    item.getAnimations().forEach(animation=>animation.cancel());
     item.hidden=index<page*perPage||index>=(page+1)*perPage;
-    if(!item.hidden&&animate&&!reduce.matches)item.animate([{opacity:0},{opacity:1}],{duration:220,easing:'ease-out'});
    });
    buttons.forEach((button,index)=>{if(index===page)button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');});
   };
@@ -27,7 +24,7 @@ export function initRelatedCarousels(){
     });
     dots.replaceChildren(...buttons);
    }
-   dots.hidden=pages<2;show(nextPage,false);
+   dots.hidden=pages<2;show(nextPage);
   };
   const start=(event:TouchEvent)=>{touch=event.touches.length===1?{x:event.touches[0].clientX,y:event.touches[0].clientY}:null;};
   const end=(event:TouchEvent)=>{
