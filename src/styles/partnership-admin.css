@@ -128,3 +128,8 @@
 
 .admin-surface .pa-material-notice{margin:0}
 .admin-surface .admin-alert.pa-material-notice{--background:#fffbeb;--foreground:#854d0e;--border:#fde68a;--admin-alert-color:#854d0e}
+
+@media(max-width:700px){
+ .admin-surface .partnership-table.admin-mobile-table tbody td:first-child,
+ .admin-surface .partnership-table.admin-mobile-table tbody td:last-child{width:auto;min-width:0}
+}
