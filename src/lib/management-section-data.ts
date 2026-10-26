@@ -5,7 +5,9 @@ import {siteSetting} from './site-settings.mjs';
 import {memberLevels} from './member-groups.mjs';
 import {all,one,stats,postSelect} from './db.mjs';
 
-// SQL and pagination inputs deliberately retain their previous order and semantics.
+// Visual grouping only; administrative permissions continue to use the auth layer.
+const managementMemberSql="(m.role IN ('admin','moderator','editor') OR EXISTS (SELECT 1 FROM member_groups g WHERE g.id=m.assigned_group_id AND g.kind='manual' AND g.name IN ('Kurucu','Moderatör','Yönetici','Editör')))";
+// Pagination follows the global management-first order, including search results.
 export function loadManagementSection(section:string,url:URL){
 const q=(url.searchParams.get('q')||'').trim().slice(0,150),category=Number(url.searchParams.get('kategori'))||0;
 const status=['published','draft','archived'].includes(url.searchParams.get('durum'))?url.searchParams.get('durum'):'published';
@@ -23,7 +25,7 @@ if(section==='haberler'){
 }else if(section==='medya'){
  rows=all('SELECT * FROM media WHERE (?=\'\' OR alt LIKE ? OR filename LIKE ? OR title LIKE ? OR caption LIKE ?) ORDER BY id DESC LIMIT ? OFFSET ?',q,...Array(4).fill('%'+q+'%'),limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM media WHERE (?=\'\' OR alt LIKE ? OR filename LIKE ? OR title LIKE ? OR caption LIKE ?)',q,...Array(4).fill('%'+q+'%')).n;
 }else if(section==='uyeler'){
- rows=all('SELECT m.*,(SELECT version FROM member_identity_versions WHERE member_id=m.id AND deleted=0) identity_version,(SELECT COUNT(*) FROM posts WHERE author_id=m.id)+(SELECT COUNT(*) FROM comments WHERE author_id=m.id)+(SELECT COUNT(*) FROM guest_comments WHERE member_id=m.id) total_content,(SELECT COUNT(*) FROM posts p WHERE p.author_id=m.id AND p.status=\'published\') posts,(SELECT COUNT(*) FROM comment_entries c WHERE c.author_id=m.id AND c.status=\'approved\') comments FROM members m WHERE (?=\'\' OR display_name LIKE ? OR login LIKE ?) ORDER BY registered_at DESC LIMIT ? OFFSET ?',q,'%'+q+'%','%'+q+'%',limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM members WHERE (?=\'\' OR display_name LIKE ? OR login LIKE ?)',q,'%'+q+'%','%'+q+'%').n;
+ rows=all('SELECT m.*,'+managementMemberSql+' AS is_management,(SELECT version FROM member_identity_versions WHERE member_id=m.id AND deleted=0) identity_version,(SELECT COUNT(*) FROM posts WHERE author_id=m.id)+(SELECT COUNT(*) FROM comments WHERE author_id=m.id)+(SELECT COUNT(*) FROM guest_comments WHERE member_id=m.id) total_content,(SELECT COUNT(*) FROM posts p WHERE p.author_id=m.id AND p.status=\'published\') posts,(SELECT COUNT(*) FROM comment_entries c WHERE c.author_id=m.id AND c.status=\'approved\') comments FROM members m WHERE (?=\'\' OR display_name LIKE ? OR login LIKE ?) ORDER BY is_management DESC,registered_at DESC,m.id DESC LIMIT ? OFFSET ?',q,'%'+q+'%','%'+q+'%',limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM members WHERE (?=\'\' OR display_name LIKE ? OR login LIKE ?)',q,'%'+q+'%','%'+q+'%').n;
 }
 const levels=section==='uyeler'?memberLevels(rows.map(m=>m.id)):new Map();
 const manualGroups=section==='uyeler'?all<MemberGroupRow>("SELECT * FROM member_groups WHERE kind='manual' ORDER BY name"):[];

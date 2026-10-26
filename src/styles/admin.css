@@ -629,3 +629,6 @@
 }
 
 .admin-surface .categories-panel>.panel-header{padding-block:14px}
+
+.admin-surface .members-table .member-group-heading th{padding:10px 16px;text-align:left;background:#fafafa;color:var(--foreground,#171717);font-size:12px;font-weight:600;letter-spacing:0;text-transform:none;border-bottom:1px solid var(--border)}
+@media(max-width:700px){.admin-surface .members-table tbody tr.member-group-heading{display:block;padding:0}.admin-surface .members-table .member-group-heading th{display:block}}
