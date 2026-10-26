@@ -2,13 +2,13 @@
 
 import Control from "../components/controls/Control.astro";
 import type {BaseLayoutProps as Props} from '../lib/render-models';
+import MobileMemberAccess from '../components/native/MobileMemberAccess.astro';
 import HeaderMemberMenu from '../components/HeaderMemberMenu';
 import SiteStyles from '../components/SiteStyles.astro';
 import AdminToaster from '../components/AdminToaster';
 import LoadingFeedback from '../components/LoadingFeedback.astro';
 import InteractionSounds from '../components/InteractionSounds.astro';
-import {memberLoginHref} from '../lib/member-auth.mjs';
-import {one,setting} from '../lib/db.mjs';
+import {one} from '../lib/db.mjs';
 import {avatarURL} from '../lib/theme.mjs';
 import '../styles/member-menu.css';
 import '../styles/article-media.css';
@@ -29,7 +29,7 @@ const profile=member?one<{login:string}>('SELECT login FROM members WHERE id=?',
  <slot name="head"/>
 </head><body class:list={['arena-native-site',{'arena-management':management}]} id="top">
  <Control tag="a" class="skip-link" href={skipTo}>İçeriğe geç</Control>
- {!management&&<nav class="mobile-member-access" aria-label="Üyelik">{member?<Control tag="a" href="/hesabim"><Control tag="img" src={avatarURL(member.member_id,true)} width="20" height="20" alt=""/>{member.display_name} · Hesabım</Control>:<Fragment><Control tag="a" href={memberLoginHref(Astro.url)}>Giriş yap</Control>{setting('member_registration_enabled','0')==='1'&&<Control tag="a" href="/kayit">Üye ol</Control>}</Fragment>}</nav>}
+ <MobileMemberAccess/>
  <slot/>
  {member&&<HeaderMemberMenu client:load name={member.display_name} avatar={avatarURL(member.member_id,true)} profileHref={'/profil/'+encodeURIComponent(profile?.login||'')} csrf={member.csrf} isAdmin={member.role==='admin'}/>}
  <slot name="after-member"/>
@@ -38,6 +38,6 @@ const profile=member?one<{login:string}>('SELECT login FROM members WHERE id=?',
  <script is:inline defer src="/tema/location.js?v=footer-visible-20261019"></script>
  {toaster&&<AdminToaster client:load/>}<slot name="footer"/><LoadingFeedback/><InteractionSounds/>
 </body></html>
-<style>.mobile-member-access{display:none}@media(max-width:809.98px){.mobile-member-access{display:flex;justify-content:flex-end;align-items:center;gap:20px;min-height:36px;padding:4px 20px;box-sizing:border-box;background:#101010;color:#e5e5e5;font:400 12px/20px Inter,Arial,sans-serif}.mobile-member-access a{display:inline-flex;align-items:center;gap:8px;color:inherit;text-decoration:none;max-width:100%;overflow-wrap:anywhere}.mobile-member-access img{border-radius:50%;flex:none}}</style>
+
 
 <script>import {initArticleMedia} from "../lib/article-media";initArticleMedia();</script>

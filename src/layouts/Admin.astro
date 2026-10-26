@@ -24,6 +24,8 @@ const activeIcon=nav.find(([key])=>key===active)?.[2]||({technical:'activity',se
   <section id="main" class="admin-main" tabindex="-1" aria-label={title}><slot/></section>
  </div>
  <script>
+ import {initAdminMobileTables} from '../lib/admin-mobile-tables';
+ initAdminMobileTables();
  const menu=document.querySelector<HTMLDetailsElement>('.management-menu');
  const breakpoint=window.matchMedia('(max-width: 1023px)');
  const sync=()=>{if(menu)menu.open=!breakpoint.matches;};sync();breakpoint.addEventListener('change',sync);

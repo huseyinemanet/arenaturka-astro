@@ -8,6 +8,7 @@ import Icon from '../Icon.astro';
 // attributes, children and form ownership while supplying registry appearance.
 interface Props extends ProducerContext{tag:string;field?:AdminField;fullWidth?:boolean;initiallyHidden?:boolean;[key:string]:any}
 const {tag:Tag,parentClass,choiceLabel,management=false,field,fullWidth=false,initiallyHidden=false,...attributes}=Astro.props;
+if(Astro.url.pathname.startsWith('/admin')&&['form','input','select','textarea'].includes(Tag)&&attributes.type!=='hidden')attributes.autocomplete='off';
 for(const key of Object.keys(attributes))if(key.startsWith('data-astro-cid-')&&attributes[key]===true)attributes[key]='';
 if(management&&['input','select','textarea'].includes(Tag)&&attributes.type!=='hidden'){
  attributes['data-admin-field']='';

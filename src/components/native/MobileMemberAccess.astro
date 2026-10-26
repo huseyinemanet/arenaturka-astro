@@ -1,0 +1,12 @@
+---
+import Control from '../controls/Control.astro';
+import Icon from '../Icon.astro';
+import {avatarURL} from '../../lib/theme.mjs';
+import {memberLoginHref} from '../../lib/member-auth.mjs';
+import {setting} from '../../lib/db.mjs';
+const member=Astro.locals.member;
+---
+ <nav class="mobile-member-access" aria-label="Hesap ve yönetim">
+  {(Astro.locals.admin||member?.role==='admin')&&<Control tag="a" href="/admin" class="mobile-admin-link"><Icon name="grid" size={16}/>Admin Paneli</Control>}
+  {member?<span data-header-member-menu class="member-menu-slot"><Control tag="a" class="member-entry" href="/hesabim"><Control tag="img" class="member-entry-avatar" src={avatarURL(member.member_id,true)} width="20" height="20" alt=""/><span class="member-entry-name">{member.display_name}</span></Control></span>:!Astro.locals.admin&&<Fragment><Control tag="a" href={memberLoginHref(Astro.url)}>Giriş yap</Control>{setting('member_registration_enabled','0')==='1'&&<Control tag="a" href="/kayit">Üye ol</Control>}</Fragment>}
+ </nav>
