@@ -27,3 +27,15 @@ body.arena-native-site :is(.about-section,.static-section) h2 { --at-font-open-t
  font-weight: var(--at-font-weight-bold,700);
  font-variation-settings: var(--at-font-variation-axes-bold,normal);
 }
+
+/* Keep comment identity together, with the timestamp on its own second line. */
+.native-comments .comment-author-details {
+ display:flex;
+ flex-direction:row;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:2px 8px;
+ min-width:0;
+}
+.native-comments .comment-author-details>strong { overflow-wrap:anywhere; }
+.native-comments .comment-author-details>.comment-metadata { flex-basis:100%; }
