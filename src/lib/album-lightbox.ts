@@ -1,4 +1,7 @@
-import {left as leftIcon,right as rightIcon,close as closeIcon,loader as loaderIcon} from './nucleo-icons.json';
+import {left as leftIcon,right as rightIcon,close as closeIcon} from './nucleo-icons.json';
+// shadcn Spinner's default Lucide Loader2Icon, rendered without React in this native dialog.
+// https://ui.shadcn.com/docs/components/base/spinner
+const spinnerIcon='<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>';
 type Photo={url:string;thumbnail?:string;alt:string;caption:string};
 export function initAlbumLightboxes(){
  document.querySelectorAll<HTMLElement>('.arena-album').forEach(album=>{
@@ -44,7 +47,7 @@ export function openAlbum(photos:Photo[],initial:number,trigger:HTMLElement){
   const selected=thumbnails[index];
   if(thumbnailFocus)selected.focus({preventScroll:true});
   strip.scrollTo({left:selected.offsetLeft-(strip.clientWidth-selected.offsetWidth)/2,behavior:reduce||!direction?'instant':'smooth'});
-  counter.textContent=`${index+1} / ${photos.length}`;caption.textContent=photo.caption||'';caption.hidden=!photo.caption;status.innerHTML=loaderIcon;const spinner=status.querySelector('svg')!;spinner.setAttribute('data-slot','spinner');spinner.setAttribute('aria-hidden','true');const loadingLabel=document.createElement('span');loadingLabel.className='arena-album-loading-label';loadingLabel.textContent='Fotoğraf yükleniyor';status.append(loadingLabel);retry.hidden=true;image.hidden=true;
+  counter.textContent=`${index+1} / ${photos.length}`;caption.textContent=photo.caption||'';caption.hidden=!photo.caption;status.innerHTML=spinnerIcon;const spinner=status.querySelector('svg')!;spinner.setAttribute('data-slot','spinner');spinner.setAttribute('aria-hidden','true');const loadingLabel=document.createElement('span');loadingLabel.className='arena-album-loading-label';loadingLabel.textContent='Fotoğraf yükleniyor';status.append(loadingLabel);retry.hidden=true;image.hidden=true;
   image.onload=()=>{if(current!==generation)return;status.textContent='';image.hidden=false;if(!reduce)image.animate([{opacity:0,transform:`translateX(${direction*32}px)`},{opacity:1,transform:'translateX(0)'}],{duration:180,easing:'ease-out'});};
   image.onerror=()=>{if(current!==generation)return;status.textContent='Fotoğraf yüklenemedi.';retry.hidden=false;};
   image.alt=photo.alt||'';if(reload)image.removeAttribute('src');image.src=photo.url;
