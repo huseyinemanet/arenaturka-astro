@@ -781,3 +781,11 @@
   .arena-management .admin-main :is(.category-actions,.mobile-table-actions,.member-actions,.comment-card-foot) [data-slot="button-group"]>[data-slot="button"]:not([data-size^="icon"]){flex:1 1 0%!important;min-width:0!important}
  }
 }
+
+/* Keep the decorative paper edges aligned with the full-width mobile panel. */
+@media(max-width:809.98px){
+ .arena-management .management-native-frame .at-14t4mw9>.at-a2sorh,
+ .arena-management .management-native-frame .at-14t4mw9>.at-19y6ltp{left:0!important;right:0!important;width:100%!important;max-width:100%!important;min-width:0!important;aspect-ratio:auto!important;pointer-events:none}
+ .arena-management .management-native-frame .at-14t4mw9>.at-a2sorh{top:0!important;bottom:auto!important;height:8px!important}
+ .arena-management .management-native-frame .at-14t4mw9>.at-19y6ltp{top:auto!important;bottom:0!important;height:8px!important}
+}
