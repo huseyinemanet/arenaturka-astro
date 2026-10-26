@@ -24,7 +24,8 @@ function valueFrom(editor:HTMLElement){return Array.from(editor.childNodes).map(
 function Composer({host}:{host:HTMLElement}){
  const editorRef=useRef<HTMLDivElement>(null),selection=useRef<Range|null>(null);
  const area=host.closest('form')?.querySelector<HTMLTextAreaElement>('textarea[name="comment"]');
- const [ready,setReady]=useState(false);
+ const [ready,setReady]=useState(false),[count,setCount]=useState(area?.value.length||0);
+ const countId=(area?.id||'public-comment')+'-count';
  useEffect(()=>{
   const editor=editorRef.current;if(!editor||!area)return;
   const focused=document.activeElement===area,caret=area.selectionStart;
@@ -37,21 +38,33 @@ function Composer({host}:{host:HTMLElement}){
   editor.setAttribute('aria-required',String(required));
   area.required=false;area.hidden=true;area.style.setProperty('display','none','important');
   const remember=()=>{const current=window.getSelection();if(current?.rangeCount&&editor.contains(current.anchorNode)&&editor.contains(current.focusNode))selection.current=current.getRangeAt(0).cloneRange();};
-  const sync=()=>{area.value=valueFrom(editor);editor.removeAttribute('aria-invalid');remember();};
-  const restore=()=>{if(area.value!==valueFrom(editor)){editor.textContent=area.value;selection.current=null;}};
+  let lastHTML=editor.innerHTML,composing=false;
+  const sync=()=>{
+   if(composing)return;
+   const value=valueFrom(editor);
+   if(area.maxLength>=0&&value.length>area.maxLength&&value.length>area.value.length){
+    editor.innerHTML=lastHTML;
+    const range=document.createRange();range.selectNodeContents(editor);range.collapse(false);
+    const current=window.getSelection();current?.removeAllRanges();current?.addRange(range);
+   }
+   area.value=valueFrom(editor);lastHTML=editor.innerHTML;setCount(area.value.length);editor.removeAttribute('aria-invalid');remember();
+  };
+  const compositionStart=()=>{composing=true;};
+  const compositionEnd=()=>{composing=false;sync();};
+  const restore=()=>{if(area.value!==valueFrom(editor)){editor.textContent=area.value;lastHTML=editor.innerHTML;selection.current=null;}setCount(area.value.length);};
   const validate=(event:Event)=>{
-   sync();const length=area.value.trim().length;
+   composing=false;sync();const length=area.value.trim().length;
    if((required&&length===0)||(length>0&&length<area.minLength)||(area.maxLength>=0&&length>area.maxLength)){
     event.preventDefault();event.stopImmediatePropagation();editor.setAttribute('aria-invalid','true');editor.focus();
     const feedback=form.querySelector<HTMLElement>('.comment-feedback');
     if(feedback){feedback.textContent=`Yorumun ${area.minLength}–${area.maxLength} karakter arasında olmalı.`;delete feedback.dataset.success;}
    }
   };
-  const reset=()=>requestAnimationFrame(()=>{editor.replaceChildren();area.value='';selection.current=null;editor.removeAttribute('aria-invalid');});
-  editor.addEventListener('input',sync);document.addEventListener('selectionchange',remember);
+  const reset=()=>requestAnimationFrame(()=>{editor.replaceChildren();lastHTML='';composing=false;area.value='';setCount(0);selection.current=null;editor.removeAttribute('aria-invalid');});
+  editor.addEventListener('compositionstart',compositionStart);editor.addEventListener('compositionend',compositionEnd);editor.addEventListener('input',sync);document.addEventListener('selectionchange',remember);
   area.addEventListener('input',restore);form.addEventListener('submit',validate,true);form.addEventListener('reset',reset);
-  setReady(true);
-  return()=>{editor.removeEventListener('input',sync);document.removeEventListener('selectionchange',remember);area.removeEventListener('input',restore);form.removeEventListener('submit',validate,true);form.removeEventListener('reset',reset);area.required=required;area.hidden=false;area.style.removeProperty('display');if(label&&oldLabel)label.htmlFor=oldLabel;};
+  setCount(area.value.length);setReady(true);
+  return()=>{editor.removeEventListener('compositionstart',compositionStart);editor.removeEventListener('compositionend',compositionEnd);editor.removeEventListener('input',sync);document.removeEventListener('selectionchange',remember);area.removeEventListener('input',restore);form.removeEventListener('submit',validate,true);form.removeEventListener('reset',reset);area.required=required;area.hidden=false;area.style.removeProperty('display');if(label&&oldLabel)label.htmlFor=oldLabel;};
  },[area]);
  const restoreSelection=()=>{
   const editor=editorRef.current;if(!editor)return;
@@ -65,7 +78,7 @@ function Composer({host}:{host:HTMLElement}){
   restoreSelection();const current=window.getSelection();const selected=current?.rangeCount?Array.from(current.getRangeAt(0).cloneContents().childNodes).map(textFrom).join(''):'';
   if(area.maxLength>=0&&valueFrom(editor).length-selected.length+emoji.code.length+2>area.maxLength)return;
   // Browser editing commands preserve native undo and treat the SVG as one item.
-  document.execCommand('insertHTML',false,imageHTML(emoji));area.value=valueFrom(editor);
+  document.execCommand('insertHTML',false,imageHTML(emoji));area.value=valueFrom(editor);setCount(area.value.length);
  };
  const plainPaste=(event:React.ClipboardEvent<HTMLDivElement>)=>{
   event.preventDefault();const editor=editorRef.current;if(!editor||!area)return;
@@ -83,10 +96,11 @@ function Composer({host}:{host:HTMLElement}){
     <TooltipContent><img src={`/tema/smileys/${emoji.file}.svg`} alt="" width={18} height={18}/>{emoji.label}</TooltipContent>
    </Tooltip>)}
   </div>
-  <div ref={editorRef} contentEditable role="textbox" aria-label="Yorumun" aria-multiline="true" spellCheck suppressContentEditableWarning onPaste={plainPaste} onDrop={event=>event.preventDefault()} onBeforeInput={event=>{
+  <div ref={editorRef} contentEditable role="textbox" aria-label="Yorumun" aria-multiline="true" aria-describedby={countId} spellCheck suppressContentEditableWarning onPaste={plainPaste} onDrop={event=>event.preventDefault()} onBeforeInput={event=>{
    const editor=editorRef.current,native=event.nativeEvent as InputEvent;
    if(editor&&area&&native.data&&!native.isComposing&&area.maxLength>=0){const selected=window.getSelection()?.toString().length||0;if(valueFrom(editor).length-selected+native.data.length>area.maxLength)event.preventDefault();}
   }}/>
+  <output id={countId} className="comment-character-count" data-comment-count="" hidden={!ready}>{new Intl.NumberFormat('tr-TR').format(count)} / {new Intl.NumberFormat('tr-TR').format(area?.maxLength||5000)} karakter</output>
  </>;
 }
 export default function CommentComposer(){

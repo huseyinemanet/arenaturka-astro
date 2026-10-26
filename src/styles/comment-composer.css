@@ -27,3 +27,6 @@
 .public-comment-form .comment-guest-entry{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px}
 .public-comment-form .comment-google{gap:10px;color:var(--foreground)!important;text-decoration:none!important}
 .public-comment-form .comment-google svg{width:20px;height:20px;flex:none}
+
+.comment-character-count{display:block;margin-top:6px;text-align:right;font:400 12px/1.5 Inter,Arial,sans-serif;color:var(--muted-foreground,#737373);font-variant-numeric:tabular-nums}
+.comment-character-count[hidden]{display:none}
