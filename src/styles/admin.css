@@ -627,3 +627,5 @@
  .admin-surface .comment-card-foot{padding:10px 14px;flex-direction:column;align-items:stretch;gap:10px}
  .admin-surface .comment-moderation{align-self:flex-end}
 }
+
+.admin-surface .categories-panel>.panel-header{padding-block:14px}
