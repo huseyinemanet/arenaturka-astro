@@ -32,6 +32,7 @@ const profile=member?one<{login:string}>('SELECT login FROM members WHERE id=?',
  <MobileMemberAccess/>
  <slot/>
  {member&&<HeaderMemberMenu client:load name={member.display_name} avatar={avatarURL(member.member_id,true)} profileHref={'/profil/'+encodeURIComponent(profile?.login||'')} csrf={member.csrf} isAdmin={member.role==='admin'}/>}
+ {!member&&Astro.locals.admin&&<HeaderMemberMenu client:load name={Astro.locals.admin.username||'Yönetici'} avatar="" profileHref="/admin" csrf={Astro.locals.admin.csrf} isAdmin legacyAdmin/>}
  <slot name="after-member"/>
  <script is:inline defer src="/tema/site.js?v=header-loop-5s-20261020"></script>
  <slot name="page-scripts"/>

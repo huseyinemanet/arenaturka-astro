@@ -16,7 +16,7 @@ test('Mobile access keeps the account portal available and exposes administratio
   const nodes=parseDocument(html).children;
   const links=findAll(node=>node.name==='a',nodes);
   assert.equal(links.some(node=>node.attribs.href==='/admin'),hasAdmin);
-  assert.equal(findAll(node=>node.attribs&&'data-header-member-menu' in node.attribs,nodes).length,member?1:0);
+  assert.equal(findAll(node=>node.attribs&&'data-header-member-menu' in node.attribs,nodes).length,member||admin?1:0);
   assert.equal(links.some(node=>node.attribs.href==='/hesabim'),!!member);
   if(!member&&!admin)assert.match(html,/Giriş yap/);
  }
