@@ -198,7 +198,9 @@
 /* Shared management page headings, including the administrator sign-in page. */
 .admin-surface .page-heading{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:16px}
 .admin-surface .page-heading>div{min-width:0;max-width:100%}
+.admin-surface .page-heading>div:has(>h1){display:flex;flex-direction:column;gap:2px}
 .admin-surface :is(.page-heading,.login-card) h1{font:700 28px/1.3 Inter,Arial,sans-serif;letter-spacing:-.03em;margin:4px 0;max-width:none;color:#141617}
+.admin-surface .page-heading h1{margin:0;line-height:1.2}
 @media(max-width:809.98px){.admin-surface .page-heading{margin-bottom:12px}}
 
 /* Management heading hierarchy. Article/editor content retains its own typography. */

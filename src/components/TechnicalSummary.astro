@@ -4,7 +4,7 @@ import Control from "./controls/Control.astro";
 import Icon from './Icon.astro';
 import RelativeTime from './RelativeTime.astro';
 import {readTechnicalHealth} from '../lib/technical-health.mjs';
-import {formatGB, resourceState, stateLabels} from '../lib/technical-status.mjs';
+import {resourceState, stateLabels} from '../lib/technical-status.mjs';
 const {host,fresh,state,software} = await readTechnicalHealth();
 const diskPercent = host ? Math.round(host.disk.used / host.disk.total * 100) : null;
 const diskState = fresh ? resourceState(diskPercent) : 'unknown';
@@ -12,7 +12,7 @@ const measured = host ? new Intl.DateTimeFormat('tr-TR',{dateStyle:'short',timeS
 ---
 <section class="panel overview-health" aria-label="Teknik durum özeti">
  <div class="overview-system"><Icon name="activity" size={16}/><span>Sistem</span><strong class:list={['admin-badge overview-status','status-'+state]}>{stateLabels[state]}</strong>{software.updates>0&&<span class="admin-badge overview-status status-warning">{software.updates} uygulanabilir güncelleme</span>}{software.unknown>0&&<span class="admin-badge overview-status status-unknown">{software.unknown} sürüm doğrulanamadı</span>}</div>
- <div class="overview-disk"><span>Disk</span>{host?<><strong>{diskPercent}%</strong><progress aria-label="Disk doluluk oranı" value={diskPercent} max="100" class={'status-'+diskState}></progress><span class="overview-capacity">{formatGB(host.disk.used)} / {formatGB(host.disk.total)}</span><span class="muted">{formatGB(host.disk.free)} boş</span>{!fresh&&<span class="admin-badge overview-status status-unknown">Eski ölçüm</span>}</>:<span class="muted">Ölçüm bekleniyor</span>}</div>
+ <div class="overview-disk"><span>Disk</span>{host?<><strong>{diskPercent}%</strong><progress aria-label="Disk doluluk oranı" value={diskPercent} max="100" class={'status-'+diskState}></progress>{!fresh&&<span class="admin-badge overview-status status-unknown">Eski ölçüm</span>}</>:<span class="muted">Ölçüm bekleniyor</span>}</div>
  <Control tag="a" parentClass={"panel overview-health"} href="/admin/teknik" class="overview-details" title={measured?'Son sunucu ölçümü: '+measured+' · Türkiye saati':'Teknik durum ayrıntıları'}><span class="overview-measured"><RelativeTime value={host?.collectedAt}/></span>Ayrıntılar<Icon name="chevron" size={14}/></Control>
 </section>
 <style>
