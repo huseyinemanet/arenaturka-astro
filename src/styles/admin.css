@@ -797,6 +797,7 @@
 }
 @layer utilities{
  @media(max-width:700px){
-  .arena-management .comment-moderation [data-slot="button-group"]>button{height:40px!important;min-height:40px!important}
+  .arena-management .admin-main :is(.category-actions,.mobile-table-actions,.member-actions,.comment-card-foot) [data-slot="button-group"]>:is(a,button){height:40px!important;min-height:40px!important}
+  .arena-management .admin-main :is(.category-actions,.mobile-table-actions,.member-actions,.comment-card-foot) [data-slot="button-group"]>[data-size^="icon"]{width:40px!important;min-width:40px!important;flex:0 0 40px!important}
  }
 }
