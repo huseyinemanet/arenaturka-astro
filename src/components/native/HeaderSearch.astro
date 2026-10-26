@@ -7,6 +7,31 @@ import {icon} from '../../lib/icons.mjs';
 import {renderEmptyState} from '../SharedEmpty';
 const {variant,scope=''}=Astro.props;
 const id='header-search-'+variant+scope;
+const Shell=variant==='mobile'?'details':'div';
 const resultsId='header-search-'+variant+'-results'+scope;
 ---
+<Shell class:list={['header-search-shell',{'mobile-search-disclosure':variant==='mobile'}]}>
+{variant==='mobile'&&<summary aria-label="Aramayı aç" title="Ara"><Fragment set:html={icon('search',{size:20})}/></summary>}
 <form class="inline-search dark" action="/arama" method="get" data-clean-search role="search"><Control tag="input" parentClass={"inline-search dark"} id={id} name="q" type="search" role="combobox" aria-label="Sitede ara" aria-autocomplete="list" aria-expanded="false" aria-controls={resultsId} autocomplete="off" placeholder="Arama yap…" maxlength="150"/><Control tag="button" parentClass={"inline-search dark"} type="submit" aria-label="Ara"><Fragment set:html={icon('search',{size:18})}/></Control><template class="inline-search-empty"><Fragment set:html={renderEmptyState({className:'site-empty--compact',titleAs:'p',title:'Sonuç bulunamadı',description:'Bu aramayla eşleşen içerik bulunamadı.'})}/></template><div data-slot="combobox-popup" class="inline-search-panel" hidden><div class="inline-search-status" role="status"></div><ul id={resultsId} role="listbox" aria-label="Arama önerileri"></ul><Control tag="a" parentClass={"inline-search-panel"} class="inline-search-all" href="/haberler">Tüm sonuçları gör</Control></div></form>
+
+</Shell>
+<style>
+.header-search-shell{width:100%;min-width:0}
+.mobile-search-disclosure{position:static!important}
+.mobile-search-disclosure>summary{display:flex;align-items:center;justify-content:center;width:44px;height:44px;border:1px solid #444;border-radius:8px;color:#eee;background:#202020;cursor:pointer;list-style:none}
+.mobile-search-disclosure>summary::-webkit-details-marker{display:none}
+.mobile-search-disclosure>summary:focus-visible{outline:2px solid #fff;outline-offset:3px}
+:global([data-chrome-variant="mobile"] header){position:relative!important}
+:global([data-chrome-variant="mobile"] .site-search-slot){width:44px!important;min-width:44px!important;flex:none!important;position:static!important}
+.mobile-search-disclosure[open]>summary{background:#333}
+.mobile-search-disclosure .inline-search{position:absolute!important;left:20px!important;right:20px!important;top:calc(100% - 4px)!important;width:auto!important;max-width:none!important;z-index:50;background:#202020;box-shadow:0 8px 20px #0006}
+.mobile-search-disclosure :global(input){font-size:16px!important;min-width:0!important}
+</style>
+<script>
+ document.querySelectorAll<HTMLDetailsElement>('.mobile-search-disclosure').forEach(details=>{
+  const trigger=details.querySelector('summary');
+  details.addEventListener('toggle',()=>{trigger?.setAttribute('aria-label',details.open?'Aramayı kapat':'Aramayı aç');if(details.open)details.querySelector('input')?.focus();});
+  details.addEventListener('keydown',event=>{if(event.key==='Escape'){details.open=false;trigger?.focus();}});
+  document.addEventListener('click',event=>{if(details.open&&event.target instanceof Node&&!details.contains(event.target))details.open=false;});
+ });
+</script>
