@@ -30,3 +30,5 @@
 
 .comment-character-count{display:block;margin-top:6px;text-align:right;font:400 12px/1.5 Inter,Arial,sans-serif;color:var(--muted-foreground,#737373);font-variant-numeric:tabular-nums}
 .comment-character-count[hidden]{display:none}
+
+.public-comment-form [contenteditable][data-placeholder][data-empty="true"]::before{content:attr(data-placeholder);color:var(--muted-foreground,#737373);pointer-events:none}

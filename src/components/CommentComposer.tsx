@@ -19,7 +19,7 @@ function textFrom(node:Node):string{
  const text=Array.from(node.childNodes).map(textFrom).join('');
  return /^(DIV|P)$/.test(node.tagName)?'\n'+text:text;
 }
-function valueFrom(editor:HTMLElement){return Array.from(editor.childNodes).map(textFrom).join('').replace(/\u00a0/g,' ');}
+function valueFrom(editor:HTMLElement){if(editor.childNodes.length===1&&editor.firstChild instanceof HTMLBRElement)return '';return Array.from(editor.childNodes).map(textFrom).join('').replace(/\u00a0/g,' ');}
 
 function Composer({host}:{host:HTMLElement}){
  const editorRef=useRef<HTMLDivElement>(null),selection=useRef<Range|null>(null);
@@ -96,7 +96,7 @@ function Composer({host}:{host:HTMLElement}){
     <TooltipContent><img src={`/tema/smileys/${emoji.file}.svg`} alt="" width={18} height={18}/>{emoji.label}</TooltipContent>
    </Tooltip>)}
   </div>
-  <div ref={editorRef} contentEditable role="textbox" aria-label="Yorumun" aria-multiline="true" aria-describedby={countId} spellCheck suppressContentEditableWarning onPaste={plainPaste} onDrop={event=>event.preventDefault()} onBeforeInput={event=>{
+  <div ref={editorRef} contentEditable role="textbox" aria-label="Yorumun" aria-multiline="true" aria-placeholder={area?.placeholder} data-placeholder={area?.placeholder} data-empty={count===0?'true':undefined} aria-describedby={countId} spellCheck suppressContentEditableWarning onPaste={plainPaste} onDrop={event=>event.preventDefault()} onBeforeInput={event=>{
    const editor=editorRef.current,native=event.nativeEvent as InputEvent;
    if(editor&&area&&native.data&&!native.isComposing&&area.maxLength>=0){const selected=window.getSelection()?.toString().length||0;if(valueFrom(editor).length-selected+native.data.length>area.maxLength)event.preventDefault();}
   }}/>
