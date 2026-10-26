@@ -10,16 +10,17 @@
 @media(max-width:809.98px){.arena-single-page .article-recommendations .at-18g74zb{padding-top:12px}.article-talking{padding:20px}.article-related-heading{margin:24px 20px 0}.article-next{right:16px;bottom:max(16px,env(safe-area-inset-bottom));width:340px}}
 @media(prefers-reduced-motion:reduce){.article-next{animation:none}}
 
-/* The existing three-card layout becomes a horizontally paged track. */
+/* Whole card groups fade between pages without clipping card edges. */
 .article-carousel-window{margin:0 32px;padding-top:16px;min-width:0}
-.arena-single-page .article-recommendations [data-related-track]{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:calc((100% - 50px)/3);gap:25px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scroll-padding-inline:0;scrollbar-width:none;box-sizing:border-box;padding:0}
-.article-recommendations [data-related-track]::-webkit-scrollbar{display:none}
-.article-recommendations [data-related-track]>.at-161fcob{scroll-snap-align:start;min-width:0}
+.arena-single-page .article-recommendations [data-related-track]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px;overflow:visible;box-sizing:border-box;padding:0}
+.article-recommendations [data-related-track]>.at-161fcob{min-width:0}
+.article-recommendations [data-related-track]>.at-161fcob[hidden]{display:none}
+
 .article-carousel-dots{display:flex;align-items:center;justify-content:center;gap:2px;padding:12px 32px 20px}
 .article-carousel-dots[hidden]{display:none}
 .article-carousel-dots button{display:grid;place-items:center;width:16px;height:28px;min-width:16px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;box-shadow:none}
 .article-carousel-dots button:before{content:"";width:7px;height:7px;border-radius:50%;background:#b5b5b5;transition:background 150ms}
 .article-carousel-dots button[aria-current="true"]:before{background:var(--primary,#c73c00)}
 .article-carousel-dots button:focus-visible{outline:2px solid var(--primary,#c73c00);outline-offset:1px}
-@media(max-width:809.98px){.arena-single-page .article-recommendations [data-related-track]{grid-auto-columns:100%;scroll-padding-inline:0}.article-carousel-window{margin-inline:20px;padding-top:12px}.article-carousel-dots{padding-inline:20px}}
+@media(max-width:809.98px){.arena-single-page .article-recommendations [data-related-track]{grid-template-columns:minmax(0,1fr)}.article-carousel-window{margin-inline:20px;padding-top:12px}.article-carousel-dots{padding-inline:20px}}
 @media(prefers-reduced-motion:reduce){.article-carousel-dots button:before{transition:none}}
