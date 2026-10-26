@@ -606,7 +606,7 @@
 .admin-surface .comment-card-head{display:flex;align-items:center;gap:10px;margin:0;padding:16px 18px 0}
 .admin-surface .comment-card-head img.comment-avatar{width:36px;height:36px}
 .admin-surface .comment-identity{flex:1;min-width:0}
-.admin-surface .comment-author-line{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;row-gap:0}
+.admin-surface .comment-author-line{display:flex;flex-direction:column;align-items:flex-start;gap:0}
 .admin-surface .comment-author-line strong{font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
 .admin-surface .comment-date,.admin-surface .comment-private-email{font-size:12px;line-height:1.5;color:var(--muted-foreground,#737373)}
 .admin-surface .comment-private-email{display:block;overflow-wrap:anywhere}
