@@ -31,9 +31,9 @@ export function loadArticleRecommendations(post:PostWithAuthor,random:()=>number
   FROM posts p WHERE p.status='published' AND p.id!=?
   ORDER BY (shared_tags>0) DESC,shared_tags DESC,(p.category_id=?) DESC,p.created_at DESC,p.id DESC LIMIT 30`,post.id,post.id,post.category_id);
  for(let i=candidates.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
- const selected=candidates.sort((a,b)=>b.shared_tags-a.shared_tags||Number(b.category_id===post.category_id)-Number(a.category_id===post.category_id)).slice(0,3);
+ const selected=candidates.sort((a,b)=>b.shared_tags-a.shared_tags||Number(b.category_id===post.category_id)-Number(a.category_id===post.category_id)).slice(0,9);
  if(!selected.length)return [];
- // Only hydrate full article bodies for the three chosen cards.
+ // Only hydrate full article bodies for the nine chosen cards.
  const posts=all<PostWithAuthor>(postSelect+` WHERE p.status='published' AND p.id IN (${selected.map(()=>'?').join(',')})`,...selected.map(p=>p.id));
  return selected.flatMap(candidate=>{
   const item=posts.find(p=>p.id===candidate.id);

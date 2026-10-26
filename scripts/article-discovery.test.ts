@@ -18,7 +18,7 @@ test('Shared tags precede category; latest fallback fills remaining places and e
  const result=loadArticleDiscussion(loadArticlePost('fixture-1')!,1);
  assert.deepEqual(result.related.slice(0,2).map(p=>p.id),[2,3]);
  assert.ok([4,6].includes(result.related[2].id));
- assert.deepEqual(result.related.map(p=>p.recommendation_reason),['Ortak etiket','Aynı kategori','Son haberler']);
+ assert.deepEqual(result.related.map(p=>p.recommendation_reason),['Ortak etiket','Aynı kategori','Son haberler','Son haberler']);
 });
 test('Talking ranks approved recent comments only and keeps the real empty state',()=>{
  const post=loadArticlePost('fixture-1')!;
@@ -58,7 +58,7 @@ test('Per-render shuffle varies the cards within relevance tiers, keeps unique p
  const first=loadArticleRecommendations(post,()=>.5),second=loadArticleRecommendations(post,()=>.999);
  assert.notDeepEqual(first.map(p=>p.id),second.map(p=>p.id));
  for(const cards of [first,second]){
-  assert.equal(cards.length,3);assert.equal(new Set(cards.map(p=>p.id)).size,3);
+  assert.equal(cards.length,9);assert.equal(new Set(cards.map(p=>p.id)).size,9);
   assert.equal(cards[0].id,2);assert.equal(cards[0].recommendation_reason,'Ortak etiket');
   for(const card of cards.slice(1)){assert.equal(card.category_id,1);assert.ok(card.id>=17);assert.equal(card.status,'published');}
   assert.ok(cards.every(p=>p.id!==1&&p.id!==5));
