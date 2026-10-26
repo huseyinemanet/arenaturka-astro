@@ -561,8 +561,22 @@
 
 .admin-surface .comment-card-head > div{gap:0}
 
-.admin-surface [data-software-updates]>.software-updates-note{margin:0;padding:0 var(--admin-card-padding) var(--admin-card-padding);line-height:1.6}
-.admin-surface [data-software-updates]>.site-empty{width:auto;margin:0 var(--admin-card-padding) var(--admin-card-padding)}
+.admin-surface .software-updates-panel{overflow:hidden}
+.admin-surface .software-update-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;line-height:1.5}
+.admin-surface [data-software-updates]{padding:0 var(--admin-card-padding) var(--admin-card-padding);display:grid;gap:16px;min-width:0}
+.admin-surface [data-software-updates]>.software-updates-note{margin:0;padding:0;font-size:12px;line-height:1.6;color:var(--muted-foreground)}
+.admin-surface .software-security-alert{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid #f2c9c4;border-radius:8px;background:#fff7f6;color:#9d2820}
+.admin-surface .software-security-alert>svg,.admin-surface .software-update-status>svg{width:20px;height:20px;flex:none;margin-top:1px}
+.admin-surface .software-security-alert>div,.admin-surface .software-update-status>div{min-width:0}
+.admin-surface .software-security-alert strong{font-size:13px;line-height:1.5}
+.admin-surface .software-security-alert p{font-size:12px;line-height:1.6;margin:3px 0 10px}
+.admin-surface .software-security-alert ul{list-style:none;display:flex;flex-wrap:wrap;gap:6px;margin:0;padding:0}
+.admin-surface .software-security-alert li{font-size:11px;font-weight:500;line-height:1.5;background:#fff;border:1px solid #f2c9c4;border-radius:5px;padding:4px 8px;overflow-wrap:anywhere}
+.admin-surface .software-update-status{display:flex;align-items:flex-start;gap:12px;padding:16px;border:1px solid var(--border);border-radius:8px;background:#fafafa;color:#525252}
+.admin-surface .software-update-status h3{margin:0;font-size:13px;font-weight:600;line-height:1.5;color:#141617}
+.admin-surface .software-update-status p{margin:4px 0 0;font-size:12px;line-height:1.6}
+.admin-surface [data-software-updates]>.panel-header{padding:0;gap:12px;flex-wrap:wrap}
+
 
 /* Empty results inside unpadded admin panels use the shared card inset. */
 .admin-surface .panel>.site-empty{width:auto;margin:var(--admin-card-padding)}

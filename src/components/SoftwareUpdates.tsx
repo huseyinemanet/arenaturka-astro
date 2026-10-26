@@ -3,7 +3,7 @@ import {useMemo, useState} from 'react';
 import {createColumnHelper, useTable, tableFeatures, rowSortingFeature, createSortedRowModel, sortFn_text} from '@tanstack/react-table';
 import {IconCheckOutline12} from 'nucleo-ui-outline-12/components/IconCheckOutline12';
 import {Table,TableBody,TableCell,TableHead,TableHeader,TableRow} from './ui/table';
-import {Empty,EmptyHeader,EmptyTitle,EmptyDescription,EmptyMedia} from './ui/empty';
+import {IconBoltLightningOutline12} from 'nucleo-ui-outline-12/components/IconBoltLightningOutline12';
 import {Button} from './ui/button';
 import {buildSoftwareUpdatePrompt,pendingUpdates} from '../lib/software-update-prompt.mjs';
 
@@ -35,7 +35,7 @@ export default function SoftwareUpdates({rows}:{rows:SoftwareRow[]}) {
  }
  return <div data-software-updates>
   <p className="software-updates-note small muted">Sürüm güncelliği ve güvenlik taraması ayrı değerlendirilir. npm güvenlik sonuçları son sunucu taramasını gösterir ve 24 saat sonra yeniden doğrulama gerektirir.</p>
-  {securityRows.length>0?<div role="alert">Bilinen güvenlik açığı bulunanlar: {securityRows.map(row=>row.label).join(', ')}</div>:null}
+  {securityRows.length>0?<section className="software-security-alert" role="alert"><IconBoltLightningOutline12 aria-hidden="true"/><div><strong>Bilinen güvenlik açığı</strong><p>Şu yazılımlar için güvenlik incelemesi gerekiyor.</p><ul>{securityRows.map(row=><li key={row.key}>{row.label}</li>)}</ul></div></section>:null}
   {updates.length ? <>
    <div className="panel-header">
     <h3 className="admin-subsection-title">Uygulanabilir güncellemeler</h3>
@@ -45,6 +45,6 @@ export default function SoftwareUpdates({rows}:{rows:SoftwareRow[]}) {
    <div>
     {renderTable(table,'Uygulanabilir güncellemeler')}
    </div>
-  </> : <Empty className="site-empty"><EmptyHeader><EmptyMedia variant="icon"><IconCheckOutline12 aria-hidden="true" strokeWidth={1} width={32} height={32}/></EmptyMedia><EmptyTitle>{unknown.length?'Doğrulanmış güncelleme yok':'Uygulanabilir güncelleme yok'}</EmptyTitle><EmptyDescription>{unknown.length?'Bazı sürümler doğrulanamadı. Kontrol tamamlanınca sonuçlar burada görünecek.':'Kontrol edilen yazılımlar için uygulanabilir yeni bir kararlı sürüm bulunmuyor.'}</EmptyDescription></EmptyHeader></Empty>}
+  </> : <div className="software-update-status">{unknown.length||securityRows.length?<IconBoltLightningOutline12 aria-hidden="true"/>:<IconCheckOutline12 aria-hidden="true"/>}<div><h3>{unknown.length?'Doğrulanmış güncelleme yok':'Uygulanabilir güncelleme yok'}</h3><p>{unknown.length?'Bazı sürümler doğrulanamadı. Kontrol tamamlanınca sonuçlar burada görünecek.':'Kontrol edilen yazılımlar için uygulanabilir yeni bir kararlı sürüm bulunmuyor.'}</p></div></div>}
  </div>;
 }
