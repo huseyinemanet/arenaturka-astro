@@ -789,3 +789,14 @@
  .arena-management .management-native-frame .at-14t4mw9>.at-a2sorh{top:0!important;bottom:auto!important;height:8px!important}
  .arena-management .management-native-frame .at-14t4mw9>.at-19y6ltp{top:auto!important;bottom:0!important;height:8px!important}
 }
+
+@media(max-width:700px){
+ .admin-surface .comment-card-foot .comment-moderation{width:100%;min-width:0;align-self:stretch}
+ .admin-surface .comment-moderation>astro-island{display:block;width:100%;min-width:0}
+ .admin-surface .comment-moderation [data-slot="button-group"]>[data-slot="button"]{height:40px;min-height:40px}
+}
+@layer utilities{
+ @media(max-width:700px){
+  .arena-management .comment-moderation [data-slot="button-group"]>button{height:40px!important;min-height:40px!important}
+ }
+}
