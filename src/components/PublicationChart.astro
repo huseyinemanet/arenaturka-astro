@@ -1,0 +1,38 @@
+---
+import {number} from '../lib/format.mjs';
+const {months}=Astro.props as {months:{month:string,n:number}[]};
+const total=months.reduce((sum,m)=>sum+m.n,0);
+const peak=months.reduce((best,m)=>m.n>best.n?m:best,months[0]);
+const ceiling=Math.max(4,Math.ceil(Math.max(...months.map(m=>m.n),1)/4/100)*400);
+const monthName=(value:string,short=false)=>new Intl.DateTimeFormat('tr-TR',{month:short?'short':'long',...(short?{}:{year:'numeric'}),timeZone:'UTC'}).format(new Date(value+'-15T12:00:00Z'));
+---
+<div class="publication-chart">
+ <div class="publication-summary"><div><strong>{number(total)}</strong><span>Gösterilen dönemde yayımlanan haber</span></div>{peak&&<div class="publication-peak"><span>En yoğun ay</span><strong>{monthName(peak.month)} <span>· {number(peak.n)} haber</span></strong></div>}</div>
+ <div class="publication-plot" role="group" aria-label="Aylık yayın sayıları. Ayrıntı için bir aya odaklanın veya dokunun.">
+  <div class="publication-axis" aria-hidden="true">{[4,3,2,1,0].map(n=><span>{number(ceiling*n/4)}</span>)}</div>
+  <div class="publication-grid" aria-hidden="true">{[0,1,2,3,4].map(()=><span/>)}</div>
+  <div class="publication-columns">{months.map((m,i)=><button type="button" class:list={['publication-column',{'is-peak':m.month===peak?.month}]} aria-label={`${monthName(m.month)}: ${number(m.n)} haber`} aria-describedby={'publication-tip-'+i} style={`--bar-height:${m.n/ceiling*100}%;--bar-delay:${i*65}ms`}>
+   <span class="publication-bar-zone" aria-hidden="true"><span class="publication-bar"><span class="publication-count">{number(m.n)}</span></span></span>
+   <span class="publication-month" aria-hidden="true">{monthName(m.month,true)}</span>
+   <span class="publication-tooltip" role="tooltip" id={'publication-tip-'+i}><strong>{monthName(m.month)}</strong><span><i/>{number(m.n)} haber</span><small>Dönemdeki payı: %{total?new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(m.n/total*100):0}</small></span>
+  </button>)}</div>
+ </div>
+ <div class="publication-legend"><span><i/>Yayımlanan haberler</span><span>Ayrıntılar için aylara dokunun veya odaklanın.</span></div>
+</div>
+<style>
+.publication-chart{padding:4px 18px 16px;color:var(--foreground,#171717)}
+.publication-summary{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 0 30px}
+.publication-summary>div:first-child{display:flex;flex-direction:column;gap:2px}.publication-summary>div>strong{font-size:28px;line-height:1.15;letter-spacing:-1px;font-weight:600}.publication-summary>div>span{font-size:12px;color:var(--muted-foreground,#737373)}
+.publication-peak{text-align:right;display:flex;flex-direction:column;gap:4px}.publication-summary .publication-peak>strong{font-size:13px;letter-spacing:0;line-height:1.5}.publication-peak strong span{font-weight:400;color:var(--muted-foreground,#737373)}
+.publication-plot{position:relative;height:210px;padding-left:45px}.publication-axis{position:absolute;inset:0 auto 26px 0;width:35px;display:flex;flex-direction:column;justify-content:space-between;text-align:right;color:var(--muted-foreground,#737373);font-size:10px;line-height:1}.publication-axis>span{transform:translateY(-50%)}
+.publication-grid{position:absolute;inset:0 0 26px 45px;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none}.publication-grid>span{border-top:1px dashed #e8e8e8}.publication-grid>span:last-child{border-top-style:solid}
+.publication-columns{height:100%;display:flex;gap:12px;position:relative}.publication-column{position:relative;display:flex;flex:1;min-width:0;flex-direction:column;align-items:center;gap:8px;border:0;border-radius:5px;padding:0;background:transparent;color:inherit;font:inherit;cursor:pointer;box-shadow:none}.publication-column:focus-visible{outline:2px solid var(--primary,#cf3500);outline-offset:4px}
+.publication-bar-zone{height:calc(100% - 26px);width:100%;display:flex;align-items:flex-end;justify-content:center}.publication-bar{position:relative;display:block;width:65%;max-width:56px;height:var(--bar-height);min-height:2px;background:#e8ab95;border-radius:4px 4px 0 0;transform-origin:bottom;animation:publication-grow 700ms cubic-bezier(.22,1,.36,1) both;animation-delay:var(--bar-delay);transition:background 160ms}.is-peak .publication-bar{background:var(--primary,#cf3500)}.publication-column:hover .publication-bar,.publication-column:focus .publication-bar{background:#ad330c}
+.publication-count{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);padding-bottom:6px;font-size:11px;font-variant-numeric:tabular-nums;white-space:nowrap;color:#525252}.publication-month{font-size:12px;color:#737373;line-height:18px}
+.publication-tooltip{position:absolute;bottom:calc(100% - 8px);left:50%;transform:translate(-50%,5px);z-index:5;pointer-events:none;opacity:0;visibility:hidden;display:flex;flex-direction:column;gap:5px;min-width:158px;padding:12px 14px;border:1px solid #e5e5e5;border-radius:8px;background:#fff;box-shadow:0 6px 22px #00000012;font-size:12px;text-align:left;transition:opacity 150ms,transform 150ms,visibility 150ms}.publication-tooltip strong{font-weight:600}.publication-tooltip>span{display:flex;align-items:center;gap:7px}.publication-tooltip small{font-size:11px;color:#737373}.publication-column:first-child .publication-tooltip{left:0;transform:translate(0,5px)}.publication-column:last-child .publication-tooltip{left:auto;right:0;transform:translate(0,5px)}
+.publication-column:hover .publication-tooltip,.publication-column:focus .publication-tooltip{opacity:1;visibility:visible;transform:translate(-50%,0)}.publication-column:first-child:is(:hover,:focus) .publication-tooltip,.publication-column:last-child:is(:hover,:focus) .publication-tooltip{transform:translate(0,0)}
+.publication-legend{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-top:16px;font-size:11px;color:#737373}.publication-legend>span:first-child{display:flex;align-items:center;gap:6px}.publication-legend i,.publication-tooltip i{width:7px;height:7px;border-radius:2px;background:var(--primary,#cf3500);display:inline-block}
+@keyframes publication-grow{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.publication-bar{animation:none}.publication-tooltip,.publication-bar{transition:none}}
+@media(max-width:600px){.publication-chart{padding:4px 14px 14px}.publication-summary{align-items:flex-start;margin-bottom:32px}.publication-summary>div>strong{font-size:24px}.publication-summary>div>span{font-size:11px}.publication-peak{max-width:45%}.publication-summary .publication-peak>strong{font-size:12px}.publication-peak strong span{display:block}.publication-plot{height:190px;padding-left:33px}.publication-axis{width:26px;font-size:9px}.publication-grid{left:33px}.publication-columns{gap:5px}.publication-bar{width:70%}.publication-count{font-size:9px}.publication-month{font-size:10px}.publication-legend>span:last-child{font-size:10px}}
+</style>
