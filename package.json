@@ -15,7 +15,9 @@
     "test:routes": "node scripts/check-refactor-routes.mjs",
     "build:production": "SITE_ENV=production PUBLIC_SITE_URL=https://arenaturka.com npm run build && node scripts/check-production-build.mjs",
     "origin:check": "node scripts/check-current-origin.mjs",
-    "verify:release": "node scripts/verify-release.mjs"
+    "verify:release": "node scripts/verify-release.mjs",
+    "dev:sync": "python3 scripts/sync-local-data.py",
+    "dev:local": "python3 scripts/sync-local-data.py --start"
   },
   "dependencies": {
     "@astrojs/node": "11.1.9",
