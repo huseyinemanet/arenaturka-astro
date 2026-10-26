@@ -599,3 +599,31 @@
 .admin-surface .album-usage-row>span>span{margin:0}
 .admin-surface .album-usage-row>img{width:64px;height:40px;flex-shrink:0;object-fit:cover;border-radius:4px}
 .admin-surface .album-usage-title{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;font-weight:500}
+
+/* Comment moderation: compact identity, readable message and a separate action row. */
+.admin-surface .comment-list{gap:12px}
+.admin-surface .panel.comment-card{padding:0;background:var(--background,#fff);overflow:hidden;box-shadow:none}
+.admin-surface .comment-card-head{display:flex;align-items:center;gap:10px;margin:0;padding:16px 18px 0}
+.admin-surface .comment-card-head img.comment-avatar{width:36px;height:36px}
+.admin-surface .comment-identity{flex:1;min-width:0}
+.admin-surface .comment-author-line{display:flex;align-items:baseline;flex-wrap:wrap;column-gap:10px;row-gap:0}
+.admin-surface .comment-author-line strong{font-size:14px;font-weight:600;line-height:1.5;overflow-wrap:anywhere}
+.admin-surface .comment-date,.admin-surface .comment-private-email{font-size:12px;line-height:1.5;color:var(--muted-foreground,#737373)}
+.admin-surface .comment-private-email{display:block;overflow-wrap:anywhere}
+.admin-surface .comment-card .comment-status{flex:none;margin-left:auto;border:0;font-size:11px;line-height:1.5;padding:3px 8px;border-radius:5px}
+.admin-surface .comment-status-hidden{background:#f1f1f1;color:#626262}
+.admin-surface .comment-card .comment-content{font-size:14px;line-height:1.7;color:var(--foreground,#262626);padding:0 18px;margin:10px 0 14px;overflow-wrap:anywhere;max-height:400px}
+.admin-surface .comment-card .comment-content>:first-child{margin-top:0}
+.admin-surface .comment-card .comment-content>:last-child{margin-bottom:0}
+.admin-surface .comment-card-foot{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0;padding:10px 18px;border-top:1px solid var(--border,#ededed);background:#fafafa}
+.admin-surface .comment-card-foot>a.comment-article-link{display:flex;align-items:center;gap:8px;flex:1;min-width:0;max-width:none;font-size:12px;line-height:1.5;color:var(--muted-foreground,#737373)}
+.admin-surface .comment-article-link>svg{flex:none}
+.admin-surface .comment-article-link>span:not(.sr-only){min-width:0;overflow-wrap:anywhere}
+.admin-surface .comment-moderation{flex:none;display:flex;align-items:center}
+@media(max-width:600px){
+ .admin-surface .comment-card-head{padding:14px 14px 0;align-items:flex-start}
+ .admin-surface .comment-author-line{flex-direction:column;align-items:flex-start}
+ .admin-surface .comment-card .comment-content{padding:0 14px;font-size:13px;margin:10px 0 12px}
+ .admin-surface .comment-card-foot{padding:10px 14px;flex-direction:column;align-items:stretch;gap:10px}
+ .admin-surface .comment-moderation{align-self:flex-end}
+}
