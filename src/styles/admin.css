@@ -348,7 +348,7 @@
  .arena-management .management-sidebar{position:static;padding:0;border-bottom:1px solid var(--admin-card-border)}
  .arena-management #main.admin-main{padding:16px 0 0;border-left:0}
  .arena-management .management-menu nav{padding:6px 0}
- .arena-management .management-create{margin:12px 0;width:100%;max-width:300px}
+ .arena-management .management-create{margin:12px 0;width:100%;max-width:100%}
 }
 
 @media(max-width:809.98px){
