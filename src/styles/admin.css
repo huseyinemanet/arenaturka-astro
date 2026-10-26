@@ -801,3 +801,11 @@
   .arena-management .admin-main :is(.category-actions,.mobile-table-actions,.member-actions,.comment-card-foot) [data-slot="button-group"]>[data-size^="icon"]{width:40px!important;min-width:40px!important;flex:0 0 40px!important}
  }
 }
+
+/* One mobile action height across the sidebar, pages and portalled dialogs. */
+@layer utilities{
+ @media(max-width:700px){
+  .arena-management .admin-surface :is([data-slot="button"],[data-slot="dropdown-menu-trigger"],[data-slot="dialog-trigger"],[data-slot="alert-dialog-trigger"]),
+  body.arena-management :is([data-slot="dialog-footer"],[data-slot="alert-dialog-footer"]) :is(button,a){height:40px!important;min-height:40px!important;padding-block:0!important;box-sizing:border-box!important;align-items:center!important;line-height:20px!important}
+ }
+}
