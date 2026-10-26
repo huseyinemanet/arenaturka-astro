@@ -23,3 +23,8 @@
 .arena-album-loading-label{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @keyframes album-spinner{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.arena-album-load-status [data-slot="spinner"]{animation:none}}
+
+.arena-album-grid img{transition:opacity 180ms ease}
+@media(hover:hover) and (pointer:fine){.arena-album-grid a:hover img{opacity:.82}}
+.arena-album-grid a:focus-visible img{opacity:.82}
+@media(prefers-reduced-motion:reduce){.arena-album-grid img{transition:none}}
