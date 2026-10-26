@@ -34,7 +34,7 @@ body.arena-native-site :is(.about-section,.static-section) h2 { --at-font-open-t
  flex-direction:row;
  flex-wrap:wrap;
  align-items:center;
- gap:2px 8px;
+ gap:0 8px;
  min-width:0;
 }
 .native-comments .comment-author-details>strong { overflow-wrap:anywhere; }
