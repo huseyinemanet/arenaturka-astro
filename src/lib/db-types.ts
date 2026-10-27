@@ -11,7 +11,7 @@ export type PostRow = {
  cover:string|null; source_message_id:number|null; source_hash:string|null; search_text:string;
 };
 export type PostWithAuthor = PostRow & {
- category:string; category_slug:string; author:string; author_login:string; comment_count:number;
+ seo_modified?:number; category:string; category_slug:string; author:string; author_login:string; comment_count:number;
 };
 export type MediaRow = {
  id:number; filename:string; original_url:string|null; cloudinary_url:string|null; sha256:string;

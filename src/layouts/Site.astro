@@ -15,11 +15,11 @@ import {setting} from '../lib/db.mjs';
 import {structuredDataDocument} from '../lib/seo.mjs';
 import {canonicalURL} from '../lib/urls.mjs';
 import BaseLayout from './BaseLayout.astro';
-const {title=setting('site_title','ArenaTurka'),description=siteSetting('site_description'),article=false,analytics={},pollSidebar=false,capabilities={commentForm:false,newsFeed:false,video:false}}=Astro.props;
-const socialImage=sharingImage(Astro.url.pathname);
+const {title=setting('site_title','ArenaTurka'),description=siteSetting('site_description'),article=false,seoPost,analytics={},pollSidebar=false,capabilities={commentForm:false,newsFeed:false,video:false}}=Astro.props;
+const socialImage=sharingImage(Astro.url.pathname,seoPost?{post:seoPost}:{});
 const robots=robotsForPage(Astro.url.pathname,Astro.response.status,Astro.url.searchParams.has('preview'));
 const canonical=canonicalURL(Astro.url.pathname);
-const schema=JSON.stringify(structuredDataDocument(Astro.url.pathname,title,description)).replace(/</g,'\\u003c');
+const schema=JSON.stringify(structuredDataDocument(Astro.url.pathname,title,description,seoPost?{post:seoPost}:{})).replace(/</g,'\\u003c');
 // Prepare request-specific state before Astro can begin streaming children.
 Astro.locals.publicPath=Astro.url.pathname;
 const polls=activePolls();
@@ -33,6 +33,7 @@ const {commentForm:hasCommentForm,newsFeed:hasNewsFeed,video:hasVideo}=capabilit
 <BaseLayout title={title} robots={robots} toaster={hasPolls}>
  <slot/>
  <Fragment slot="head">
+  <link rel="alternate" type="application/rss+xml" title="ArenaTurka RSS" href="/rss.xml"/>
   <meta name="description" content={description}/><link rel="canonical" href={canonical}/>
   <meta property="og:url" content={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/>
   <meta property="og:site_name" content={siteSetting('site_title')}/><meta property="og:locale" content="tr_TR"/><meta property="og:image" content={socialImage}/>

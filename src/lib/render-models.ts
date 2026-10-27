@@ -8,7 +8,7 @@ export type AnalyticsContext={
  type?:'post'|'category'|'search';post_id?:number;category_id?:number;page?:number;
  search_term?:string;result_count?:number;search_type?:'tags'|'posts';
 };
-export type SiteProps={title?:string;description?:string;article?:boolean;analytics?:AnalyticsContext;pollSidebar?:boolean;capabilities?:PageCapabilities};
+export type SiteProps={title?:string;description?:string;article?:boolean;seoPost?:PostWithAuthor;analytics?:AnalyticsContext;pollSidebar?:boolean;capabilities?:PageCapabilities};
 export type BaseLayoutProps={
  title:string;robots:string;management?:boolean;skipTo?:string;toaster?:boolean;
 };

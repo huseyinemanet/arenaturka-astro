@@ -11,7 +11,7 @@ export function loadLegacyArticle(id:number){
 }
 
 export function loadArticlePost(slug:string){
- return one<PostWithAuthor>(postSelect+' WHERE p.slug=?',slug);
+ return one<PostWithAuthor>(postSelect.replace('SELECT p.*,',"SELECT p.*,(SELECT modified_at FROM discovery_modified WHERE post_id=p.id) seo_modified,")+' WHERE p.slug=?',slug);
 }
 
 export function loadArticleDiscussion(post:PostWithAuthor,page:number){

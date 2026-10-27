@@ -20,7 +20,7 @@ import type {NativeRenderOptions,PostTemplateSource} from '../../lib/render-mode
 interface Props {page:'home'|'about'|'detail';posts?:PostTemplateSource[];options?:NativeRenderOptions;management?:boolean}
 const {page,posts=[],options={},management=false}=Astro.props;
 const chrome=loadChrome(),featured=options.featured||[];
-const values={...chrome.values,...(page==='detail'?postValues(options.post):{}),list_title:options.title||'Son Haberler'};
+const values={...chrome.values,...(page==='detail'?postValues(options.post):{}),list_title:options.title||'Son Haberler',modified_iso:options.post?.updated_at>options.post?.created_at?new Date(options.post.updated_at*1000).toISOString():''};
 const games=page==='home'?nativeGames():[],cheats=page==='home'?nativeCheats():[];
 const tags=page==='detail'?all<TagRow>('SELECT t.* FROM tags t JOIN post_tags pt ON pt.tag_id=t.id WHERE pt.post_id=? ORDER BY t.normalized',options.post.id):[];
 const sponsor=page==='detail'?sponsorForPost(options.post.id):null;

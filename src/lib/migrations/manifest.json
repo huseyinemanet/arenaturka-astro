@@ -96,6 +96,12 @@
       "name": "0016-content-transfers.mjs",
       "checksum": "c926ebe3c4c6957ba8169203771e3b0eab029cf4567db8f96c3585a146eeae9c",
       "minimumReaderVersion": 15
+    },
+    {
+      "version": 17,
+      "name": "0017-discovery-outbox.mjs",
+      "checksum": "45877ca527bce904a6defc172d6cdb33d7bbd02df18a3ef6bb68019bbdba7b30",
+      "minimumReaderVersion": 15
     }
   ]
 }

@@ -1,0 +1,573 @@
+{
+  "liveAudit": {
+    "originPages": [
+      {
+        "path": "/",
+        "status": 200,
+        "canonical": "https://arenaturka.com/",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 10,
+        "bytes": 230960,
+        "schemaValid": true,
+        "types": [
+          "Organization",
+          "WebSite"
+        ]
+      },
+      {
+        "path": "/haberler",
+        "status": 200,
+        "canonical": "https://arenaturka.com/haberler",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 10,
+        "bytes": 224010,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "CollectionPage"
+        ]
+      },
+      {
+        "path": "/haberler/sayfa/2",
+        "status": 200,
+        "canonical": "https://arenaturka.com/haberler/sayfa/2",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 10,
+        "bytes": 224977,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "CollectionPage"
+        ]
+      },
+      {
+        "path": "/oyunlar",
+        "status": 200,
+        "canonical": "https://arenaturka.com/oyunlar",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 0,
+        "bytes": 188135,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "CollectionPage"
+        ]
+      },
+      {
+        "path": "/platform/pc",
+        "status": 200,
+        "canonical": "https://arenaturka.com/platform/pc",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 10,
+        "bytes": 223647,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "CollectionPage"
+        ]
+      },
+      {
+        "path": "/arama/minecraft",
+        "status": 200,
+        "canonical": "https://arenaturka.com/arama/minecraft",
+        "robots": "noindex,nofollow,noarchive",
+        "headerRobots": "noindex,nofollow,noarchive",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 10,
+        "bytes": 217283,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "CollectionPage"
+        ]
+      },
+      {
+        "path": "/konu-etiketleri",
+        "status": 200,
+        "canonical": "https://arenaturka.com/konu-etiketleri",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 0,
+        "bytes": 174639,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "CollectionPage"
+        ]
+      },
+      {
+        "path": "/hakkimizda",
+        "status": 200,
+        "canonical": "https://arenaturka.com/hakkimizda",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 0,
+        "bytes": 123802,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "WebPage"
+        ]
+      },
+      {
+        "path": "/missing-geo-audit-20261027",
+        "status": 404,
+        "canonical": "https://arenaturka.com/missing-geo-audit-20261027",
+        "robots": "noindex,nofollow,noarchive",
+        "headerRobots": "noindex,nofollow,noarchive",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 0,
+        "bytes": 160642,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "CollectionPage"
+        ]
+      },
+      {
+        "path": "/cs2-fps-artirma-takilmanin-nedenini-bul-ve-ayarlari-olcerek-degistir",
+        "status": 200,
+        "canonical": "https://arenaturka.com/cs2-fps-artirma-takilmanin-nedenini-bul-ve-ayarlari-olcerek-degistir",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 1,
+        "bytes": 196426,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "BlogPosting"
+        ]
+      },
+      {
+        "path": "/valorant-fps-ve-performans-ayarlari-rehberi-2026",
+        "status": 200,
+        "canonical": "https://arenaturka.com/valorant-fps-ve-performans-ayarlari-rehberi-2026",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 1,
+        "bytes": 192967,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "BlogPosting"
+        ]
+      },
+      {
+        "path": "/minecraft-seed-onerileri-ve-paylasim-rehberi-2026",
+        "status": 200,
+        "canonical": "https://arenaturka.com/minecraft-seed-onerileri-ve-paylasim-rehberi-2026",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 1,
+        "bytes": 195964,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "BlogPosting"
+        ]
+      },
+      {
+        "path": "/kategori/off-topic",
+        "status": 200,
+        "canonical": "https://arenaturka.com/kategori/off-topic",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 0,
+        "bytes": 165322,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "CollectionPage"
+        ]
+      },
+      {
+        "path": "/kategori/tanisma",
+        "status": 200,
+        "canonical": "https://arenaturka.com/kategori/tanisma",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 1,
+        "bytes": 168359,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "CollectionPage"
+        ]
+      },
+      {
+        "path": "/konu-etiketleri/minecraft",
+        "status": 200,
+        "canonical": "https://arenaturka.com/konu-etiketleri/minecraft",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 10,
+        "bytes": 210969,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "CollectionPage"
+        ]
+      },
+      {
+        "path": "/profil/Boss",
+        "status": 200,
+        "canonical": "https://arenaturka.com/profil/Boss",
+        "robots": "index,follow,max-image-preview:large",
+        "headerRobots": "index,follow,max-image-preview:large",
+        "h1": 1,
+        "main": 1,
+        "timeDatetime": 10,
+        "bytes": 217396,
+        "schemaValid": true,
+        "types": [
+          "BreadcrumbList",
+          "Organization",
+          "ProfilePage"
+        ]
+      }
+    ],
+    "external": [
+      {
+        "url": "http://arenaturka.com/",
+        "status": 403,
+        "location": null,
+        "server": "cloudflare",
+        "hasSitemap": null
+      },
+      {
+        "url": "https://www.arenaturka.com/",
+        "status": 403,
+        "location": null,
+        "server": "cloudflare",
+        "hasSitemap": null
+      },
+      {
+        "url": "https://arenaturka.com/",
+        "status": 403,
+        "location": null,
+        "server": "cloudflare",
+        "hasSitemap": null
+      },
+      {
+        "url": "https://arenaturka.com/haberler/",
+        "status": 403,
+        "location": null,
+        "server": "cloudflare",
+        "hasSitemap": null
+      },
+      {
+        "url": "https://arenaturka.com/robots.txt",
+        "status": 200,
+        "location": null,
+        "server": "cloudflare",
+        "hasSitemap": false
+      },
+      {
+        "url": "https://arenaturka.com/sitemap.xml",
+        "status": 403,
+        "location": null,
+        "server": "cloudflare",
+        "hasSitemap": null
+      }
+    ],
+    "logs": {
+      "window": "last 30000 lines of current access.log",
+      "linesRead": 30000,
+      "uaCandidates": {
+        "Googlebot": 106,
+        "bingbot": 288,
+        "OAI-SearchBot": 3
+      },
+      "providerNetworkVerified": {
+        "Googlebot": 106,
+        "bingbot": 288,
+        "OAI-SearchBot": 3
+      },
+      "statusUAOnly": {
+        "Googlebot": {
+          "301": 47,
+          "404": 19,
+          "200": 34,
+          "304": 4,
+          "302": 2
+        },
+        "bingbot": {
+          "200": 78,
+          "404": 115,
+          "301": 94,
+          "302": 1
+        },
+        "OAI-SearchBot": {
+          "301": 1,
+          "404": 1,
+          "200": 1
+        }
+      },
+      "lastVerified200InWindow": {
+        "bingbot": "27/Oct/2026:07:18:43 +0000",
+        "Googlebot": "27/Oct/2026:06:55:34 +0000",
+        "OAI-SearchBot": "27/Oct/2026:05:59:37 +0000"
+      },
+      "ipListFetchFailures": [],
+      "note": "Provider-network membership plus UA; no raw IPs or request URLs retained. Edge-denied requests absent from origin logs."
+    }
+  },
+  "contentArchitecture": {
+    "publishedPosts": 3174,
+    "withLegacySourceMessage": 3058,
+    "articleBodyLinks": 81,
+    "postsWithoutArticleBodyInbound": 3153,
+    "note": "Body-link count excludes navigation/archive/related discovery, so zero is not proof of orphan status. Unknown links are candidates, not confirmed broken.",
+    "gameHubs": [
+      {
+        "name": "ARC Raiders",
+        "published": 45
+      },
+      {
+        "name": "Battlefield 6",
+        "published": 71
+      },
+      {
+        "name": "GTA 6",
+        "published": 25
+      },
+      {
+        "name": "Pokémon Legends Z-A",
+        "published": 80
+      },
+      {
+        "name": "Minecraft",
+        "published": 303
+      },
+      {
+        "name": "Roblox",
+        "published": 55
+      }
+    ],
+    "multipageCandidates": [],
+    "unknownInternalCandidates": [
+      [
+        "/minecraft-teknik-destek",
+        2
+      ],
+      [
+        "/valorant-teknik-destek",
+        1
+      ]
+    ]
+  },
+  "referrerSample": {
+    "window": "last 30000 current access.log lines",
+    "referrerRequests": {},
+    "note": "HTTP requests, not sessions, users or citations; subresources/repeats can inflate counts. No referrer does not mean no AI visit."
+  },
+  "microBefore": {
+    "schema": {
+      "meanMs": 0.072,
+      "bytes": 992
+    },
+    "sitemap": {
+      "meanMs": 9.406,
+      "bytes": 316402
+    }
+  },
+  "microAfter": {
+    "schema": {
+      "meanMs": 0.019,
+      "bytes": 1145
+    },
+    "sitemap": {
+      "meanMs": 12.429,
+      "bytes": 316402
+    }
+  },
+  "httpBefore": {
+    "/": {
+      "medianTtfbMs": 20.98,
+      "minHtmlBytes": 164815,
+      "maxHtmlBytes": 164815
+    },
+    "/yerel-test-50": {
+      "medianTtfbMs": 25.54,
+      "minHtmlBytes": 189165,
+      "maxHtmlBytes": 189165
+    },
+    "/haberler": {
+      "medianTtfbMs": 17.81,
+      "minHtmlBytes": 162376,
+      "maxHtmlBytes": 162376
+    },
+    "/sitemap-topics.xml": {
+      "medianTtfbMs": 2.48,
+      "minHtmlBytes": 5300,
+      "maxHtmlBytes": 5300
+    }
+  },
+  "httpAfter": {
+    "/": {
+      "medianTtfbMs": 17.9,
+      "minHtmlBytes": 164903,
+      "maxHtmlBytes": 164903
+    },
+    "/yerel-test-50": {
+      "medianTtfbMs": 17.01,
+      "minHtmlBytes": 189609,
+      "maxHtmlBytes": 189609
+    },
+    "/haberler": {
+      "medianTtfbMs": 13.97,
+      "minHtmlBytes": 162464,
+      "maxHtmlBytes": 162464
+    },
+    "/sitemap-topics.xml": {
+      "medianTtfbMs": 1.53,
+      "minHtmlBytes": 5300,
+      "maxHtmlBytes": 5300
+    }
+  },
+  "localHttpValidation": [
+    {
+      "path": "/",
+      "status": 200,
+      "canonical": "https://arenaturka.com/",
+      "noindex": false
+    },
+    {
+      "path": "/haberler",
+      "status": 200,
+      "canonical": "https://arenaturka.com/haberler",
+      "noindex": false
+    },
+    {
+      "path": "/haberler/sayfa/2",
+      "status": 200,
+      "canonical": "https://arenaturka.com/haberler/sayfa/2",
+      "noindex": false
+    },
+    {
+      "path": "/yerel-test-50",
+      "status": 200,
+      "canonical": "https://arenaturka.com/yerel-test-50",
+      "noindex": false
+    },
+    {
+      "path": "/yerel-test-50/yorumlar/sayfa/2",
+      "status": 200,
+      "canonical": "https://arenaturka.com/yerel-test-50/yorumlar/sayfa/2",
+      "noindex": false
+    },
+    {
+      "path": "/kategori/minecraft",
+      "status": 200,
+      "canonical": "https://arenaturka.com/kategori/minecraft",
+      "noindex": false
+    },
+    {
+      "path": "/profil/fixture",
+      "status": 200,
+      "canonical": "https://arenaturka.com/profil/fixture",
+      "noindex": false
+    },
+    {
+      "path": "/arama/test",
+      "status": 200,
+      "canonical": "https://arenaturka.com/arama/test",
+      "noindex": true
+    },
+    {
+      "path": "/missing-geo-fixture",
+      "status": 404,
+      "canonical": "https://arenaturka.com/missing-geo-fixture",
+      "noindex": true
+    },
+    {
+      "path": "/rss.xml",
+      "status": 200,
+      "bytes": 14340
+    },
+    {
+      "path": "/llms.txt",
+      "status": 200,
+      "bytes": 683
+    },
+    {
+      "path": "/robots.txt",
+      "status": 200,
+      "bytes": 1454
+    },
+    {
+      "path": "/sitemap.xml",
+      "status": 200,
+      "bytes": 415
+    },
+    {
+      "path": "/sitemap-topics.xml",
+      "status": 200,
+      "bytes": 5300
+    }
+  ],
+  "validation": {
+    "applicationTests": 475,
+    "deploymentTests": 38,
+    "typecheckErrors": 0,
+    "typecheckWarnings": 0,
+    "typecheckHints": 162,
+    "productionBuild": "passed",
+    "baselineCommit": "9d2daf3",
+    "deployPerformed": false,
+    "nodeLocal": "26.5.0",
+    "browserFinal": "blocked by local browser URL policy / connection failure; no LCP, CLS or INP assertion",
+    "GA4": "GSC Wizard subscription_required; Windsor reauthentication required",
+    "typecheckFiles": 560,
+    "xmlParser": "Python ElementTree: RSS, sitemap index, topics/static valid",
+    "hostPoisoning": "RSS hostile Host kept configured canonical origin",
+    "indexNowRestart": "separate-process durable pending-to-done resume, mocked provider"
+  }
+}
