@@ -21,3 +21,10 @@ const error=Astro.url.searchParams.has('hata');
   </div>
  </section>
 </Management>
+
+<style is:global>
+.arena-management:has(.management-login) .native-about-pane,
+.arena-management:has(.management-login) .management-native-content,
+.arena-management .management-login{background:var(--muted,#f5f5f5)}
+.arena-management .management-login .login-card{padding:24px;border:1px solid var(--border,#e5e5e5);border-radius:14px;background:var(--background,#fff);box-shadow:0 1px 2px #0000000d}
+</style>
