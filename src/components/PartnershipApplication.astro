@@ -1,4 +1,5 @@
 ---
+import PaymentMarks from './PaymentMarks.astro';
 import TypewriterEyebrow from './TypewriterEyebrow.astro';
 import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
@@ -23,7 +24,7 @@ const errors=result?.errors||{};
  ['Teklifinizi inceleyin','İçerik, tarih ve toplam ücret netleşsin.'],
  ['Onaylayın, yayımlayalım','Onay ve ödeme sonrasında yayını gerçekleştirelim.']
  ].map(([title,description],index)=><li><div class="partnership-timeline-node" aria-hidden="true"><svg class="timeline-ring" viewBox="0 0 32 32" width="32" height="32"><defs><linearGradient id={`timeline-light-${index}`} gradientUnits="userSpaceOnUse" x1="31" y1="16" x2="22" y2="30"><stop offset="0" stop-color="#dc5c17" stop-opacity="0"/><stop offset=".5" stop-color="#dc5c17" stop-opacity=".35"/><stop offset="1" stop-color="#dc5c17" stop-opacity="1"/></linearGradient></defs><circle class="timeline-ring-track" cx="16" cy="16" r="15"/><circle class="timeline-ring-success" cx="16" cy="16" r="15" pathLength="1"/><g class="timeline-spinner"><circle class="timeline-ring-progress" stroke={`url(#timeline-light-${index})`} cx="16" cy="16" r="15" pathLength="1"/></g></svg><span class="timeline-number">{index+1}</span><span class="timeline-check"><Icon name="check" size={16}/></span></div>{index<2&&<div class="partnership-timeline-link" aria-hidden="true"><i class="timeline-connector-light"></i></div>}<b>{title}</b><span>{description}</span></li>)}</ol></section>
- <section class="partnership-faq" aria-labelledby="partnership-faq-title"><h2 id="partnership-faq-title">Aklınızdaki sorular</h2><PartnershipFAQ client:load/></section></div>
+ <section class="partnership-faq" aria-labelledby="partnership-faq-title"><h2 id="partnership-faq-title">Aklınızdaki sorular</h2><PartnershipFAQ client:load/></section><PaymentMarks/></div>
  <section class="partnership-form-panel" id="basvuru" aria-labelledby="application-title">
 <div class="partnership-form-intro"><TypewriterEyebrow text="İLK ADIM"/><h2 id="application-title">Birlikte ne yapalım?</h2><p>Kısa bir başvuruyla başlayın. Uygunluğu değerlendirdikten sonra e-posta adresinizden size ulaşacağız.</p></div>
 

@@ -2,7 +2,7 @@ import {renderArticleTables} from '../src/lib/article-tables';
 import {enhanceControls} from '../src/lib/ui-controls';
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {parseDocument} from 'htmlparser2';
@@ -22,8 +22,6 @@ const posts=all(postSelect+' ORDER BY p.id');
 const normalize=(html,discovery=false)=>{
  html=enhanceControls(html);
  const visit=(n,searchShell=false)=>{
-  // Payment disclosure is a new footer area, verified independently below.
-  if((n.attribs?.class||'').split(' ').includes('payment-marks'))return null;
   if(n.name==='script'&&n.attribs?.src?.includes('/HeaderSearch.astro?astro&type=script'))return null;
   // The mobile disclosure is intentional; its unchanged search form is compared below.
   if((n.attribs?.class||'').split(' ').includes('header-search-shell'))return visit(n.children.find(child=>child.name==='form'),true);
@@ -163,21 +161,17 @@ test('Native login keeps configured, unavailable, redirected and signed-in form 
 });
 
 
-test('Payment footer shows official marks without claiming approval before sales are enabled',async()=>{
+test('Payment marks appear only inside the partnership page without a status banner',async()=>{
  const {findAll,textContent}=await import('domutils');
- try{
-  for(const enabled of [false,true]){
-   run("INSERT OR REPLACE INTO settings(key,value) VALUES('partnership_sales_enabled',?)",enabled?'1':'0');
-   const html=await renderer.render('src/components/native/NativePage.astro',{page:'home',posts:[],options:{title:'Ödeme bilgisi'}});
-   const doc=parseDocument(html),marks=findAll(n=>(n.attribs?.class||'').split(' ').includes('payment-marks'),doc.children);
-   assert.equal(marks.length,1,'One shared strip across responsive variants');
-   const images=findAll(n=>n.name==='img',marks);
-   assert.equal(images.length,1);assert.equal(images[0].attribs.src,'/payments/iyzico-payment-band.svg');
-   assert.match(images[0].attribs.alt,/iyzico ile Öde.*Mastercard.*Visa/);
-   assert.equal(images[0].attribs.width,'429');assert.equal(images[0].attribs.height,'32');
-   assert.equal(findAll(n=>n.name==='a'||n.name==='button'||n.name==='form',marks).length,0,'Marks do not initiate payment');
-   assert.equal(textContent(marks[0]).includes('Şu anda ödeme alınmıyor.'),!enabled);
-   assert.equal(textContent(marks[0]).includes('kabul edilen teklife'),enabled);
-  }
- }finally{run("DELETE FROM settings WHERE key='partnership_sales_enabled'");}
+ const footer=await renderer.render('src/components/native/NativePage.astro',{page:'home',posts:[],options:{title:'Ana sayfa'}});
+ assert.doesNotMatch(footer,/payment-marks|iyzico-payment-band/);
+ assert.match(readFileSync(new URL('../src/components/PartnershipApplication.astro',import.meta.url),'utf8'),/<PartnershipFAQ client:load\/>[\s\S]*?<PaymentMarks\/>/);
+ const html=await renderer.render('src/components/PaymentMarks.astro',{});
+ const doc=parseDocument(html),marks=findAll(n=>(n.attribs?.class||'').split(' ').includes('payment-marks'),doc.children);
+ assert.equal(marks.length,1);
+ const images=findAll(n=>n.name==='img',marks);
+ assert.equal(images.length,1);assert.equal(images[0].attribs.src,'/payments/iyzico-payment-band.svg');
+ assert.match(images[0].attribs.alt,/iyzico ile Öde.*Mastercard.*Visa/);
+ assert.equal(textContent(marks[0]).trim(),'');
+ assert.equal(findAll(n=>['a','button','form'].includes(n.name),marks).length,0);
 });

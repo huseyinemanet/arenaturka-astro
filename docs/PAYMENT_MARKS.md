@@ -4,7 +4,7 @@ Official, unmodified footer strip from https://cdn.iyzipay.com/merchant-panel/fi
 
 Source member: iyzico-logo-pack/footer_iyzico_ile_ode/Colored/logo_band_colored.svg
 SHA-256: d83e2725da0f5552b5350c15e355b4730a35bd6d80b987118e2434eb966257ee
-Retrieved 27 October 2026. Marks belong to their respective owners. The adjacent message reflects the existing sales setting; displaying marks does not open payments or claim merchant approval.
+Retrieved 27 October 2026. Marks belong to their respective owners. The strip appears only inside the partnership page, with a transparent background and no status caption. It is absent from the shared footer. Displaying marks does not open payments or claim merchant approval.
 
 ## Onboarding state, 27 October 2026
 
