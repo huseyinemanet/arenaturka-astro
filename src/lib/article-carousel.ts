@@ -12,19 +12,25 @@ export function initRelatedCarousels(){
   const positions=()=>buttons.map((_,index)=>Math.min(items[index*perPage]?.offsetLeft-items[0].offsetLeft||0,track.scrollWidth-track.clientWidth));
   const current=()=>positions().reduce((best,left,index,all)=>Math.abs(left-track.scrollLeft)<Math.abs(all[best]-track.scrollLeft)?index:best,0);
   const update=()=>{buttons.forEach((button,index)=>{if(index===current())button.setAttribute('aria-current','true');else button.removeAttribute('aria-current');});};
-  const move=(left:number)=>{
+  const move=(left:number,releaseVelocity?:number)=>{
    cancelAnimationFrame(frame);
    track.dataset.animating='true';
-   const from=track.scrollLeft,to=Math.max(0,Math.min(track.scrollWidth-track.clientWidth,left)),start=performance.now();
+   const from=track.scrollLeft,to=Math.max(0,Math.min(track.scrollWidth-track.clientWidth,left));
    if(reduce.matches){track.scrollLeft=to;delete track.dataset.animating;update();return;}
+   // Continue the release velocity, then let one damped spring settle the whole row.
+   let position=from,velocity=releaseVelocity??(to-from)*1.4;
+   const start=performance.now();let previous=start;
    const tick=(now:number)=>{
-    const progress=Math.min(1,(now-start)/560);
-    const t=progress-1;
-    const eased=1+1.4*t*t*t+.4*t*t;
-    track.scrollLeft=from+(to-from)*eased;
-    if(progress<1)frame=requestAnimationFrame(tick);else {
-     delete track.dataset.animating;update();
+    let elapsed=Math.min((now-previous)/1000,.04);previous=now;
+    while(elapsed>0){
+     const dt=Math.min(elapsed,1/120);
+     velocity+=((to-position)*160-velocity*20)*dt;
+     position+=velocity*dt;elapsed-=dt;
     }
+    // Limit the landing overshoot to six pixels even on a long desktop jump.
+    track.scrollLeft=Math.max(Math.min(from,to)-6,Math.min(Math.max(from,to)+6,position));
+    if((Math.abs(to-position)>.25||Math.abs(velocity)>4)&&now-start<1400)frame=requestAnimationFrame(tick);
+    else {track.scrollLeft=to;delete track.dataset.animating;update();}
    };
    frame=requestAnimationFrame(tick);
   };
@@ -53,19 +59,19 @@ export function initRelatedCarousels(){
    if(!drag.moved&&Math.abs(dx)>5){drag.moved=true;track.setPointerCapture(event.pointerId);track.dataset.dragging='true';}
    if(!drag.moved)return;
    event.preventDefault();
-   drag.velocity=(event.clientX-drag.lastX)/Math.max(1,now-drag.time);drag.lastX=event.clientX;drag.time=now;
+   drag.velocity=drag.velocity*.35+(event.clientX-drag.lastX)/Math.max(1,now-drag.time)*.65;drag.lastX=event.clientX;drag.time=now;
    track.scrollLeft=drag.left-dx;
   };
   const up=(event:PointerEvent)=>{
    if(!drag||event.pointerId!==drag.id)return;
-   const state=drag;drag=null;delete track.dataset.dragging;
+   const state=drag;drag=null;
    if(track.hasPointerCapture(event.pointerId))track.releasePointerCapture(event.pointerId);
-   if(!state.moved)return;
+   if(!state.moved){delete track.dataset.dragging;return;}
    suppressClick=true;
    const velocity=performance.now()-state.time<100?state.velocity:0;
-   const projected=track.scrollLeft-velocity*240;
+   const projected=track.scrollLeft-velocity*480;
    const target=positions().reduce((best,left)=>Math.abs(left-projected)<Math.abs(best-projected)?left:best,0);
-   move(target);
+   move(target,-velocity*1000);delete track.dataset.dragging;
   };
   const click=(event:MouseEvent)=>{if(suppressClick){event.preventDefault();event.stopPropagation();suppressClick=false;}};
   const interrupt=()=>{cancelAnimationFrame(frame);delete track.dataset.animating;};
