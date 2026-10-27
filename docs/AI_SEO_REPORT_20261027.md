@@ -2,6 +2,10 @@
 
 27 Ekim 2026. Uygulama temeli: `9d2daf3`. Durum: geliştirmede uygulandı ve test edildi; production'a deploy edilmedi. Kaynaklar ve ölçüm ayrıntıları [verification/geo-20261027.json](verification/geo-20261027.json), işletim sözleşmesi [AI_DISCOVERY.md](AI_DISCOVERY.md).
 
+## 27 Ekim ek doğrulama
+
+Cloudflare uyuşmazlığına ilişkin ilk genelleme düzeltildi: açıklayıcı denetim/curl/tarayıcı kimliğinde public robots yanıtı origin kurallarını ve sitemap'i birebir içeriyor. Eksik yanıt yalnız varsayılan Python istemcisi kontrolünde, sitemap için 403/1010 ile birlikte tekrarlandı. Bütün 32 eğitim/diğer named opt-out iki varyantta da aynı. Güvenlik kuralları veya uygulama production sürümü değiştirilmedi. Ayrıntılar ve kalan istemciye özgü fark: [Cloudflare ek inceleme](CLOUDFLARE_ROBOTS_20261027.md). Aşağıdaki ilk koşu bulguları tarihsel ölçümdür; site genelinde güncel robots kaybı olarak yorumlanmamalı.
+
 ## 1. Executive Summary
 
 Astro SSR, Node, SQLite, Nginx ve Cloudflare mimarisi korunmuştur. Site halihazırda JavaScript olmadan ana içeriği, başlıkları, yazar/tarih ve gezinme bağlantılarını sunuyor. Origin üzerinden 16 gerçek public örnekte canonical, indexability ve JSON-LD incelendi; arama ve 404 noindex davranışı doğru.

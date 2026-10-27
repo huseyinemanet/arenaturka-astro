@@ -2,6 +2,10 @@
 
 Implemented locally on 2026-10-27. Nothing in this document authorizes a release or an edge-policy change. Evidence and limitations: [report](AI_SEO_REPORT_20261027.md), [compact verification](verification/geo-20261027.json).
 
+## Edge denetimi düzeltmesi
+
+Cloudflare yönetimli metin ile origin dosyası normal erişimde birleşiyor. Varsayılan Python kimliğinin fallback yanıtını bütün crawler'lara genellemeyin. Açıklayıcı kimlik ve ayrı kontrol matrisi için `python3 scripts/audit-robots.py --json`; [kanıt ve güvenlik sınırları](CLOUDFLARE_ROBOTS_20261027.md). Uygulama deploy'u veya WAF istisnası gerekmedi; varsayılan Python fallback'i değiştirilmedi.
+
 ## Public interfaces
 
 - Existing robots, canonical and sitemap URLs remain. Origin robots mirrors the observed edge publisher exclusions and Content-Signal while retaining private paths and Sitemap. Historical tokens are preserved policy, not claims that those names are active bots. Do not remove an exclusion merely because its operator is unverified.

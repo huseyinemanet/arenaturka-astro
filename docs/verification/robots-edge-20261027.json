@@ -1,0 +1,162 @@
+{
+  "origin": "https://arenaturka.com",
+  "auditAgent": "ArenaTurkaTechnicalAudit/1.0 (+https://arenaturka.com/iletisim)",
+  "publicPolicyComplete": true,
+  "matrix": {
+    "identified-audit": [
+      {
+        "path": "/robots.txt",
+        "status": 200,
+        "ray": "a5101c30e9bd7638-AMS",
+        "cache": "HIT",
+        "signatureDenied1010": false,
+        "sha256": "c217e8676753d8f798de7990322a1a356d715049d4ea5b9ce160a620bf2649c2",
+        "bytes": 2813,
+        "sitemap": true,
+        "privateDisallows": {
+          "/is-birligi": true,
+          "/admin": true,
+          "/api/": true,
+          "/tema-servis/": true
+        },
+        "trainingDisallows": {
+          "GPTBot": true,
+          "ClaudeBot": true,
+          "Google-Extended": true,
+          "Applebot-Extended": true
+        },
+        "rootBlockedTokens": [
+          "amazonbot",
+          "anthropic-ai",
+          "applebot-extended",
+          "atlassian-bot",
+          "awariorssbot",
+          "awariosmartbot",
+          "baiduspider",
+          "borderxbot",
+          "bytespider",
+          "ccbot",
+          "citibotsitecrawler",
+          "claude-web",
+          "claudebot",
+          "cohere-ai",
+          "cotoyogi",
+          "diffbot",
+          "fishbot",
+          "google-cloudvertexbot",
+          "google-extended",
+          "googleother",
+          "gptbot",
+          "icc-crawler",
+          "kimibot",
+          "magpie-crawler",
+          "meta-externalagent",
+          "mistralai-training",
+          "navubot",
+          "omgili",
+          "petalbot",
+          "qualifiedbot",
+          "semrushbot-swa",
+          "wardbot"
+        ],
+        "contentSignals": [
+          "search=yes,ai-train=no,use=reference"
+        ]
+      },
+      {
+        "path": "/sitemap.xml",
+        "status": 200,
+        "ray": "a5101c32c8afaee9-AMS",
+        "cache": "DYNAMIC",
+        "signatureDenied1010": false,
+        "sitemapIndex": true
+      }
+    ],
+    "library-default-control": [
+      {
+        "path": "/robots.txt",
+        "status": 200,
+        "ray": "a5101c348df8d4ca-AMS",
+        "cache": null,
+        "signatureDenied1010": false,
+        "sha256": "3073d1e371afb3271c7666148766fedc5145f7d8440f7114062db79b7bd58add",
+        "bytes": 2676,
+        "sitemap": false,
+        "privateDisallows": {
+          "/is-birligi": false,
+          "/admin": false,
+          "/api/": false,
+          "/tema-servis/": false
+        },
+        "trainingDisallows": {
+          "GPTBot": true,
+          "ClaudeBot": true,
+          "Google-Extended": true,
+          "Applebot-Extended": true
+        },
+        "rootBlockedTokens": [
+          "amazonbot",
+          "anthropic-ai",
+          "applebot-extended",
+          "atlassian-bot",
+          "awariorssbot",
+          "awariosmartbot",
+          "baiduspider",
+          "borderxbot",
+          "bytespider",
+          "ccbot",
+          "citibotsitecrawler",
+          "claude-web",
+          "claudebot",
+          "cohere-ai",
+          "cotoyogi",
+          "diffbot",
+          "fishbot",
+          "google-cloudvertexbot",
+          "google-extended",
+          "googleother",
+          "gptbot",
+          "icc-crawler",
+          "kimibot",
+          "magpie-crawler",
+          "meta-externalagent",
+          "mistralai-training",
+          "navubot",
+          "omgili",
+          "petalbot",
+          "qualifiedbot",
+          "semrushbot-swa",
+          "wardbot"
+        ],
+        "contentSignals": [
+          "search=yes,ai-train=no,use=reference"
+        ]
+      },
+      {
+        "path": "/sitemap.xml",
+        "status": 403,
+        "ray": "a5101c366e25b8ae-AMS",
+        "cache": null,
+        "signatureDenied1010": true,
+        "sitemapIndex": false
+      }
+    ]
+  },
+  "note": "Library-default control is diagnostic, not crawler identity. No WAF exceptions or policy changes are made.",
+  "originRobots": {
+    "status": 200,
+    "body": "User-agent: *\nDisallow: /is-birligi\nDisallow: /admin\nDisallow: /api/\nDisallow: /tema-servis/\nSitemap: https://arenaturka.com/sitemap.xml\n",
+    "sha256": "3a56f286770a495cbe8129d39f7f12627833ff304fb62da035ed275af7442a62"
+  },
+  "originIncludedVerbatim": true,
+  "sameTrainingOptOutsAcrossVariants": true,
+  "dashboardObservation": {
+    "page": "AI Crawl Control / Signals",
+    "range": "Last 7 days",
+    "apexRobotsSuccessful": 201,
+    "apexRobotsUnsuccessful": 0,
+    "apexStatus": "Cloudflare Managed",
+    "configurationChanges": false
+  },
+  "applicationDeployed": false
+}
