@@ -31,6 +31,7 @@ export const managementActions = {
  'delete-poll': pollsAction,
  'reorder-pages': pagesAction,
  'save-page': pagesAction,
+ 'set-page-footer': pagesAction,
  'trash-page': pagesAction,
  'restore-page': pagesAction,
  'delete-page': pagesAction,

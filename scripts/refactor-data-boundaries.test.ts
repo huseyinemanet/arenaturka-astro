@@ -68,7 +68,7 @@ const submit=(action:string,session:AdminSession|null=admin,csrf='valid',accept=
  return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',headers:{accept},body:form}),locals:{admin:session},redirect:(location,status=302)=>new Response(null,{status,headers:{location}})});
 };
 test('Every registered management action stays behind session and CSRF validation',async()=>{
- assert.equal(Object.keys(managementActions).length,43);
+ assert.equal(Object.keys(managementActions).length,44);
  for(const action of Object.keys(managementActions)){
   assert.equal((await submit(action,null)).status,403,action);
   const response=await submit(action,admin,'wrong','application/json');assert.equal(response.status,403,action);assert.equal((await response.json()).ok,false);
