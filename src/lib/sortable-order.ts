@@ -123,6 +123,6 @@ export function initSortableOrder(onSaved?:(result:AdminResult&{links?:{slug:str
  });
  window.addEventListener('resize',()=>{if(active&&!settling)void finish(false,false);});
  window.addEventListener('blur',()=>{if(active&&!settling)void finish(false,false);});
- const navigationGuard=initUnsavedNavigation({isDirty:()=>saving,description:'Sıralama hâlâ kaydediliyor. Ayrılırsan kayıt sonucunu doğrulayamayabilirsin.'});
+ const navigationGuard=initUnsavedNavigation({isDirty:()=>saving,description:'Sıralama hala kaydediliyor. Ayrılırsan kayıt sonucunu doğrulayamayabilirsin.'});
  window.addEventListener('pagehide',()=>{finishVersion++;detachPointer();if(active)clearMotion();});
 }

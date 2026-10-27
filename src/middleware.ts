@@ -1,3 +1,4 @@
+import {writingResponse} from './lib/writing-style.mjs';
 import {AdminAuthorizationError,adminUnauthorized} from './lib/admin-authorization.mjs';
 import {securityHeaders} from './lib/security-headers.mjs';
 import {writeDatabase} from './lib/db-write.mjs';
@@ -59,4 +60,4 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   else if(response.headers.get('content-type')?.includes('text/html')&&!response.headers.has('Cache-Control'))response.headers.set('Cache-Control','private, no-cache');
   return response;
 };
-export const onRequest=defineMiddleware(async(context,next)=>securityHeaders(await withDatabaseRequest(context.request,()=>withErrorLogging(context,()=>handleRequest(context,next)))));
+export const onRequest=defineMiddleware(async(context,next)=>securityHeaders(await writingResponse(await withDatabaseRequest(context.request,()=>withErrorLogging(context,()=>handleRequest(context,next))))));

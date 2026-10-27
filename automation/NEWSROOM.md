@@ -106,3 +106,5 @@ Mevcut metadata tercihi: assignee huseyinemanet, labels daily-report/automation/
 ## Yerel doğrulama
 
 `python3 -m unittest discover -s automation -p 'test_*.py' -v` sahiplik, saatlik yeniden tarama, belirsiz kayıt, kalıcı olay kimliği ve bozuk durum davranışını test eder. Canlı CMS oturumu, görsel yükleme, yayın ve GitHub teslimi bu testlerle doğrulanmış sayılmaz. İlk gerçek koşuda ayrıca doğrulanır. Kaynak erişim hataları kayıtlı kalmalıdır; prompt güncellemesi canlı haber yayımlama başarısı değildir.
+
+- ArenaTurka writing rule: never use circumflex-accented Latin letters in site text. Use plain equivalents (a, i, u and corresponding uppercase letters). This applies to headlines, body text, excerpts, metadata, captions, interface text and future editorial output. Preserve functional URLs, identifiers and immutable migration/history evidence. See docs/WRITING_STYLE.md.

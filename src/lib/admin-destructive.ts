@@ -4,7 +4,7 @@ export type DestructiveConfirmation = {title:string; description:string; actionL
 export function destructiveConfirmation(data:FormData, resource?:string):DestructiveConfirmation|null {
  const action=String(data.get('action')||'');
  if(action==='restore-media-revision')return {title:'Görsel bilgileri geri yüklensin mi?',description:'Seçilen bilgiler yeni sürüm olarak kaydedilir ve haberlerde yayılır. Bu sekmedeki kaydedilmemiş değişiklikler bırakılır.',actionLabel:'Geri yükle'};
- if(action==='rollback-media-propagation')return {title:'Bu yayılım geri alınsın mı?',description:'İşlemin değiştirdiği kayıtlar eski hâline döner. Sonradan düzenlenen haber ve medya kayıtları korunur ve atlananlar sonuçta gösterilir.',actionLabel:'Yayılımı geri al'};
+ if(action==='rollback-media-propagation')return {title:'Bu yayılım geri alınsın mı?',description:'İşlemin değiştirdiği kayıtlar eski haline döner. Sonradan düzenlenen haber ve medya kayıtları korunur ve atlananlar sonuçta gösterilir.',actionLabel:'Yayılımı geri al'};
  if(action==='restore-content-revision')return {title:'Bu sürüm taslak olarak geri yüklensin mi?',description:'Mevcut kayıt geçmişte korunur. Bu sekmedeki kaydedilmemiş düzenlemeler bırakılır. Seçilen sürüm yeni taslak olur; otomatik yayımlanmaz.',actionLabel:'Taslak olarak geri yükle'};
  if(action==='delete-errors') {
   const all=data.get('scope')==='all',count=data.getAll('ids').length;

@@ -1,3 +1,4 @@
+import {writingText,writingMarkup} from './writing-style.mjs';
 import {randomUUID} from 'node:crypto';
 import {db,one,all,run} from './db.mjs';
 export const conflictMessage='Bu içerik başka bir sekmede veya işlemde değişti. Yazdıkların bu sayfada duruyor. Güncel kaydı yeni sekmede açıp değişikliklerini karşılaştır.';
@@ -27,6 +28,13 @@ export function withContentWrite(kind,id,expectedVersion,actor,operation,change,
   run('INSERT INTO content_write_context VALUES(1,?,?,?,?,?)',kind,id,randomUUID(),String(actor||'admin').slice(0,150),operation);
   const result=change();
   if(result?.error){rollback();return result;}
+  const savedId=result?.id??id,table=kind==='post'?'posts':'pages';
+  const saved=one('SELECT * FROM '+table+' WHERE id=?',savedId);
+  if(saved){
+   const fields=kind==='post'?['title','content','excerpt','search_text']:['title','content'];
+   const changed=fields.map(key=>[key,key==='content'?writingMarkup(saved[key]):writingText(saved[key])]).filter(([key,value])=>value!==saved[key]);
+   if(changed.length)run('UPDATE '+table+' SET '+changed.map(([key])=>key+'=?').join(',')+' WHERE id=?',...changed.map(([,value])=>value),savedId);
+  }
   run('DELETE FROM content_write_context');
   const target=result?.id??id,version=contentVersion(kind,target);
   db.exec(commit);return {...result,id:target,version};

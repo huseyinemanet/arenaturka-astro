@@ -36,7 +36,7 @@ export function initPostEditor(){
  const visual=pell.content as HTMLElement;
  visual.id='visual-editor';visual.classList.add('prose','visual-editor');
  visual.setAttribute('role','textbox');visual.setAttribute('aria-multiline','true');
- visual.setAttribute('aria-label',form.dataset.pageEditor?'Sayfa içeriği':'Haber içeriği');visual.dataset.placeholder='Hikâyeni anlatmaya başla...';
+ visual.setAttribute('aria-label',form.dataset.pageEditor?'Sayfa içeriği':'Haber içeriği');visual.dataset.placeholder='Hikayeni anlatmaya başla...';
  visual.innerHTML=field.value;
  const formatting=host.querySelector<HTMLElement>('.pell-actionbar')!;
  formatting.setAttribute('role','group');formatting.setAttribute('aria-label','Metin biçimi');
