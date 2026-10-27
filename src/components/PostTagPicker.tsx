@@ -14,7 +14,7 @@ export default function PostTagPicker({initialTags}:{initialTags:Tag[]}){
  const [selected,setSelected]=useState(initialTags),[query,setQuery]=useState(''),[result,setResult]=useState<SearchResult|null>(null);
  const [open,setOpen]=useState(false),[loading,setLoading]=useState(true),[error,setError]=useState(''),[active,setActive]=useState(-1),[ready,setReady]=useState(false),[notice,setNotice]=useState('');
  const input=useRef<HTMLInputElement>(null),host=useRef<HTMLDivElement>(null),first=useRef(true);
- const id=useId(),listId=id+'-options',helpId=id+'-help';
+ const id=useId(),listId=id+'-options';
  const term=query.replace(/^#+/,'').normalize('NFC').trim();
  const available=(result?.items||[]).filter(t=>!selected.some(s=>s.id===t.id||nameKey(s.name)===nameKey(t.name)));
  const exactSelected=selected.some(t=>nameKey(t.name)===nameKey(term)||t.normalized===nameKey(term));
@@ -54,7 +54,8 @@ export default function PostTagPicker({initialTags}:{initialTags:Tag[]}){
   <div className="post-tag-selected" role="list" aria-label="Seçilen etiketler">{selected.map(tag=><span key={tag.id?'id-'+tag.id:'new-'+tag.name} className="admin-badge post-tag-chip" role="listitem">
    <span>{label(tag)}{!tag.id&&<small> · Yeni</small>}</span><Button type="button" variant="ghost" size="icon-xs" className="post-tag-remove" aria-label={label(tag)+' etiketini kaldır'} disabled={!ready} onClick={()=>{setSelected(current=>current.filter(t=>t!==tag));setNotice(label(tag)+' kaldırıldı.');input.current?.focus();}}><IconXmarkOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/></Button>
   </span>)}</div>
-  <Input ref={input} id={id} data-admin-field="" aria-label="Etiket ara veya ekle" role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={listId} aria-activedescendant={open&&active>=0?id+'-option-'+active:undefined} aria-describedby={helpId} autoComplete="off" placeholder="Etiket ara veya ekle…" value={query} disabled={!ready} maxLength={120} className="box-border border-solid text-foreground" onChange={event=>{setQuery(event.target.value);setOpen(true);setActive(-1);setResult(null);setLoading(true);}} onFocus={()=>setOpen(true)} onKeyDown={event=>{
+  <div className="post-tag-search">
+  <Input ref={input} id={id} data-admin-field="" aria-label="Etiket ara veya ekle" role="combobox" aria-autocomplete="list" aria-expanded={open} aria-controls={listId} aria-activedescendant={open&&active>=0?id+'-option-'+active:undefined} autoComplete="off" placeholder="Etiket ara veya ekle…" value={query} disabled={!ready} maxLength={120} className="box-border border-solid text-foreground" onChange={event=>{setQuery(event.target.value);setOpen(true);setActive(-1);setResult(null);setLoading(true);}} onFocus={()=>setOpen(true)} onKeyDown={event=>{
    if(event.key==='Escape'){event.preventDefault();setOpen(false);setActive(-1);return;}
    if(event.key==='ArrowDown'||event.key==='ArrowUp'){event.preventDefault();setOpen(true);setActive(current=>options.length?(current+(event.key==='ArrowDown'?1:-1)+options.length)%options.length:-1);return;}
    if(event.key==='Enter'){event.preventDefault();if(!open||loading||error)return;if(active>=0&&options[active])choose(options[active]);else if(result?.exact&&!exactSelected)choose(result.exact);else if(canCreate&&available.length===0)choose({name:term});}
@@ -67,7 +68,7 @@ export default function PostTagPicker({initialTags}:{initialTags:Tag[]}){
     {!options.length&&<p className="small muted" role="status">{exactSelected?'Bu etiket zaten seçili.':term?'Sonuç bulunamadı.':'Başka bir etiket ara.'}</p>}
    </>}
   </div>}
-  <p id={helpId} className="small muted post-tag-help">Etiketleri seç veya yenisini ekle. Haberle birlikte kaydedilir.</p>
+  </div>
   <span className="sr-only" role="status" aria-live="polite">{notice}</span>
  </div>;
 }

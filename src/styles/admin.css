@@ -172,7 +172,9 @@
 .admin-surface .editor-permalink-trigger{padding:0;border:0;background:none;color:var(--muted-foreground);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 .admin-surface .editor-permalink-trigger:hover{color:var(--foreground)}
 
-.admin-surface .editor-metabox.editor-settings{padding:0}
+.admin-surface .editor-metabox.editor-settings{padding:0;overflow:visible}
+.admin-surface .editor-metabox>h2{margin:0;padding:var(--admin-card-padding)}
+.admin-surface .editor-cover-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .admin-surface .editor-metabox-body label{margin:0}
 .admin-surface .editor-metabox-body p{margin:0;line-height:1.6}
 
@@ -520,11 +522,11 @@
 .admin-surface label>.admin-field-error{margin-top:0}
 .admin-surface #post-title{scroll-margin-top:24px}
 
-/* Keep publishing actions visible for the full height of the desktop editor. */
+/* Sidebar panels follow the document flow. */
 @container(min-width:760px){
  .admin-surface .editor-aside{display:flex;flex-direction:column;align-self:stretch;align-items:stretch}
  .admin-surface .editor-aside>.panel{flex:none}
- .admin-surface .editor-publish{position:sticky;top:16px;z-index:10}
+ .admin-surface .editor-publish{position:static}
 }
 
 .admin-surface .members-table .action-column{width:124px}
@@ -809,3 +811,5 @@
   body.arena-management :is([data-slot="dialog-footer"],[data-slot="alert-dialog-footer"]) :is(button,a){height:40px!important;min-height:40px!important;padding-block:0!important;box-sizing:border-box!important;align-items:center!important;line-height:20px!important}
  }
 }
+
+.admin-surface .editor-aside .editor-metabox.editor-settings{overflow:visible}
