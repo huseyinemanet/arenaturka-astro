@@ -10,17 +10,20 @@
 @media(max-width:809.98px){.arena-single-page .article-recommendations .at-18g74zb{padding-top:12px}.article-talking{padding:20px}.article-related-heading{margin:24px 20px 0}.article-next{right:16px;bottom:max(16px,env(safe-area-inset-bottom));width:340px}}
 @media(prefers-reduced-motion:reduce){.article-next{animation:none}}
 
-/* Show whole card groups without clipping card edges. */
-.article-carousel-window{margin:0 32px;padding-top:16px;min-width:0}
-.arena-single-page .article-recommendations [data-related-track]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:25px;overflow:visible;box-sizing:border-box;padding:0}
-.article-recommendations [data-related-track]>.at-161fcob{min-width:0}
-.article-recommendations [data-related-track]>.at-161fcob[hidden]{display:none}
-
-.article-carousel-dots{display:flex;align-items:center;justify-content:center;gap:2px;padding:12px 32px 20px}
+/* The scrollport spans the white panel; its gutters protect whole cards and focus rings. */
+.article-carousel-window{min-width:0}
+.arena-single-page .article-recommendations [data-related-track]{display:flex;position:relative;gap:32px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;scroll-padding-inline:32px;box-sizing:border-box;padding:16px 32px 14px;scrollbar-width:none;cursor:grab;-webkit-overflow-scrolling:touch}
+.article-recommendations [data-related-track]::-webkit-scrollbar{display:none}
+.article-recommendations [data-related-track]>.at-161fcob{min-width:0;flex:0 0 calc((100% - 64px)/3);scroll-snap-align:start}
+.article-recommendations [data-related-track][data-animating]{scroll-snap-type:none}
+.article-recommendations [data-related-track][data-dragging]{cursor:grabbing;scroll-snap-type:none;user-select:none}
+.article-recommendations [data-related-track]:focus-visible{outline:2px solid var(--primary,#c73c00);outline-offset:-3px}
+.article-carousel-dots{display:flex;align-items:center;justify-content:center;gap:0;padding:0 32px 18px}
 .article-carousel-dots[hidden]{display:none}
-.article-carousel-dots button{display:grid;place-items:center;width:16px;height:28px;min-width:16px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;box-shadow:none}
-.article-carousel-dots button:before{content:"";width:7px;height:7px;border-radius:50%;background:#b5b5b5;transition:background 150ms}
-.article-carousel-dots button[aria-current="true"]:before{background:var(--primary,#c73c00)}
-.article-carousel-dots button:focus-visible{outline:2px solid var(--primary,#c73c00);outline-offset:1px}
-@media(max-width:809.98px){.arena-single-page .article-recommendations [data-related-track]{grid-template-columns:minmax(0,1fr)}.article-carousel-window{margin-inline:20px;padding-top:12px}.article-carousel-dots{padding-inline:20px}}
+.article-carousel-dots button{display:grid;place-items:center;width:24px;height:32px;min-width:24px;padding:0;border:0;border-radius:8px;background:transparent;cursor:pointer;box-shadow:none}
+.article-carousel-dots button:before{content:"";width:7px;height:7px;border-radius:999px;background:#c6c6c6;transition:width 240ms cubic-bezier(.2,.8,.2,1),background 180ms}
+.article-carousel-dots button[aria-current="true"]:before{width:18px;background:var(--primary,#c73c00)}
+.article-carousel-dots button:hover:before{background:var(--primary,#c73c00)}
+.article-carousel-dots button:focus-visible{outline:2px solid var(--primary,#c73c00);outline-offset:-2px}
+@media(max-width:809.98px){.arena-single-page .article-recommendations [data-related-track]{padding:12px 20px 14px;scroll-padding-inline:20px;gap:20px}.article-recommendations [data-related-track]>.at-161fcob{flex-basis:100%}.article-carousel-dots{padding-inline:20px}}
 @media(prefers-reduced-motion:reduce){.article-carousel-dots button:before{transition:none}}
