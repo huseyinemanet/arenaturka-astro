@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import secrets
 import shutil
+import ssl
 import sqlite3
 import subprocess
 import tempfile
@@ -23,6 +24,12 @@ ROOT = Path('/opt/arenaturka-astro')
 REPOSITORY = 'arenaturka-astro-web'
 CONTAINER = 'arenaturka-astro-web-1'
 OWNER = 'ai.arenaturka.application=astro'
+# Python 3.12 creates a default TLS context even for a new HTTP-only opener.
+# Load trust roots once, outside timed contention checks; handlers/connections
+# remain request-local and certificate/hostname verification stays enabled.
+HTTP_TLS_CONTEXT = ssl.create_default_context()
+HTTP_TLS_CONTEXT.set_alpn_protocols(['http/1.1'])
+HTTP_TLS_CONTEXT.post_handshake_auth = True
 INPUTS = ('src', 'public', 'scripts', 'deploy', 'package.json', 'package-lock.json',
           'astro.config.mjs', 'tsconfig.json', 'Dockerfile', 'Dockerfile.release',
           '.dockerignore', 'Dockerfile.release.dockerignore', 'compose.yaml', '.gitignore',
@@ -136,7 +143,9 @@ def request(base, path, fields=None, origin=None, cookie='', extra_headers=None)
     data = fields if isinstance(fields, bytes) else (urllib.parse.urlencode(fields).encode() if fields is not None else None)
     req = urllib.request.Request(base + path, data=data, headers=headers)
     try:
-        response = urllib.request.build_opener(NoRedirect).open(req, timeout=15)
+        response = urllib.request.build_opener(
+            NoRedirect, urllib.request.HTTPSHandler(context=HTTP_TLS_CONTEXT)
+        ).open(req, timeout=15)
     except urllib.error.HTTPError as error:
         response = error
     with response:

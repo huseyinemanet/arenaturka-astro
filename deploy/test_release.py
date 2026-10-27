@@ -4,7 +4,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock
 
 spec = importlib.util.spec_from_file_location('release', Path(__file__).with_name('release.py'))
 release = importlib.util.module_from_spec(spec)
@@ -12,6 +12,33 @@ spec.loader.exec_module(release)
 
 
 class ReleaseSafetyTests(unittest.TestCase):
+    def test_request_reuses_verified_tls_context_without_reloading_trust_roots(self):
+        reply = MagicMock(status=200, headers={})
+        reply.__enter__.return_value = reply
+        reply.read.return_value = b'ok'
+        build = release.urllib.request.build_opener
+        with patch.object(release.ssl, 'create_default_context',
+                          side_effect=AssertionError('Trust roots reloaded inside request')), \
+                patch.object(release.urllib.request, 'build_opener', wraps=build) as opener, \
+                patch.object(release.urllib.request.OpenerDirector, 'open', return_value=reply):
+            for _ in range(40):
+                self.assertEqual(release.request('http://127.0.0.1:12345', '/giris')[0], 200)
+        self.assertTrue(release.HTTP_TLS_CONTEXT.check_hostname)
+        self.assertEqual(release.HTTP_TLS_CONTEXT.verify_mode, release.ssl.CERT_REQUIRED)
+        for call in opener.call_args_list:
+            self.assertIs(call.args[1]._context, release.HTTP_TLS_CONTEXT)
+
+    def test_reused_tls_context_does_not_share_cookies_or_request_headers(self):
+        reply = MagicMock(status=200, headers={})
+        reply.__enter__.return_value = reply
+        reply.read.return_value = b'ok'
+        with patch.object(release.urllib.request.OpenerDirector, 'open', return_value=reply) as opened:
+            release.request('https://arenaturka.com', '/admin', cookie='arena_admin=first')
+            release.request('https://arenaturka.com', '/admin', cookie='arena_admin=second')
+            release.request('https://arenaturka.com', '/')
+        self.assertEqual([call.args[0].get_header('Cookie') for call in opened.call_args_list],
+                         ['arena_admin=first', 'arena_admin=second', None])
+
     def test_cleanup_protects_current_previous_and_other_repositories(self):
         def image(identity, tags, labels=None):
             return {'Id': identity, 'RepoTags': tags, 'Config': {'Labels': labels}}
