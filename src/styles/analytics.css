@@ -56,3 +56,7 @@
 .admin-surface .analytics-dashboard :is(.stat-note,.analytics-toolbar,.analytics-period>span,.analytics-panel-caption,.analytics-panel-tag,.analytics-chart-summary span,.analytics-chart-peak strong,.analytics-chart-footer,.analytics-chart-data summary,.analytics-device-summary>span,.analytics-device-row small,.analytics-rank-value small,.analytics-medium,.analytics-detail-copy small,.analytics-detail-count,.analytics-panel-foot,.analytics-footnote,.analytics-empty p,.analytics-article-rank,.analytics-segment button,.analytics-tooltip){font-size:var(--analytics-caption-size);line-height:1.5}
 .admin-surface .analytics-dashboard .admin-table th{font-size:var(--analytics-caption-size);line-height:1.5;letter-spacing:0;font-weight:500}
 .admin-surface .analytics-dashboard :is(.analytics-panel-caption,.analytics-panel-tag,.analytics-chart-summary span,.analytics-chart-footer,.analytics-detail-copy small,.analytics-panel-foot,.analytics-footnote){color:var(--muted-foreground)}
+
+.analytics-dashboard :is(.analytics-rank-row,.analytics-device-row){padding:6px;margin:-6px;border-radius:6px;transition:background-color .15s}
+@media(hover:hover){.analytics-dashboard :is(.analytics-rank-row,.analytics-device-row):hover{background:var(--admin-state-hover,var(--muted))}}
+.analytics-dashboard :is(.analytics-rank-row,.analytics-device-row):focus-within{background:var(--admin-state-hover,var(--muted))}
