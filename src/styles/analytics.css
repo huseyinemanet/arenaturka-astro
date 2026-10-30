@@ -71,3 +71,5 @@
 .admin-surface .analytics-dashboard .analytics-segment button[aria-pressed=true]{background:var(--background);color:var(--foreground)}
 .admin-surface .analytics-dashboard #analytics-live-value,.admin-surface .analytics-dashboard .analytics-article-copy a:hover{color:var(--primary)}
 @media(hover:hover){.admin-surface .analytics-dashboard .admin-table tbody tr:hover{background:var(--admin-state-hover)}}
+
+.analytics-devices{display:flex;flex-direction:column}.analytics-devices>.analytics-panel-heading{flex:none}.analytics-device-body{flex:1;display:flex;flex-direction:column;justify-content:center;padding-block:12px}.analytics-device-body>.analytics-device-summary{text-align:center}.analytics-device-body>.analytics-device-bar{flex:none}
