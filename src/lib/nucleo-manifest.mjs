@@ -1,5 +1,9 @@
 // Only approved icons are exported; package catalogs and license credentials never reach the browser.
 export const uiIcons = {
+  "mobile": "IconMobileOutline12",
+  "laptop": "IconLaptopOutline12",
+  "tablet": "IconTabletMobileOutline12",
+  "pin": "IconPinOutline12",
   "wallet": "IconWalletOutline12",
   "link": "IconLinkOutline12",
   "partnership": "IconSuitcaseHeartOutline12",

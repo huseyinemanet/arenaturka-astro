@@ -113,3 +113,21 @@ Final local gates: 484 tests passed, Astro typecheck had zero errors, canonical
 production build passed, 40 Python deployment tests passed, and the built-server
 HTTP access/setup check passed. The Analytics browser module is 2,716 bytes gzip;
 the client output contains neither the private key nor the Google Data API SDK.
+
+## Dashboard redesign (30 October 2026)
+
+The dashboard now uses shared admin spacing, surfaces, typography, Nucleo icons
+and shadcn controls, Alert and Skeleton components. Selected-period metric cards,
+a realtime card, period summary strip, channel rankings, device shares, article
+rankings and country/city toggles replace the original plain tables. A small SVG
+chart supports metric switching, pointer/touch details, arrow/Home/End navigation
+and an expandable data table without adding a chart dependency.
+
+Verified with real GA4 responses and an isolated local database containing public
+article metadata: desktop and 390px mobile layout, no page/table horizontal
+overflow, metric switching, keyboard tooltip navigation, country/city switching,
+and the single-day date filter. No browser console errors. All 484 tests, 40 Python
+deployment tests, typecheck (zero errors/warnings), production build and built HTTP
+authorization/setup check passed. Analytics client JavaScript is 5,626 bytes gzip;
+client output contains neither private-key markers nor the Google Data API SDK.
+Backend authentication, caching and tracking are unchanged. No deployment performed.
