@@ -21,3 +21,5 @@
 .analytics-chart-summary .analytics-chart-peak strong{font-size:12px}
 
 .admin-surface .analytics-overview.stat-grid{--admin-card-padding:16px;gap:16px;margin-bottom:0}@media(max-width:809.98px){.admin-surface .analytics-overview.stat-grid{--admin-card-padding:12px;gap:12px}}
+
+.admin-surface #analytics-live-value{color:var(--primary)}
