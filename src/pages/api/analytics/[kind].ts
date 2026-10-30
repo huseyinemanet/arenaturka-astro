@@ -16,7 +16,8 @@ export const GET:APIRoute=async({locals,params,url})=>{
   const posts=all("SELECT slug,title,cover FROM posts WHERE status='published'");
   const covers=new Map(posts.map(p=>['/'+p.slug,p.cover]));
   const articles=articleRanking(pages,posts).map(article=>({...article,thumbnail:mediaPreview(covers.get(article.url),160)||null}));
-  return Response.json({state:'ready',...publicData,articles},{headers});
+  const articleSources=await service.articleSources(period,articles.map(a=>a.url));
+  return Response.json({state:'ready',...publicData,articles:articles.map(a=>({...a,sources:articleSources.rows.filter(r=>r.dimensions[0]===a.url)})),articleSourcesLimited:articleSources.limited},{headers});
  }catch(error){
   const safe=error instanceof AnalyticsError?error:new AnalyticsError('unavailable');
   return Response.json({state:safe.code==='setup'?'setup':'error',code:safe.code},{status:safe.status,headers:{...headers,'Retry-After':'60'}});

@@ -2,7 +2,7 @@ import {relativeTime} from './relative-time.mjs';
 import flagNames from './analytics-flags.json';
 import {mountTrafficChart,chartDate} from './analytics-chart';
 type Row={dimensions:string[];values:number[]};
-type Report={period:string;timeZone:string;summary:Record<string,number>;totals:number[];trend:Row[];channels:Row[];sources:Row[];countries:Row[];cities:Row[];devices:Row[];articles:{title:string;url:string;views:number;thumbnail?:string|null}[];thresholded:boolean;pagesTruncated:boolean;updatedAt:string};
+type Report={period:string;timeZone:string;summary:Record<string,number>;totals:number[];engagement:{rate:number;averageSeconds:number|null};returningUsers:number;readingDepth:{perUser:number;perSession:number};articleSourcesLimited:boolean;trend:Row[];channels:Row[];sources:Row[];countries:Row[];cities:Row[];devices:Row[];articles:{title:string;url:string;views:number;sources:Row[];thumbnail?:string|null}[];thresholded:boolean;pagesTruncated:boolean;updatedAt:string};
 const root=document.querySelector<HTMLElement>('#analytics-report');
 if(root){
  const state=document.querySelector<HTMLElement>('#analytics-state')!,notice=document.querySelector<HTMLElement>('#analytics-notice')!;
@@ -53,7 +53,11 @@ if(root){
  function render(d:Report){
   disposeChart?.();root!.replaceChildren();
   const meta=document.querySelector<HTMLElement>('#analytics-meta')!,updated=el('time',relativeTime(d.updatedAt)) as HTMLTimeElement;updated.dateTime=d.updatedAt;updated.dataset.relativeTime='';updated.title=new Intl.DateTimeFormat('tr-TR',{timeZone:d.timeZone||'UTC',dateStyle:'long',timeStyle:'medium'}).format(new Date(d.updatedAt))+' · '+(d.timeZone||'UTC');meta.replaceChildren(icon('clock'),document.createTextNode('Son güncelleme: '),updated);
-  for(const [i,v] of [d.totals[0],d.totals[2],d.totals[1]].entries()){document.querySelector(`[data-metric-value="${i}"]`)!.textContent=fmt(v);document.querySelector(`[data-metric-note="${i}"]`)!.textContent=`${labels[d.period]} · ${['aktif ziyaretçi','toplam görüntüleme','ilk kez gelen'][i]}`;}
+  for(const [i,v] of [d.totals[0],d.totals[2],d.totals[1],d.returningUsers].entries()){document.querySelector(`[data-metric-value="${i}"]`)!.textContent=fmt(v);document.querySelector(`[data-metric-note="${i}"]`)!.textContent=`${labels[d.period]} · ${['aktif kullanıcı','toplam görüntüleme','ilk kez gelen','yeniden gelen'][i]}`;}
+  document.querySelector('[data-metric-value="4"]')!.textContent=percent(d.engagement.rate,1);
+  const seconds=d.engagement.averageSeconds===null?null:Math.round(d.engagement.averageSeconds);
+  document.querySelector('[data-metric-value="5"]')!.textContent=seconds===null?'—':seconds<60?`${seconds} sn`:`${Math.floor(seconds/60)} dk ${seconds%60} sn`;
+  for(const [i,value] of [d.readingDepth.perUser,d.readingDepth.perSession].entries())document.querySelector(`[data-metric-value="${i+6}"]`)!.textContent=new Intl.NumberFormat('tr-TR',{maximumFractionDigits:2}).format(value);
   const periods=el('div','','analytics-periods');periods.setAttribute('aria-label','Dönemlere göre aktif ziyaretçi');for(const [key,name] of Object.entries(labels)){const item=el('div','','analytics-period'+(d.period===key?' is-selected':''));item.append(el('span',name),el('strong',fmt(d.summary[key])));item.title='Aktif ziyaretçi';periods.append(item);}root!.append(periods);
   const chartGrid=el('div','','analytics-chart-grid'),chart=el('section','','panel analytics-panel');chartGrid.append(chart);
   const deviceNames:Record<string,string>={desktop:'Bilgisayar',mobile:'Mobil',tablet:'Tablet'},deviceIcons:Record<string,string>={desktop:'laptop',mobile:'mobile',tablet:'tablet'};
@@ -72,7 +76,19 @@ if(root){
   news.classList.add('analytics-news');
   if(d.articles.length)news.append(table(['Haber','Görüntüleme'],d.articles.map((a,i)=>{const cell=el('div','','analytics-article-name'),copy=el('div','','analytics-article-copy'),link=el('a',a.title) as HTMLAnchorElement;link.href=a.url;copy.append(link);const thumb=el('span','','analytics-article-thumb');if(a.thumbnail){const img=document.createElement('img');img.src=a.thumbnail;img.alt='';img.width=55;img.height=43;img.loading='lazy';img.decoding='async';img.addEventListener('error',()=>img.replaceWith(icon('news')),{once:true});thumb.append(img);}else thumb.append(icon('news'));thumb.append(el('span',String(i+1).padStart(2,'0'),'analytics-article-rank'));cell.append(thumb,copy);return [cell,el('span',fmt(a.views),'analytics-article-views')];})));else news.append(empty('Henüz haber verisi yok','Yayınlanmış haberler okundukça sıralama burada oluşacak.'));
   const geo=panel('Okurlar nerede?','globe','Ülke ve şehirlere göre kişi sayısı','İlk 20'),geoButtons=el('div','','analytics-segment'),geoBody=el('div','','analytics-geo-list');geoButtons.setAttribute('role','group');geoButtons.setAttribute('aria-label','Konum dağılımı');const buttons:HTMLButtonElement[]=[];
-  for(const [i,key] of (['countries','cities'] as const).entries()){const b=el('button',i===0?'Ülkeler':'Şehirler') as HTMLButtonElement;b.type='button';b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{buttons.forEach((v,j)=>v.setAttribute('aria-pressed',String(i===j)));geoBody.replaceChildren(rankList(d[key],r=>r.dimensions[0],r=>i===0?'country:'+r.dimensions[0]:'pin'));});buttons.push(b);geoButtons.append(b);}geo.querySelector('.analytics-panel-heading')!.append(geoButtons);geoBody.append(rankList(d.countries,r=>r.dimensions[0],r=>'country:'+r.dimensions[0]));geo.append(geoBody);lower.append(news,geo);root!.append(lower);
+  for(const [i,key] of (['countries','cities'] as const).entries()){const b=el('button',i===0?'Ülkeler':'Şehirler') as HTMLButtonElement;b.type='button';b.setAttribute('aria-pressed',String(i===0));b.addEventListener('click',()=>{buttons.forEach((v,j)=>v.setAttribute('aria-pressed',String(i===j)));geoBody.replaceChildren(rankList(d[key],r=>r.dimensions[0],r=>i===0?'country:'+r.dimensions[0]:'pin'));});buttons.push(b);geoButtons.append(b);}geo.querySelector('.analytics-panel-heading')!.append(geoButtons);geoBody.append(rankList(d.countries,r=>r.dimensions[0],r=>'country:'+r.dimensions[0]));geo.append(geoBody);lower.append(news,channels);acquisition.replaceChildren(sources,geo);root!.replaceChildren(periods,lower,chartGrid,acquisition);
+  if(d.articles.length){
+   const articleTraffic=panel('Haberlerin trafik kaynakları','news','En çok okunan 5 haber · görüntüleme payı');
+   for(const article of d.articles){
+    const detail=el('details','','analytics-article-sources'),summary=el('summary',article.title),groups=new Map<string,number>();
+    for(const row of article.sources){const channel=row.dimensions[1],group=['Organic Social','Paid Social'].includes(channel)?'Sosyal medya':channel==='Organic Search'?'Organik arama':channel==='Direct'?'Doğrudan':channel==='Referral'?'Yönlendirme':'Diğer';groups.set(group,(groups.get(group)||0)+row.values[0]);}
+    const rows=['Organik arama','Doğrudan','Sosyal medya','Yönlendirme','Diğer'].map(name=>({dimensions:[name],values:[groups.get(name)||0]}));
+    const total=rows.reduce((sum,row)=>sum+row.values[0],0);summary.append(el('span',`${fmt(total)} görüntüleme`,'analytics-panel-tag'));detail.append(summary,rankList(rows,r=>r.dimensions[0],()=> 'chart-column',true));articleTraffic.append(detail);
+   }
+   articleTraffic.append(el('div','Kaynak, haberin okunduğu ziyaretin geliş yoludur. Sosyal medya ücretli ve organik trafiği içerir.','analytics-panel-foot'));
+   if(d.articleSourcesLimited)articleTraffic.append(el('p','Google bazı kaynak verilerini göstermiyor; paylar görünen veriler üzerinden hesaplanır.','analytics-panel-foot'));
+   lower.after(articleTraffic);
+  }
   if(d.thresholded||d.pagesTruncated)root!.append(el('p','Google bazı bilgileri paylaşmadığı veya liste sınırına ulaşıldığı için tüm sonuçlar görünmeyebilir.','analytics-panel-foot'));
  }
  let generation=0,controller:AbortController|undefined,liveBusy=false,stopped=false,timer:ReturnType<typeof setTimeout>;

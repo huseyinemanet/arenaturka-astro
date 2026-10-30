@@ -14,10 +14,10 @@ test('realtime is single flight, cached for 45 seconds, explicitly covers 30 min
  f.advance(44999);await f.service.realtime();assert.equal(f.count(),1);f.advance(1);await f.service.realtime();assert.equal(f.count(),2);
 });
 test('historical uses property-relative inclusive dates and period totals, not sums',async()=>{
- const f=fixture();const [a,b]=await Promise.all([f.service.historical('7d'),f.service.historical('7d')]);assert.deepEqual(a,b);assert.equal(a.summary['7d'],12);assert.equal(a.timeZone,'Europe/Istanbul');assert.equal(f.count(),12);
+ const f=fixture();const [a,b]=await Promise.all([f.service.historical('7d'),f.service.historical('7d')]);assert.deepEqual(a,b);assert.equal(a.summary['7d'],12);assert.equal(a.timeZone,'Europe/Istanbul');assert.equal(f.count(),13);
  assert.deepEqual(PERIODS['7d'],['6daysAgo','today']);assert.deepEqual(PERIODS['30d'],['29daysAgo','today']);
  const source=f.requests.find(x=>x.req.dimensions.some(d=>d.name==='sessionSource'));assert.deepEqual(source.req.metrics,[{name:'sessions'}]);
- await f.service.historical('7d');assert.equal(f.count(),12);f.advance(600000);await f.service.historical('7d');assert.equal(f.count(),24);
+ await f.service.historical('7d');assert.equal(f.count(),13);f.advance(600000);await f.service.historical('7d');assert.equal(f.count(),26);
  assert.throws(()=>f.service.historical('__proto__'),/period/);
 });
 test('quota errors are redacted, cached and block more upstream calls',async()=>{
@@ -39,4 +39,26 @@ test('outer timeout bounds hung auth initialization without freeing upstream cap
  let calls=0;const service=createAnalyticsService({client:{runReport:()=>{calls++;return new Promise(()=>{});},runRealtimeReport:()=>{calls++;return new Promise(()=>{});}},property:'properties/123',deadlineMs:10});
  await assert.rejects(service.realtime(),/unavailable/);await assert.rejects(service.historical('today'),/unavailable/);assert.equal(calls,2);
  await assert.rejects(service.historical('yesterday'));assert.equal(calls,2);
+});
+
+test('engagement uses active users as denominator and returning users are measured independently',async()=>{
+ const requests=[];
+ const service=createAnalyticsService({property:'properties/123',client:{runReport:async(req)=>{
+  requests.push(req);let values=['10'];
+  if(req.metrics.some(m=>m.name==='engagementRate'))values=['10','8','30','0.6','125','3','1.5'];
+  if(req.dimensions.some(d=>d.name==='newVsReturning'))values=['7'];
+  return [{rows:[{metricValues:values.map(value=>({value}))}]}];
+ }}});
+ const d=await service.historical('today');assert.deepEqual(d.totals,[10,8,30]);assert.deepEqual(d.engagement,{rate:0.6,averageSeconds:12.5});assert.equal(d.returningUsers,7);assert.deepEqual(d.readingDepth,{perUser:3,perSession:1.5});
+ assert.equal(requests.find(r=>r.dimensionFilter)?.dimensionFilter.filter.stringFilter.value,'returning');
+});
+test('empty engagement has no average and no invalid numeric values',async()=>{
+ const f=fixture({runReport:async()=>[{}]});const d=await f.service.historical('today');assert.deepEqual(d.engagement,{rate:0,averageSeconds:null});assert.equal(d.returningUsers,0);
+});
+
+test('article source reporting filters known paths, shares cache and preserves view attribution',async()=>{
+ const f=fixture();await Promise.all([f.service.articleSources('7d',['/one','/two']),f.service.articleSources('7d',['/two','/one'])]);assert.equal(f.count(),1);
+ const req=f.requests[0].req;assert.deepEqual(req.dimensions,[{name:'pagePath'},{name:'sessionDefaultChannelGroup'}]);assert.deepEqual(req.metrics,[{name:'screenPageViews'}]);assert.deepEqual(req.dimensionFilter.filter.inListFilter.values,['/one','/two']);
+ assert.deepEqual(await f.service.articleSources('7d',[]),{rows:[],limited:false});assert.equal(f.count(),1);
+ f.advance(600000);await f.service.articleSources('7d',['/one','/two']);assert.equal(f.count(),2);
 });

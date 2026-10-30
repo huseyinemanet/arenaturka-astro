@@ -28,7 +28,7 @@ allowlists, so GA credentials are confined to the supervisor/web process.
 
 ## Reports and meaning
 
-All user counts are `activeUsers`, explicitly labeled. Today, yesterday, 7-day and
+Primary user counts are `activeUsers`, explicitly labeled. Today, yesterday, 7-day and
 30-day counts are independent aggregate reports, never sums of daily unique users.
 `newUsers` and `screenPageViews` are selected-period totals. This is the existing
 web property's page views; no app stream is added. Channels use
@@ -131,3 +131,27 @@ deployment tests, typecheck (zero errors/warnings), production build and built H
 authorization/setup check passed. Analytics client JavaScript is 5,626 bytes gzip;
 client output contains neither private-key markers nor the Google Data API SDK.
 Backend authentication, caching and tracking are unchanged. No deployment performed.
+
+## Eight-metric local dashboard
+
+The default period is today. Active users, page views, the top five published
+articles and session acquisition channels are prioritized. Engagement rate is the
+GA4 `engagementRate` fraction, formatted as a percentage. Average engagement time
+is `userEngagementDuration / activeUsers` in seconds for the selected period,
+not session duration or time per article. A zero denominator displays no average.
+Returning users are queried independently as `totalUsers` with an exact
+`newVsReturning = returning` filter. New users remain `newUsers`; these groups
+may overlap, so they are not a partition and returning is never total minus new.
+The additional returning-user report shares the historical cache, quota and
+single-flight protection. No tracking or authentication changes are made.
+
+Metric definitions: https://developers.google.com/analytics/devguides/reporting/data/v1/api-schema
+Average calculation: https://developers.google.com/analytics/devguides/reporting/data/v1/predefined-reports
+
+Reading depth uses GA4 screenPageViewsPerUser (per active user) and
+screenPageViewsPerSession, including repeated views across all site pages, not
+only articles or distinct pages. Per-article acquisition uses pagePath and
+sessionDefaultChannelGroup with screenPageViews, filtered to the current top
+five published paths, cached for ten minutes. Social combines organic and paid;
+all remaining channels are retained under Other. Percentages use the returned
+view total; the UI warns if Google applies thresholds or truncates rows.

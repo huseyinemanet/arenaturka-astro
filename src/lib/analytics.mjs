@@ -55,6 +55,15 @@ export function createAnalyticsService({client,property,now=Date.now,deadlineMs=
  }
  const report=(period,dimensions,metrics,extra={})=>call('runReport',{dateRanges:[{startDate:PERIODS[period][0],endDate:PERIODS[period][1]}],dimensions:names(dimensions),metrics:names(metrics),...extra});
  return {
+  articleSources:(period,paths)=>{
+   if(!Object.hasOwn(PERIODS,period))throw new AnalyticsError('period',400);
+   const values=[...new Set(paths)].filter(p=>typeof p==='string'&&p.startsWith('/')&&!p.startsWith('//')).slice(0,5).sort();
+   if(!values.length)return Promise.resolve({rows:[],limited:false});
+   return cached('article-sources:'+period+JSON.stringify(values),600000,async()=>{
+    const r=await report(period,['pagePath','sessionDefaultChannelGroup'],['screenPageViews'],{dimensionFilter:{filter:{fieldName:'pagePath',inListFilter:{values,caseSensitive:true}}},limit:200,orderBys:[{metric:{metricName:'screenPageViews'},desc:true}]});
+    return {rows:reportRows(r),limited:Number(r.rowCount||0)>200||!!r.metadata?.subjectToThresholding||!!r.metadata?.dataLossFromOtherRow};
+   });
+  },
   realtime:()=>cached('realtime',45000,async()=>{const r=await call('runRealtimeReport',{metrics:names(['activeUsers']),minuteRanges:[{startMinutesAgo:29,endMinutesAgo:0}]});return {activeUsers:reportRows(r)[0]?.values[0]||0,updatedAt:new Date(now()).toISOString()};}),
   historical:period=>{
    if(!Object.hasOwn(PERIODS,period))throw new AnalyticsError('period',400);
@@ -64,7 +73,11 @@ export function createAnalyticsService({client,property,now=Date.now,deadlineMs=
      for(const key of Object.keys(PERIODS)){const r=await report(key,[],['activeUsers']);values[key]=reportRows(r)[0]?.values[0]||0;timeZone=r.metadata?.timeZone||timeZone;}
      return {values,timeZone};
     });
-    const totals=await report(period,[],['activeUsers','newUsers','screenPageViews']);
+    const totals=await report(period,[],['activeUsers','newUsers','screenPageViews','engagementRate','userEngagementDuration','screenPageViewsPerUser','screenPageViewsPerSession']);
+    const returning=await report(period,['newVsReturning'],['totalUsers'],{dimensionFilter:{filter:{fieldName:'newVsReturning',stringFilter:{matchType:'EXACT',value:'returning'}}}});
+    const totalValues=reportRows(totals)[0]?.values||[0,0,0,0,0];
+    const engagement={rate:totalValues[3]||0,averageSeconds:totalValues[0]>0?(totalValues[4]||0)/totalValues[0]:null};
+    const returningUsers=reportRows(returning).reduce((sum,row)=>sum+row.values[0],0);
     const trend=await report(period,['date'],['activeUsers','screenPageViews'],{orderBys:[{dimension:{dimensionName:'date'}}],keepEmptyRows:true});
     const groups={};let thresholded=false;
     for(const [key,dimensions,metrics,limit] of [
@@ -76,7 +89,7 @@ export function createAnalyticsService({client,property,now=Date.now,deadlineMs=
      groups[key]=reportRows(r);thresholded ||= !!r.metadata?.subjectToThresholding||!!r.metadata?.dataLossFromOtherRow;
      if(key==='pages')groups.pagesTruncated=Number(r.rowCount||0)>limit;
     }
-    return {period,timeZone:totals.metadata?.timeZone||summaries.timeZone,summary:summaries.values,totals:reportRows(totals)[0]?.values||[0,0,0],trend:reportRows(trend),...groups,thresholded,updatedAt:new Date(now()).toISOString()};
+    return {period,timeZone:totals.metadata?.timeZone||summaries.timeZone,summary:summaries.values,totals:totalValues.slice(0,3),engagement,returningUsers,readingDepth:{perUser:totalValues[5]||0,perSession:totalValues[6]||0},trend:reportRows(trend),...groups,thresholded,updatedAt:new Date(now()).toISOString()};
    });
   }
  };
