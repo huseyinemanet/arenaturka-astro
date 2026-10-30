@@ -1,6 +1,7 @@
 ---
 import PublicImage from './PublicImage.astro';
 import PostCard from './PostCard.astro';
+import RelatedCarousel from '../RelatedCarousel';
 import {icon} from '../../lib/icons.mjs';
 import {postValues} from '../../lib/native-page-data';
 import type {PostTemplateSource} from '../../lib/render-models';
@@ -10,17 +11,14 @@ const {mode,posts}=Astro.props;
 {mode==='talking'?<section class="article-talking" aria-labelledby="article-talking-title">
  <header class="article-discovery-heading"><h2 id="article-talking-title">Şu an konuşulanlar</h2><p class="discovery-note">Son 30 günde yorum alan haberler</p></header>
  {posts.length?<ol>{posts.map(post=>{const v=postValues(post);return <li><a href={v.url}><PublicImage attributes={{src:v.cover,alt:'',width:'64',height:'64',loading:'lazy'}} priority={false}/><span><h3>{post.title}</h3><span class="discovery-note">{post.recent_comments} yeni yorum</span></span></a></li>;})}</ol>:<p class="talking-empty">Son 30 günde henüz yorum yok. Bir habere yorum yaparak sohbeti başlat.</p>}
-</section>:mode==='related'?posts.length>0&&<section class="article-recommendations" data-related-carousel aria-roledescription="carousel" aria-labelledby="article-related-title">
+</section>:mode==='related'?posts.length>0&&<section class="article-recommendations" aria-labelledby="article-related-title">
  <header class="article-discovery-heading article-related-heading"><h2 id="article-related-title">Okumaya devam et</h2></header>
- <div class="article-carousel-window"><div class="at-18g74zb" data-related-track>{posts.map((post,index)=><div class="at-161fcob" data-recommendation-reason={post.recommendation_reason}><div class="ssr-variant"><div class="at-1d44k8c-container"><PostCard post={post} kind={index%3===0?'related0':index%3===1?'related1':'related2'} priority={false}/></div></div></div>)}</div></div>
- <nav class="article-carousel-dots" data-related-dots aria-label="Önerilen haber grupları" hidden></nav>
+ <RelatedCarousel client:visible><div class="at-18g74zb" data-related-track>{posts.map((post,index)=><div class="at-161fcob" role="group" aria-roledescription="slayt" aria-label={`${index+1} / ${posts.length}`} data-slot="carousel-item" data-recommendation-reason={post.recommendation_reason}><div class="ssr-variant"><div class="at-1d44k8c-container"><PostCard post={post} kind={index%3===0?'related0':index%3===1?'related1':'related2'} priority={false}/></div></div></div>)}</div></RelatedCarousel>
 </section>:posts.length>0&&<aside class="article-next" data-article-next hidden aria-label="Sonraki haber">
  <div class="article-next-top"><span class="article-next-label"><Fragment set:html={icon('news',{size:14})}/>Sonraki haber</span><button type="button" data-next-dismiss aria-label="Sonraki haber kartını kapat"><Fragment set:html={icon('close',{size:16})}/></button></div>
  {posts.map(post=>{const v=postValues(post);return <a href={v.url}><PublicImage attributes={{src:v.cover,alt:'',width:'144',height:'108',loading:'lazy'}} priority={false}/><span><span class="discovery-category">{v.category}</span><strong>{post.title}</strong></span></a>;})}
 </aside>}
 <script>
  import {initArticleNext} from '../../lib/article-next';
- import {initRelatedCarousels} from '../../lib/article-carousel';
  initArticleNext();
- initRelatedCarousels();
 </script>
