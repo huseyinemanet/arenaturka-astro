@@ -1,3 +1,4 @@
+import {relativeTime} from './relative-time.mjs';
 import flagNames from './analytics-flags.json';
 import {mountTrafficChart,chartDate} from './analytics-chart';
 type Row={dimensions:string[];values:number[]};
@@ -30,7 +31,7 @@ if(root){
  let disposeChart:(()=>void)|undefined;
  function render(d:Report){
   disposeChart?.();root!.replaceChildren();
-  const meta=document.querySelector<HTMLElement>('#analytics-meta')!;meta.replaceChildren(icon('clock'),document.createTextNode(`${new Intl.DateTimeFormat('tr-TR',{timeZone:d.timeZone||'UTC',hour:'2-digit',minute:'2-digit'}).format(new Date(d.updatedAt))} güncellendi · ${d.timeZone||'GA4 saat dilimi'}`));
+  const meta=document.querySelector<HTMLElement>('#analytics-meta')!,updated=el('time',relativeTime(d.updatedAt)) as HTMLTimeElement;updated.dateTime=d.updatedAt;updated.dataset.relativeTime='';updated.title=new Intl.DateTimeFormat('tr-TR',{timeZone:d.timeZone||'UTC',dateStyle:'long',timeStyle:'medium'}).format(new Date(d.updatedAt))+' · '+(d.timeZone||'UTC');meta.replaceChildren(icon('clock'),document.createTextNode('Son güncelleme: '),updated);
   for(const [i,v] of [d.totals[0],d.totals[2],d.totals[1]].entries()){document.querySelector(`[data-metric-value="${i}"]`)!.textContent=fmt(v);document.querySelector(`[data-metric-note="${i}"]`)!.textContent=`${labels[d.period]} · ${['aktif ziyaretçi','toplam görüntüleme','ilk kez gelen'][i]}`;}
   const periods=el('div','','analytics-periods');periods.setAttribute('aria-label','Dönemlere göre aktif ziyaretçi');for(const [key,name] of Object.entries(labels)){const item=el('div','','analytics-period'+(d.period===key?' is-selected':''));item.append(el('span',name),el('strong',fmt(d.summary[key])));item.title='Aktif ziyaretçi';periods.append(item);}root!.append(periods);
   const chartGrid=el('div','','analytics-chart-grid'),chart=el('section','','panel analytics-panel');chartGrid.append(chart);
