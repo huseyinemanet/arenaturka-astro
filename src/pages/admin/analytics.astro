@@ -15,7 +15,7 @@ const icons=['google','facebook','instagram','twitter','users','eye','plus','act
    <section class="stat-card stat-highlight" aria-labelledby="live-title"><div class="stat-top"><span id="live-title">Şu an sitede</span><Icon name="activity" size={20}/></div><strong id="analytics-live-value" class="stat-value">…</strong><span class="stat-note">Son 30 dakika</span><span id="analytics-live-state" class="sr-only" role="status">Bağlanıyor…</span></section>
    {([['users','Aktif ziyaretçi','Aynı kişi yalnızca bir kez sayılır'],['eye','Sayfa görüntüleme','Sayfaların toplam açılma sayısı'],['plus','Yeni ziyaretçi','Siteye ilk kez gelenler']] as const).map(([icon,label,note],i)=><section class="stat-card" data-metric-card={i}><div class="stat-top"><span>{label}</span><Icon name={icon} size={20}/></div><strong class="stat-value" data-metric-value={i}>…</strong><span class="stat-note" data-metric-note={i}>{note}</span></section>)}
   </div>
-  <Alert id="analytics-notice" hidden role="status"><AlertDescription><span id="analytics-state" aria-live="polite">Rapor yükleniyor…</span></AlertDescription></Alert>
+  <Alert id="analytics-notice" hidden role="status"><AlertDescription><span class="analytics-notice-spinner" aria-hidden="true"></span><span id="analytics-state" aria-live="polite">Rapor yükleniyor…</span></AlertDescription></Alert>
   <div id="analytics-report" aria-busy="true"></div>
   <noscript><p>Raporları görüntülemek için JavaScript etkin olmalıdır.</p></noscript>
  </div>
