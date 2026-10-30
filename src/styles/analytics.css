@@ -60,3 +60,14 @@
 .analytics-dashboard :is(.analytics-rank-row,.analytics-device-row){padding:6px;margin:-6px;border-radius:6px;transition:background-color .15s}
 @media(hover:hover){.analytics-dashboard :is(.analytics-rank-row,.analytics-device-row):hover{background:var(--admin-state-hover,var(--muted))}}
 .analytics-dashboard :is(.analytics-rank-row,.analytics-device-row):focus-within{background:var(--admin-state-hover,var(--muted))}
+
+/* One neutral palette across cards, lists and tables; orange marks data. */
+.admin-surface .analytics-dashboard :is(.stat-card,.analytics-panel){color:var(--foreground);background:var(--background);border-color:var(--border)}
+.admin-surface .analytics-dashboard :is(.stat-top,.stat-value,.analytics-panel-title h2,.analytics-rank-name,.analytics-rank-value,.analytics-article-copy a,.admin-table td,.analytics-device-row,.analytics-device-row strong,.analytics-chart-summary strong,.analytics-period strong,.analytics-detail-copy>span){color:var(--foreground)}
+.admin-surface .analytics-dashboard :is(.stat-note,.analytics-toolbar,.analytics-period>span,.analytics-panel-caption,.analytics-panel-tag,.analytics-chart-summary span,.analytics-chart-footer,.analytics-device-summary>span,.analytics-device-row small,.analytics-rank-value small,.analytics-medium,.analytics-detail-copy small,.analytics-detail-count,.analytics-panel-foot,.analytics-footnote,.analytics-article-rank,.admin-table th){color:var(--muted-foreground)}
+.admin-surface .analytics-dashboard :is(.stat-top svg,.analytics-panel-title>svg,.analytics-icon-tile,.analytics-detail-icon,.analytics-device-row svg){color:var(--muted-foreground)}
+.admin-surface .analytics-dashboard :is(.admin-table th,.analytics-medium,.analytics-segment,.analytics-device-summary>.analytics-icon-tile){background:var(--muted)}
+.admin-surface .analytics-dashboard .admin-table :is(th,td){border-color:var(--border)}
+.admin-surface .analytics-dashboard .analytics-segment button[aria-pressed=true]{background:var(--background);color:var(--foreground)}
+.admin-surface .analytics-dashboard #analytics-live-value,.admin-surface .analytics-dashboard .analytics-article-copy a:hover{color:var(--primary)}
+@media(hover:hover){.admin-surface .analytics-dashboard .admin-table tbody tr:hover{background:var(--admin-state-hover)}}
