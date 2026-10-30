@@ -25,3 +25,12 @@
 .admin-surface #analytics-live-value{color:var(--primary)}
 
 .analytics-panel-foot,.analytics-footnote,.analytics-chart-footer{font-size:12px;line-height:1.6}
+
+/* Paired panels share a row height; mobile panels retain natural flow. */
+@media(min-width:701px){
+ .analytics-two-col{align-items:stretch}
+ .analytics-two-col>.analytics-panel{display:flex;flex-direction:column}
+ .analytics-two-col>.analytics-panel>.analytics-panel-heading{flex:none}
+ .analytics-two-col>.analytics-panel>.analytics-panel-foot{margin-top:auto}
+ .analytics-two-col>.analytics-panel>.analytics-geo-list{max-height:none;flex:1}
+}
