@@ -80,10 +80,19 @@ if(root){
   if(d.articles.length){
    const articleTraffic=panel('Haberlerin trafik kaynakları','news','En çok okunan 5 haber · görüntüleme payı');
    for(const article of d.articles){
-    const detail=el('details','','analytics-article-sources'),summary=el('summary',article.title),groups=new Map<string,number>();
+    const detail=el('details','','analytics-article-sources'),summary=el('summary'),groups=new Map<string,number>();
     for(const row of article.sources){const channel=row.dimensions[1],group=['Organic Social','Paid Social'].includes(channel)?'Sosyal medya':channel==='Organic Search'?'Organik arama':channel==='Direct'?'Doğrudan':channel==='Referral'?'Yönlendirme':'Diğer';groups.set(group,(groups.get(group)||0)+row.values[0]);}
     const rows=['Organik arama','Doğrudan','Sosyal medya','Yönlendirme','Diğer'].map(name=>({dimensions:[name],values:[groups.get(name)||0]}));
-    const total=rows.reduce((sum,row)=>sum+row.values[0],0);summary.append(el('span',`${fmt(total)} görüntüleme`,'analytics-panel-tag'));detail.append(summary,rankList(rows,r=>r.dimensions[0],()=> 'chart-column',true));articleTraffic.append(detail);
+    const total=rows.reduce((sum,row)=>sum+row.values[0],0),top=[...rows].sort((a,b)=>b.values[0]-a.values[0])[0];
+    const thumb=el('span','','analytics-source-thumb');
+    if(article.thumbnail){const img=document.createElement('img');img.src=article.thumbnail;img.alt='';img.loading='lazy';img.decoding='async';img.addEventListener('error',()=>img.replaceWith(icon('news')),{once:true});thumb.append(img);}else thumb.append(icon('news'));
+    const copy=el('span','','analytics-source-story');copy.append(el('span',article.title,'analytics-source-title'),el('small',total?`${top.dimensions[0]} · ${percent(top.values[0],total)}`:'Henüz kaynak verisi yok'));
+    const overview=el('span','','analytics-source-overview'),track=el('span','','analytics-source-stack');track.setAttribute('aria-hidden','true');
+    const breakdown=el('div','','analytics-source-breakdown'),sourceIcons=['search','home','chat','link','globe'];
+    rows.forEach((row,i)=>{const value=row.values[0],name=row.dimensions[0];if(value){const segment=el('span','','analytics-source-tone-'+i);segment.style.width=`${value/total*100}%`;track.append(segment);}
+     const item=el('div','','analytics-source-stat'),label=el('span','','analytics-source-stat-label');label.append(icon(sourceIcons[i]),el('span',name));const count=el('strong',fmt(value));count.append(el('small',percent(value,total)));item.append(label,count);breakdown.append(item);
+    });
+    overview.append(el('span',`${fmt(total)} görüntüleme`),track);const chevron=el('span','','analytics-detail-chevron');chevron.setAttribute('aria-hidden','true');summary.append(thumb,copy,overview,chevron);detail.append(summary,breakdown);articleTraffic.append(detail);
    }
    articleTraffic.append(el('div','Kaynak, haberin okunduğu ziyaretin geliş yoludur. Sosyal medya ücretli ve organik trafiği içerir.','analytics-panel-foot'));
    if(d.articleSourcesLimited)articleTraffic.append(el('p','Google bazı kaynak verilerini göstermiyor; paylar görünen veriler üzerinden hesaplanır.','analytics-panel-foot'));
