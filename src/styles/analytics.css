@@ -34,3 +34,8 @@
  .analytics-two-col>.analytics-panel>.analytics-panel-foot{margin-top:auto}
  .analytics-two-col>.analytics-panel>.analytics-geo-list{max-height:none;flex:1}
 }
+
+/* Report panels grow with their content instead of creating nested scrollers. */
+.analytics-dashboard .analytics-sources-table,.analytics-dashboard .analytics-geo-list,.analytics-dashboard .table-scroll{max-height:none;overflow:visible}
+.analytics-dashboard .admin-table{table-layout:fixed}
+.analytics-dashboard .admin-table :is(th,td){white-space:normal;overflow-wrap:anywhere}
