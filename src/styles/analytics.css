@@ -14,3 +14,8 @@
 @media(prefers-reduced-motion:reduce){.analytics-dashboard *{animation:none!important;transition:none!important}}@media(forced-colors:active){.analytics-rank-fill,.analytics-device-bar span{background:Highlight}.analytics-chart polyline{stroke:Highlight}}
 
 .analytics-news .admin-table{table-layout:fixed}.analytics-news .admin-table th:last-child{width:105px;letter-spacing:0}.analytics-news .analytics-article-copy a{overflow-wrap:anywhere}.analytics-news .analytics-article-copy small{max-width:100%}
+
+/* Compact report layout, retaining the shared admin table treatment. */
+.analytics-dashboard{--admin-space:12px;--admin-card-padding:12px}.admin-surface .analytics-metric{gap:10px}.analytics-metric-value{font-size:27px}.analytics-live-status{margin-top:-6px}.analytics-period{padding:9px 12px}.analytics-rank-list{gap:12px}.analytics-rank-track{margin-top:6px}.analytics-device-summary{padding:16px 12px 10px;gap:6px}.analytics-device-legend{gap:12px}.analytics-chart-summary strong{font-size:24px}.analytics-panel-caption{margin-top:0}.analytics-dashboard .admin-table th{font-size:11px;font-weight:500;letter-spacing:1px;background:#fafafa}.analytics-dashboard .admin-table td{padding:10px 12px}.analytics-article-copy a{font-weight:400}.analytics-country-flag{font-size:20px;line-height:1}.analytics-geo-list .analytics-icon-tile{border:0;background:transparent}.analytics-rank-fill,.analytics-device-bar span{transform-origin:left;animation:analytics-grow .65s ease-out both}@keyframes analytics-grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}@media(prefers-reduced-motion:reduce){.analytics-rank-fill,.analytics-device-bar span{animation:none}}
+
+.analytics-chart-summary .analytics-chart-peak strong{font-size:12px}
