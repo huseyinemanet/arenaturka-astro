@@ -15,16 +15,21 @@ export async function astroRenderer(){
  const directory=await mkdtemp(join(tmpdir(),'arena-astro-controls-'));
  const compiled=new Map();
  const container=await experimental_AstroContainer.create();
- // Contract tests compare server markup, including the real React tag component.
- // Hydration and the integration renderer are exercised by the production build.
+ // Render the actual React components and preserve Astro's trusted SSR slots.
+ // Browser tests exercise hydration; these contracts check the resulting markup.
  container.addServerRenderer({name:'@astrojs/react',renderer:{
   name:'@astrojs/react',
   check:Component=>typeof Component==='function',
   renderToStaticMarkup:async(Component,props,slots)=>{
-   if(slots&&Object.keys(slots).length)throw new Error('React slots require an integration render test');
-   return {html:renderToStaticMarkup(React.createElement(Component,props))};
+   const slotProps={};
+   for(const [name,value] of Object.entries(slots||{})){
+    const key=name==='default'?'children':name.replace(/[-_]([a-z])/g,(_,letter)=>letter.toUpperCase());
+    slotProps[key]=React.createElement('astro-slot',{name:name==='default'?undefined:name,dangerouslySetInnerHTML:{__html:String(value)}});
+   }
+   return {html:renderToStaticMarkup(React.createElement(Component,{...props,...slotProps}))};
   },
  }});
+ container.addClientRenderer({name:'@astrojs/react',entrypoint:'@astrojs/react/client.js'});
  async function compile(filename){
   filename=resolve(filename);
   if(compiled.has(filename))return compiled.get(filename);

@@ -41,7 +41,12 @@ async function compare(page,rows,options={},member=null){
  const legacy=hosts(nativePage(page,rows,options),member);
  const expected=page==='detail'?renderArticleTables(legacy):legacy;
  assert.equal(createHash('sha256').update(JSON.stringify(normalize(actual,page==='detail'))).digest('hex'),createHash('sha256').update(JSON.stringify(normalize(expected,page==='detail'))).digest('hex'),page+' '+JSON.stringify({featured:options.featured?.length,rows:rows.length,member:!!member}));
- assert.doesNotMatch(actual,/<astro-island/,'Presentation components are server rendered');
+ const islands=[...actual.matchAll(/<astro-island\b[^>]*>/g)].map(match=>match[0]);
+ if(page==='detail'){
+  assert.equal(islands.length,1,'Only the related carousel hydrates');
+  assert.match(islands[0],/RelatedCarousel/);
+  assert.match(islands[0],/client="visible"/);
+ }else assert.equal(islands.length,0,'Presentation components are server rendered');
 }
 
 test('Native home, archive, empty and about frames preserve the legacy DOM',async()=>{
