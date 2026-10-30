@@ -11,19 +11,27 @@ const icons=['google','facebook','instagram','twitter','users','eye','plus','act
  <div class="analytics-dashboard">
   <div class="page-heading"><div><h1>Analytics</h1><p class="muted">Kaç kişi geldi, hangi haberler okundu?</p></div><div class="analytics-filters"><label for="analytics-period" class="sr-only">Tarih aralığı</label><Control tag="select" id="analytics-period"><option value="today" selected>Bugün</option><option value="yesterday">Dün</option><option value="7d">Son 7 gün</option><option value="30d">Son 30 gün</option></Control><Control tag="button" id="analytics-retry" class="button secondary" title="Raporu yenile"><Icon name="refresh" size={16}/><span>Yenile</span></Control></div></div>
   <div class="analytics-toolbar"><span class="analytics-provider"><Icon name="chart-column" size={14}/> Google Analytics 4</span><span id="analytics-meta"><Icon name="clock" size={14}/> Veriler hazırlanıyor</span></div>
-  <div class="stat-grid analytics-overview">
-   {([['users','Aktif kullanıcılar','Kaç kişiye ulaştık?'],['eye','Sayfa görüntülemeleri','Sayfaların toplam açılma sayısı'],['plus','Yeni kullanıcılar','Siteye ilk kez gelenler'],['users','Geri dönen kullanıcılar','Daha önce de ziyaret edenler']] as const).map(([icon,label,note],i)=><section class="stat-card" data-metric-card={i}><div class="stat-top"><span>{label}</span><Icon name={icon} size={20}/></div><strong class="stat-value" data-metric-value={i}>…</strong><span class="stat-note" data-metric-note={i}>{note}</span></section>)}
-  </div>
-  <div class="stat-grid analytics-overview analytics-engagement">
-   <section class="stat-card"><div class="stat-top"><span>Etkileşim oranı</span><Icon name="activity" size={20}/></div><strong class="stat-value" data-metric-value="4">…</strong><span class="stat-note">İçerikle etkileşim kurulan ziyaretlerin payı</span></section>
-   <section class="stat-card"><div class="stat-top"><span>Ortalama etkileşim süresi</span><Icon name="clock" size={20}/></div><strong class="stat-value" data-metric-value="5">…</strong><span class="stat-note">Aktif kullanıcı başına, site ön plandayken</span></section>
-   <section class="stat-card stat-highlight" aria-labelledby="live-title"><div class="stat-top"><span id="live-title">Şu an sitede</span><Icon name="activity" size={20}/></div><strong id="analytics-live-value" class="stat-value">…</strong><span class="stat-note">Son 30 dakika</span><span id="analytics-live-state" class="sr-only" role="status">Bağlanıyor…</span></section>
-  </div>
-  <div class="analytics-depth">
-   <div><span>Kişi başına sayfa</span><strong data-metric-value="6">…</strong><small>Aktif kullanıcı başına görüntüleme</small></div>
-   <div><span>Oturum başına sayfa</span><strong data-metric-value="7">…</strong><small>Bir ziyaretteki ortalama görüntüleme</small></div>
-  </div>
-  <p class="analytics-reading-note">Tekrar açılan sayfalar sayılır. Yeni ve geri dönen grupları örtüşebilir.</p>
+  <section class="analytics-summary" aria-label="Ziyaret özeti">
+   <header class="analytics-summary-heading"><h2>Genel durum</h2><div class="analytics-live-inline"><span class="analytics-live-dot" aria-hidden="true"></span><strong id="analytics-live-value">…</strong><span>şu an sitede</span><small>Son 30 dakika</small><span id="analytics-live-state" class="sr-only" role="status">Bağlanıyor…</span></div></header>
+   <div class="analytics-summary-groups">
+    <section class="analytics-summary-group"><h3><Icon name="users" size={16}/> Ziyaretçiler</h3>
+     <div class="analytics-summary-main"><span>Aktif kullanıcılar</span><strong data-metric-value="0">…</strong><small data-metric-note="0">Kaç kişiye ulaştık?</small></div>
+     <div class="analytics-summary-row"><span>Yeni kullanıcılar</span><strong data-metric-value="2">…</strong><span class="sr-only" data-metric-note="2"></span></div>
+     <div class="analytics-summary-row"><span>Geri dönenler</span><strong data-metric-value="3">…</strong><span class="sr-only" data-metric-note="3"></span></div>
+    </section>
+    <section class="analytics-summary-group"><h3><Icon name="eye" size={16}/> Okuma alışkanlığı</h3>
+     <div class="analytics-summary-main"><span>Sayfa görüntülemeleri</span><strong data-metric-value="1">…</strong><small data-metric-note="1">Toplam görüntüleme</small></div>
+     <div class="analytics-summary-row" title="Aktif kullanıcı başına görüntüleme"><span>Kişi başına sayfa</span><strong data-metric-value="6">…</strong></div>
+     <div class="analytics-summary-row" title="Bir ziyaretteki ortalama görüntüleme"><span>Oturum başına sayfa</span><strong data-metric-value="7">…</strong></div>
+    </section>
+    <section class="analytics-summary-group"><h3><Icon name="activity" size={16}/> Etkileşim</h3>
+     <div class="analytics-summary-main"><span>Etkileşim oranı</span><strong data-metric-value="4">…</strong><small>İçerikle etkileşim kurulan ziyaretler</small></div>
+     <div class="analytics-summary-row"><span>Ortalama süre</span><strong data-metric-value="5">…</strong></div>
+     <p class="analytics-summary-hint">Aktif kullanıcı başına, site ön plandayken</p>
+    </section>
+   </div>
+   <p class="analytics-summary-note">Tekrar açılan sayfalar sayılır. Yeni ve geri dönen grupları örtüşebilir.</p>
+  </section>
   <Alert id="analytics-notice" hidden role="status"><AlertDescription><span class="analytics-notice-spinner" aria-hidden="true"></span><span id="analytics-state" aria-live="polite">Rapor yükleniyor…</span></AlertDescription></Alert>
   <div id="analytics-report" aria-busy="true"></div>
   <noscript><p>Raporları görüntülemek için JavaScript etkin olmalıdır.</p></noscript>
