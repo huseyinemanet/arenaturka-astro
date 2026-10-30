@@ -1,6 +1,7 @@
 import type {APIRoute} from 'astro';
 import {analyticsService,AnalyticsError,articleRanking,PERIODS} from '../../../lib/analytics.mjs';
 import {adminUnauthorized} from '../../../lib/admin-authorization.mjs';
+import {mediaPreview} from '../../../lib/media-preview.mjs';
 import {all} from '../../../lib/db.mjs';
 export const GET:APIRoute=async({locals,params,url})=>{
  if(!locals.admin)return adminUnauthorized();
@@ -12,7 +13,9 @@ export const GET:APIRoute=async({locals,params,url})=>{
   if(params.kind==='realtime')return Response.json({state:'ready',...await service.realtime()},{headers});
   const data=await service.historical(period);
   const {pages,...publicData}=data;
-  const articles=articleRanking(pages,all("SELECT slug,title FROM posts WHERE status='published'"));
+  const posts=all("SELECT slug,title,cover FROM posts WHERE status='published'");
+  const covers=new Map(posts.map(p=>['/'+p.slug,p.cover]));
+  const articles=articleRanking(pages,posts).map(article=>({...article,thumbnail:mediaPreview(covers.get(article.url),160)||null}));
   return Response.json({state:'ready',...publicData,articles},{headers});
  }catch(error){
   const safe=error instanceof AnalyticsError?error:new AnalyticsError('unavailable');

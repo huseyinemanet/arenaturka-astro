@@ -1,0 +1,6 @@
+Local brand assets for the admin analytics source list.
+Bing: https://www.bing.com/favicon.ico
+Yandex: https://yandex.com/favicon.ico
+Yahoo: https://s.yimg.com/favicon.ico
+Downloaded 2026-10-30. Brand marks remain the property of their owners.
+Other supported logos use the existing Nucleo Social Media catalog.
