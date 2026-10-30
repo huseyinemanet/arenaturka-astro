@@ -17,7 +17,7 @@ const icons=['users','eye','plus','activity','globe','pin','search','home','link
   </div>
   <Alert id="analytics-notice" hidden role="status"><AlertDescription><span id="analytics-state" aria-live="polite">Rapor yükleniyor…</span></AlertDescription></Alert>
   <div id="analytics-report" aria-busy="true"></div>
-  <div class="analytics-footnote"><Icon name="shield" size={14}/><span>Bugünün sayıları gün içinde değişebilir. Ziyaretçi sayısı, Google’ın aktif saydığı kişileri gösterir. Aynı kişi farklı günlerde veya yerlerde görünebildiği için bu satırları toplamak toplam kişi sayısını vermez.</span></div>
+  <div class="analytics-footnote"><Icon name="shield" size={14}/><span>Bugünün verileri henüz tamamlanmadı. Aynı kişi birden fazla satırda yer alabilir; satırları toplamayın.</span></div>
   <noscript><p>Raporları görüntülemek için JavaScript etkin olmalıdır.</p></noscript>
  </div>
  {icons.map(name=><template id={'analytics-icon-'+name}><Icon name={name} size={16}/></template>)}
