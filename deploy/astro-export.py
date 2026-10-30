@@ -21,7 +21,7 @@ def main():
   for name,digest in rows:
    if media.get(name,{}).get('sha256')!=digest:raise RuntimeError('Media mismatch: '+name)
   with tarfile.open(source_path,'w:gz') as t:
-   for name in ['dist','.dockerignore','.gitignore','components.json','AGENTS.md','Dockerfile','Dockerfile.release','Dockerfile.release.dockerignore','OPERATIONS.md','compose.yaml','astro.config.mjs','tsconfig.json','package.json','package-lock.json','src','public','scripts','deploy','docs','.google-oauth.env','.cloudinary.env','.member-mail.env']:
+   for name in ['dist','.dockerignore','.gitignore','components.json','AGENTS.md','Dockerfile','Dockerfile.release','Dockerfile.release.dockerignore','OPERATIONS.md','compose.yaml','astro.config.mjs','tsconfig.json','package.json','package-lock.json','src','public','scripts','deploy','docs','.google-oauth.env','.cloudinary.env','.member-mail.env','.ga4.env']:
     if (APP/name).exists():t.add(APP/name,arcname=name,filter=lambda info:None if Path(info.name).name.startswith('._') else info)
    for name in ['arenaturka-astro-export','arenaturka-astro-status']:
     p=Path('/usr/local/sbin')/name

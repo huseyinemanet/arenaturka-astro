@@ -27,6 +27,8 @@ services:
       - .google-oauth.env
       - .cloudinary.env
       - .member-mail.env
+      - path: .ga4.env
+        required: false
     environment:
       SERVER_BACKUPS: "off"
       SITE_ENV: production

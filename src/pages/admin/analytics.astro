@@ -1,0 +1,17 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Control from '../../components/controls/Control.astro';
+---
+<Admin title="Analytics" active="analytics">
+ <div class="page-heading"><div><h1>Analytics</h1><p class="muted">GA4 trafik raporları</p></div><div class="analytics-filters"><label for="analytics-period">Tarih aralığı</label><Control tag="select" id="analytics-period"><option value="today">Bugün</option><option value="yesterday">Dün</option><option value="7d" selected>7 gün</option><option value="30d">30 gün</option></Control><Control tag="button" id="analytics-retry" class="button">Yenile</Control></div></div>
+ <section class="panel analytics-live" aria-labelledby="live-title"><div><h2 id="live-title" class="admin-section-title">Son 30 dakika</h2><p class="muted">Aktif kullanıcı · 45 saniyede bir yenilenir</p></div><strong id="analytics-live-value" class="stat-value">…</strong><span id="analytics-live-state" role="status">Yükleniyor</span></section>
+ <p id="analytics-state" role="status" aria-live="polite">Rapor yükleniyor…</p>
+ <div id="analytics-report" aria-busy="true"></div>
+ <noscript><p>Raporları görüntülemek için JavaScript etkin olmalıdır.</p></noscript>
+</Admin>
+<style is:global>
+ .analytics-filters{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.analytics-live{display:flex;gap:24px;align-items:center;padding:20px;margin-bottom:20px;flex-wrap:wrap}.analytics-live p{margin:6px 0 0}.analytics-panel{padding:20px;margin-bottom:20px;min-width:0}.analytics-panels{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}.analytics-table-scroll{overflow:auto}.analytics-table{width:100%;border-collapse:collapse;font-size:14px}.analytics-table th,.analytics-table td{text-align:left;padding:12px 8px;border-bottom:1px solid var(--border,#e5e7eb);overflow-wrap:anywhere}.analytics-table td:last-child,.analytics-table th:last-child{text-align:right;font-variant-numeric:tabular-nums}.analytics-chart{width:100%;height:180px;color:var(--primary,#e75225)}.analytics-meta{margin:12px 0 20px}.analytics-empty{padding:24px 0}.analytics-period-note{font-size:13px}.analytics-chart-labels{display:flex;justify-content:space-between}.analytics-panel details{margin-top:16px}.analytics-table a{color:inherit;text-decoration:underline}.analytics-stat{padding:20px}.analytics-stat .stat-value{display:block;margin-top:12px}@media(max-width:700px){.analytics-panels{grid-template-columns:1fr}.analytics-filters{width:100%}.analytics-live{gap:12px}.analytics-table th,.analytics-table td{padding:10px 4px}}
+</style>
+<script>
+ import '../../lib/analytics-dashboard';
+</script>
