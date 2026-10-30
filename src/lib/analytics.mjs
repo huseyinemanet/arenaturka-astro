@@ -89,5 +89,5 @@ export async function analyticsService(){
 }
 export function articleRanking(rows,articles){
  const known=new Map(articles.map(p=>['/'+p.slug,p]));
- return rows.flatMap(row=>{const path=row.dimensions[0],post=known.get(path);return post?[{title:post.title,url:path,views:row.values[0]}]:[];}).sort((a,b)=>b.views-a.views).slice(0,10);
+ return rows.flatMap(row=>{const path=row.dimensions[0],post=known.get(path);return post?[{title:post.title,url:path,views:row.values[0]}]:[];}).sort((a,b)=>b.views-a.views).slice(0,5);
 }
