@@ -141,6 +141,20 @@ class SaveDraftTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             CmsClient('arena_admin=x\r\nInjected: 1')
 
+    def test_session_cookie_comes_from_environment_or_private_file_only(self):
+        path = self.room.root / 'cms-cookie'
+        self.assertEqual(newsroom_draft.session_cookie(self.room, {}), '')
+        self.assertEqual(newsroom_draft.session_cookie(self.room, {'ARENATURKA_CMS_COOKIE': 'arena_member=env'}), 'arena_member=env')
+        path.write_text('arena_member=abc\n')
+        path.chmod(0o644)
+        with self.assertRaisesRegex(ValueError, 'chmod 600'):
+            newsroom_draft.session_cookie(self.room, {})
+        path.chmod(0o600)
+        self.assertEqual(newsroom_draft.session_cookie(self.room, {}), 'arena_member=abc')
+        path.write_text('PHPSESSID=x; arena_member=abc')
+        with self.assertRaisesRegex(ValueError, 'one arena_member'):
+            newsroom_draft.session_cookie(self.room, {})
+
     def test_client_sends_same_origin_json_and_never_follows_redirects(self):
         seen = []
 

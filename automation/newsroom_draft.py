@@ -35,7 +35,7 @@ class CmsClient:
 
     def __init__(self, cookie, base=SITE, opener=None):
         if not cookie or any(ord(c) < 32 or ord(c) == 127 for c in cookie):
-            raise ValueError('cms_session_required: provide the existing CMS session in ARENATURKA_CMS_COOKIE')
+            raise ValueError('cms_session_required: provide the existing CMS session in .editorial/cms-cookie or ARENATURKA_CMS_COOKIE')
         self.cookie, self.base = cookie, base
         self.opener = opener or urllib.request.build_opener(NoRedirect)
 
@@ -176,6 +176,22 @@ def verified_receipt(act, room, client, key, reason, slot, prior, body, request_
             'preview_path': draft.get('preview'), 'evidence': evidence}
 
 
+def session_cookie(room, environ=os.environ):
+    """The environment wins; otherwise a private .editorial/cms-cookie written by the user."""
+    if environ.get('ARENATURKA_CMS_COOKIE'):
+        return environ['ARENATURKA_CMS_COOKIE']
+    path = room.root / 'cms-cookie'
+    if not path.exists():
+        return ''
+    info = path.lstat()
+    if not path.is_file() or path.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise ValueError('cms-cookie must be a private regular file (chmod 600)')
+    value = path.read_text().strip()
+    if not value.startswith(('arena_member=', 'arena_admin=')) or ';' in value:
+        raise ValueError('cms-cookie must hold one arena_member= or arena_admin= value')
+    return value
+
+
 def main(argv=None):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from newsroom import Newsroom
@@ -187,7 +203,7 @@ def main(argv=None):
     try:
         room = Newsroom()
         result = save_draft(room, args.token, json.loads(args.event.read_text()),
-                            CmsClient(os.environ.get('ARENATURKA_CMS_COOKIE', '')))
+                            CmsClient(session_cookie(room)))
     except (OSError, ValueError, TypeError, KeyError) as error:
         result = {'ok': False, 'error': str(error)}
     print(json.dumps(result, ensure_ascii=False, indent=2))
