@@ -145,13 +145,13 @@ class SaveDraftTests(unittest.TestCase):
         path = self.room.root / 'cms-cookie'
         self.assertEqual(newsroom_draft.session_cookie(self.room, {}), '')
         self.assertEqual(newsroom_draft.session_cookie(self.room, {'ARENATURKA_CMS_COOKIE': 'arena_member=env'}), 'arena_member=env')
-        path.write_text('arena_member=abc\n')
+        path.write_text('arena_member=' + 'a' * 64 + '\n')
         path.chmod(0o644)
         with self.assertRaisesRegex(ValueError, 'chmod 600'):
             newsroom_draft.session_cookie(self.room, {})
         path.chmod(0o600)
-        self.assertEqual(newsroom_draft.session_cookie(self.room, {}), 'arena_member=abc')
-        path.write_text('PHPSESSID=x; arena_member=abc')
+        self.assertEqual(newsroom_draft.session_cookie(self.room, {}), 'arena_member=' + 'a' * 64)
+        path.write_text('arena_member=<!DOCTYPE html> copied page text')
         with self.assertRaisesRegex(ValueError, 'one arena_member'):
             newsroom_draft.session_cookie(self.room, {})
 

@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import sys
 import urllib.error
@@ -187,8 +188,9 @@ def session_cookie(room, environ=os.environ):
     if not path.is_file() or path.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
         raise ValueError('cms-cookie must be a private regular file (chmod 600)')
     value = path.read_text().strip()
-    if not value.startswith(('arena_member=', 'arena_admin=')) or ';' in value:
-        raise ValueError('cms-cookie must hold one arena_member= or arena_admin= value')
+    name, _, token = value.partition('=')
+    if name not in ('arena_member', 'arena_admin') or not re.fullmatch(r'[0-9a-f]{64}', token):
+        raise ValueError('cms-cookie must hold one arena_member= or arena_admin= value of 64 hex characters')
     return value
 
 
