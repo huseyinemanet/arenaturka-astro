@@ -146,3 +146,88 @@
 .analytics-article-sources summary{padding:20px;gap:16px}
 .analytics-summary-note{padding:12px 20px}
 @media(max-width:700px){.analytics-dashboard{--admin-space:16px;--admin-card-padding:16px}.analytics-audience{gap:16px}.admin-surface .analytics-news .admin-table td{padding:14px 12px}.analytics-article-sources summary{padding:16px;gap:10px}.analytics-summary-note{padding:12px 16px}}
+
+/* Phone reports have their own compact rows instead of generic admin list cards. */
+@media(max-width:700px){
+ .admin-surface .analytics-dashboard{--admin-card-padding:16px;gap:20px}
+ .analytics-dashboard .page-heading{gap:16px}
+ .analytics-filters{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px}
+ .analytics-filters select{width:100%;min-height:44px}
+ .admin-surface .analytics-filters #analytics-retry{min-height:44px;width:auto;padding-inline:16px}
+ .analytics-toolbar{gap:6px 16px;align-items:center}
+ .analytics-summary-heading{padding:14px 16px;gap:12px}
+ .analytics-live-inline{flex-wrap:wrap;row-gap:4px}
+ .analytics-summary-group{padding:16px}
+ .admin-surface .analytics-summary-group h3{margin-bottom:12px}
+ .analytics-summary-main{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:6px 12px;margin-bottom:12px}
+ .analytics-summary-main strong{grid-column:2;grid-row:1/3;font-size:28px;white-space:nowrap}
+ .analytics-summary-main small{grid-column:1;min-height:0}
+ .analytics-summary-row{padding:10px 0}
+ .analytics-summary-row:last-child{padding-bottom:0}
+ .analytics-summary-note{padding:12px 16px}
+ .analytics-period{padding:12px;gap:8px}
+ .analytics-panel-heading{gap:12px;padding:16px;align-items:flex-start}
+ .analytics-panel-heading>div:first-child{min-width:0}
+ .analytics-panel-heading .analytics-segment{width:100%;display:flex}
+ .analytics-segment button{flex:1;min-height:40px;padding:8px 12px}
+ .analytics-chart-summary{padding:16px;align-items:flex-start}
+ .analytics-plot{height:200px;margin-inline:12px}
+ .analytics-chart-data summary{padding:14px 16px}
+ .analytics-detail-copy small{max-width:22ch}
+ .analytics-detail-count{display:none}
+ .analytics-rank-list{gap:20px}
+ .analytics-rank-row{grid-template-columns:28px minmax(0,1fr) auto}
+ .analytics-article-sources summary{grid-template-columns:48px minmax(0,1fr) 12px;padding:16px;gap:8px 12px}
+ .analytics-source-thumb{width:48px;height:42px;align-self:start}
+ .analytics-source-overview{grid-column:2;grid-row:2;max-width:none;gap:6px}
+ .analytics-source-title{font-size:13px}
+ .analytics-source-breakdown{grid-template-columns:1fr;gap:0;padding:0 16px 12px}
+ .analytics-source-stat{display:flex;align-items:center;justify-content:space-between;gap:12px;border:0;border-bottom:1px solid var(--border);border-radius:0;padding:12px 0}
+ .analytics-source-stat:last-child{border-bottom:0}
+ .analytics-source-stat strong{margin:0;min-width:78px;font-size:15px}
+ .analytics-source-stat-label{color:var(--foreground)}
+ .admin-surface .analytics-dashboard .admin-mobile-table tbody tr{padding:14px 16px;gap:8px 12px;align-items:center}
+ .admin-surface .analytics-dashboard .admin-mobile-table tbody td{padding:0;border:0;grid-column:auto;grid-row:auto;text-align:left;min-width:0}
+ .admin-surface .analytics-dashboard .admin-mobile-table .mobile-table-detail::before{content:none}
+ .admin-surface .analytics-news .admin-mobile-table tbody tr{grid-template-columns:minmax(0,1fr) auto}
+ .admin-surface .analytics-news .admin-mobile-table td:last-child{text-align:right}
+ .analytics-news .analytics-article-name{gap:12px;align-items:center}
+ .analytics-news .analytics-article-thumb{width:48px;height:44px}
+ .analytics-news .analytics-article-copy a{font-size:13px;line-height:1.5}
+ .analytics-news .analytics-article-views{min-width:28px;padding:4px 6px}
+ .admin-surface .analytics-sources-table .admin-mobile-table tbody tr{grid-template-columns:minmax(0,1fr) auto}
+ .admin-surface .analytics-sources-table .admin-mobile-table td:first-child{grid-column:1;grid-row:1}
+ .admin-surface .analytics-sources-table .admin-mobile-table td:nth-child(2){grid-column:1;grid-row:2;padding-left:40px}
+ .admin-surface .analytics-sources-table .admin-mobile-table td:last-child{grid-column:2;grid-row:1/3;text-align:right;font-weight:600}
+ .analytics-source-cell{gap:12px}
+ .admin-surface .analytics-daily-table .admin-mobile-table{display:table;table-layout:fixed}
+ .admin-surface .analytics-daily-table .admin-mobile-table thead{display:table-header-group;position:static;width:auto;height:auto;overflow:visible;clip:auto}
+ .admin-surface .analytics-daily-table .admin-mobile-table tbody{display:table-row-group}
+ .admin-surface .analytics-daily-table .admin-mobile-table :is(thead,tbody) tr{display:table-row}
+ .admin-surface .analytics-daily-table .admin-mobile-table :is(th,td){display:table-cell;width:auto;padding:12px 10px;border-bottom:1px solid var(--border)}
+ .admin-surface .analytics-daily-table .admin-mobile-table :is(th,td):nth-child(n+2){text-align:right}
+ .analytics-daily-track{display:none}
+}
+
+.analytics-value-loading{display:inline-block;min-width:3ch;min-height:1em;background:var(--muted);border-radius:4px;animation:analytics-skeleton-pulse 1.6s ease-in-out infinite}
+.analytics-skeleton-rows{padding:0 var(--admin-card-padding)}
+.analytics-skeleton-row{display:flex;align-items:center;gap:12px;min-height:64px;padding:16px 0;border-bottom:1px solid var(--border)}
+.analytics-skeleton-row:last-child{border:0}
+.analytics-skeleton-stories .analytics-skeleton-row{min-height:86px}
+.analytics-skeleton-copy{flex:1;display:grid;gap:10px;min-width:0}
+.analytics-skeleton-thumb{width:56px;height:44px;flex:none}
+.analytics-skeleton-icon{width:28px;height:28px;flex:none}
+.analytics-skeleton-plot{height:235px}
+@keyframes analytics-skeleton-pulse{50%{opacity:.45}}
+@media(prefers-reduced-motion:reduce){.analytics-value-loading{animation:none}}
+@media(max-width:700px){
+ .analytics-filters [data-slot=native-select-wrapper]{width:100%;min-width:0}
+ .analytics-skeleton-plot{height:200px}
+ .analytics-skeleton-thumb{width:48px;height:44px}
+ .analytics-skeleton-stories .analytics-skeleton-row{min-height:96px}
+}
+@media(max-width:700px){
+ .admin-surface .analytics-dashboard .analytics-daily-table .admin-mobile-table tbody td{display:table-cell;padding:12px 10px;border-bottom:1px solid var(--border)}
+ .admin-surface .analytics-dashboard .analytics-daily-table .admin-mobile-table tbody td:nth-child(n+2){text-align:right}
+ .admin-surface .analytics-news .analytics-article-copy a:focus-visible{box-shadow:none}
+}

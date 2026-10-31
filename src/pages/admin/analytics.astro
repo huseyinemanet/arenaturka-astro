@@ -1,4 +1,5 @@
 ---
+import AnalyticsSkeleton from '../../components/AnalyticsSkeleton.astro';
 import Admin from '../../layouts/Admin.astro';
 import Control from '../../components/controls/Control.astro';
 import Icon from '../../components/Icon.astro';
@@ -37,6 +38,12 @@ const icons=['google','facebook','instagram','twitter','users','eye','plus','act
   <noscript><p>Raporları görüntülemek için JavaScript etkin olmalıdır.</p></noscript>
  </div>
  {icons.map(name=><template id={'analytics-icon-'+name}><Icon name={name} size={16}/></template>)}
- <template id="analytics-skeleton"><div class="analytics-loading" aria-hidden="true"><div class="panel analytics-loading-chart"><Skeleton className="h-5 w-40 motion-reduce:animate-none"/><Skeleton className="h-64 w-full motion-reduce:animate-none"/></div><div class="analytics-two-col">{[0,1].map(()=><div class="panel analytics-loading-chart"><Skeleton className="h-5 w-32 motion-reduce:animate-none"/>{[0,1,2,3].map(()=><Skeleton className="h-7 w-full motion-reduce:animate-none"/>)}</div>)}</div></div></template>
+ <template id="analytics-skeleton"><div class="analytics-loading" aria-hidden="true">
+  <div class="analytics-periods">{[0,1,2,3].map(()=> <div class="analytics-period"><Skeleton className="h-3 w-12 motion-reduce:animate-none"/><Skeleton className="h-4 w-8 motion-reduce:animate-none"/></div>)}</div>
+  <div class="analytics-two-col"><AnalyticsSkeleton title="En çok okunanlar" kind="news"/><AnalyticsSkeleton title="Nasıl geldiler?"/></div>
+  <AnalyticsSkeleton title="Haberlerin trafik kaynakları" kind="stories"/>
+  <AnalyticsSkeleton title="Gün gün ziyaretçiler" kind="chart"/>
+  <div class="analytics-two-col analytics-context-grid"><AnalyticsSkeleton title="Hangi sitelerden geldiler?"/><div class="analytics-audience"><AnalyticsSkeleton title="Cihazlar" rows={3}/><AnalyticsSkeleton title="Okurlar nerede?"/></div></div>
+ </div></template>
 </Admin>
 <script>import '../../lib/analytics-dashboard';</script>
