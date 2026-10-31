@@ -68,6 +68,8 @@ The editor lists the last 50 coherent saved states; the authenticated comparison
 
 The canonical release.py now requires real HTTP post/page stale-save rejection, archive/trash protection and history restoration on the disposable upgraded live-data copy. Previous-image content writes must still be captured by the new triggers. These checks run before the production switch and are recorded as content-conflicts-and-history in release-state.json. All existing tests, schema/data-preservation gates and live health checks still apply. A rollback retains the upgraded database and history; the old image's HTTP UI itself still has its old behavior.
 
+The draft-only newsroom endpoint `/api/newsroom/drafts` reuses this save path with the existing admin session, elevation, Origin and CSRF checks. It never publishes or changes non-draft records; migration 0018 binds hashed event keys so retries replay instead of duplicating drafts. release.py requires the `newsroom-draft-endpoint` candidate gate. See docs/NEWSROOM_DRAFTS.md.
+
 ## Media versions and reversible propagation
 
 Migration 0008 preserves current rows and adds media counter/history triggers plus per-job undo receipts. Media editors submit an alias-aware token captured with their fields in one read snapshot. Stale/missing tokens return 409 without saving or enqueueing. Admin-only history keeps the last 50 metadata states; confirmed restoration creates a new saved state and propagation. Trigger counters also cover worker/previous-image writes and retain deletion tombstones.

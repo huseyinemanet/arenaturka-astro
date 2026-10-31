@@ -1,0 +1,172 @@
+import json
+import tempfile
+import unittest
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+from newsroom import Newsroom
+import newsroom_draft
+from newsroom_draft import save_draft, CmsClient, Uncertain
+
+
+class FakeCms:
+    """Mimics the draft endpoint's event-key replay and captured-version contract."""
+
+    def __init__(self, room):
+        self.room, self.posts, self.bindings, self.calls = room, {}, {}, []
+        self.fail_next_post = None
+        self.reread_status = 'draft'
+
+    def get(self, event_key=None, id=None):
+        self.calls.append(('get', event_key, id))
+        binding = self.bindings.get(event_key)
+        body = {'ok': True, 'csrf': 'session-csrf'}
+        if event_key is not None:
+            body['binding'] = binding and {'id': binding['id'], 'exists': True, 'status': self.posts[binding['id']]['status'],
+                                           'version': self.posts[binding['id']]['version'],
+                                           'unchanged_since_write': binding['version'] == self.posts[binding['id']]['version']}
+        if id is not None:
+            post = self.posts[id]
+            body['draft'] = {'id': id, 'status': post['status'] if id not in self.posts or self.reread_status == 'draft' else self.reread_status,
+                             'version': post['version'], 'title': post['title'], 'preview': '/x?preview=1'}
+        return 200, body
+
+    def post(self, payload):
+        state = self.room.run('status')
+        self.calls.append(('post', state['events'][payload['event_key']]['status'], dict(payload)))
+        assert payload['csrf'] == 'session-csrf' and 'status' not in payload
+        if self.fail_next_post == 'network-after-commit':
+            self.fail_next_post = None
+            self._write(payload)
+            raise Uncertain('TimeoutError')
+        key, binding = payload['event_key'], self.bindings.get(payload['event_key'])
+        if 'id' not in payload:
+            if binding:
+                return 200, {'ok': True, 'replayed': True, 'id': binding['id'], 'version': binding['version']}
+            return 201, {'ok': True, 'replayed': False, **self._write(payload)}
+        post = self.posts[payload['id']]
+        if payload['version'] != post['version']:
+            return 409, {'ok': False, 'code': 'conflict', 'message': 'changed'}
+        return 200, {'ok': True, 'replayed': False, **self._write(payload)}
+
+    def _write(self, payload):
+        identity = payload.get('id') or len(self.posts) + 1
+        version = self.posts.get(identity, {}).get('version', 0) + 1
+        self.posts[identity] = {'title': payload['title'], 'status': 'draft', 'version': version}
+        self.bindings[payload['event_key']] = {'id': identity, 'version': version}
+        return {'id': identity, 'version': version, 'status': 'draft'}
+
+
+class SaveDraftTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.room = Newsroom(self.tmp.name)
+        self.now = datetime(2026, 10, 31, 12, tzinfo=ZoneInfo('Europe/Istanbul'))
+        started = self.room.run('start', now=self.now.timestamp())
+        self.token = started['token']
+        self.cms = FakeCms(self.room)
+        body = Path(started['evidence_dir']) / 'body.html'
+        body.write_text('<p>Metin</p>')
+        self.spec = {'event_key': 'game:reveal', 'reason': 'Reviewed draft',
+                     'draft': {'title': 'Taslak', 'content_file': str(body), 'category_id': 1, 'author_id': 1, 'tag_ids': [1]}}
+
+    def save(self, spec=None):
+        return save_draft(self.room, self.token, spec or self.spec, self.cms, now=self.now)
+
+    def event(self):
+        return self.room.run('status')['events']['game:reveal']
+
+    def test_records_intent_before_write_and_receipt_after_verified_reread(self):
+        result = self.save()
+        self.assertTrue(result['ok'])
+        self.assertEqual(result['id'], 1)
+        post = next(call for call in self.cms.calls if call[0] == 'post')
+        self.assertEqual(post[1], 'save_intent')
+        self.assertEqual(post[2]['content'], '<p>Metin</p>')
+        self.assertEqual(self.cms.calls[-1], ('get', 'game:reveal', 1))
+        event = self.event()
+        self.assertEqual((event['status'], event['cms_id'], event['cms_version']), ('draft', 1, 1))
+        evidence = json.loads(Path(event['verification_evidence']).read_text())
+        self.assertNotIn('session-csrf', json.dumps(evidence))
+        self.assertTrue(evidence['reread']['binding']['unchanged_since_write'])
+
+    def test_uncertain_write_keeps_save_intent_and_retry_replays_by_event_key(self):
+        self.cms.fail_next_post = 'network-after-commit'
+        result = self.save()
+        self.assertEqual(result['status'], 'uncertain')
+        self.assertEqual(self.event()['status'], 'save_intent')
+        with self.assertRaises(ValueError):
+            self.room.run('complete', self.token, now=self.now.timestamp() + 1)
+        retry = self.save()
+        self.assertTrue(retry['ok'])
+        self.assertTrue(retry['replayed'])
+        self.assertEqual(len(self.cms.posts), 1)
+        self.assertEqual(self.event()['status'], 'draft')
+        self.assertTrue(self.event()['reconciliation_evidence'])
+
+    def test_update_uses_captured_version_and_conflict_becomes_pending_without_write(self):
+        self.save()
+        self.cms.posts[1]['version'] = 5  # A human edited the draft afterwards.
+        update = {**self.spec, 'draft': {**self.spec['draft'], 'title': 'Yeni'}}
+        result = self.save(update)
+        self.assertEqual((result['status'], result['code']), ('rejected', 'conflict'))
+        self.assertEqual(self.cms.calls[-1][2]['version'], 1)
+        self.assertEqual(self.cms.posts[1]['title'], 'Taslak')
+        event = self.event()
+        self.assertEqual((event['status'], event['blocker'], event['cms_id']), ('pending', 'human_action', 1))
+
+    def test_publication_requests_and_unknown_fields_are_refused_before_any_record(self):
+        for spec in ({**self.spec, 'status': 'published'},
+                     {**self.spec, 'draft': {**self.spec['draft'], 'status': 'published'}},
+                     {**self.spec, 'draft': {**self.spec['draft'], 'publish_at': '2026-11-01T10:00'}}):
+            with self.assertRaises(ValueError):
+                self.save(spec)
+        self.assertNotIn('game:reveal', self.room.run('status')['events'])
+        self.assertEqual(self.cms.calls, [])
+
+    def test_failed_reread_verification_leaves_uncertain_write(self):
+        self.cms.reread_status = 'published'
+        result = self.save()
+        self.assertEqual(result['status'], 'uncertain')
+        self.assertEqual(self.event()['status'], 'save_intent')
+
+    def test_unavailable_endpoint_or_session_stops_before_save_intent(self):
+        self.cms.get = lambda **query: (403, None)
+        with self.assertRaisesRegex(ValueError, 'no write attempted'):
+            self.save()
+        self.assertNotIn('game:reveal', self.room.run('status')['events'])
+        with self.assertRaisesRegex(ValueError, 'cms_session_required'):
+            CmsClient('')
+        with self.assertRaises(ValueError):
+            CmsClient('arena_admin=x\r\nInjected: 1')
+
+    def test_client_sends_same_origin_json_and_never_follows_redirects(self):
+        seen = []
+
+        class Response:
+            status = 200
+            headers = {'Content-Type': 'application/json'}
+            def read(self, limit):
+                return b'{"ok": true}'
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+
+        class Opener:
+            def open(self, request, timeout):
+                seen.append(request)
+                return Response()
+
+        client = CmsClient('arena_admin=abc', opener=Opener())
+        client.post({'event_key': 'k'})
+        request = seen[0]
+        self.assertEqual(request.full_url, 'https://arenaturka.com/api/newsroom/drafts')
+        self.assertEqual(request.get_header('Origin'), 'https://arenaturka.com')
+        self.assertEqual(request.get_header('Content-type'), 'application/json')
+        self.assertIsInstance(newsroom_draft.NoRedirect(), newsroom_draft.urllib.request.HTTPRedirectHandler)
+
+
+if __name__ == '__main__':
+    unittest.main()

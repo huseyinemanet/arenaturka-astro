@@ -281,6 +281,63 @@ def verify_editor_conflicts(base, data, cookie, csrf):
     return fixtures
 
 
+def newsroom_draft_request(base, cookie, fields, origin='https://arenaturka.com'):
+    body = json.dumps(fields).encode()
+    status, _, raw = request(base, '/api/newsroom/drafts', body, origin, cookie, {'Content-Type': 'application/json'})
+    try:
+        return status, json.loads(raw)
+    except ValueError:
+        return status, {}
+
+
+def verify_newsroom_drafts(base, data, cookie, csrf):
+    unique = 'release-newsroom-' + secrets.token_hex(6)
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        author = db.execute("INSERT INTO members(login,display_name,registered_at) VALUES(?,?,?)", (unique, 'Release newsroom', int(time.time()))).lastrowid
+        category = db.execute('INSERT INTO categories(name,slug) VALUES(?,?)', (unique, unique)).lastrowid
+    status, _, body = request(base, '/api/newsroom/drafts', cookie=cookie)
+    if status != 200 or json.loads(body).get('csrf') != csrf:
+        raise RuntimeError('Newsroom draft endpoint did not return the session CSRF token')
+    fields = {'csrf': csrf, 'event_key': unique, 'title': unique, 'slug': unique, 'content': '<p>Release newsroom draft</p>',
+              'category_id': category, 'author_id': author}
+    status, created = newsroom_draft_request(base, cookie, fields)
+    if status != 201 or created.get('status') != 'draft' or not created.get('id'):
+        raise RuntimeError('Newsroom draft endpoint could not create a draft')
+    identity, version = created['id'], created['version']
+    status, retry = newsroom_draft_request(base, cookie, fields)
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        copies = db.execute('SELECT count(*) FROM posts WHERE title=?', (unique,)).fetchone()[0]
+    if status != 200 or not retry.get('replayed') or retry.get('id') != identity or copies != 1:
+        raise RuntimeError('Newsroom retry by event key created or lost a draft')
+    update = {**fields, 'id': identity, 'version': version, 'content': '<p>Release newsroom update</p>'}
+    status, updated = newsroom_draft_request(base, cookie, update)
+    if status != 200 or updated.get('version', 0) <= version:
+        raise RuntimeError('Newsroom draft update with captured version failed')
+    status, stale = newsroom_draft_request(base, cookie, {**update, 'content': '<p>Stale newsroom overwrite</p>'})
+    if status != 409 or stale.get('code') != 'conflict':
+        raise RuntimeError('Stale newsroom draft save was not rejected')
+    status, _ = newsroom_draft_request(base, cookie, {**fields, 'event_key': unique + '-publish', 'title': unique + ' publish', 'slug': unique + '-publish', 'status': 'published'})
+    if status != 403:
+        raise RuntimeError('Newsroom endpoint accepted a publication request')
+    if request(base, '/api/manage', {'action': 'archive-post', 'csrf': csrf, 'id': identity, 'version': updated['version']}, 'https://arenaturka.com', cookie)[0] != 303:
+        raise RuntimeError('Newsroom gate could not archive its fixture')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        current = db.execute("SELECT version FROM content_versions WHERE kind='post' AND entity_id=?", (identity,)).fetchone()[0]
+    status, refused = newsroom_draft_request(base, cookie, {**update, 'version': current, 'title': 'Non-draft overwrite'})
+    if status != 409 or refused.get('code') != 'not_draft':
+        raise RuntimeError('Newsroom endpoint changed a record that is not a draft')
+    if newsroom_draft_request(base, cookie, {**fields, 'event_key': unique + '-origin'}, 'https://foreign.invalid')[0] != 403:
+        raise RuntimeError('Newsroom endpoint accepted a foreign origin')
+    if newsroom_draft_request(base, cookie, {**fields, 'event_key': unique + '-csrf', 'csrf': 'invalid'})[0] != 403:
+        raise RuntimeError('Newsroom endpoint accepted an invalid CSRF token')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        row = db.execute('SELECT title,content,status FROM posts WHERE id=?', (identity,)).fetchone()
+        extra = db.execute('SELECT count(*) FROM posts WHERE author_id=? AND id<>?', (author, identity)).fetchone()[0]
+    if row != (unique, '<p>Release newsroom update</p>', 'archived') or extra:
+        raise RuntimeError('Newsroom gate rejection changed stored content')
+    print('PASS HTTP newsroom draft-only creation, idempotent retry, conflicts and publication refusal', flush=True)
+
+
 def verify_previous_content_writes(base, data, cookie, csrf, fixtures):
     for fixture in fixtures:
         kind, identity = fixture['kind'], fixture['id']
@@ -952,6 +1009,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
             raise RuntimeError('Authenticated admin check failed')
         if core_tests:
             fixtures = verify_editor_conflicts(base, data, cookie, csrf)
+            verify_newsroom_drafts(base, data, cookie, csrf)
             verify_cache_invalidation(base, data, cookie, csrf)
             verify_albums(base, data, cookie, csrf, fixtures)
             verify_media_conflicts(base, data, cookie, csrf)
@@ -1168,7 +1226,7 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
+                 'gates': ['patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'newsroom-draft-endpoint', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
                  'schema_migrations': migration_summary, 'runtime_versions': runtime, 'os_security': os_scan,
                  'source_hashes': expected}
         audit_path = root / 'data/security-audit.json'

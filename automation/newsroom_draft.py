@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Draft-only CMS save through /api/newsroom/drafts. Never publishes or schedules.
+
+save_intent is recorded before the write and the draft receipt only after a
+verified re-read. A retry with the same event replays server-side by event_key.
+"""
+import argparse
+from datetime import datetime, timezone
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+import urllib.error
+import urllib.request
+
+SITE = 'https://arenaturka.com'
+ENDPOINT = '/api/newsroom/drafts'
+UA = 'ArenaTurkaNewsroom/1.0 (+https://arenaturka.com/iletisim)'
+FIELDS = {'title', 'slug', 'content', 'excerpt', 'category_id', 'author_id', 'cover', 'tag_ids', 'new_tags'}
+RESPONSE_LIMIT = 4 * 1024 * 1024
+
+
+class Uncertain(Exception):
+    """The write may or may not have committed; save_intent stays for reconciliation."""
+
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, 'Redirect refused', headers, fp)
+
+
+class CmsClient:
+    """Same-origin JSON client. The session comes from ARENATURKA_CMS_COOKIE only."""
+
+    def __init__(self, cookie, base=SITE, opener=None):
+        if not cookie or any(ord(c) < 32 or ord(c) == 127 for c in cookie):
+            raise ValueError('cms_session_required: provide the existing CMS session in ARENATURKA_CMS_COOKIE')
+        self.cookie, self.base = cookie, base
+        self.opener = opener or urllib.request.build_opener(NoRedirect)
+
+    def call(self, method, query='', payload=None):
+        headers = {'User-Agent': UA, 'Cookie': self.cookie, 'Accept': 'application/json'}
+        data = None
+        if payload is not None:
+            headers.update({'Origin': self.base, 'Content-Type': 'application/json'})
+            data = json.dumps(payload, ensure_ascii=False).encode()
+        req = urllib.request.Request(self.base + ENDPOINT + query, data=data, headers=headers, method=method)
+        try:
+            response = self.opener.open(req, timeout=30)
+        except urllib.error.HTTPError as error:
+            response = error
+        with response:
+            raw = response.read(RESPONSE_LIMIT + 1)
+            status, kind = response.status, response.headers.get('Content-Type', '')
+        if len(raw) > RESPONSE_LIMIT:
+            raise ValueError('Response size limit exceeded')
+        if 'application/json' not in kind:
+            # Edge blocks and proxy errors are not application answers.
+            return status, None
+        return status, json.loads(raw)
+
+    def get(self, **query):
+        from urllib.parse import urlencode
+        return self.call('GET', '?' + urlencode({k: v for k, v in query.items() if v is not None}))
+
+    def post(self, payload):
+        try:
+            return self.call('POST', payload=payload)
+        except (OSError, ValueError) as error:
+            raise Uncertain(type(error).__name__) from error
+
+
+def write_evidence(room, slot, key, name, data):
+    digest = hashlib.sha256(key.encode()).hexdigest()[:12]
+    path = room.root / 'runs' / slot / f'save-draft-{digest}-{name}.json'
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    tmp = path.with_suffix('.tmp')
+    tmp.write_text(json.dumps(data, ensure_ascii=False, indent=2))
+    os.replace(tmp, path)
+    return str(path)
+
+
+def load_spec(room, spec):
+    if not isinstance(spec, dict) or not isinstance(spec.get('event_key'), str) or not spec['event_key'].strip():
+        raise ValueError('A stable event_key is required.')
+    if not spec.get('reason'):
+        raise ValueError('Record a specific editorial reason.')
+    draft = dict(spec.get('draft') or {})
+    if draft.get('status', 'draft') != 'draft' or spec.get('status', 'draft') != 'draft':
+        raise ValueError('Draft-only automation: publication and scheduling are disabled.')
+    draft.pop('status', None)
+    if 'content_file' in draft:
+        path = Path(draft.pop('content_file')).resolve()
+        if not path.is_relative_to(room.root.resolve()) or not path.is_file():
+            raise ValueError('content_file must be an existing private .editorial file.')
+        draft['content'] = path.read_text()
+    unknown = set(draft) - FIELDS
+    if unknown:
+        raise ValueError('Unsupported draft fields: ' + ', '.join(sorted(unknown)))
+    return spec['event_key'], draft
+
+
+def save_draft(room, token, spec, client, now=None):
+    stamp = now or datetime.now(timezone.utc)
+    clock = None if now is None else now.timestamp()
+    act = lambda action, event=None: room.run(action, token, event, now=clock)
+    key, draft = load_spec(room, spec)
+    act('renew')
+    state = room.run('status')
+    slot, prior = state['lease']['slot'], state['events'].get(key) or {}
+    if prior.get('status') in ('published', 'publish_intent'):
+        raise ValueError('Never change a published event from the draft automation.')
+    cms_id = spec.get('cms_id', prior.get('cms_id'))
+    # The version is the one this automation captured, never a fresh read.
+    version = spec.get('version', prior.get('cms_version') if cms_id == prior.get('cms_id') else None)
+    if cms_id and not version:
+        raise ValueError('Updating a draft requires its captured version; review the current draft first.')
+    status, found = client.get(event_key=key, id=cms_id)
+    if status == 401:
+        raise ValueError('cms_session_required: renew the CMS session/elevation at /admin/dogrula')
+    if status != 200 or not isinstance(found, dict) or not found.get('csrf'):
+        raise ValueError('CMS endpoint unavailable (HTTP %s); no write attempted' % status)
+    if cms_id and found['draft']['status'] != 'draft':
+        raise ValueError('CMS record %s is not a draft; no write attempted' % cms_id)
+    payload = {**draft, 'event_key': key, **({'id': cms_id, 'version': version} if cms_id else {})}
+    request_hash = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+    reason = spec['reason']
+    if prior.get('status') != 'save_intent':
+        act('record', {'event_key': key, 'status': 'save_intent', 'reason': reason,
+                                   'save_request_sha256': request_hash, **({'cms_id': cms_id} if cms_id else {})})
+    act('renew')
+    try:
+        status, body = client.post({**payload, 'csrf': found['csrf']})
+    except Uncertain as error:
+        return {'ok': False, 'status': 'uncertain', 'error': str(error),
+                'next': 'Run the same save-draft again; the CMS replays it by event_key.'}
+    if status in (200, 201) and isinstance(body, dict) and body.get('ok'):
+        return verified_receipt(act, room, client, key, reason, slot, prior, body, request_hash, stamp)
+    if not isinstance(body, dict) or status >= 500 or status == 429:
+        return {'ok': False, 'status': 'uncertain', 'http_status': status,
+                'next': 'Run the same save-draft again; the CMS replays it by event_key.'}
+    if body.get('code') == 'already_created':
+        return verified_receipt(act, room, client, key, reason, slot, prior, body, request_hash, stamp, changed=True)
+    # A definite application rejection: nothing was written.
+    evidence = write_evidence(room, slot, key, 'rejected', {'http_status': status, 'response': body, 'request_sha256': request_hash})
+    act('record', {'event_key': key, 'status': 'pending', 'blocker': 'human_action',
+                               'reason': 'CMS rejected draft save: ' + str(body.get('code')),
+                               'reconciliation_evidence': evidence})
+    return {'ok': False, 'status': 'rejected', 'http_status': status, 'code': body.get('code'),
+            'message': body.get('message'), 'evidence': evidence}
+
+
+def verified_receipt(act, room, client, key, reason, slot, prior, body, request_hash, stamp, changed=False):
+    identity = body.get('id')
+    status, reread = client.get(event_key=key, id=identity)
+    binding, draft = (reread or {}).get('binding') or {}, (reread or {}).get('draft') or {}
+    verified = (status == 200 and isinstance(identity, int) and binding.get('id') == identity
+                and draft.get('id') == identity and draft.get('status') == 'draft'
+                and (changed or (binding.get('unchanged_since_write') and draft.get('version') == body.get('version'))))
+    if not verified:
+        return {'ok': False, 'status': 'uncertain', 'http_status': status, 'id': identity,
+                'next': 'Re-read failed verification; reconcile in the CMS before any transition.'}
+    reread = {k: v for k, v in reread.items() if k != 'csrf'}
+    evidence = write_evidence(room, slot, key, 'receipt', {'request_sha256': request_hash, 'response': body, 'reread': reread})
+    receipt = {'event_key': key, 'status': 'draft', 'reason': reason, 'cms_id': identity,
+               'cms_version': None if changed else draft['version'], 'cms_changed_after_write': changed,
+               'preview_path': draft.get('preview'), 'verified_at': stamp.isoformat(),
+               'verification_evidence': evidence, 'reconciliation_evidence': evidence}
+    if prior.get('blocker') is not None:
+        receipt.update(blocker=None, condition_change_evidence=evidence)
+    act('record', receipt)
+    act('renew')
+    return {'ok': True, 'status': 'draft', 'id': identity, 'version': receipt['cms_version'],
+            'replayed': bool(body.get('replayed')), 'changed_after_write': changed,
+            'preview_path': draft.get('preview'), 'evidence': evidence}
+
+
+def main(argv=None):
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from newsroom import Newsroom
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=['save-draft'])
+    parser.add_argument('--token', required=True)
+    parser.add_argument('--event', type=Path, required=True)
+    args = parser.parse_args(argv)
+    try:
+        room = Newsroom()
+        result = save_draft(room, args.token, json.loads(args.event.read_text()),
+                            CmsClient(os.environ.get('ARENATURKA_CMS_COOKIE', '')))
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        result = {'ok': False, 'error': str(error)}
+    print(json.dumps(result, ensure_ascii=False, indent=2))
+    return 0 if result.get('ok') else 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

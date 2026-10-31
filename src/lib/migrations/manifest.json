@@ -102,6 +102,12 @@
       "name": "0017-discovery-outbox.mjs",
       "checksum": "45877ca527bce904a6defc172d6cdb33d7bbd02df18a3ef6bb68019bbdba7b30",
       "minimumReaderVersion": 15
+    },
+    {
+      "version": 18,
+      "name": "0018-newsroom-drafts.mjs",
+      "checksum": "8714aa01ee0429d02322e40b97253ff832f7555fa19a5987d1ce7ce76338b97f",
+      "minimumReaderVersion": 15
     }
   ]
 }

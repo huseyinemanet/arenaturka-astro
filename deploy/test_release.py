@@ -267,6 +267,45 @@ class ReleaseSafetyTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'could not create post'):
                     release.verify_editor_conflicts('http://candidate', data, 'test-cookie', 'csrf')
 
+    def test_newsroom_gate_fails_closed_when_retry_is_not_idempotent(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE members(id INTEGER PRIMARY KEY,login TEXT,display_name TEXT,registered_at INTEGER)')
+                db.execute('CREATE TABLE categories(id INTEGER PRIMARY KEY,name TEXT,slug TEXT)')
+                db.execute('CREATE TABLE posts(id INTEGER PRIMARY KEY,title TEXT)')
+            responses = iter([(201, {'id': 1, 'version': 1, 'status': 'draft'}), (201, {'id': 2, 'version': 1, 'status': 'draft'})])
+            with patch.object(release, 'request', return_value=(200, {}, release.json.dumps({'csrf': 'csrf'}).encode())), \
+                    patch.object(release, 'newsroom_draft_request', side_effect=lambda *args, **kwargs: next(responses)):
+                with self.assertRaisesRegex(RuntimeError, 'retry by event key'):
+                    release.verify_newsroom_drafts('http://candidate', data, 'cookie', 'csrf')
+
+    def test_newsroom_gate_rejects_endpoint_that_accepts_publication(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE members(id INTEGER PRIMARY KEY,login TEXT,display_name TEXT,registered_at INTEGER)')
+                db.execute('CREATE TABLE categories(id INTEGER PRIMARY KEY,name TEXT,slug TEXT)')
+                db.execute('CREATE TABLE posts(id INTEGER PRIMARY KEY,title TEXT)')
+            def respond(base, cookie, fields, origin='https://arenaturka.com'):
+                if fields.get('status') == 'published':
+                    return 201, {'id': 3, 'version': 1, 'status': 'published'}
+                if 'id' not in fields:
+                    if not respond.created:
+                        respond.created = True
+                        with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                            db.execute('INSERT INTO posts VALUES(1,?)', (fields['title'],))
+                        return 201, {'id': 1, 'version': 1, 'status': 'draft'}
+                    return 200, {'id': 1, 'version': 1, 'status': 'draft', 'replayed': True}
+                if fields['content'] == '<p>Stale newsroom overwrite</p>':
+                    return 409, {'code': 'conflict'}
+                return 200, {'id': 1, 'version': 2, 'status': 'draft'}
+            respond.created = False
+            with patch.object(release, 'request', return_value=(200, {}, release.json.dumps({'csrf': 'csrf'}).encode())), \
+                    patch.object(release, 'newsroom_draft_request', side_effect=respond):
+                with self.assertRaisesRegex(RuntimeError, 'accepted a publication request'):
+                    release.verify_newsroom_drafts('http://candidate', data, 'cookie', 'csrf')
+
     def test_previous_content_write_supplies_captured_version_to_newer_previous_images(self):
         with tempfile.TemporaryDirectory() as temporary:
             data = Path(temporary)
