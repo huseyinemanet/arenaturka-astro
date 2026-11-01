@@ -26,9 +26,7 @@ try{
  // This preserves production Origin/CSRF enforcement without contacting production.
  await context.route('https://arenaturka.com/**',async route=>{
   const url=new URL(route.request().url());const response=await route.fetch({url:'http://127.0.0.1:'+port+url.pathname+url.search,headers:{...route.request().headers(),host:'arenaturka.com','x-forwarded-proto':'https'},maxRedirects:0});
-  // Cross-document transitions are unrelated to this test and Chromium can abort
-  // them during deterministic screenshots/navigation through an intercepted origin.
-  if(url.pathname==='/tema/page-transitions.css')await route.fulfill({response,body:(await response.text()).replace(/navigation:\s*auto/g,'navigation: none')});else await route.fulfill({response,...(url.pathname.startsWith('/media/')?{headers:{...response.headers(),'cache-control':'no-store'}}:{})});
+  await route.fulfill({response,...(url.pathname.startsWith('/media/')?{headers:{...response.headers(),'cache-control':'no-store'}}:{})});
  });
  await context.addCookies([{name:'arena_admin',value:'local-album-browser',url:'https://arenaturka.com'}]);
  const page=await context.newPage();page.setDefaultTimeout(15000);const errors=[];page.on('pageerror',e=>errors.push(e.message));
