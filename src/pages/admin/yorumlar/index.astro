@@ -1,4 +1,5 @@
 ---
+import CommentDatePicker from '../../../components/CommentDatePicker';
 import PublicationChart from '../../../components/PublicationChart.astro';
 import Icon from '../../../components/Icon.astro';
 import AdminSearchField from '../../../components/AdminSearchField.astro';
@@ -45,7 +46,7 @@ const badge=state=>state==='approved'?'status-ok':state==='pending'?'status-warn
  <label>Haber numarası<Control tag="input" management type="number" name="haber" min="1" value={params.get('haber')||''} placeholder="Tüm haberler"/></label>
  <label>Üye numarası<Control tag="input" management type="number" name="uye" min="1" value={params.get('uye')||''} placeholder="Tüm üyeler"/></label>
  {params.has('eposta')&&<input type="hidden" name="eposta" value={params.get('eposta')}/>}
- <label>Başlangıç<Control tag="input" management type="date" name="baslangic" value={params.get('baslangic')||''}/></label><label>Bitiş<Control tag="input" management type="date" name="bitis" value={params.get('bitis')||''}/></label>
+ <CommentDatePicker client:load name="baslangic" label="Başlangıç" value={params.get('baslangic')||''}/><CommentDatePicker client:load name="bitis" label="Bitiş" value={params.get('bitis')||''}/>
  <label>Bağlantı<Control tag="select" management name="baglanti"><option value="">Tümü</option><option value="1" selected={params.get('baglanti')==='1'}>Bağlantı içerenler</option></Control></label>
  <label>Şikayet<Control tag="select" management name="sikayet"><option value="">Tümü</option><option value="1" selected={params.get('sikayet')==='1'}>Açık şikayetler</option></Control></label>
  </div><div class="comment-filter-footer"><Control tag="button" type="submit" class="button secondary">Filtreleri uygula</Control><Control tag="a" class="text-link" href="/admin/yorumlar">Temizle</Control></div></details>
