@@ -1,0 +1,5809 @@
+{
+  "date": "2026-11-01T20:13:04.221Z",
+  "fixtureOnly": false,
+  "method": "Ground-truth-seeded real IGDB catalog; official and provider alternative names only. No fixture aliases. Not a cold-start discovery or independent holdout test.",
+  "fields": "id,name,url,alternative_names.name,cover.image_id,genres.name,platforms.abbreviation,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,age_ratings.organization.name,age_ratings.rating_category.rating,game_type.type",
+  "total": 100,
+  "eligible": 72,
+  "shown": 38,
+  "correct": 38,
+  "wrong": 0,
+  "precision": 1,
+  "eligibleCoverage": 0.5277777777777778,
+  "sampleCoverage": 0.38,
+  "eligibleMisses": 34,
+  "statusCounts": {
+    "matched": 38,
+    "ambiguous": 50,
+    "unmatched": 12
+  },
+  "requests": {
+    "total": 44,
+    "errors": 0,
+    "rateLimited": 0,
+    "retries": 0
+  },
+  "priorHashComparisons": 0,
+  "changedArticles": [],
+  "catalog": [
+    {
+      "id": 52189,
+      "name": "Grand Theft Auto VI",
+      "url": "https://www.igdb.com/games/grand-theft-auto-vi",
+      "aliases": [
+        "GTA 6",
+        "Grand Theft Auto 6",
+        "GTA VI",
+        "GTA6",
+        "GTAVI"
+      ],
+      "coverId": "cocv1v",
+      "metadata": {
+        "genres": [
+          "Shooter",
+          "Racing",
+          "Adventure"
+        ],
+        "platforms": [
+          "Series X|S",
+          "PS5"
+        ],
+        "developers": [
+          "Rockstar North",
+          "Rockstar Games"
+        ],
+        "publishers": [
+          "Rockstar Games",
+          "Take-Two Interactive"
+        ],
+        "ratings": [
+          {
+            "organization": "ACB",
+            "rating": "R 18+"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "18"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "M"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "18"
+          },
+          {
+            "organization": "USK",
+            "rating": "18"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "19+"
+          },
+          {
+            "organization": "CERO",
+            "rating": "Z"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 25076,
+      "name": "Red Dead Redemption 2",
+      "url": "https://www.igdb.com/games/red-dead-redemption-2",
+      "aliases": [
+        "RDR 2",
+        "RDR2",
+        "荒野大镖客2",
+        "레데리2",
+        "ريد ديد ريدمبشن 2",
+        "Red Dead Redemption II",
+        "PlayRDR2.exe",
+        "レッド・デッド・リデンプション2"
+      ],
+      "coverId": "co1q1f",
+      "metadata": {
+        "genres": [
+          "Shooter",
+          "Role-playing (RPG)",
+          "Adventure"
+        ],
+        "platforms": [
+          "Stadia",
+          "PS4",
+          "PC",
+          "XONE"
+        ],
+        "developers": [
+          "Rockstar Games"
+        ],
+        "publishers": [
+          "Take-Two Interactive",
+          "Rockstar Games"
+        ],
+        "ratings": [
+          {
+            "organization": "GRAC",
+            "rating": "19+"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "18"
+          },
+          {
+            "organization": "CERO",
+            "rating": "Z"
+          },
+          {
+            "organization": "ACB",
+            "rating": "MA 15+"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "M"
+          },
+          {
+            "organization": "USK",
+            "rating": "18"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "18"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 242408,
+      "name": "Counter-Strike 2",
+      "url": "https://www.igdb.com/games/counter-strike-2",
+      "aliases": [
+        "Counter-Strike",
+        "CS2",
+        "Counter Strike 2",
+        "CS2 Source 2",
+        "Counter-Strike Global Offensive",
+        "反恐精英：全球攻势",
+        "cs2.exe"
+      ],
+      "coverId": "coaczd",
+      "metadata": {
+        "genres": [
+          "Shooter",
+          "Tactical"
+        ],
+        "platforms": [
+          "Linux",
+          "PC"
+        ],
+        "developers": [
+          "Valve"
+        ],
+        "publishers": [
+          "Valve"
+        ],
+        "ratings": [
+          {
+            "organization": "PEGI",
+            "rating": "18"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "19+"
+          },
+          {
+            "organization": "USK",
+            "rating": "18"
+          },
+          {
+            "organization": "CERO",
+            "rating": "Z"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "M"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "18"
+          },
+          {
+            "organization": "ACB",
+            "rating": "R 18+"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 40477,
+      "name": "Slay the Spire",
+      "url": "https://www.igdb.com/games/slay-the-spire",
+      "aliases": [
+        "javaw.exe"
+      ],
+      "coverId": "co1iyf",
+      "metadata": {
+        "genres": [
+          "Role-playing (RPG)",
+          "Strategy",
+          "Turn-based strategy (TBS)",
+          "Adventure",
+          "Indie",
+          "Card & Board Game"
+        ],
+        "platforms": [
+          "PS4",
+          "Linux",
+          "Android",
+          "PC",
+          "iOS",
+          "Mac",
+          "XONE",
+          "Switch"
+        ],
+        "developers": [
+          "Mega Crit Games"
+        ],
+        "publishers": [
+          "Humble Games"
+        ],
+        "ratings": [
+          {
+            "organization": "PEGI",
+            "rating": "7"
+          },
+          {
+            "organization": "CERO",
+            "rating": "A"
+          },
+          {
+            "organization": "ACB",
+            "rating": "PG"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "12+"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "T"
+          },
+          {
+            "organization": "USK",
+            "rating": "6"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 146112,
+      "name": "Farming Simulator 22",
+      "url": "https://www.igdb.com/games/farming-simulator-22",
+      "aliases": [
+        "Landwirtschafts-Simulator 22 ",
+        "FarmingSimulator2022Game.exe"
+      ],
+      "coverId": "co494f",
+      "metadata": {
+        "genres": [
+          "Simulator"
+        ],
+        "platforms": [
+          "Stadia",
+          "Series X|S",
+          "PS4",
+          "PC",
+          "PS5",
+          "Mac",
+          "XONE"
+        ],
+        "developers": [
+          "Giants Software"
+        ],
+        "publishers": [
+          "Giants Software"
+        ],
+        "ratings": [
+          {
+            "organization": "ESRB",
+            "rating": "E"
+          },
+          {
+            "organization": "USK",
+            "rating": "0"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "ALL"
+          },
+          {
+            "organization": "CERO",
+            "rating": "A"
+          },
+          {
+            "organization": "ACB",
+            "rating": "G"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "3"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "L"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 17269,
+      "name": "Roblox",
+      "url": "https://www.igdb.com/games/roblox",
+      "aliases": [
+        "로블록스",
+        "ROBLOX",
+        "Dynablocks",
+        "GoBlocks",
+        "Roblox Select",
+        "Roblox Kids"
+      ],
+      "coverId": "cociyw",
+      "metadata": {
+        "genres": [
+          "Platform",
+          "Simulator",
+          "Adventure"
+        ],
+        "platforms": [
+          "Meta Quest 2",
+          "PS4",
+          "Android",
+          "PC",
+          "iOS",
+          "Meta Quest 3",
+          "PS5",
+          "Mac",
+          "XONE"
+        ],
+        "developers": [
+          "Roblox Corporation"
+        ],
+        "publishers": [
+          "Roblox Corporation"
+        ],
+        "ratings": [
+          {
+            "organization": "ACB",
+            "rating": "PG"
+          },
+          {
+            "organization": "USK",
+            "rating": "16"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "T"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "10"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "12"
+          },
+          {
+            "organization": "CERO",
+            "rating": "B"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "12+"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 325594,
+      "name": "Split Fiction",
+      "url": "https://www.igdb.com/games/split-fiction",
+      "aliases": [
+        "双影奇境",
+        "SplitFiction.exe"
+      ],
+      "coverId": "co95gf",
+      "metadata": {
+        "genres": [
+          "Platform",
+          "Puzzle",
+          "Adventure"
+        ],
+        "platforms": [
+          "Series X|S",
+          "Switch 2",
+          "PC",
+          "PS5"
+        ],
+        "developers": [
+          "Hazelight Studios"
+        ],
+        "publishers": [
+          "Electronic Arts"
+        ],
+        "ratings": [
+          {
+            "organization": "ESRB",
+            "rating": "T"
+          },
+          {
+            "organization": "CERO",
+            "rating": "C"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "16"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "15+"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "14"
+          },
+          {
+            "organization": "USK",
+            "rating": "12"
+          },
+          {
+            "organization": "ACB",
+            "rating": "M"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 19795,
+      "name": "Knight Online",
+      "url": "https://www.igdb.com/games/knight-online",
+      "aliases": [
+        "나이트 온라인"
+      ],
+      "coverId": "coab5m",
+      "metadata": {
+        "genres": [
+          "Role-playing (RPG)",
+          "Adventure"
+        ],
+        "platforms": [
+          "PC"
+        ],
+        "developers": [
+          "MGAME Corporation",
+          "Noah System"
+        ],
+        "publishers": [
+          "NTTGame"
+        ],
+        "ratings": [
+          {
+            "organization": "ESRB",
+            "rating": "T"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 293711,
+      "name": "Strands",
+      "url": "https://www.igdb.com/games/strands",
+      "aliases": [],
+      "coverId": "co7z8i",
+      "metadata": {
+        "genres": [
+          "Puzzle"
+        ],
+        "platforms": [
+          "browser",
+          "Android",
+          "iOS"
+        ],
+        "developers": [
+          "The New York Times Company"
+        ],
+        "publishers": [
+          "The New York Times Company"
+        ],
+        "ratings": [],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 294041,
+      "name": "Marvel Rivals",
+      "url": "https://www.igdb.com/games/marvel-rivals",
+      "aliases": [
+        "漫威爭鋒",
+        "漫威争锋",
+        "MarvelRivals_Launcher.exe"
+      ],
+      "coverId": "cod2we",
+      "metadata": {
+        "genres": [
+          "Shooter",
+          "Racing",
+          "Role-playing (RPG)",
+          "Strategy",
+          "Adventure"
+        ],
+        "platforms": [
+          "Series X|S",
+          "PS4",
+          "Switch 2",
+          "PC",
+          "PS5"
+        ],
+        "developers": [
+          "NetEase Games"
+        ],
+        "publishers": [
+          "NetEase Games",
+          "Marvel Games"
+        ],
+        "ratings": [
+          {
+            "organization": "USK",
+            "rating": "12"
+          },
+          {
+            "organization": "ACB",
+            "rating": "M"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "12"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "T"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "ALL"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "12"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 288327,
+      "name": "Pokémon Legends: Z-A",
+      "url": "https://www.igdb.com/games/pokemon-legends-z-a",
+      "aliases": [
+        "Pokemon Legends: Z-A",
+        "Légendes Pokémon : Z-A",
+        "Pokémon-Legenden: Z-A",
+        "Leyendas Pokémon: Z-A",
+        "Leggende Pokémon: Z-A",
+        "포켓몬 레전즈 Z-A",
+        "宝可梦传说 Z-A",
+        "寶可夢傳說 Z-A",
+        "Pokemon Legends: Z-A - Nintendo Switch 2 Edition"
+      ],
+      "coverId": "co9wzc",
+      "metadata": {
+        "genres": [
+          "Role-playing (RPG)",
+          "Adventure"
+        ],
+        "platforms": [
+          "Switch 2",
+          "Switch"
+        ],
+        "developers": [
+          "Game Freak"
+        ],
+        "publishers": [
+          "Nintendo"
+        ],
+        "ratings": [
+          {
+            "organization": "ACB",
+            "rating": "PG"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "E10+"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "7"
+          },
+          {
+            "organization": "CERO",
+            "rating": "A"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "ALL"
+          },
+          {
+            "organization": "USK",
+            "rating": "6"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "L"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 125642,
+      "name": "Path of Exile 2",
+      "url": "https://www.igdb.com/games/path-of-exile-2",
+      "aliases": [
+        "Path of Exile II",
+        "PoE2",
+        "PathOfExileSteam.exe"
+      ],
+      "coverId": "co8ae0",
+      "metadata": {
+        "genres": [
+          "Role-playing (RPG)",
+          "Hack and slash/Beat 'em up",
+          "Adventure"
+        ],
+        "platforms": [
+          "Series X|S",
+          "PC",
+          "PS5",
+          "Mac"
+        ],
+        "developers": [
+          "Grinding Gear Games"
+        ],
+        "publishers": [
+          "Grinding Gear Games",
+          "Kakao Games"
+        ],
+        "ratings": [
+          {
+            "organization": "GRAC",
+            "rating": "19+"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "18"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "M"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 305152,
+      "name": "Clair Obscur: Expedition 33",
+      "url": "https://www.igdb.com/games/clair-obscur-expedition-33",
+      "aliases": [
+        "Clair Obscur: Expédition 33",
+        "光与影：33号远征队",
+        "光與影：33號遠征隊"
+      ],
+      "coverId": "co9gam",
+      "metadata": {
+        "genres": [
+          "Role-playing (RPG)",
+          "Turn-based strategy (TBS)",
+          "Adventure",
+          "Indie"
+        ],
+        "platforms": [
+          "Series X|S",
+          "PC",
+          "PS5"
+        ],
+        "developers": [
+          "Sandfall Interactive"
+        ],
+        "publishers": [
+          "Kepler Interactive"
+        ],
+        "ratings": [
+          {
+            "organization": "ACB",
+            "rating": "MA 15+"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "18"
+          },
+          {
+            "organization": "USK",
+            "rating": "16"
+          },
+          {
+            "organization": "CERO",
+            "rating": "Z"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "19+"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "18"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "M"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 261146,
+      "name": "Titan Quest II",
+      "url": "https://www.igdb.com/games/titan-quest-ii",
+      "aliases": [
+        "Project Minerva",
+        "Titan Quest 2",
+        "Titanquest 2",
+        "Titanquest ii",
+        "TQ2.exe"
+      ],
+      "coverId": "co6x9v",
+      "metadata": {
+        "genres": [
+          "Role-playing (RPG)",
+          "Hack and slash/Beat 'em up",
+          "Adventure"
+        ],
+        "platforms": [
+          "Series X|S",
+          "PC",
+          "PS5"
+        ],
+        "developers": [
+          "Grimlore Games"
+        ],
+        "publishers": [
+          "THQ Nordic"
+        ],
+        "ratings": [
+          {
+            "organization": "ESRB",
+            "rating": "T"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 417647,
+      "name": "Diablo V",
+      "url": "https://www.igdb.com/games/diablo-v",
+      "aliases": [
+        "Diablo 5",
+        "DV"
+      ],
+      "coverId": "cocw4k",
+      "metadata": {
+        "genres": [
+          "Role-playing (RPG)",
+          "Hack and slash/Beat 'em up"
+        ],
+        "platforms": [
+          "PC"
+        ],
+        "developers": [
+          "Blizzard Entertainment"
+        ],
+        "publishers": [
+          "Blizzard Entertainment"
+        ],
+        "ratings": [],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 370112,
+      "name": "PUBG: Black Budget",
+      "url": "https://www.igdb.com/games/pubg-black-budget--1",
+      "aliases": [],
+      "coverId": "coavdk",
+      "metadata": {
+        "genres": [
+          "Shooter"
+        ],
+        "platforms": [
+          "PC"
+        ],
+        "developers": [
+          "PUBG Corp"
+        ],
+        "publishers": [
+          "Krafton"
+        ],
+        "ratings": [],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 388285,
+      "name": "Wardogs",
+      "url": "https://www.igdb.com/games/wardogs",
+      "aliases": [
+        "WARDOGS"
+      ],
+      "coverId": "cocs6d",
+      "metadata": {
+        "genres": [
+          "Shooter",
+          "Simulator",
+          "Tactical"
+        ],
+        "platforms": [
+          "Series X|S",
+          "PC",
+          "PS5"
+        ],
+        "developers": [
+          "Bulkhead"
+        ],
+        "publishers": [
+          "Team17"
+        ],
+        "ratings": [],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 414104,
+      "name": "PUBG Ded.Net",
+      "url": "https://www.igdb.com/games/pubg-ded-dot-net",
+      "aliases": [
+        "PUBG: DED.NET"
+      ],
+      "coverId": "cocrhu",
+      "metadata": {
+        "genres": [
+          "Shooter"
+        ],
+        "platforms": [
+          "Series X|S",
+          "PC",
+          "PS5"
+        ],
+        "developers": [
+          "PUBG Madison"
+        ],
+        "publishers": [
+          "Krafton"
+        ],
+        "ratings": [
+          {
+            "organization": "ESRB",
+            "rating": "M"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 395525,
+      "name": "Minecraft Dungeons II",
+      "url": "https://www.igdb.com/games/minecraft-dungeons-ii",
+      "aliases": [
+        "Dungeons.exe",
+        "Minecraft Dungeons 2",
+        "Spicewood"
+      ],
+      "coverId": "coc75p",
+      "metadata": {
+        "genres": [
+          "Role-playing (RPG)",
+          "Hack and slash/Beat 'em up",
+          "Adventure"
+        ],
+        "platforms": [
+          "Series X|S",
+          "Switch 2",
+          "PC",
+          "PS5",
+          "Switch"
+        ],
+        "developers": [
+          "Mojang Studios"
+        ],
+        "publishers": [
+          "Mojang Studios",
+          "Xbox Game Studios"
+        ],
+        "ratings": [
+          {
+            "organization": "PEGI",
+            "rating": "7"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "E10+"
+          },
+          {
+            "organization": "ACB",
+            "rating": "PG"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 404342,
+      "name": "Bombanana!",
+      "url": "https://www.igdb.com/games/bombanana",
+      "aliases": [
+        "BOMBANANA!",
+        "BOMBANANA.exe"
+      ],
+      "coverId": "coc665",
+      "metadata": {
+        "genres": [
+          "Puzzle",
+          "Indie"
+        ],
+        "platforms": [
+          "Series X|S",
+          "Android",
+          "PC",
+          "iOS",
+          "PS5",
+          "Mac"
+        ],
+        "developers": [
+          "Lefto Studio"
+        ],
+        "publishers": [],
+        "ratings": [
+          {
+            "organization": "ESRB",
+            "rating": "E"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "3"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "ALL"
+          },
+          {
+            "organization": "USK",
+            "rating": "0"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "L"
+          },
+          {
+            "organization": "ACB",
+            "rating": "G"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 185258,
+      "name": "ARC Raiders",
+      "url": "https://www.igdb.com/games/arc-raiders",
+      "aliases": [],
+      "coverId": "co9rk1",
+      "metadata": {
+        "genres": [
+          "Shooter"
+        ],
+        "platforms": [
+          "Series X|S",
+          "PC",
+          "PS5"
+        ],
+        "developers": [
+          "Embark Studios"
+        ],
+        "publishers": [
+          "Embark Studios"
+        ],
+        "ratings": [
+          {
+            "organization": "ESRB",
+            "rating": "T"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "16"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "15+"
+          },
+          {
+            "organization": "USK",
+            "rating": "18"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "14"
+          },
+          {
+            "organization": "ACB",
+            "rating": "M"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 115,
+      "name": "League of Legends",
+      "url": "https://www.igdb.com/games/league-of-legends",
+      "aliases": [
+        "League",
+        "LoL",
+        "英雄联盟",
+        "롤",
+        "リーグオブレジェンズ",
+        "Liga das Lendas",
+        "英雄聯盟",
+        "LMHT",
+        "Лига Легенд",
+        "Liên Minh Huyền Thoại"
+      ],
+      "coverId": "coc99o",
+      "metadata": {
+        "genres": [
+          "Role-playing (RPG)",
+          "Strategy",
+          "MOBA"
+        ],
+        "platforms": [
+          "PC",
+          "Mac"
+        ],
+        "developers": [
+          "Riot Games"
+        ],
+        "publishers": [
+          "Riot Games",
+          "Tencent Holdings",
+          "GOA Games Services Ltd."
+        ],
+        "ratings": [
+          {
+            "organization": "CLASS_IND",
+            "rating": "12"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "T"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "12+"
+          },
+          {
+            "organization": "ACB",
+            "rating": "M"
+          },
+          {
+            "organization": "USK",
+            "rating": "12"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "16"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 317407,
+      "name": "Battlefield 6",
+      "url": "https://www.igdb.com/games/battlefield-6",
+      "aliases": [
+        "BF6",
+        "BF 6"
+      ],
+      "coverId": "coa5zt",
+      "metadata": {
+        "genres": [
+          "Shooter"
+        ],
+        "platforms": [
+          "Series X|S",
+          "PC",
+          "PS5"
+        ],
+        "developers": [
+          "EA Digital Illusions CE"
+        ],
+        "publishers": [
+          "Electronic Arts"
+        ],
+        "ratings": [
+          {
+            "organization": "GRAC",
+            "rating": "19+"
+          },
+          {
+            "organization": "CERO",
+            "rating": "D"
+          },
+          {
+            "organization": "USK",
+            "rating": "18"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "M"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "16"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "14"
+          },
+          {
+            "organization": "ACB",
+            "rating": "MA 15+"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 421960,
+      "name": "The Conjuring: Unspoken",
+      "url": "https://www.igdb.com/games/the-conjuring-unspoken",
+      "aliases": [],
+      "coverId": "cod2jl",
+      "metadata": {
+        "genres": [
+          "Point-and-click"
+        ],
+        "platforms": [
+          "browser"
+        ],
+        "developers": [
+          "Supermassive Games"
+        ],
+        "publishers": [
+          "Netflix"
+        ],
+        "ratings": [],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 135400,
+      "name": "Minecraft",
+      "url": "https://www.igdb.com/games/minecraft--1",
+      "aliases": [
+        "Minecraft: Bedrock Edition",
+        "我的世界",
+        "Minecraft: Windows 10 Edition",
+        "Minecraft: Pocket Edition",
+        "Minecraft: Amazon Fire TV Edition",
+        "MC",
+        "Minecraft for Windows"
+      ],
+      "coverId": "co8fu7",
+      "metadata": {
+        "genres": [
+          "Simulator",
+          "Adventure",
+          "Arcade"
+        ],
+        "platforms": [
+          "FireTV",
+          "Series X|S",
+          "PS4",
+          "Linux",
+          "Switch 2",
+          "Gear VR",
+          "Win Phone",
+          "Android",
+          "PC",
+          "iOS",
+          "PS5",
+          "Mac",
+          "XONE",
+          "Switch"
+        ],
+        "developers": [
+          "Mojang Studios"
+        ],
+        "publishers": [
+          "Mojang Studios"
+        ],
+        "ratings": [
+          {
+            "organization": "ESRB",
+            "rating": "E10+"
+          },
+          {
+            "organization": "USK",
+            "rating": "6"
+          },
+          {
+            "organization": "CERO",
+            "rating": "A"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "12+"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "7"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "L"
+          },
+          {
+            "organization": "ACB",
+            "rating": "PG"
+          }
+        ],
+        "type": "Port"
+      }
+    },
+    {
+      "id": 126459,
+      "name": "Valorant",
+      "url": "https://www.igdb.com/games/valorant",
+      "aliases": [
+        "Project Ares",
+        "Project A",
+        "VALORANT",
+        "特戰英豪"
+      ],
+      "coverId": "cocqbp",
+      "metadata": {
+        "genres": [
+          "Shooter",
+          "Tactical"
+        ],
+        "platforms": [
+          "Series X|S",
+          "PC",
+          "PS5"
+        ],
+        "developers": [
+          "Riot Games"
+        ],
+        "publishers": [
+          "Riot Games"
+        ],
+        "ratings": [
+          {
+            "organization": "ESRB",
+            "rating": "T"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "14"
+          },
+          {
+            "organization": "ACB",
+            "rating": "M"
+          },
+          {
+            "organization": "USK",
+            "rating": "16"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "15+"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "16"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 27789,
+      "name": "PUBG: Battlegrounds",
+      "url": "https://www.igdb.com/games/pubg-battlegrounds",
+      "aliases": [
+        "PUBG",
+        "Player Unknown",
+        "PLAYERUNKNOWN'S BATTLEGROUNDS",
+        "펍지",
+        "배그",
+        "배틀그라운드",
+        "绝地求生",
+        "絕地求生",
+        "PUBG: BATTLEGROUNDS",
+        "TslGame\\Binaries\\Win64\\ExecPubg.exe",
+        "Battlegrounds"
+      ],
+      "coverId": "coaam4",
+      "metadata": {
+        "genres": [
+          "Shooter"
+        ],
+        "platforms": [
+          "Stadia",
+          "Series X|S",
+          "PS4",
+          "PC",
+          "PS5",
+          "XONE"
+        ],
+        "developers": [
+          "PUBG Corp"
+        ],
+        "publishers": [
+          "Bluehole Studio",
+          "Microsoft Studios"
+        ],
+        "ratings": [
+          {
+            "organization": "CERO",
+            "rating": "D"
+          },
+          {
+            "organization": "USK",
+            "rating": "16"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "16"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "T"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "19+"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "16"
+          },
+          {
+            "organization": "ACB",
+            "rating": "MA 15+"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 119308,
+      "name": "Ghostwire: Tokyo",
+      "url": "https://www.igdb.com/games/ghostwire-tokyo",
+      "aliases": [
+        "고스트와이어: 도쿄"
+      ],
+      "coverId": "co55xn",
+      "metadata": {
+        "genres": [
+          "Adventure"
+        ],
+        "platforms": [
+          "Series X|S",
+          "PC",
+          "PS5"
+        ],
+        "developers": [
+          "Tango Gameworks"
+        ],
+        "publishers": [
+          "Bethesda Softworks"
+        ],
+        "ratings": [
+          {
+            "organization": "CLASS_IND",
+            "rating": "14"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "15+"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "T"
+          },
+          {
+            "organization": "ACB",
+            "rating": "M"
+          },
+          {
+            "organization": "USK",
+            "rating": "16"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "12"
+          },
+          {
+            "organization": "CERO",
+            "rating": "C"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 250616,
+      "name": "Helldivers 2",
+      "url": "https://www.igdb.com/games/helldivers-2",
+      "aliases": [
+        "HELLDIVERS 2",
+        "Helldivers™ 2",
+        "Helldivers II",
+        "bin\\helldivers2.exe",
+        "絕地戰兵2",
+        "绝地潜兵2"
+      ],
+      "coverId": "coabbf",
+      "metadata": {
+        "genres": [
+          "Shooter",
+          "Tactical"
+        ],
+        "platforms": [
+          "Series X|S",
+          "PC",
+          "PS5"
+        ],
+        "developers": [
+          "Arrowhead Game Studios"
+        ],
+        "publishers": [
+          "Sony Interactive Entertainment"
+        ],
+        "ratings": [
+          {
+            "organization": "PEGI",
+            "rating": "18"
+          },
+          {
+            "organization": "ACB",
+            "rating": "MA 15+"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "19+"
+          },
+          {
+            "organization": "USK",
+            "rating": "16"
+          },
+          {
+            "organization": "CERO",
+            "rating": "Z"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "18"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "M"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 36897,
+      "name": "A Way Out",
+      "url": "https://www.igdb.com/games/a-way-out",
+      "aliases": [],
+      "coverId": "co1vca",
+      "metadata": {
+        "genres": [
+          "Adventure"
+        ],
+        "platforms": [
+          "PS4",
+          "PC",
+          "XONE"
+        ],
+        "developers": [
+          "Hazelight Studios"
+        ],
+        "publishers": [
+          "Electronic Arts"
+        ],
+        "ratings": [
+          {
+            "organization": "GRAC",
+            "rating": "19+"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "18"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "M"
+          },
+          {
+            "organization": "USK",
+            "rating": "18"
+          },
+          {
+            "organization": "ACB",
+            "rating": "MA 15+"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 347668,
+      "name": "Resident Evil Requiem",
+      "url": "https://www.igdb.com/games/resident-evil-requiem",
+      "aliases": [
+        "Resident Evil 9",
+        "RE9",
+        "Biohazard 9",
+        "RESIDENT EVIL: requiem",
+        "Resident Evil 9: Requiem ",
+        "バイオハザード レクイエム",
+        "re9.exe"
+      ],
+      "coverId": "cobmj0",
+      "metadata": {
+        "genres": [
+          "Shooter",
+          "Puzzle",
+          "Adventure"
+        ],
+        "platforms": [
+          "Series X|S",
+          "Switch 2",
+          "PC",
+          "PS5"
+        ],
+        "developers": [
+          "Capcom Development Division 1"
+        ],
+        "publishers": [
+          "Capcom"
+        ],
+        "ratings": [
+          {
+            "organization": "GRAC",
+            "rating": "19+"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "18"
+          },
+          {
+            "organization": "ACB",
+            "rating": "R 18+"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "M"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "18"
+          },
+          {
+            "organization": "USK",
+            "rating": "18"
+          },
+          {
+            "organization": "CERO",
+            "rating": "Z"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 103329,
+      "name": "Control",
+      "url": "https://www.igdb.com/games/control",
+      "aliases": [
+        "Project 7",
+        "Control.exe"
+      ],
+      "coverId": "co2evj",
+      "metadata": {
+        "genres": [
+          "Shooter",
+          "Adventure"
+        ],
+        "platforms": [
+          "Stadia",
+          "Series X|S",
+          "PS4",
+          "PC",
+          "PS5",
+          "XONE"
+        ],
+        "developers": [
+          "Remedy Entertainment"
+        ],
+        "publishers": [
+          "505 Games"
+        ],
+        "ratings": [
+          {
+            "organization": "USK",
+            "rating": "16"
+          },
+          {
+            "organization": "CLASS_IND",
+            "rating": "16"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "M"
+          },
+          {
+            "organization": "ACB",
+            "rating": "MA 15+"
+          },
+          {
+            "organization": "CERO",
+            "rating": "D"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "19+"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "16"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 110474,
+      "name": "Minecraft Dungeons",
+      "url": "https://www.igdb.com/games/minecraft-dungeons",
+      "aliases": [
+        "Dungeons.exe"
+      ],
+      "coverId": "co233r",
+      "metadata": {
+        "genres": [
+          "Role-playing (RPG)",
+          "Hack and slash/Beat 'em up",
+          "Adventure"
+        ],
+        "platforms": [
+          "PS4",
+          "PC",
+          "XONE",
+          "Switch"
+        ],
+        "developers": [
+          "Mojang Studios"
+        ],
+        "publishers": [
+          "Xbox Game Studios",
+          "Mojang Studios"
+        ],
+        "ratings": [
+          {
+            "organization": "CLASS_IND",
+            "rating": "10"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "7"
+          },
+          {
+            "organization": "CERO",
+            "rating": "A"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "E10+"
+          },
+          {
+            "organization": "GRAC",
+            "rating": "ALL"
+          },
+          {
+            "organization": "USK",
+            "rating": "12"
+          }
+        ],
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 95340,
+      "name": "PUBG Mobile",
+      "url": "https://www.igdb.com/games/pubg-mobile",
+      "aliases": [
+        "PLAYERUNKNOWN'S BATTLEGROUNDS MOBILE",
+        "PUBG MOBILE"
+      ],
+      "coverId": "co1njn",
+      "metadata": {
+        "genres": [
+          "Shooter",
+          "Strategy"
+        ],
+        "platforms": [
+          "Android",
+          "iOS"
+        ],
+        "developers": [
+          "LightSpeed Studios"
+        ],
+        "publishers": [
+          "Tencent Games",
+          "Level Infinite",
+          "Krafton"
+        ],
+        "ratings": [
+          {
+            "organization": "CLASS_IND",
+            "rating": "12"
+          },
+          {
+            "organization": "PEGI",
+            "rating": "16"
+          },
+          {
+            "organization": "ESRB",
+            "rating": "T"
+          }
+        ],
+        "type": "Main Game"
+      }
+    }
+  ],
+  "searches": [
+    {
+      "query": "Grand Theft Auto VI",
+      "acceptedId": 52189,
+      "returned": [
+        {
+          "id": 52189,
+          "name": "Grand Theft Auto VI",
+          "exactMatch": true
+        },
+        {
+          "id": 407999,
+          "name": "Grand Theft Auto VI: Ultimate Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 408002,
+          "name": "Grand Theft Auto VI: Vintage Vice City Pack",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Red Dead Redemption 2",
+      "acceptedId": 25076,
+      "returned": [
+        {
+          "id": 25076,
+          "name": "Red Dead Redemption 2",
+          "exactMatch": true
+        },
+        {
+          "id": 103206,
+          "name": "Red Dead Redemption II: Ultimate Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 262052,
+          "name": "Red Dead Redemption & Red Dead Redemption 2 Bundle",
+          "exactMatch": false
+        },
+        {
+          "id": 103205,
+          "name": "Red Dead Redemption 2: Special Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 103207,
+          "name": "Red Dead Redemption 2: Collector's Box",
+          "exactMatch": false
+        },
+        {
+          "id": 434,
+          "name": "Red Dead Redemption",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Counter-Strike 2",
+      "acceptedId": 242408,
+      "returned": [
+        {
+          "id": 242408,
+          "name": "Counter-Strike 2",
+          "exactMatch": true
+        },
+        {
+          "id": 76823,
+          "name": "Counter-Strike Online 2",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Slay the Spire",
+      "acceptedId": 40477,
+      "returned": [
+        {
+          "id": 296831,
+          "name": "Slay the Spire II",
+          "exactMatch": false
+        },
+        {
+          "id": 40477,
+          "name": "Slay the Spire",
+          "exactMatch": true
+        },
+        {
+          "id": 198469,
+          "name": "Downfall: A Slay the Spire Fan Expansion",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Mad Max",
+      "acceptedId": null,
+      "returned": [
+        {
+          "id": 2552,
+          "name": "Mad Max",
+          "exactMatch": true
+        },
+        {
+          "id": 3034,
+          "name": "Mad Max",
+          "exactMatch": true
+        },
+        {
+          "id": 89930,
+          "name": "Mad Max: Ripper Special Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 309897,
+          "name": "Mad & Max: The Best Survival Game with Zombies and Dinosaurs",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 2,
+      "outcome": "ambiguous"
+    },
+    {
+      "query": "Farming Simulator 22",
+      "acceptedId": 146112,
+      "returned": [
+        {
+          "id": 296643,
+          "name": "Farming Simulator 22: Farm Production Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 146112,
+          "name": "Farming Simulator 22",
+          "exactMatch": true
+        },
+        {
+          "id": 206527,
+          "name": "Farming Simulator 22: Zetor 25 K",
+          "exactMatch": false
+        },
+        {
+          "id": 203989,
+          "name": "Farming Simulator 22: AGI Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 265460,
+          "name": "Farming Simulator 22: OXBO Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 239013,
+          "name": "Farming Simulator 22: Göweil Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 202439,
+          "name": "Farming Simulator 22: Kubota Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 228402,
+          "name": "Farming Simulator 22: Volvo LM 845",
+          "exactMatch": false
+        },
+        {
+          "id": 210269,
+          "name": "Farming Simulator 22: Vermeer Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 251297,
+          "name": "Farming Simulator 22: Hay & Forage Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 209191,
+          "name": "Farming Simulator 22: Platinum Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 255476,
+          "name": "Farming Simulator 22: Premium Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 153641,
+          "name": "Farming Simulator 22: Day One Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 153642,
+          "name": "Farming Simulator 22: Collector's Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 231004,
+          "name": "Farming Simulator 22 - Year 2 Season Pass",
+          "exactMatch": false
+        },
+        {
+          "id": 209855,
+          "name": "Farming Simulator 22: Platinum Expansion",
+          "exactMatch": false
+        },
+        {
+          "id": 206528,
+          "name": "Farming Simulator 22: Year 1 Season Pass",
+          "exactMatch": false
+        },
+        {
+          "id": 255023,
+          "name": "Farming Simulator 22: Premium Expansion",
+          "exactMatch": false
+        },
+        {
+          "id": 210271,
+          "name": "Farming Simulator 22: Pumps n' Hoses Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 206529,
+          "name": "Farming Simulator 22: Antonio Carraro Pack",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Roblox",
+      "acceptedId": 17269,
+      "returned": [
+        {
+          "id": 17269,
+          "name": "Roblox",
+          "exactMatch": true
+        },
+        {
+          "id": 245382,
+          "name": "Roblox 64",
+          "exactMatch": false
+        },
+        {
+          "id": 409437,
+          "name": "Roblox: Zorzax",
+          "exactMatch": false
+        },
+        {
+          "id": 409070,
+          "name": "Roblox: Mae Plunderjack",
+          "exactMatch": false
+        },
+        {
+          "id": 403872,
+          "name": "Roblox: Captain Bristlejaw",
+          "exactMatch": false
+        },
+        {
+          "id": 262219,
+          "name": "Five Nights at Roblox 2 RePartyin",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Prince of Persia: The Lost Crown",
+      "acceptedId": null,
+      "returned": [
+        {
+          "id": 317689,
+          "name": "Prince of Persia: The Lost Crown - Dark Prince Skin",
+          "exactMatch": false
+        },
+        {
+          "id": 252476,
+          "name": "Prince of Persia: The Lost Crown",
+          "exactMatch": true
+        },
+        {
+          "id": 341533,
+          "name": "Prince of Persia: The Lost Crown",
+          "exactMatch": true
+        },
+        {
+          "id": 305239,
+          "name": "Prince of Persia: The Lost Crown - Divine Trials",
+          "exactMatch": false
+        },
+        {
+          "id": 350094,
+          "name": "Prince of Persia: The Lost Crown - Immortal Skin",
+          "exactMatch": false
+        },
+        {
+          "id": 317690,
+          "name": "Prince of Persia: The Lost Crown - Two Thrones Skin",
+          "exactMatch": false
+        },
+        {
+          "id": 305240,
+          "name": "Prince of Persia: The Lost Crown - Mask of Darkness",
+          "exactMatch": false
+        },
+        {
+          "id": 252992,
+          "name": "Prince of Persia: The Lost Crown - Deluxe Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 317240,
+          "name": "Prince of Persia: The Lost Crown - Complete Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 317691,
+          "name": "Prince of Persia: The Lost Crown - Complete Upgrade Pack",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 2,
+      "outcome": "ambiguous"
+    },
+    {
+      "query": "Split Fiction",
+      "acceptedId": 325594,
+      "returned": [
+        {
+          "id": 325594,
+          "name": "Split Fiction",
+          "exactMatch": true
+        },
+        {
+          "id": 347331,
+          "name": "Split Fiction: Friend's Pass",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Knight Online",
+      "acceptedId": 19795,
+      "returned": [
+        {
+          "id": 19795,
+          "name": "Knight Online",
+          "exactMatch": true
+        },
+        {
+          "id": 227375,
+          "name": "Pixel Knights Online",
+          "exactMatch": false
+        },
+        {
+          "id": 153401,
+          "name": "Remote Knights Online",
+          "exactMatch": false
+        },
+        {
+          "id": 380980,
+          "name": "Scramble Knights Online",
+          "exactMatch": false
+        },
+        {
+          "id": 110404,
+          "name": "Elemenal Knights Online R",
+          "exactMatch": false
+        },
+        {
+          "id": 130719,
+          "name": "Knight Empire Online",
+          "exactMatch": false
+        },
+        {
+          "id": 353745,
+          "name": "Dungeons & Dragons Online: Iconic Race - Purple Dragon Knight",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Strands",
+      "acceptedId": 293711,
+      "returned": [
+        {
+          "id": 320715,
+          "name": "Strand",
+          "exactMatch": false
+        },
+        {
+          "id": 293711,
+          "name": "Strands",
+          "exactMatch": true
+        },
+        {
+          "id": 170908,
+          "name": "Stranded",
+          "exactMatch": false
+        },
+        {
+          "id": 308327,
+          "name": "Stranded",
+          "exactMatch": false
+        },
+        {
+          "id": 271557,
+          "name": "Stranded",
+          "exactMatch": false
+        },
+        {
+          "id": 337676,
+          "name": "Stranded",
+          "exactMatch": false
+        },
+        {
+          "id": 354681,
+          "name": "Stranded",
+          "exactMatch": false
+        },
+        {
+          "id": 14178,
+          "name": "Stranded",
+          "exactMatch": false
+        },
+        {
+          "id": 178710,
+          "name": "Stranded",
+          "exactMatch": false
+        },
+        {
+          "id": 376811,
+          "name": "Stranded",
+          "exactMatch": false
+        },
+        {
+          "id": 411980,
+          "name": "Stranded",
+          "exactMatch": false
+        },
+        {
+          "id": 295199,
+          "name": "Eternal Strands",
+          "exactMatch": false
+        },
+        {
+          "id": 162257,
+          "name": "Stranded B",
+          "exactMatch": false
+        },
+        {
+          "id": 74098,
+          "name": "Stranded II",
+          "exactMatch": false
+        },
+        {
+          "id": 228478,
+          "name": "Strand Boy",
+          "exactMatch": false
+        },
+        {
+          "id": 170896,
+          "name": "Stranded 2",
+          "exactMatch": false
+        },
+        {
+          "id": 95034,
+          "name": "Stranded 3",
+          "exactMatch": false
+        },
+        {
+          "id": 351313,
+          "name": "Stranded Souls",
+          "exactMatch": false
+        },
+        {
+          "id": 317129,
+          "name": "Sonic Stranded",
+          "exactMatch": false
+        },
+        {
+          "id": 195199,
+          "name": "Left Stranded",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Overwatch 2",
+      "acceptedId": null,
+      "returned": [
+        {
+          "id": 261349,
+          "name": "Overwatch 2: Invasion Bundle",
+          "exactMatch": false
+        },
+        {
+          "id": 261335,
+          "name": "Overwatch 2: Hero Collection",
+          "exactMatch": false
+        },
+        {
+          "id": 261336,
+          "name": "Overwatch 2: Complete Hero Collection",
+          "exactMatch": false
+        },
+        {
+          "id": 331286,
+          "name": "Overwatch 2: Season 15 - Honor & Glory",
+          "exactMatch": false
+        },
+        {
+          "id": 350615,
+          "name": "Overwatch 2: Season 17 - Powered Up!",
+          "exactMatch": false
+        },
+        {
+          "id": 228002,
+          "name": "Overwatch 2: Season 2 - Greek Mythology",
+          "exactMatch": false
+        },
+        {
+          "id": 252842,
+          "name": "Overwatch 2: Season 6 - Invasion",
+          "exactMatch": false
+        },
+        {
+          "id": 341007,
+          "name": "Overwatch 2: Season 16 - Stadium",
+          "exactMatch": false
+        },
+        {
+          "id": 319357,
+          "name": "Overwatch 2: Season 13 - Spellbinder",
+          "exactMatch": false
+        },
+        {
+          "id": 324865,
+          "name": "Overwatch 2: Season 14 - Hazard",
+          "exactMatch": false
+        },
+        {
+          "id": 220932,
+          "name": "Overwatch 2: Season 1 - Cyberpunk",
+          "exactMatch": false
+        },
+        {
+          "id": 243933,
+          "name": "Overwatch 2: Season 4 - Space Opera",
+          "exactMatch": false
+        },
+        {
+          "id": 285782,
+          "name": "Overwatch 2: Season 9 - Champions",
+          "exactMatch": false
+        },
+        {
+          "id": 252775,
+          "name": "Overwatch 2: Season 5 - High-Fantasy",
+          "exactMatch": false
+        },
+        {
+          "id": 294507,
+          "name": "Overwatch 2: Season 10 - Venture Forth",
+          "exactMatch": false
+        },
+        {
+          "id": 313594,
+          "name": "Overwatch 2: Season 12 - New Frontiers",
+          "exactMatch": false
+        },
+        {
+          "id": 234373,
+          "name": "Overwatch 2: Season 3 - Asian Mythology",
+          "exactMatch": false
+        },
+        {
+          "id": 275170,
+          "name": "Overwatch 2: Season 8 - Call of the Hunt",
+          "exactMatch": false
+        },
+        {
+          "id": 270044,
+          "name": "Overwatch 2: Season 7 - Rise of the Darkness",
+          "exactMatch": false
+        },
+        {
+          "id": 305394,
+          "name": "Overwatch 2: Season 11 - Super Mega Ultrawatch",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 0,
+      "outcome": "no_exact_match_in_first_20"
+    },
+    {
+      "query": "Marvel Rivals",
+      "acceptedId": 294041,
+      "returned": [
+        {
+          "id": 294041,
+          "name": "Marvel Rivals",
+          "exactMatch": true
+        },
+        {
+          "id": 381241,
+          "name": "Marvel Rivals: Season 5.5 - Rogue",
+          "exactMatch": false
+        },
+        {
+          "id": 355093,
+          "name": "Marvel Rivals: Pick-Up Bundle",
+          "exactMatch": false
+        },
+        {
+          "id": 355094,
+          "name": "Marvel Rivals: Season 2 Bundle",
+          "exactMatch": false
+        },
+        {
+          "id": 325047,
+          "name": "Marvel Rivals: Season 0 - Dooms' Rise",
+          "exactMatch": false
+        },
+        {
+          "id": 412709,
+          "name": "Marvel Rivals: Season 9.5 – The Hood",
+          "exactMatch": false
+        },
+        {
+          "id": 355092,
+          "name": "Marvel Rivals: PlayStation Exclusive",
+          "exactMatch": false
+        },
+        {
+          "id": 339814,
+          "name": "Marvel Rivals: Season 2 - Hellfire Gala",
+          "exactMatch": false
+        },
+        {
+          "id": 395763,
+          "name": "Marvel Rivals: Season 7 - The Hunt is On",
+          "exactMatch": false
+        },
+        {
+          "id": 381240,
+          "name": "Marvel Rivals: Season 6 - Night at Museum",
+          "exactMatch": false
+        },
+        {
+          "id": 402159,
+          "name": "Marvel Rivals: Season 8 - Sins of Alchemax",
+          "exactMatch": false
+        },
+        {
+          "id": 354260,
+          "name": "Marvel Rivals: Season 3 - The Abyss Awakens",
+          "exactMatch": false
+        },
+        {
+          "id": 410021,
+          "name": "Marvel Rivals: Season 9 – The Mystery of Thebes",
+          "exactMatch": false
+        },
+        {
+          "id": 367417,
+          "name": "Marvel Rivals: Season 4 - Heart of the Dragon",
+          "exactMatch": false
+        },
+        {
+          "id": 327796,
+          "name": "Marvel Rivals: Season 1 - Eternal Night Falls",
+          "exactMatch": false
+        },
+        {
+          "id": 422672,
+          "name": "Marvel Rivals: Season 10 - Butcher's Blasphemy",
+          "exactMatch": false
+        },
+        {
+          "id": 377935,
+          "name": "Marvel Rivals: Season 5 - Love is a Battlefield",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Pokémon Winds and Waves",
+      "acceptedId": null,
+      "returned": [],
+      "exactMatchCount": 0,
+      "outcome": "no_exact_match_in_first_20"
+    },
+    {
+      "query": "Pokémon Legends Z-A",
+      "acceptedId": 288327,
+      "returned": [
+        {
+          "id": 288327,
+          "name": "Pokémon Legends: Z-A",
+          "exactMatch": true
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Path of Exile 2",
+      "acceptedId": 125642,
+      "returned": [
+        {
+          "id": 125642,
+          "name": "Path of Exile 2",
+          "exactMatch": true
+        },
+        {
+          "id": 403535,
+          "name": "Path of Exile 2: Runes of Aldur",
+          "exactMatch": false
+        },
+        {
+          "id": 380175,
+          "name": "Path of Exile 2: The Third Edict",
+          "exactMatch": false
+        },
+        {
+          "id": 379282,
+          "name": "Path of Exile 2: Fate of the Vaal",
+          "exactMatch": false
+        },
+        {
+          "id": 378276,
+          "name": "Path of Exile 2: The Last of the Druids",
+          "exactMatch": false
+        },
+        {
+          "id": 403534,
+          "name": "Path of Exile 2: Return of the Ancients",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Blox Fruits",
+      "acceptedId": null,
+      "returned": [],
+      "exactMatchCount": 0,
+      "outcome": "no_exact_match_in_first_20"
+    },
+    {
+      "query": "Clair Obscur: Expedition 33",
+      "acceptedId": 305152,
+      "returned": [
+        {
+          "id": 305152,
+          "name": "Clair Obscur: Expedition 33",
+          "exactMatch": true
+        },
+        {
+          "id": 381336,
+          "name": "Clair Obscur: Expedition 33 - Thank You Update",
+          "exactMatch": false
+        },
+        {
+          "id": 333209,
+          "name": "Clair Obscur: Expedition 33 – Deluxe Edition",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Titan Quest 2",
+      "acceptedId": 261146,
+      "returned": [
+        {
+          "id": 261146,
+          "name": "Titan Quest II",
+          "exactMatch": true
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Diablo 5",
+      "acceptedId": 417647,
+      "returned": [
+        {
+          "id": 417647,
+          "name": "Diablo V",
+          "exactMatch": true
+        },
+        {
+          "id": 312216,
+          "name": "Diablo IV: Season of the Infernal Hordes",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "PUBG: Black Budget",
+      "acceptedId": 370112,
+      "returned": [
+        {
+          "id": 370112,
+          "name": "PUBG: Black Budget",
+          "exactMatch": true
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Wardogs",
+      "acceptedId": 388285,
+      "returned": [
+        {
+          "id": 388285,
+          "name": "Wardogs",
+          "exactMatch": true
+        },
+        {
+          "id": 419393,
+          "name": "Wardogs: Season 2",
+          "exactMatch": false
+        },
+        {
+          "id": 146427,
+          "name": "WarDogs: Red's Return",
+          "exactMatch": false
+        },
+        {
+          "id": 413303,
+          "name": "Wardogs: Supporter Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 57002,
+          "name": "Raiders of the Broken Planet: Wardog Fury",
+          "exactMatch": false
+        },
+        {
+          "id": 170171,
+          "name": "Spacelords: Raiders of the Broken Planet - Wardog Fury Campaign",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "PUBG DED.NET",
+      "acceptedId": 414104,
+      "returned": [
+        {
+          "id": 414104,
+          "name": "PUBG Ded.Net",
+          "exactMatch": true
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Minecraft Dungeons II",
+      "acceptedId": 395525,
+      "returned": [
+        {
+          "id": 395525,
+          "name": "Minecraft Dungeons II",
+          "exactMatch": true
+        },
+        {
+          "id": 407116,
+          "name": "Minecraft Dungeons II - Deluxe DLC",
+          "exactMatch": false
+        },
+        {
+          "id": 407111,
+          "name": "Minecraft Dungeons II: Deluxe Edition",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "BOMBANANA!",
+      "acceptedId": 404342,
+      "returned": [
+        {
+          "id": 404342,
+          "name": "Bombanana!",
+          "exactMatch": true
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "ARC Raiders",
+      "acceptedId": 185258,
+      "returned": [
+        {
+          "id": 185258,
+          "name": "ARC Raiders",
+          "exactMatch": true
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "League of Legends",
+      "acceptedId": 115,
+      "returned": [
+        {
+          "id": 115,
+          "name": "League of Legends",
+          "exactMatch": true
+        },
+        {
+          "id": 229045,
+          "name": "Pokémon League of Legends",
+          "exactMatch": false
+        },
+        {
+          "id": 124700,
+          "name": "League of Legends: Wild Rift",
+          "exactMatch": false
+        },
+        {
+          "id": 279064,
+          "name": "League of Legends: Esports Manager",
+          "exactMatch": false
+        },
+        {
+          "id": 182190,
+          "name": "Song of Nunu: A League of Legends Story",
+          "exactMatch": false
+        },
+        {
+          "id": 237961,
+          "name": "Tank Legend Online: League of Tanks",
+          "exactMatch": false
+        },
+        {
+          "id": 266687,
+          "name": "Bandle Tale: A League of Legends Story",
+          "exactMatch": false
+        },
+        {
+          "id": 127354,
+          "name": "Convergence: A League of Legends Story",
+          "exactMatch": false
+        },
+        {
+          "id": 127358,
+          "name": "Ruined King: A League of Legends Story",
+          "exactMatch": false
+        },
+        {
+          "id": 356326,
+          "name": "Synth Riders: League of Legends - \"Awaken\"",
+          "exactMatch": false
+        },
+        {
+          "id": 180299,
+          "name": "Hextech Mayhem: A League of Legends Story",
+          "exactMatch": false
+        },
+        {
+          "id": 239302,
+          "name": "The Mageseeker: A League of Legends Story",
+          "exactMatch": false
+        },
+        {
+          "id": 353649,
+          "name": "Synth Riders: League of Legends - \"Legends Never Die\"",
+          "exactMatch": false
+        },
+        {
+          "id": 356908,
+          "name": "Synth Riders: League of Legends Music Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 396246,
+          "name": "League of Legends: 2026 Season One - For Demacia",
+          "exactMatch": false
+        },
+        {
+          "id": 324100,
+          "name": "Arcane: League of Legends - Ready to unlock the world of Arcane?",
+          "exactMatch": false
+        },
+        {
+          "id": 327916,
+          "name": "League of Legends: 2025 Season One - Welcome to Noxus",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Battlefield 6",
+      "acceptedId": 317407,
+      "returned": [
+        {
+          "id": 410995,
+          "name": "Battlefield 6 Season 4",
+          "exactMatch": false
+        },
+        {
+          "id": 317407,
+          "name": "Battlefield 6",
+          "exactMatch": true
+        },
+        {
+          "id": 375280,
+          "name": "Battlefield 6 Season 1",
+          "exactMatch": false
+        },
+        {
+          "id": 392554,
+          "name": "Battlefield 6 Season 2",
+          "exactMatch": false
+        },
+        {
+          "id": 401295,
+          "name": "Battlefield 6 Season 3",
+          "exactMatch": false
+        },
+        {
+          "id": 359864,
+          "name": "Battlefield 6: Phantom Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 426884,
+          "name": "Battlefield 6: Season 4 Advanced Pack",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "The Conjuring: Unspoken",
+      "acceptedId": 421960,
+      "returned": [
+        {
+          "id": 421960,
+          "name": "The Conjuring: Unspoken",
+          "exactMatch": true
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Minecraft",
+      "acceptedId": 135400,
+      "returned": [
+        {
+          "id": 135400,
+          "name": "Minecraft",
+          "exactMatch": true
+        },
+        {
+          "id": 254125,
+          "name": "Minecraft: Frozen",
+          "exactMatch": false
+        },
+        {
+          "id": 240149,
+          "name": "Minecraft Tower Defence",
+          "exactMatch": false
+        },
+        {
+          "id": 233695,
+          "name": "Minecraft: Master Chief Mash-up",
+          "exactMatch": false
+        },
+        {
+          "id": 337535,
+          "name": "Minecraft: A Minecraft Movie DLC",
+          "exactMatch": false
+        },
+        {
+          "id": 333583,
+          "name": "Minecraft: A Minecraft Movie Add-On",
+          "exactMatch": false
+        },
+        {
+          "id": 337536,
+          "name": "Minecraft: A Minecraft Movie Hero Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 221919,
+          "name": "Minecraft: Village & Pillage",
+          "exactMatch": false
+        },
+        {
+          "id": 223159,
+          "name": "Minecraft: Caves & Cliffs - Part II",
+          "exactMatch": false
+        },
+        {
+          "id": 222586,
+          "name": "Minecraft: Caves & Cliffs - Part I",
+          "exactMatch": false
+        },
+        {
+          "id": 222606,
+          "name": "Minecraft: Caves & Cliffs - Part II",
+          "exactMatch": false
+        },
+        {
+          "id": 222587,
+          "name": "Minecraft: Caves & Cliffs - Part I",
+          "exactMatch": false
+        },
+        {
+          "id": 254204,
+          "name": "Minecraft: Star Wars Mash-up Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 322956,
+          "name": "Minecraft: 10 Years Of Minecraft",
+          "exactMatch": false
+        },
+        {
+          "id": 254206,
+          "name": "Minecraft: Pac-Man",
+          "exactMatch": false
+        },
+        {
+          "id": 307731,
+          "name": "Minecraft: Minecraft Legends Skin Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 254262,
+          "name": "Minecraft: Ice Age",
+          "exactMatch": false
+        },
+        {
+          "id": 204621,
+          "name": "Minecraft: Legends",
+          "exactMatch": false
+        },
+        {
+          "id": 301521,
+          "name": "Minecraft: Minecraft Story Mode Skin Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 233818,
+          "name": "Minecraft: N7 Mash-up",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Valorant",
+      "acceptedId": 126459,
+      "returned": [
+        {
+          "id": 304134,
+          "name": "Grit & Valor: 1949",
+          "exactMatch": false
+        },
+        {
+          "id": 126459,
+          "name": "Valorant",
+          "exactMatch": true
+        },
+        {
+          "id": 326576,
+          "name": "Valor of Man",
+          "exactMatch": false
+        },
+        {
+          "id": 5913,
+          "name": "Men of Valor",
+          "exactMatch": false
+        },
+        {
+          "id": 55044,
+          "name": "Arena of Valor",
+          "exactMatch": false
+        },
+        {
+          "id": 304927,
+          "name": "Valor of Battle",
+          "exactMatch": false
+        },
+        {
+          "id": 169274,
+          "name": "Road to Valor: WW2",
+          "exactMatch": false
+        },
+        {
+          "id": 174596,
+          "name": "Valorant Mobile",
+          "exactMatch": false
+        },
+        {
+          "id": 38438,
+          "name": "Spellcraft: Aspects of Valor",
+          "exactMatch": false
+        },
+        {
+          "id": 368260,
+          "name": "Valor",
+          "exactMatch": false
+        },
+        {
+          "id": 173314,
+          "name": "Valor",
+          "exactMatch": false
+        },
+        {
+          "id": 299145,
+          "name": "Valor",
+          "exactMatch": false
+        },
+        {
+          "id": 390466,
+          "name": "Grand Valor",
+          "exactMatch": false
+        },
+        {
+          "id": 258408,
+          "name": "Valorous",
+          "exactMatch": false
+        },
+        {
+          "id": 262272,
+          "name": "Valorant : Antivax Addition",
+          "exactMatch": false
+        },
+        {
+          "id": 410154,
+          "name": "Valor 1944",
+          "exactMatch": false
+        },
+        {
+          "id": 107911,
+          "name": "Valor Time",
+          "exactMatch": false
+        },
+        {
+          "id": 100418,
+          "name": "Star Valor",
+          "exactMatch": false
+        },
+        {
+          "id": 318544,
+          "name": "Valor & Blade",
+          "exactMatch": false
+        },
+        {
+          "id": 374805,
+          "name": "Vaulted Valor",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "PUBG: Battlegrounds",
+      "acceptedId": 27789,
+      "returned": [
+        {
+          "id": 27789,
+          "name": "PUBG: Battlegrounds",
+          "exactMatch": true
+        },
+        {
+          "id": 183124,
+          "name": "PUBG: Battlegrounds - Season 15",
+          "exactMatch": false
+        },
+        {
+          "id": 222786,
+          "name": "PUBG: Battlegrounds - Season 20",
+          "exactMatch": false
+        },
+        {
+          "id": 222785,
+          "name": "PUBG: Battlegrounds - Season 19",
+          "exactMatch": false
+        },
+        {
+          "id": 217520,
+          "name": "PUBG: Battlegrounds - Season 18",
+          "exactMatch": false
+        },
+        {
+          "id": 198264,
+          "name": "PUBG: Battlegrounds - Season 16",
+          "exactMatch": false
+        },
+        {
+          "id": 198265,
+          "name": "PUBG: Battlegrounds - Season 17",
+          "exactMatch": false
+        },
+        {
+          "id": 183123,
+          "name": "PUBG: Battlegrounds - Season 14",
+          "exactMatch": false
+        },
+        {
+          "id": 183120,
+          "name": "PUBG: Battlegrounds - Season 13",
+          "exactMatch": false
+        },
+        {
+          "id": 279572,
+          "name": "PUBG: Battlegrounds - Season 22",
+          "exactMatch": false
+        },
+        {
+          "id": 281550,
+          "name": "PUBG: Battlegrounds - Season 27",
+          "exactMatch": false
+        },
+        {
+          "id": 279574,
+          "name": "PUBG: Battlegrounds - Season 23",
+          "exactMatch": false
+        },
+        {
+          "id": 279578,
+          "name": "PUBG: Battlegrounds - Season 26",
+          "exactMatch": false
+        },
+        {
+          "id": 279575,
+          "name": "PUBG: Battlegrounds - Season 24",
+          "exactMatch": false
+        },
+        {
+          "id": 279576,
+          "name": "PUBG: Battlegrounds - Season 25",
+          "exactMatch": false
+        },
+        {
+          "id": 289605,
+          "name": "PUBG: Battlegrounds - Season 28",
+          "exactMatch": false
+        },
+        {
+          "id": 279571,
+          "name": "PUBG: Battlegrounds - Season 21",
+          "exactMatch": false
+        },
+        {
+          "id": 349518,
+          "name": "PUBG: Battlegrounds - Summer Ready Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 146903,
+          "name": "Battlegrounds Mobile India",
+          "exactMatch": false
+        },
+        {
+          "id": 158958,
+          "name": "PlayerUnknown's Battlegrounds: Season 12",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Ghostwire: Tokyo",
+      "acceptedId": 119308,
+      "returned": [
+        {
+          "id": 119308,
+          "name": "Ghostwire: Tokyo",
+          "exactMatch": true
+        },
+        {
+          "id": 267309,
+          "name": "Ghostwire: Tokyo 2",
+          "exactMatch": false
+        },
+        {
+          "id": 246125,
+          "name": "Ghostwire Tokyo: Spider's Thread",
+          "exactMatch": false
+        },
+        {
+          "id": 192309,
+          "name": "Ghostwire: Tokyo - Deluxe Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 281406,
+          "name": "Deathloop + Ghostwire: Tokyo Bundle",
+          "exactMatch": false
+        },
+        {
+          "id": 191322,
+          "name": "GhostWire: Tokyo - Metal Plate Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 194210,
+          "name": "Ghostwire: Tokyo - Prelude: The Corrupted Casefile",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "The Finals",
+      "acceptedId": null,
+      "returned": [
+        {
+          "id": 399,
+          "name": "Final Fantasy IV",
+          "exactMatch": false
+        },
+        {
+          "id": 398,
+          "name": "Final Fantasy XII",
+          "exactMatch": false
+        },
+        {
+          "id": 77780,
+          "name": "Asuka 120% Final Burning Fest.",
+          "exactMatch": false
+        },
+        {
+          "id": 14144,
+          "name": "Final Fantasy X/X-2 HD Remaster",
+          "exactMatch": false
+        },
+        {
+          "id": 79844,
+          "name": "YuYu Hakusho Final: Makai Saikyou Retsuden",
+          "exactMatch": false
+        },
+        {
+          "id": 158980,
+          "name": "Final Fantasy",
+          "exactMatch": false
+        },
+        {
+          "id": 21779,
+          "name": "Final Fantasy IV: The Complete Collection",
+          "exactMatch": false
+        },
+        {
+          "id": 413,
+          "name": "Final Fantasy X-2",
+          "exactMatch": false
+        },
+        {
+          "id": 386,
+          "name": "Final Fantasy XIV Online",
+          "exactMatch": false
+        },
+        {
+          "id": 388,
+          "name": "Final Fantasy IV: The After Years",
+          "exactMatch": false
+        },
+        {
+          "id": 17463,
+          "name": "Final Fantasy: The 4 Heroes of Light",
+          "exactMatch": false
+        },
+        {
+          "id": 207026,
+          "name": "Final Fantasy VII",
+          "exactMatch": false
+        },
+        {
+          "id": 426,
+          "name": "Final Fantasy III",
+          "exactMatch": false
+        },
+        {
+          "id": 16587,
+          "name": "Final Fantasy IV",
+          "exactMatch": false
+        },
+        {
+          "id": 158983,
+          "name": "Final Fantasy IV",
+          "exactMatch": false
+        },
+        {
+          "id": 427,
+          "name": "Final Fantasy VII",
+          "exactMatch": false
+        },
+        {
+          "id": 207028,
+          "name": "Final Fantasy VII",
+          "exactMatch": false
+        },
+        {
+          "id": 158985,
+          "name": "Final Fantasy VI",
+          "exactMatch": false
+        },
+        {
+          "id": 158982,
+          "name": "Final Fantasy III",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 0,
+      "outcome": "no_exact_match_in_first_20"
+    },
+    {
+      "query": "Helldivers 2",
+      "acceptedId": 250616,
+      "returned": [
+        {
+          "id": 250616,
+          "name": "Helldivers 2",
+          "exactMatch": true
+        },
+        {
+          "id": 325601,
+          "name": "Helldivers 2: Omens of Tyranny",
+          "exactMatch": false
+        },
+        {
+          "id": 365642,
+          "name": "Helldivers 2: Into the Unjust",
+          "exactMatch": false
+        },
+        {
+          "id": 344330,
+          "name": "Helldivers 2: Heart of Democracy",
+          "exactMatch": false
+        },
+        {
+          "id": 412429,
+          "name": "Helldivers 2: Devoid of Liberty",
+          "exactMatch": false
+        },
+        {
+          "id": 267925,
+          "name": "Helldivers II: Super Citizen Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 309615,
+          "name": "Helldivers 2: Escalation of Freedom",
+          "exactMatch": false
+        },
+        {
+          "id": 389320,
+          "name": "Helldivers 2: Machinery of Oppression",
+          "exactMatch": false
+        },
+        {
+          "id": 325558,
+          "name": "Helldivers 2: TR-117 Alpha Commander Armor Set",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Dead Space",
+      "acceptedId": null,
+      "returned": [
+        {
+          "id": 131931,
+          "name": "Dead Space",
+          "exactMatch": true
+        },
+        {
+          "id": 159119,
+          "name": "Dead Space",
+          "exactMatch": true
+        },
+        {
+          "id": 985,
+          "name": "Dead Space: Extraction",
+          "exactMatch": false
+        },
+        {
+          "id": 420186,
+          "name": "Dead Space",
+          "exactMatch": true
+        },
+        {
+          "id": 37,
+          "name": "Dead Space",
+          "exactMatch": true
+        },
+        {
+          "id": 38,
+          "name": "Dead Space 2",
+          "exactMatch": false
+        },
+        {
+          "id": 264868,
+          "name": "Dead Space 2",
+          "exactMatch": false
+        },
+        {
+          "id": 1216,
+          "name": "Dead Space 3",
+          "exactMatch": false
+        },
+        {
+          "id": 245167,
+          "name": "Dead Space Demake",
+          "exactMatch": false
+        },
+        {
+          "id": 323812,
+          "name": "Dead Space Nokia",
+          "exactMatch": false
+        },
+        {
+          "id": 315227,
+          "name": "Dead Space: Flash",
+          "exactMatch": false
+        },
+        {
+          "id": 20450,
+          "name": "Dead Space: Ignition",
+          "exactMatch": false
+        },
+        {
+          "id": 20440,
+          "name": "Dead Space 2: Severed",
+          "exactMatch": false
+        },
+        {
+          "id": 371743,
+          "name": "Dead Space Collection",
+          "exactMatch": false
+        },
+        {
+          "id": 10173,
+          "name": "Dead Space 3: Awakened",
+          "exactMatch": false
+        },
+        {
+          "id": 165944,
+          "name": "Dead Space 3: Enervator",
+          "exactMatch": false
+        },
+        {
+          "id": 222945,
+          "name": "Dead Space: Deluxe Edition",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 4,
+      "outcome": "ambiguous"
+    },
+    {
+      "query": "It Takes Two",
+      "acceptedId": null,
+      "returned": [
+        {
+          "id": 397436,
+          "name": "It Takes Two",
+          "exactMatch": true
+        },
+        {
+          "id": 135243,
+          "name": "It Takes Two",
+          "exactMatch": true
+        },
+        {
+          "id": 336275,
+          "name": "Doki Doki Literature Club! Take Two!",
+          "exactMatch": false
+        },
+        {
+          "id": 190073,
+          "name": "It Takes Two Girls",
+          "exactMatch": false
+        },
+        {
+          "id": 321129,
+          "name": "It Takes Two to Tangle",
+          "exactMatch": false
+        },
+        {
+          "id": 312889,
+          "name": "3x3: Take Two",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 2,
+      "outcome": "ambiguous"
+    },
+    {
+      "query": "A Way Out",
+      "acceptedId": 36897,
+      "returned": [
+        {
+          "id": 136577,
+          "name": "Milky Way Prince: The Vampire Star",
+          "exactMatch": false
+        },
+        {
+          "id": 132672,
+          "name": "Way of Boy: Another Way",
+          "exactMatch": false
+        },
+        {
+          "id": 84080,
+          "name": "Way Out",
+          "exactMatch": false
+        },
+        {
+          "id": 277702,
+          "name": "Way Out",
+          "exactMatch": false
+        },
+        {
+          "id": 95624,
+          "name": "Way Home",
+          "exactMatch": false
+        },
+        {
+          "id": 193961,
+          "name": "The Way Home",
+          "exactMatch": false
+        },
+        {
+          "id": 196693,
+          "name": "Lead the Way",
+          "exactMatch": false
+        },
+        {
+          "id": 36897,
+          "name": "A Way Out",
+          "exactMatch": true
+        },
+        {
+          "id": 13045,
+          "name": "The Way of the Exploding Fist",
+          "exactMatch": false
+        },
+        {
+          "id": 231677,
+          "name": "Fullybroken: Way Home",
+          "exactMatch": false
+        },
+        {
+          "id": 347221,
+          "name": "Chronicles of the Celestial Way",
+          "exactMatch": false
+        },
+        {
+          "id": 88398,
+          "name": "The Way of Life: Definitive Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 240477,
+          "name": "Katakoi Contrast: Way of Parting Vol.3",
+          "exactMatch": false
+        },
+        {
+          "id": 116380,
+          "name": "Katakoi Contrast: Way of Parting Vol.1",
+          "exactMatch": false
+        },
+        {
+          "id": 240475,
+          "name": "Katakoi Contrast: Way of Parting Vol.2",
+          "exactMatch": false
+        },
+        {
+          "id": 146240,
+          "name": "Teenage Mutant Ninja Turtles: Way of the Warrior",
+          "exactMatch": false
+        },
+        {
+          "id": 127059,
+          "name": "The Walking Dead: Season Two - Episode 3: In Harm's Way",
+          "exactMatch": false
+        },
+        {
+          "id": 98872,
+          "name": "Way",
+          "exactMatch": false
+        },
+        {
+          "id": 187197,
+          "name": "One Way",
+          "exactMatch": false
+        },
+        {
+          "id": 318254,
+          "name": "Clone Your Way Out",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Fortnite",
+      "acceptedId": null,
+      "returned": [
+        {
+          "id": 303239,
+          "name": "Fortnite: May 2024 Fortnite Crew Pack",
+          "exactMatch": false
+        },
+        {
+          "id": 231090,
+          "name": "Fortnite",
+          "exactMatch": true
+        },
+        {
+          "id": 1905,
+          "name": "Fortnite",
+          "exactMatch": true
+        },
+        {
+          "id": 324915,
+          "name": "Fortnite OG",
+          "exactMatch": false
+        },
+        {
+          "id": 324921,
+          "name": "Fortnite Reload",
+          "exactMatch": false
+        },
+        {
+          "id": 279764,
+          "name": "Fortnite Festival",
+          "exactMatch": false
+        },
+        {
+          "id": 256925,
+          "name": "Fortnite: Season 1",
+          "exactMatch": false
+        },
+        {
+          "id": 129873,
+          "name": "Fortnite: Season 7",
+          "exactMatch": false
+        },
+        {
+          "id": 129871,
+          "name": "Fortnite: Season 9",
+          "exactMatch": false
+        },
+        {
+          "id": 129877,
+          "name": "Fortnite: Season 3",
+          "exactMatch": false
+        },
+        {
+          "id": 129875,
+          "name": "Fortnite: Season 5",
+          "exactMatch": false
+        },
+        {
+          "id": 129872,
+          "name": "Fortnite: Season 8",
+          "exactMatch": false
+        },
+        {
+          "id": 129876,
+          "name": "Fortnite: Season 4",
+          "exactMatch": false
+        },
+        {
+          "id": 129874,
+          "name": "Fortnite: Season 6",
+          "exactMatch": false
+        },
+        {
+          "id": 129878,
+          "name": "Fortnite: Season 2",
+          "exactMatch": false
+        },
+        {
+          "id": 228328,
+          "name": "Fortnite: Chapter 4",
+          "exactMatch": false
+        },
+        {
+          "id": 183639,
+          "name": "Fortnite: Chapter 3",
+          "exactMatch": false
+        },
+        {
+          "id": 325281,
+          "name": "Fortnite Ballistic",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 2,
+      "outcome": "ambiguous"
+    },
+    {
+      "query": "Resident Evil Requiem",
+      "acceptedId": 347668,
+      "returned": [
+        {
+          "id": 347668,
+          "name": "Resident Evil Requiem",
+          "exactMatch": true
+        },
+        {
+          "id": 378871,
+          "name": "Resident Evil Requiem: Deluxe Kit",
+          "exactMatch": false
+        },
+        {
+          "id": 375627,
+          "name": "Resident Evil Requiem: Deluxe Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 392779,
+          "name": "Resident Evil Requiem: Lenticular Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 400876,
+          "name": "Resident Evil Requiem: Leon Must Die Forever",
+          "exactMatch": false
+        },
+        {
+          "id": 392092,
+          "name": "Resident Evil Requiem: Grace's Costume - Apocalypse",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Control",
+      "acceptedId": 103329,
+      "returned": [
+        {
+          "id": 154237,
+          "name": "Star Control I & II",
+          "exactMatch": false
+        },
+        {
+          "id": 225582,
+          "name": "Control Resonant",
+          "exactMatch": false
+        },
+        {
+          "id": 139615,
+          "name": "Control: Override",
+          "exactMatch": false
+        },
+        {
+          "id": 89823,
+          "name": "Galaxy Control: Arena Station",
+          "exactMatch": false
+        },
+        {
+          "id": 33685,
+          "name": "Galaxy Control",
+          "exactMatch": false
+        },
+        {
+          "id": 136604,
+          "name": "Control: Ultimate Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 122313,
+          "name": "Control: AWE",
+          "exactMatch": false
+        },
+        {
+          "id": 158258,
+          "name": "Roll Control",
+          "exactMatch": false
+        },
+        {
+          "id": 735,
+          "name": "Ground Control II: Operation Exodus",
+          "exactMatch": false
+        },
+        {
+          "id": 140503,
+          "name": "Control: Ultimate Edition - Cloud Version",
+          "exactMatch": false
+        },
+        {
+          "id": 176140,
+          "name": "Chaos Control",
+          "exactMatch": false
+        },
+        {
+          "id": 4497,
+          "name": "Star Control",
+          "exactMatch": false
+        },
+        {
+          "id": 150437,
+          "name": "Control Over",
+          "exactMatch": false
+        },
+        {
+          "id": 103329,
+          "name": "Control",
+          "exactMatch": true
+        },
+        {
+          "id": 1046,
+          "name": "Star Control II",
+          "exactMatch": false
+        },
+        {
+          "id": 388921,
+          "name": "Remote Control",
+          "exactMatch": false
+        },
+        {
+          "id": 300497,
+          "name": "Control Monger",
+          "exactMatch": false
+        },
+        {
+          "id": 182124,
+          "name": "Far Cry 6: Control",
+          "exactMatch": false
+        },
+        {
+          "id": 345902,
+          "name": "SCP: Control Error",
+          "exactMatch": false
+        },
+        {
+          "id": 379523,
+          "name": "Airport Control 27",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "Minecraft Dungeons",
+      "acceptedId": 110474,
+      "returned": [
+        {
+          "id": 395525,
+          "name": "Minecraft Dungeons II",
+          "exactMatch": false
+        },
+        {
+          "id": 110474,
+          "name": "Minecraft Dungeons",
+          "exactMatch": true
+        },
+        {
+          "id": 251497,
+          "name": "Minecraft: Dungeons & Dragons",
+          "exactMatch": false
+        },
+        {
+          "id": 210757,
+          "name": "Minecraft Dungeons Arcade",
+          "exactMatch": false
+        },
+        {
+          "id": 164846,
+          "name": "Minecraft Dungeons: Ultimate DLC Bundle",
+          "exactMatch": false
+        },
+        {
+          "id": 407116,
+          "name": "Minecraft Dungeons II - Deluxe DLC",
+          "exactMatch": false
+        },
+        {
+          "id": 135565,
+          "name": "Minecraft Dungeons: Jungle Awakens",
+          "exactMatch": false
+        },
+        {
+          "id": 164849,
+          "name": "Minecraft Dungeons: Echoing Void",
+          "exactMatch": false
+        },
+        {
+          "id": 132145,
+          "name": "Minecraft Dungeons: Hero Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 153049,
+          "name": "Minecraft Dungeons: Hidden Depths",
+          "exactMatch": false
+        },
+        {
+          "id": 142160,
+          "name": "Minecraft Dungeons: Howling Peaks",
+          "exactMatch": false
+        },
+        {
+          "id": 407111,
+          "name": "Minecraft Dungeons II: Deluxe Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 137133,
+          "name": "Minecraft Dungeons: Creeping Winter",
+          "exactMatch": false
+        },
+        {
+          "id": 164776,
+          "name": "Minecraft Dungeons: Ultimate Edition",
+          "exactMatch": false
+        },
+        {
+          "id": 146161,
+          "name": "Minecraft Dungeons: Flames of the Nether",
+          "exactMatch": false
+        },
+        {
+          "id": 334047,
+          "name": "Minecraft: Mutant Zombie Dungeons",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    },
+    {
+      "query": "PUBG Mobile",
+      "acceptedId": 95340,
+      "returned": [
+        {
+          "id": 95340,
+          "name": "PUBG Mobile",
+          "exactMatch": true
+        },
+        {
+          "id": 136975,
+          "name": "PUBG Mobile: Season 14",
+          "exactMatch": false
+        },
+        {
+          "id": 140976,
+          "name": "PUBG Mobile: Season 15",
+          "exactMatch": false
+        },
+        {
+          "id": 141193,
+          "name": "PUBG Mobile: Season 16",
+          "exactMatch": false
+        },
+        {
+          "id": 124773,
+          "name": "PUBG Mobile Lite",
+          "exactMatch": false
+        },
+        {
+          "id": 129909,
+          "name": "PUBG Mobile: Season 9",
+          "exactMatch": false
+        },
+        {
+          "id": 129904,
+          "name": "PUBG Mobile: Season 4",
+          "exactMatch": false
+        },
+        {
+          "id": 129905,
+          "name": "PUBG Mobile: Season 5",
+          "exactMatch": false
+        },
+        {
+          "id": 129906,
+          "name": "PUBG Mobile: Season 6",
+          "exactMatch": false
+        },
+        {
+          "id": 129907,
+          "name": "PUBG Mobile: Season 7",
+          "exactMatch": false
+        },
+        {
+          "id": 129908,
+          "name": "PUBG Mobile: Season 8",
+          "exactMatch": false
+        },
+        {
+          "id": 129911,
+          "name": "PUBG Mobile: Season 11",
+          "exactMatch": false
+        },
+        {
+          "id": 158953,
+          "name": "PUBG Mobile: Season 20",
+          "exactMatch": false
+        },
+        {
+          "id": 158952,
+          "name": "PUBG Mobile: Season 19",
+          "exactMatch": false
+        },
+        {
+          "id": 144058,
+          "name": "PUBG Mobile: Season 17",
+          "exactMatch": false
+        },
+        {
+          "id": 135154,
+          "name": "PUBG Mobile: Season 13",
+          "exactMatch": false
+        },
+        {
+          "id": 135152,
+          "name": "PUBG Mobile: Season 12",
+          "exactMatch": false
+        },
+        {
+          "id": 158951,
+          "name": "PUBG Mobile: Season 18",
+          "exactMatch": false
+        },
+        {
+          "id": 129910,
+          "name": "PUBG Mobile: Season 10",
+          "exactMatch": false
+        }
+      ],
+      "exactMatchCount": 1,
+      "outcome": "accepted"
+    }
+  ],
+  "covers": [
+    {
+      "name": "Grand Theft Auto VI",
+      "url": "https://images.igdb.com/igdb/image/upload/t_cover_big/cocv1v.jpg",
+      "status": 200,
+      "contentType": "image/jpeg",
+      "bytes": 28106,
+      "jpeg": true
+    },
+    {
+      "name": "Red Dead Redemption 2",
+      "url": "https://images.igdb.com/igdb/image/upload/t_cover_big/co1q1f.jpg",
+      "status": 200,
+      "contentType": "image/jpeg",
+      "bytes": 25139,
+      "jpeg": true
+    },
+    {
+      "name": "Counter-Strike 2",
+      "url": "https://images.igdb.com/igdb/image/upload/t_cover_big/coaczd.jpg",
+      "status": 200,
+      "contentType": "image/jpeg",
+      "bytes": 13112,
+      "jpeg": true
+    }
+  ],
+  "results": [
+    {
+      "id": 34,
+      "title": "ArenaTurka resmen yayında!",
+      "sha256": "3ad466b4b1bdbedff3b29f1a92525b16d0df814b1dde5e0becb926ef1b6a8169",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "unmatched",
+      "reason": "Doğrulanmış oyun adı bulunamadı",
+      "discoveryQueries": [
+        "ArenaTurka"
+      ]
+    },
+    {
+      "id": 35,
+      "title": "Forum Kuralları",
+      "sha256": "1f31e1dd977107c725fec34ccdf89a2f5d467f57c789f72a6c171e9b927a6a87",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Forum Kuralları",
+        "Forum"
+      ]
+    },
+    {
+      "id": 865,
+      "title": "Slay the Spire Hileleri",
+      "sha256": "1a420b1f00d0e6d9de50fa8732218c8bba67f9854740fb9c1f6ffd0783ff87f2",
+      "expected": "Slay the Spire",
+      "expectedId": 40477,
+      "actual": "Slay the Spire",
+      "actualId": 40477,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Slay the Spire Hileleri",
+        "Slay the Spire",
+        "Slay the"
+      ]
+    },
+    {
+      "id": 866,
+      "title": "Mad Max Hileleri",
+      "sha256": "4a12b1103dee7096f27084ea3ac25db344172fc23c1e6428824dfdc84d651594",
+      "expected": "Mad Max",
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "unmatched",
+      "reason": "Doğrulanmış oyun adı bulunamadı",
+      "discoveryQueries": [
+        "Mad Max Hileleri",
+        "Mad Max",
+        "Mad"
+      ]
+    },
+    {
+      "id": 867,
+      "title": "Farming Simulator 22 Hileleri",
+      "sha256": "4e859f1a54867248cd9616e9dc53da6d4979d4b40476e4cb69db93be51e86dac",
+      "expected": "Farming Simulator 22",
+      "expectedId": 146112,
+      "actual": "Farming Simulator 22",
+      "actualId": 146112,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Farming Simulator 22 Hileleri",
+        "Farming Simulator 22",
+        "Farming Simulator"
+      ]
+    },
+    {
+      "id": 952,
+      "title": "Roblox'ta Sesli Sohbet Nasıl Açılır?",
+      "sha256": "44440002a993b1ec8cf3ac31c666e8c600d2983af7cd002ad3ffbd68060766fc",
+      "expected": "Roblox",
+      "expectedId": 17269,
+      "actual": "Roblox",
+      "actualId": 17269,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Oyun hataları ve çözüm rehberi",
+        "Roblox Sesli Sohbet Nasıl Açılır",
+        "Roblox Sesli Sohbet Nasıl",
+        "Roblox Sesli Sohbet"
+      ]
+    },
+    {
+      "id": 956,
+      "title": "Roblox Güncelleme Sorunları ve Çözümleri",
+      "sha256": "cd3deaee44eee86cca392b41454a9edf29bc02d932728791c19f00e7381b8da0",
+      "expected": "Roblox",
+      "expectedId": 17269,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Oyun hataları ve çözüm rehberi",
+        "Roblox Güncelleme Sorunları",
+        "Roblox Güncelleme",
+        "Roblox"
+      ]
+    },
+    {
+      "id": 957,
+      "title": "Roblox Dolandırıcılık Yöntemleri ve Korunma Yolları",
+      "sha256": "8eaa2e0bf46e806957555d76d8d24dad28bbba04142cb4cac840e7bb20fc06f8",
+      "expected": "Roblox",
+      "expectedId": 17269,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Oyun hataları ve çözüm rehberi",
+        "Roblox Dolandırıcılık Yöntemleri",
+        "Roblox Dolandırıcılık",
+        "Roblox"
+      ]
+    },
+    {
+      "id": 958,
+      "title": "Roblox: En Güzel Avatar Kombinleri",
+      "sha256": "a306bf45c6b3ac8a778c1d64f16a91a8657561c9af1d0fce1a592ec1f767af7f",
+      "expected": "Roblox",
+      "expectedId": 17269,
+      "actual": "Roblox",
+      "actualId": 17269,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Oyun hataları ve çözüm rehberi",
+        "Roblox: En Güzel Avatar Kombinleri",
+        "Roblox: En Güzel Avatar",
+        "Roblox: En Güzel"
+      ]
+    },
+    {
+      "id": 1824,
+      "title": "Prince of Persia: The Lost Crown Hileleri",
+      "sha256": "b761efad128c7b76413fa98ded3790122cffaf824e594e1875a96ed09f340df2",
+      "expected": "Prince of Persia: The Lost Crown",
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "unmatched",
+      "reason": "Doğrulanmış oyun adı bulunamadı",
+      "discoveryQueries": [
+        "Prince of Persia: The Lost Crown Hileleri",
+        "Prince of Persia: The Lost Crown",
+        "Prince of Persia: The Lost"
+      ]
+    },
+    {
+      "id": 1829,
+      "title": "Selam ArenaTurka! Ben Boss, forumun kurucusu 👋",
+      "sha256": "5b39e40946e3f0fecaa822bc67e93b6a16caf1a5564f6219158e739c70dddc74",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Tanışma",
+        "Selam ArenaTurka",
+        "Selam"
+      ]
+    },
+    {
+      "id": 2094,
+      "title": "Cosmic Horror Nedir?",
+      "sha256": "d00c142316c0c3397005a8021fce178f9e8464ea5912150d3c993bb6bdb78d04",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Split Fiction",
+        "Cosmic Horror Nedir",
+        "Cosmic Horror",
+        "Cosmic"
+      ]
+    },
+    {
+      "id": 2095,
+      "title": "Bloody Mary Efsanesi",
+      "sha256": "26e5a9ff601ba188c9131c4ea40426a0ac2ed97b5251542c84a08a553c77f2dc",
+      "expected": "Split Fiction",
+      "expectedId": 325594,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Split Fiction",
+        "Bloody Mary Efsanesi",
+        "Bloody Mary",
+        "Bloody"
+      ]
+    },
+    {
+      "id": 2459,
+      "title": "Knight Online En Sık Görülen Hatalar ve Çözümleri",
+      "sha256": "b37507e3abd1d5e2bcc8c01313f4bca0dc5f90d8038f4aa0fee0007b79ac2d3e",
+      "expected": "Knight Online",
+      "expectedId": 19795,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Knight Online",
+        "Knight Online En Sık Görülen Hatalar",
+        "Knight Online En Sık Görülen",
+        "Knight Online En Sık"
+      ]
+    },
+    {
+      "id": 2460,
+      "title": "Knight Online teknik destek: hatayı doğru yerden incele",
+      "sha256": "6ec15e8767a09a716e4239818221f18800d0438cc9e0dd9c5a1f4659096b8d55",
+      "expected": "Knight Online",
+      "expectedId": 19795,
+      "actual": "Knight Online",
+      "actualId": 19795,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Knight Online",
+        "Knight"
+      ]
+    },
+    {
+      "id": 2531,
+      "title": "Strands Çift Dokunma ile Kelime Gönderme Sorunu",
+      "sha256": "0604f05cd29a58e69cf71516251b01d0f19b1690b8a9c07472c1656e3884f7ad",
+      "expected": "Strands",
+      "expectedId": 293711,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Strands (NYT Bulmaca Oyunu)",
+        "Strands Çift Dokunma",
+        "Strands Çift",
+        "Strands"
+      ]
+    },
+    {
+      "id": 2532,
+      "title": "Strands Oyun Kuralları Karışık Geliyorsa Bilmeniz Gerekenler",
+      "sha256": "95606d63b162e5685a7c16c5669be35becb79705810e0b0d3c8d141c2694d638",
+      "expected": "Strands",
+      "expectedId": 293711,
+      "actual": "Strands",
+      "actualId": 293711,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Strands (NYT Bulmaca Oyunu)",
+        "Strands Oyun Kuralları Karışık Geliyorsa Bilmeniz Gerekenler",
+        "Strands Oyun Kuralları Karışık Geliyorsa Bilmeniz",
+        "Strands Oyun Kuralları Karışık Geliyorsa"
+      ]
+    },
+    {
+      "id": 2533,
+      "title": "Strands’ta Tema Kelimesi ile Normal Kelime Arasındaki Fark",
+      "sha256": "cd214541eff5015400a1f7727122ef802b76dc2a2351608e709a9120379a8544",
+      "expected": "Strands",
+      "expectedId": 293711,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Strands (NYT Bulmaca Oyunu)",
+        "Strands Tema Kelimesi",
+        "Strands Tema",
+        "Strands"
+      ]
+    },
+    {
+      "id": 2534,
+      "title": "Strands’ta Non-Theme Word Ne Demek?",
+      "sha256": "dc8243517d30d005eb2d5c8214658be2323615c82ba7613cc4526f57ed0f7267",
+      "expected": "Strands",
+      "expectedId": 293711,
+      "actual": "Strands",
+      "actualId": 293711,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Strands (NYT Bulmaca Oyunu)",
+        "Strands Non-Theme Word Ne Demek",
+        "Strands Non-Theme Word Ne",
+        "Strands Non-Theme Word"
+      ]
+    },
+    {
+      "id": 2777,
+      "title": "Overwatch 2 FPS artırma ayarları (2026)",
+      "sha256": "bf2c3b0de52b3901a842668c13913c81e72828cc34364bdf6698a84d845f20c3",
+      "expected": "Overwatch 2",
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "unmatched",
+      "reason": "Doğrulanmış oyun adı bulunamadı",
+      "discoveryQueries": [
+        "FPS artırma ayarları (2026)",
+        "Overwatch 2 FPS",
+        "Overwatch 2",
+        "Overwatch"
+      ]
+    },
+    {
+      "id": 2778,
+      "title": "Overwatch 2 en iyi performans ayarları",
+      "sha256": "02d4fa239860132c70760ae61cc1d3e6a92723a8a38b7fad1e0d2eb9fe067e35",
+      "expected": "Overwatch 2",
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "unmatched",
+      "reason": "Doğrulanmış oyun adı bulunamadı",
+      "discoveryQueries": [
+        "FPS artırma ayarları (2026)",
+        "Overwatch 2",
+        "Overwatch"
+      ]
+    },
+    {
+      "id": 2779,
+      "title": "Overwatch 2 kasma ve FPS drop çözümü",
+      "sha256": "cb874bf31165113ae41165601e8c9bda6a20b52a51345803fef1748632853992",
+      "expected": "Overwatch 2",
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "FPS artırma ayarları (2026)",
+        "Overwatch 2",
+        "Overwatch"
+      ]
+    },
+    {
+      "id": 2780,
+      "title": "Marvel Rivals FPS artırma ayarları (2026)",
+      "sha256": "670920e2461ed04c648b173de7ef1757fe4a4b44d08fc4742f742e100a509b63",
+      "expected": "Marvel Rivals",
+      "expectedId": 294041,
+      "actual": "Marvel Rivals",
+      "actualId": 294041,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "FPS artırma ayarları (2026)",
+        "Marvel Rivals FPS",
+        "Marvel Rivals",
+        "Marvel"
+      ]
+    },
+    {
+      "id": 2877,
+      "title": "Marvel Rivals solo queue için en iyi karakterler",
+      "sha256": "04da348121248dfa2bba178f6d1c24748588787465c8a104cef55ae316f87bf0",
+      "expected": "Marvel Rivals",
+      "expectedId": 294041,
+      "actual": "Marvel Rivals",
+      "actualId": 294041,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "En iyi build ve taktikler",
+        "Marvel Rivals",
+        "Marvel"
+      ]
+    },
+    {
+      "id": 2878,
+      "title": "Marvel Rivals counter rehberi: hangi karakter kime karşı güçlü?",
+      "sha256": "62d3a0032e5bf1e5ed67163a262046097140894097ecd7e5e8d6ec17283e5f0e",
+      "expected": "Marvel Rivals",
+      "expectedId": 294041,
+      "actual": "Marvel Rivals",
+      "actualId": 294041,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "En iyi build ve taktikler",
+        "Marvel Rivals",
+        "Marvel"
+      ]
+    },
+    {
+      "id": 2879,
+      "title": "Marvel Rivals yeni başlayanlar için ilerleme rehberi",
+      "sha256": "bdbb1d3dcc55fb087bfde8b8b2d7fa6ba4b9f861e5061f8f85dd5221402add26",
+      "expected": "Marvel Rivals",
+      "expectedId": 294041,
+      "actual": "Marvel Rivals",
+      "actualId": 294041,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "En iyi build ve taktikler",
+        "Marvel Rivals",
+        "Marvel"
+      ]
+    },
+    {
+      "id": 2880,
+      "title": "Marvel Rivals en iyi ayarlar: aim, hassasiyet ve görüntü",
+      "sha256": "0091ed3790439a753c54ee49fbcb626d7bc0e1383f1383f1797f62dfc0dfe8dd",
+      "expected": "Marvel Rivals",
+      "expectedId": 294041,
+      "actual": "Marvel Rivals",
+      "actualId": 294041,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "En iyi build ve taktikler",
+        "Marvel Rivals",
+        "Marvel"
+      ]
+    },
+    {
+      "id": 3500,
+      "title": "Pokémon Winds and Waves başlangıç Pokémon'ları başka bir oyunda mı geliyor?",
+      "sha256": "776811b555f4d727d7fe68d291970f1770bb25adc5d0a1998f99ad2b33d7d2e1",
+      "expected": "Pokémon Winds and Waves",
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "unmatched",
+      "reason": "Doğrulanmış oyun adı bulunamadı",
+      "discoveryQueries": [
+        "Pokémon Legends Z-A",
+        "Pokémon Winds and Waves",
+        "Pokémon Winds and",
+        "Pokémon Winds"
+      ]
+    },
+    {
+      "id": 3576,
+      "title": "Efsanevi Koleksiyon Kartları Rekor Satışlarla Gündemde",
+      "sha256": "32c73f04185a9de6e974ec958e8cf36d0681baef533dc606244b244d28f703df",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Pokémon Legends Z-A",
+        "Efsanevi Koleksiyon Kartları Rekor Satışlarla Gündemde",
+        "Efsanevi Koleksiyon Kartları Rekor Satışlarla",
+        "Efsanevi Koleksiyon Kartları Rekor"
+      ]
+    },
+    {
+      "id": 3736,
+      "title": "Pokémon Legends Z-A için Woot'ta 24 saatlik indirim: 31,99 dolar",
+      "sha256": "0e1619b892576d103d61adb711d888bee7f0fa7953398effb71fb4e2c743a155",
+      "expected": "Pokémon Legends Z-A",
+      "expectedId": 288327,
+      "actual": "Pokémon Legends: Z-A",
+      "actualId": 288327,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Pokémon Legends Z-A",
+        "Pokémon Legends",
+        "Pokémon"
+      ]
+    },
+    {
+      "id": 3738,
+      "title": "Pokemon Legends Z-A Switch 2 sürümü Woot'ta 32 dolara indirimde",
+      "sha256": "9ab7a2171940a49d07ddcbd91e89ae766ba9ff736eb4c738b9b5c4387490a255",
+      "expected": "Pokémon Legends Z-A",
+      "expectedId": 288327,
+      "actual": "Pokémon Legends: Z-A",
+      "actualId": 288327,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Pokémon Legends Z-A",
+        "Pokemon Legends Z-A Switch 2",
+        "Pokemon Legends Z-A Switch",
+        "Pokemon Legends Z-A"
+      ]
+    },
+    {
+      "id": 3838,
+      "title": "Path of Exile 2'de Forbidden Rites ligi 4 eylül'de başlıyor, Duelist sınıfı 1.0'da",
+      "sha256": "52030961bf9a0c1c13f75e3df78f768260678b5fbc18d7a05106866ddfed9223",
+      "expected": "Path of Exile 2",
+      "expectedId": 125642,
+      "actual": "Path of Exile 2",
+      "actualId": 125642,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Path of Exile 2",
+        "Path of Exile 2 Forbidden Rites",
+        "Path of Exile 2 Forbidden"
+      ]
+    },
+    {
+      "id": 3844,
+      "title": "ABD'li senatörler Discord ve Roblox'un mahkemeye çıkarılmasını istiyor",
+      "sha256": "1791a0732ef60145804e3952433199e86bbde4901ddf2bb3f12a8cf5f1e2332c",
+      "expected": "Roblox",
+      "expectedId": 17269,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Roblox",
+        "ABD"
+      ]
+    },
+    {
+      "id": 3848,
+      "title": "Path of Exile 2 konsollarda 0.5.5 hotfix 9 güncellemesi yayınlandı",
+      "sha256": "41f76108b52c19a471171f9a57d2e10807a466032d9d759b5a9655cc71ae2509",
+      "expected": "Path of Exile 2",
+      "expectedId": 125642,
+      "actual": "Path of Exile 2",
+      "actualId": 125642,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Path of Exile 2",
+        "Path of Exile",
+        "Path of"
+      ]
+    },
+    {
+      "id": 3862,
+      "title": "Blox Fruits güncelleme 30 rehberi: Magnet Fruit ve Sea 1 yenilemesi",
+      "sha256": "4e035515bbce47b1f88c60f8da0d6729985ef17a3c80a74bb5ed2694276127bb",
+      "expected": "Blox Fruits",
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Roblox",
+        "Blox Fruits",
+        "Blox"
+      ]
+    },
+    {
+      "id": 3876,
+      "title": "Clair Obscur: Expedition 33 müzikleri 2027'de yeniden sahnede",
+      "sha256": "1a75cc060bf5eed6aa1764990b767aae0c2e76367a2a6d0265aa62bfd7ce2b7f",
+      "expected": "Clair Obscur: Expedition 33",
+      "expectedId": 305152,
+      "actual": "Clair Obscur: Expedition 33",
+      "actualId": 305152,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Clair Obscur: Expedition 33",
+        "Clair Obscur: Expedition",
+        "Clair Obscur"
+      ]
+    },
+    {
+      "id": 3910,
+      "title": "Titan Quest 2 erken erişimden 19 Ocak'ta çıkıyor",
+      "sha256": "1824fa2c39d2d3dfcc4a2e8dc178385a94a7492dab27368285b4bf945f35141a",
+      "expected": "Titan Quest 2",
+      "expectedId": 261146,
+      "actual": "Titan Quest II",
+      "actualId": 261146,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Path of Exile 2",
+        "Titan Quest 2",
+        "Titan Quest",
+        "Titan"
+      ]
+    },
+    {
+      "id": 3934,
+      "title": "CS2'ye tavuklar eklendi: edinme, kuluçka ve besleme hakkında bilinenler",
+      "sha256": "b406e8a3d166d0cd6f85097dc1dddfb42ca0b368d2472311fdcd1323d7cb4688",
+      "expected": "Counter-Strike 2",
+      "expectedId": 242408,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Counter-Strike 2",
+        "CS2"
+      ]
+    },
+    {
+      "id": 3977,
+      "title": "Japonya'da PC oyun pazarı son dört yılda iki katından fazla büyüdü, CS2 ve PUBG başı çekiyor",
+      "sha256": "343994b68a9e803f19a38cac1144993dfa63fc880c227c343757608f495491a6",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Counter-Strike 2",
+        "Japonya PC",
+        "Japonya"
+      ]
+    },
+    {
+      "id": 3983,
+      "title": "Windows KB5124010 güncellemesi anti-cheat kullanan oyunlarda çökme iddiasıyla gündemde",
+      "sha256": "a047e54922f11ff619402de577ae59aca0fe3e5afd9d1ea441e168333154e0a9",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Counter-Strike 2",
+        "Windows KB5124010",
+        "Windows"
+      ]
+    },
+    {
+      "id": 4043,
+      "title": "Diablo 5 bahar 2029'da geliyor, Path of Exile'ın eski kurucu ortağı Chris Wilson temkinli iyimser",
+      "sha256": "c4d1ef500521202d40c58679bcff841986d5eea289638af38af8f7c7d39ece05",
+      "expected": "Diablo 5",
+      "expectedId": 417647,
+      "actual": "Diablo V",
+      "actualId": 417647,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Path of Exile 2",
+        "Diablo 5",
+        "Diablo"
+      ]
+    },
+    {
+      "id": 4131,
+      "title": "Avustralya raporu Fortnite, Roblox, Minecraft ve Steam için çocuk güvenliği uyarısı yaptı",
+      "sha256": "3e2ca85054e9d6509238145b8f2c6483b3fc0c02cfe8d617149fc58845700bf7",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Roblox",
+        "Avustralya"
+      ]
+    },
+    {
+      "id": 4134,
+      "title": "Xbox Game Pass'tan Ekim başında ayrılacak sekiz oyun arasında Clair Obscur: Expedition 33 de var",
+      "sha256": "54afb9461ef7ab324dfac9022beb6ce60f4cc6a9f211be6cccb68ddb0268ff8f",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Clair Obscur: Expedition 33",
+        "Xbox Game Pass Ekim",
+        "Xbox Game Pass",
+        "Xbox Game"
+      ]
+    },
+    {
+      "id": 4138,
+      "title": "Clair Obscur: Expedition 33 ekimde Xbox Game Pass'tan ayrılıyor",
+      "sha256": "81f65b019b6478508b06df12af736ffe34ca640b3f239f67d3d0ce55793e6198",
+      "expected": "Clair Obscur: Expedition 33",
+      "expectedId": 305152,
+      "actual": "Clair Obscur: Expedition 33",
+      "actualId": 305152,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Clair Obscur: Expedition 33",
+        "Clair Obscur: Expedition",
+        "Clair Obscur"
+      ]
+    },
+    {
+      "id": 4139,
+      "title": "Krafton'un PUBG: Black Budget projesinde geliştirmeyi durdurduğu iddia edildi",
+      "sha256": "bc41d856908b50857e26ec3c7e393becdf90fe54096443e389b815c48812944e",
+      "expected": "PUBG: Black Budget",
+      "expectedId": 370112,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "PUBG: Battlegrounds",
+        "Krafton PUBG: Black Budget",
+        "Krafton PUBG: Black",
+        "Krafton PUBG"
+      ]
+    },
+    {
+      "id": 4165,
+      "title": "Lanterns'ın sondan bir önceki bölümü sezonun baş kötüsüne dair güçlü bir iz bıraktı",
+      "sha256": "6bfe44cfa3b9d1e4d07e74f1a6f47408e3a8abb3f161976acce8fcd100342a9e",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "unmatched",
+      "reason": "Doğrulanmış oyun adı bulunamadı",
+      "discoveryQueries": [
+        "Dizi & film yorumları",
+        "Lanterns"
+      ]
+    },
+    {
+      "id": 4185,
+      "title": "Wardogs Steam'de 100 milyon doları aştı, ancak Arc Raiders ve Helldivers 2 çıkışını geçemedi",
+      "sha256": "43f9eb32957f86a8a5b3ff5d51b28415a5f7d792d647fe223247c1e1344e5169",
+      "expected": "Wardogs",
+      "expectedId": 388285,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "ARC Raiders",
+        "Wardogs Steam 100",
+        "Wardogs Steam",
+        "Wardogs"
+      ]
+    },
+    {
+      "id": 4190,
+      "title": "Warhorse kurucu ortağı RPG'lerdeki seçilmiş kişi klişesine yüklendi: Expedition 33'e gönderme yaptı",
+      "sha256": "ed060b447c699dd4791c8fb616e791ea7ef176a3a25e8ba6d0e7be776c2e5b64",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Clair Obscur: Expedition 33",
+        "Warhorse"
+      ]
+    },
+    {
+      "id": 4202,
+      "title": "Krafton'un yeni PUBG oyunu PUBG DED.NET için ilk izlenimler paylaşıldı",
+      "sha256": "92cfdcc5c2452eadcb037712b9ac6ae3acff0aca9cd267ee0265eef0bff20514",
+      "expected": "PUBG DED.NET",
+      "expectedId": 414104,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "PUBG: Battlegrounds",
+        "Krafton"
+      ]
+    },
+    {
+      "id": 4203,
+      "title": "Lanterns sezon finalinde John Stewart yemini etti, ekip korku temasını ve Earl'ün kaderini anlattı",
+      "sha256": "3b305422d310fb9409e51f70e556a6eb81dead5f8769f79053f4c8efc21b4780",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Dizi & film yorumları",
+        "Lanterns"
+      ]
+    },
+    {
+      "id": 4204,
+      "title": "Hazelight Studios 50 milyon satış barajını geçti",
+      "sha256": "d3b1bb5826d0d5365082a607f66329dc5aa385c682f0f43159a8da4b491b5110",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Split Fiction",
+        "Hazelight Studios 50",
+        "Hazelight Studios",
+        "Hazelight"
+      ]
+    },
+    {
+      "id": 4206,
+      "title": "İngiltere listesinde Minecraft Dungeons II 2. sıradan giriş yaptı",
+      "sha256": "6b48b05bca3f316825a135cbd400ca9ea022edbfd0914cffb26f4b5e2ff51966",
+      "expected": "Minecraft Dungeons II",
+      "expectedId": 395525,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Minecraft",
+        "İngiltere"
+      ]
+    },
+    {
+      "id": 4209,
+      "title": "BOMBANANA! Roblox'ta 16 milyon oyuncuya ulaştı",
+      "sha256": "9d749435089c0d76c8de3cc38612e74590b8544df6168dc74e90ed76e1a7c310",
+      "expected": "BOMBANANA!",
+      "expectedId": 404342,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Roblox",
+        "BOMBANANA"
+      ]
+    },
+    {
+      "id": 4225,
+      "title": "ARC Raiders, Frozen Trail güncellemesiyle 8 Ekim'de geçici olarak ücretsiz oynanabilir olacak",
+      "sha256": "3dad96c048583561cbcb5b4e7a18c252f6742d12e08da1518e7bea7c1edfa1c6",
+      "expected": "ARC Raiders",
+      "expectedId": 185258,
+      "actual": "ARC Raiders",
+      "actualId": 185258,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "ARC Raiders",
+        "ARC"
+      ]
+    },
+    {
+      "id": 4228,
+      "title": "ARC Raiders ve The Finals ekrana uyarlanıyor, Embark Studios Chernin Entertainment ile anlaştı",
+      "sha256": "7d4057f3266e211e158e3c72a6bcaee1406114ddda7fa0f5bf6498fc598f74cc",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "ARC Raiders",
+        "ARC"
+      ]
+    },
+    {
+      "id": 4232,
+      "title": "Top Esports'ta ZUIAN vize sorunu nedeniyle Worlds 2026'yı kaçıracak",
+      "sha256": "847ab57b4d38fe1fa8addce3e8a185533b7f609ec832a592c9820447a4562cfe",
+      "expected": "League of Legends",
+      "expectedId": 115,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "League of Legends",
+        "Top Esports ZUIAN",
+        "Top Esports",
+        "Top"
+      ]
+    },
+    {
+      "id": 4233,
+      "title": "Battlefield 6 5. sezon fragmanında Las Vegas ve Area 51 haritaları göründü",
+      "sha256": "82630a200c7c306da00e400182bde94908759ab128188269353d8b279674e030",
+      "expected": "Battlefield 6",
+      "expectedId": 317407,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Battlefield 6",
+        "Battlefield 6 5.",
+        "Battlefield"
+      ]
+    },
+    {
+      "id": 4235,
+      "title": "USB DVD yazıcı indirimde: M.2 yuvası, USB hub ve SATA dock tek cihazda",
+      "sha256": "e4bedde951380227c50b4da694101b39954dcdde165aa8bc7cee7c7ce024ed7a",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "USB DVD",
+        "USB"
+      ]
+    },
+    {
+      "id": 4236,
+      "title": "Battlefield 6'da Dead Space temalı sınırlı süreli mod yolda",
+      "sha256": "802334d367e04c262c1e933f10a02bc1edcc8958e3e14276c9aa6e32849f7259",
+      "expected": "Battlefield 6",
+      "expectedId": 317407,
+      "actual": "Battlefield 6",
+      "actualId": 317407,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Battlefield 6",
+        "Battlefield 6 Dead Space",
+        "Battlefield 6 Dead"
+      ]
+    },
+    {
+      "id": 4245,
+      "title": "League of Legends'ta maç tekrarlarına erişim kısıtlanıyor iddiası",
+      "sha256": "3d3749d721bbe094b2095859690ad097253a1301b28b718b0b429d16418e20c8",
+      "expected": "League of Legends",
+      "expectedId": 115,
+      "actual": "League of Legends",
+      "actualId": 115,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "League of Legends",
+        "League of",
+        "League"
+      ]
+    },
+    {
+      "id": 4247,
+      "title": "Battlefield 6 Sezon 5 fragmanında Levolution geri dönüyor",
+      "sha256": "dfb010db14e6973a612253d921f44012e07b9897dc7b36abf9315d06e356688e",
+      "expected": "Battlefield 6",
+      "expectedId": 317407,
+      "actual": "Battlefield 6",
+      "actualId": 317407,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Battlefield 6",
+        "Battlefield 6 Sezon 5",
+        "Battlefield 6 Sezon"
+      ]
+    },
+    {
+      "id": 4249,
+      "title": "Buddy yönetmeni devam filmi fikirlerini ve olası büyük isimleri paylaştı",
+      "sha256": "7ee5a19e9123b8357000aa579538e689699ec40f0953103a6a234ee47b8b479a",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "unmatched",
+      "reason": "Doğrulanmış oyun adı bulunamadı",
+      "discoveryQueries": [
+        "Dizi & film yorumları",
+        "Buddy"
+      ]
+    },
+    {
+      "id": 4250,
+      "title": "The Conjuring: Unspoken duyuruldu, 13 Ekim'de Netflix'te geliyor",
+      "sha256": "61cdaaeb52790c00e8eebf90c6c1625f17f44c6d7e6a12f0d0f23c01e6d56842",
+      "expected": "The Conjuring: Unspoken",
+      "expectedId": 421960,
+      "actual": "The Conjuring: Unspoken",
+      "actualId": 421960,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Dizi & film önerileri",
+        "The Conjuring: Unspoken",
+        "The Conjuring",
+        "The"
+      ]
+    },
+    {
+      "id": 4256,
+      "title": "Netflix'te bu haftanın öne çıkan üç dizisi: Wednesday, A Different World ve Murder in a Small Town",
+      "sha256": "8859f3645e1df5ea5f6d363e65cb9e8543903c89062c91938fd03b93204edf1a",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Dizi & film önerileri",
+        "Netflix"
+      ]
+    },
+    {
+      "id": 4257,
+      "title": "Prime Video, Vikings'in yaratıcısının yeni dizisi Bloodaxe'ten ilk görselleri paylaştı",
+      "sha256": "41c09114aee23c371ad2bfddb00f1863ead6aed1f362df30af10cf2f31d06640",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "unmatched",
+      "reason": "Doğrulanmış oyun adı bulunamadı",
+      "discoveryQueries": [
+        "Dizi & film önerileri",
+        "Prime Video",
+        "Prime"
+      ]
+    },
+    {
+      "id": 4258,
+      "title": "Prime Video'nun 5-9 Ekim haftası listesinde The Night Manager, Chucky ve The Peripheral",
+      "sha256": "8da1bf34c050d4231925bdfb85ac30eeade3472ed28f3fd16b64ca55b19c02a6",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Dizi & film önerileri",
+        "Prime Video 5-9 Ekim",
+        "Prime Video 5-9",
+        "Prime Video"
+      ]
+    },
+    {
+      "id": 4270,
+      "title": "Minecraft'ta jukebox çalma listesi nasıl kurulur?",
+      "sha256": "593ec0f88d35dee0540f0614fee4c79c1ad9cdcde658472274e1aa6a3a5561ef",
+      "expected": "Minecraft",
+      "expectedId": 135400,
+      "actual": "Minecraft",
+      "actualId": 135400,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Minecraft"
+      ]
+    },
+    {
+      "id": 4271,
+      "title": "CS2 demo izleyicisi yenilendi: duraklatılmış demoda serbest kamera",
+      "sha256": "83eea37ec89dadd10deb55d20012aa80fc187460d08de28cb809b8174054ce27",
+      "expected": "Counter-Strike 2",
+      "expectedId": 242408,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Counter-Strike 2",
+        "CS2"
+      ]
+    },
+    {
+      "id": 4275,
+      "title": "ARC Raiders 2.1.1 hotfix: kilitli odalar ve eşya çoğaltma açıklarına düzeltme",
+      "sha256": "abb545232624317cc738e90d875e2829c80b262675f6bc145c88089e3f70cc38",
+      "expected": "ARC Raiders",
+      "expectedId": 185258,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "ARC Raiders",
+        "ARC Raiders 2.1.1",
+        "ARC"
+      ]
+    },
+    {
+      "id": 4276,
+      "title": "Battlefield 6 Steam denemesi 20 Ekim’e uzatıldı: eksik çok oyunculu dosyaları için çözüm",
+      "sha256": "d7fbd047fc9cf43b25e6bb36d04761f5c2591f44e4c948fa37887aeffe7d3b53",
+      "expected": "Battlefield 6",
+      "expectedId": 317407,
+      "actual": "Battlefield 6",
+      "actualId": 317407,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Battlefield 6",
+        "Battlefield 6 Steam",
+        "Battlefield"
+      ]
+    },
+    {
+      "id": 4277,
+      "title": "Hazelight Collection çıktı: Split Fiction, It Takes Two ve A Way Out bir arada",
+      "sha256": "595149ce652bc141588ba32f50e80720fdae56539ecf57da1b03f47616824f3f",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Split Fiction",
+        "Hazelight Collection",
+        "Hazelight"
+      ]
+    },
+    {
+      "id": 4278,
+      "title": "VALORANT Game Changers 2026: takvim, Pick’Ems ve izleyici ödülleri",
+      "sha256": "d403978fa51c2ed3f5dfdf00704bb729fbfac5e35ccb881dea48b158b236e19a",
+      "expected": "Valorant",
+      "expectedId": 126459,
+      "actual": "Valorant",
+      "actualId": 126459,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Valorant",
+        "VALORANT Game Changers 2026",
+        "VALORANT Game Changers",
+        "VALORANT Game"
+      ]
+    },
+    {
+      "id": 4279,
+      "title": "VCT 2027 turnuva modeline geçiyor: 50’den fazla etkinlik ve açık takım yolu",
+      "sha256": "1ab64077a868824f576d5c73ff570c82d032ede8219d5c87665a5b8b86348907",
+      "expected": "Valorant",
+      "expectedId": 126459,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Valorant",
+        "VCT 2027",
+        "VCT"
+      ]
+    },
+    {
+      "id": 4280,
+      "title": "Minecraft Avatar Legends add-on’u: dört elementi kendi dünyanda kullan",
+      "sha256": "891c78e357803a8882335a04383dea6f973231ef1150c66a0edfe36fb1fd7e3f",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Minecraft",
+        "Minecraft Avatar Legends",
+        "Minecraft Avatar"
+      ]
+    },
+    {
+      "id": 4282,
+      "title": "Yeni Epic Games Launcher Preview çıktı: Linux desteği var, Fortnite için çalışma sürüyor",
+      "sha256": "885adbdd2cdb75562efa37499db439b8ee0f8531e82b132393d7d4c63d4770f0",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "unmatched",
+      "reason": "Doğrulanmış oyun adı bulunamadı",
+      "discoveryQueries": [
+        "Yeni Epic Games Launcher Preview",
+        "Yeni Epic Games Launcher",
+        "Yeni Epic Games"
+      ]
+    },
+    {
+      "id": 4283,
+      "title": "Analogue Super Nt+ ve Mega Sg+: kartuşlu konsollara kablosuz kontrolcü desteği",
+      "sha256": "297ecae7ce551dbb6b678d63c1d179937e83cd837851bcadb5841c4883b16dc1",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Analogue Super Nt+",
+        "Analogue Super",
+        "Analogue"
+      ]
+    },
+    {
+      "id": 4284,
+      "title": "RTX Spark dizüstülerde ilk gün oyun listesi: VALORANT ve LoL desteği henüz yolda",
+      "sha256": "9f4291e3f407382994fd5ca72c8c6df7c97a1530b16d1dd59df8e441c4cd699e",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "RTX Spark",
+        "RTX"
+      ]
+    },
+    {
+      "id": 4285,
+      "title": "PUBG PGS 10 finali 17-18 Ekim’de: PGC yolunda son seri",
+      "sha256": "0ea1a943a20821ba059cc39c6303ee763226f231483f1ba28a37275a2d6f0341",
+      "expected": "PUBG: Battlegrounds",
+      "expectedId": 27789,
+      "actual": "PUBG: Battlegrounds",
+      "actualId": 27789,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "PUBG: Battlegrounds",
+        "PUBG PGS 10",
+        "PUBG PGS",
+        "PUBG"
+      ]
+    },
+    {
+      "id": 4286,
+      "title": "VALORANT yeni ajan için Final Word teaser’ını paylaştı",
+      "sha256": "2c5e281026bd0fa2ff01992903d26df978c3b4869014286f9123f8bf7e83b4d0",
+      "expected": "Valorant",
+      "expectedId": 126459,
+      "actual": "Valorant",
+      "actualId": 126459,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "VALORANT"
+      ]
+    },
+    {
+      "id": 4287,
+      "title": "True Damage Know My Name Yasuo’nun Worlds 2026 videosu yayınlandı",
+      "sha256": "e686a211e9c128410dc15c4cfe848d216ea6757c89b78dd33d5240c1ae194ded",
+      "expected": "League of Legends",
+      "expectedId": 115,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "unmatched",
+      "reason": "Doğrulanmış oyun adı bulunamadı",
+      "discoveryQueries": [
+        "League of Legends",
+        "True Damage Know My Name Yasuo Worlds 2026",
+        "True Damage Know My Name Yasuo Worlds",
+        "True Damage Know My Name Yasuo"
+      ]
+    },
+    {
+      "id": 4289,
+      "title": "Intel 32.0.101.9150 sürücüsü: Requiem’de yüzde 31 iddiası hangi GPU için?",
+      "sha256": "78859500a40d14af1ccad378644fc40874897caa97f85dd328bcd0e153272ec1",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "Intel 32.0.101.9150",
+        "Intel"
+      ]
+    },
+    {
+      "id": 4290,
+      "title": "League Classic Ocak 2027’de kapanıyor: Türkiye kuyruğuna saat sınırlaması",
+      "sha256": "26b61e5733d0a81c58096e12624e95d607e7fe398c61119e8f7bf89eca5da8ac",
+      "expected": "League of Legends",
+      "expectedId": 115,
+      "actual": "League of Legends",
+      "actualId": 115,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "League of Legends",
+        "League Classic Ocak 2027",
+        "League Classic Ocak",
+        "League Classic"
+      ]
+    },
+    {
+      "id": 4291,
+      "title": "ROG Xbox Ally X20 satışa çıktı: 7,4 inç OLED ve TMR analoglar",
+      "sha256": "625d40d46eabbe972e0d775cbd2101eabcaf500f6076d120dab3f1912307e98c",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "ROG Xbox Ally X20",
+        "ROG Xbox Ally",
+        "ROG Xbox"
+      ]
+    },
+    {
+      "id": 4292,
+      "title": "True Detective 5. sezonun başrolleri Nicolas Cage ve Antonio Banderas oldu",
+      "sha256": "e37d38161bb152f2efd6693aae0def196a41dd4c65d9a01ffce50c1f16e800e5",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Dizi & film yorumları",
+        "True Detective 5.",
+        "True Detective",
+        "True"
+      ]
+    },
+    {
+      "id": 4293,
+      "title": "Knight Online yeni sunucu ön kayıtları açıldı: sunucu seçimi 29 Ekim’de",
+      "sha256": "e3413455412495edca90ad26d025fcf224f5e5d76a8b750f209171188e1d9b42",
+      "expected": "Knight Online",
+      "expectedId": 19795,
+      "actual": "Knight Online",
+      "actualId": 19795,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Knight Online",
+        "Knight"
+      ]
+    },
+    {
+      "id": 4294,
+      "title": "Knight Online 15 Ekim yaması: Halloween, Knight Marble ve Manes Survival başladı",
+      "sha256": "e82912a0c0b827e26b414a029f8b05c6fe6c6ed08cfd5fb9a85bdf049a1a9aba",
+      "expected": "Knight Online",
+      "expectedId": 19795,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "Knight Online",
+        "Knight Online 15 Ekim",
+        "Knight Online 15"
+      ]
+    },
+    {
+      "id": 4295,
+      "title": "Steam'de oyun içi not nasıl tutulur? Notu ekrana sabitleme rehberi",
+      "sha256": "96ea3e92200b6b1e9806c4258d2da6a1da1fc1d65273f844b2fcc5805afa17d7",
+      "expected": null,
+      "expectedId": null,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "unmatched",
+      "reason": "Doğrulanmış oyun adı bulunamadı",
+      "discoveryQueries": [
+        "Steam"
+      ]
+    },
+    {
+      "id": 4312,
+      "title": "Lucia Caminos kim? Hapishaneden Leonida’ya uzanan hikaye",
+      "sha256": "92aeeb9bb95f094aa7d729d607984c502e6ec6133c257ba0450769db874a9362",
+      "expected": "Grand Theft Auto VI",
+      "expectedId": 52189,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "GTA 6",
+        "Lucia Caminos",
+        "Lucia"
+      ]
+    },
+    {
+      "id": 4313,
+      "title": "GTA 6 müzik çevresi: Boobie Ike, Dre’Quan ve Real Dimez",
+      "sha256": "71b911fa7a771a593ff51e85e5063284a84dd1ad84219369548ded58b1c107bf",
+      "expected": "Grand Theft Auto VI",
+      "expectedId": 52189,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "GTA 6",
+        "GTA"
+      ]
+    },
+    {
+      "id": 4314,
+      "title": "Brian Heder, Cal Hampton ve Raul Bautista: GTA 6 suç çevresi",
+      "sha256": "51274aff96f1cd951e118716698bf6de02f4fd442a32096925ba59e694be5adb",
+      "expected": "Grand Theft Auto VI",
+      "expectedId": 52189,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "GTA 6",
+        "Brian Heder",
+        "Brian"
+      ]
+    },
+    {
+      "id": 4315,
+      "title": "GTA 6 yalnız Vice City değil: Leonida’nın tanıtılan altı bölgesi",
+      "sha256": "36b31a6f2ef2bf824c46f125ef5970b1ef136287922b8968fc3e82e89f6f65ea",
+      "expected": "Grand Theft Auto VI",
+      "expectedId": 52189,
+      "actual": "Grand Theft Auto VI",
+      "actualId": 52189,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "GTA 6",
+        "GTA"
+      ]
+    },
+    {
+      "id": 4316,
+      "title": "GTA 6’da yemek ve egzersiz karakterlerin görünüşünü değiştirecek",
+      "sha256": "8eea2b0d3fdc15b84ef9c0222ed30f09be0f12493b24cd4b8b405a0f9facd68c",
+      "expected": "Grand Theft Auto VI",
+      "expectedId": 52189,
+      "actual": "Grand Theft Auto VI",
+      "actualId": 52189,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "GTA 6",
+        "GTA"
+      ]
+    },
+    {
+      "id": 4317,
+      "title": "Rockstar Leonida’yı nasıl araştırdı? Florida gezilerinden oyun dünyasına",
+      "sha256": "3aa9de260f79be25eacd52bbdd5e175fe7019f0f7bcf60c4d2fd8b7325a7da1c",
+      "expected": "Grand Theft Auto VI",
+      "expectedId": 52189,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "GTA 6",
+        "Rockstar Leonidaı",
+        "Rockstar"
+      ]
+    },
+    {
+      "id": 4318,
+      "title": "GTA 6’da Jason ve Lucia arasında geçiş: İkili oynanış nasıl anlatılıyor?",
+      "sha256": "ee9f1b02f1769ea8c4e26a5ac7f8f4ba59856941b723bb27b20e84a03d4d0209",
+      "expected": "Grand Theft Auto VI",
+      "expectedId": 52189,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "GTA 6",
+        "GTA 6 Jason",
+        "GTA"
+      ]
+    },
+    {
+      "id": 4319,
+      "title": "Rockstar’ın LOVE röportajı: Gerçekçilik, mizah ve geliştirme dengesi",
+      "sha256": "b5a91c0ea401d032e942028883942ac9317315e1ffdf85589be9ff5398102e1b",
+      "expected": "Grand Theft Auto VI",
+      "expectedId": 52189,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Birden fazla veya yetersiz oyun kanıtı",
+      "discoveryQueries": [
+        "GTA 6",
+        "Rockstar LOVE",
+        "Rockstar"
+      ]
+    },
+    {
+      "id": 4320,
+      "title": "GTA 6 resmi medya arşivi: Videolar, ekran görüntüleri ve duvar kağıtları",
+      "sha256": "76f1146ecaa309d12034801aff41e59f8430421fa212ad396820755115c0ed92",
+      "expected": "Grand Theft Auto VI",
+      "expectedId": 52189,
+      "actual": "Grand Theft Auto VI",
+      "actualId": 52189,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "GTA 6",
+        "GTA"
+      ]
+    },
+    {
+      "id": 4321,
+      "title": "VALORANT Map Rating nasıl okunur? Harita puanı, rank ve yeni havuz farkı",
+      "sha256": "ce2cd28276736e55290b0b065287dae4a5a90e6c725147cbe5cac53ae60a4e99",
+      "expected": "Valorant",
+      "expectedId": 126459,
+      "actual": "Valorant",
+      "actualId": 126459,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "VALORANT",
+        "VALORANT Map Rating",
+        "VALORANT Map"
+      ]
+    },
+    {
+      "id": 4322,
+      "title": "Ghostwire: Tokyo GOG sürümünde Bethesda.NET girişi kalktı: diğer kopyalarla farkı",
+      "sha256": "ba43c6f278a0b39eb3608a112abffded0430b47a65b47062898601d614063451",
+      "expected": "Ghostwire: Tokyo",
+      "expectedId": 119308,
+      "actual": "Ghostwire: Tokyo",
+      "actualId": 119308,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Ghostwire: Tokyo GOG",
+        "Ghostwire: Tokyo",
+        "Ghostwire"
+      ]
+    },
+    {
+      "id": 4323,
+      "title": "Minecraft Switch 2 yükseltmesi: ücretsiz Standard hakkı ve bölünmüş ekran sınırı",
+      "sha256": "47b0a299ffbc176718ddf1a78204b81b8e6807cf03b2f56d402d125dd6dd2186",
+      "expected": "Minecraft",
+      "expectedId": 135400,
+      "actual": "Minecraft",
+      "actualId": 135400,
+      "correct": true,
+      "status": "matched",
+      "reason": "Başlıkta doğrulanmış oyun adı",
+      "discoveryQueries": [
+        "Minecraft",
+        "Minecraft Switch 2",
+        "Minecraft Switch"
+      ]
+    },
+    {
+      "id": 4324,
+      "title": "PUBG Dawnbreakers of Rondo: jeneratör savunması, giriş yolu ve Türkiye takvimi",
+      "sha256": "8dab57c3b05206436ee761933dad53f62e4ada6cbe63456144c182c95636e1e4",
+      "expected": "PUBG: Battlegrounds",
+      "expectedId": 27789,
+      "actual": null,
+      "actualId": null,
+      "correct": false,
+      "status": "ambiguous",
+      "reason": "Karşılaştırma veya çok konulu başlık",
+      "discoveryQueries": [
+        "PUBG: Battlegrounds",
+        "PUBG Dawnbreakers of Rondo",
+        "PUBG Dawnbreakers of",
+        "PUBG Dawnbreakers"
+      ]
+    }
+  ],
+  "hashLimitation": "Previous concise report retained no per-article hashes; historical content identity cannot be proved. Current article IDs match fixture and fixture replay is 41/0."
+}
