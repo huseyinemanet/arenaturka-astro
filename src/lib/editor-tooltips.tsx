@@ -1,0 +1,23 @@
+import {useEffect,useState,useId} from 'react';
+import {createRoot} from 'react-dom/client';
+import {Tooltip,TooltipContent,TooltipProvider} from '../components/ui/tooltip';
+function EditorTooltip({button}:{button:HTMLButtonElement}){
+ const [open,setOpen]=useState(false),id=useId();
+ const label=button.getAttribute('aria-label')||button.title;
+ useEffect(()=>{
+  button.removeAttribute('title');
+  const show=()=>{if(!button.disabled)setOpen(true);},hide=()=>setOpen(false);
+  const key=(event:KeyboardEvent)=>{if(event.key==='Escape')hide();};
+  button.addEventListener('pointerenter',show);button.addEventListener('pointerleave',hide);
+  button.addEventListener('focus',show);button.addEventListener('blur',hide);button.addEventListener('click',hide);
+  document.addEventListener('keydown',key);
+  return ()=>{button.removeEventListener('pointerenter',show);button.removeEventListener('pointerleave',hide);button.removeEventListener('focus',show);button.removeEventListener('blur',hide);button.removeEventListener('click',hide);document.removeEventListener('keydown',key);};
+ },[button]);
+ useEffect(()=>{if(open)button.setAttribute('aria-describedby',id);else button.removeAttribute('aria-describedby');return ()=>button.removeAttribute('aria-describedby');},[button,id,open]);
+ return <Tooltip open={open} onOpenChange={setOpen}><TooltipContent id={id} anchor={button}>{label}</TooltipContent></Tooltip>;
+}
+export function initEditorTooltips(toolbar:HTMLElement){
+ const mount=document.createElement('span');toolbar.after(mount);
+ const root=createRoot(mount);
+ root.render(<TooltipProvider>{Array.from(toolbar.querySelectorAll<HTMLButtonElement>('button')).map((button,index)=><EditorTooltip key={index} button={button}/>)}</TooltipProvider>);
+}

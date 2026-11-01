@@ -3,6 +3,10 @@
 import Control from "../components/controls/Control.astro";
 import Management from './Management.astro';
 import Icon from '../components/Icon.astro';
+import {readSoftwareVersions} from '../lib/software-versions.mjs';
+import {readHostStatus} from '../lib/technical-status.mjs';
+import {db, DATA_DIR} from '../lib/db.mjs';
+const software = await readSoftwareVersions(DATA_DIR, await readHostStatus(DATA_DIR), db.prepare('SELECT sqlite_version() version').get().version);
 const {title='Genel bakış',active='dashboard'}=Astro.props;
 const groups=[
  {label:'Genel',items:[['dashboard','/admin','grid','Genel bakış']]},
@@ -19,11 +23,11 @@ const activeIcon=groups.flatMap(group=>group.items).find(([key])=>key===active)?
   <aside class="management-sidebar" id="sidebar">
    <details class="admin-disclosure admin-disclosure--menu management-menu" open>
     <summary>Yönetim menüsü <Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary>
-    <Control tag="a" parentClass={"admin-disclosure admin-disclosure--menu management-menu"} href="/admin/duzenle/yeni" class="button primary management-create" data-ui-size="wrap"><Icon name="write" size={16}/> Yeni haber oluştur</Control>
+    <Control tag="a" parentClass={"admin-disclosure admin-disclosure--menu management-menu"} href="/admin/duzenle/yeni" class="button primary management-create" data-ui-size="wrap"><Icon name="write" size={16}/> Yeni Haber</Control>
     {groups.map((group,index)=><>
      {index>0&&<div class="management-divider"></div>}
      <span class="management-caption">{group.label}</span>
-     <nav aria-label={group.label}>{group.items.map(([key,href,icon,label])=><Control tag="a" href={href} class:list={['nav-link',{active:active===key}]} aria-current={active===key?'page':undefined}><Icon name={icon}/><span>{label}</span></Control>)}</nav>
+     <nav aria-label={group.label}>{group.items.map(([key,href,icon,label])=><Control tag="a" href={href} class:list={['nav-link',{active:active===key}]} aria-current={active===key?'page':undefined}><Icon name={icon}/><span>{label}</span>{key==='technical'&&software.updates>0&&<span class="management-update-count" aria-label={`${software.updates} uygulanabilir teknik güncelleme`}>{software.updates}</span>}</Control>)}</nav>
     </>)}
    </details>
   </aside>

@@ -1,3 +1,4 @@
+import {initEditorTooltips} from './editor-tooltips';
 import {initEditorAlbums,serializeEditorAlbums} from './editor-albums';
 import {initEditorMedia} from './editor-media-controls';
 import {initEditorPreviews,serializeEditorEmbeds} from './editor-media-preview';
@@ -50,13 +51,14 @@ export function initPostEditor(){
  tools.append(...formatting.querySelectorAll('button'));
  formatting.append(tools,form.querySelector<HTMLElement>('.editor-modes')!);
  host.append(source);
+ initEditorTooltips(formatting);
  function editorHtml(){const copy=visual.cloneNode(true) as HTMLElement;serializeEditorEmbeds(copy);serializeEditorAlbums(copy);copy.querySelectorAll('.editor-media-selection').forEach(n=>n.classList.remove('editor-media-selection'));copy.querySelectorAll('.arena-image-reveal,[data-slot="skeleton"]').forEach(n=>n.remove());copy.querySelectorAll('[data-image-loading]').forEach(n=>n.removeAttribute('data-image-loading'));return copy.innerHTML;}
  function syncContent(){field.value=mode==='source'?source.value:editorHtml();}
  function snapshot(){syncContent();return JSON.stringify([...new FormData(form).entries()]);}
  const initial=snapshot();
  function sourceText(){const doc=new DOMParser().parseFromString(source.value,'text/html');doc.querySelectorAll('br,p,div,h1,h2,h3,h4,h5,h6,li,blockquote,pre,tr').forEach(node=>node.append(doc.createTextNode(' ')));return doc.body.textContent||'';}
  function count(){const text=mode==='source'?sourceText():visual.innerText;form!.querySelector('#word-count')!.textContent=text.trim().split(/\s+/).filter(Boolean).length+' kelime';}
- function actionLabel(){saveLabel.textContent=saving?'Kaydediliyor…':status.value==='published'?(form!.dataset.published==='true'?'Güncelle':'Yayınla'):'Taslağı kaydet';form!.querySelector('#publish-hint')!.textContent=status.value==='published'?'Değişiklikler kaydettiğinde sitede görünür.':'Taslak sitede görünmez.';}
+ function actionLabel(){saveLabel.textContent=saving?'Kaydediliyor…':status.value==='published'?(form!.dataset.published==='true'?'Güncelle':'Yayınla'):'Taslağı kaydet';const hint=form!.querySelector('#publish-hint');if(hint)hint.textContent=status.value==='published'?'Değişiklikler kaydettiğinde sitede görünür.':'Taslak sitede görünmez.';}
  function resizeSource(){if(source.hidden)return;source.style.height='auto';source.style.height=source.scrollHeight+'px';}
  window.addEventListener('resize',resizeSource);
  function changed(){resizeSource();dirty=snapshot()!==initial;if(!saving)setAdminFeedback(state,dirty?'Kaydedilmemiş değişiklikler var.':'Değişiklik yok.');count();actionLabel();}

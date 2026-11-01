@@ -517,7 +517,7 @@
 
 /* Keep mode controls visible beside the horizontally scrollable formatting tools. */
 .admin-surface .pell-actionbar{flex-wrap:nowrap;align-items:center;gap:8px}
-.admin-surface .pell-tools{display:flex;flex:1;min-width:0;gap:2px;overflow-x:auto;overscroll-behavior-x:contain}
+.admin-surface .pell-tools{display:flex;flex:1;min-width:0;gap:2px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none}
 .admin-surface .pell-tools .pell-button{flex:0 0 34px}
 .admin-surface .pell-tools .pell-button:disabled{opacity:.4;cursor:default}
 .admin-surface .pell-actionbar .editor-modes{display:flex;flex:0 0 auto;gap:2px;margin-left:auto}
@@ -830,3 +830,27 @@
 }
 
 .admin-surface .editor-aside .editor-metabox.editor-settings{overflow:visible}
+
+/* Keep the media overlay menu square despite mobile action height rules. */
+@layer utilities {
+ @media(max-width:700px){
+  .arena-management .admin-surface .media-attachment button.media-attachment-menu{width:32px!important;min-width:32px!important;height:32px!important;min-height:32px!important;padding:0!important}
+ }
+}
+
+.admin-surface .editor-title-row{margin-bottom:4px}
+.admin-surface .editor-title-row+.title-input{margin-top:0}
+
+.admin-surface .editor-main>.editor-bottom{border-top:0}
+
+.admin-surface .editor-secondary-actions{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;min-width:0}
+
+.admin-surface .pell-tools::-webkit-scrollbar{display:none}
+
+.admin-surface #visual-editor:focus,.admin-surface #visual-editor:focus-visible{outline:none;box-shadow:none}
+
+.admin-surface .pell-actionbar .editor-mode-icons{gap:0;border:1px solid var(--border);border-radius:6px;overflow:hidden;background:#fff}
+.admin-surface .pell-actionbar .editor-mode-icons button{width:34px;height:34px;padding:0;border-radius:0}
+.admin-surface .pell-actionbar .editor-mode-icons button+button{border-left:1px solid var(--border)}
+
+.admin-surface .management-update-count{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;border-radius:999px;background:#c93800;color:#fff;font-size:11px;font-weight:600;line-height:1;flex-shrink:0}
