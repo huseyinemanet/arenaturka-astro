@@ -90,3 +90,19 @@ test('A successful same-page operation reloads stale row actions and retains its
   unsubscribe();keys.forEach((key,index)=>{const descriptor=descriptors[index];if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete (globalThis as any)[key];});
  }
 });
+
+test('Empty or malformed JSON failures retain a usable private action result',async()=>{
+ for(const body of ['{}','null','[]','{']){
+  const response=await withAdminResult({request:request('save-category')},async()=>new Response(body,{status:503,headers:{'Content-Type':'application/json','Retry-After':'1'}}));
+  assert.equal(response.status,503);assert.equal(response.headers.get('retry-after'),'1');assert.equal(response.headers.get('cache-control'),'private, no-store');
+  const result=await response.json();assert.equal(result.ok,false);assert.equal(typeof result.message,'string');assert.ok(result.message.length);
+ }
+});
+test('Invalid JSON success bodies and error-only results never report a completed save',async()=>{
+ for(const body of ['null','[]','{']){
+  const response=await withAdminResult({request:request('save-category')},async()=>new Response(body,{headers:{'Content-Type':'application/json'}}));
+  assert.equal(response.status,502);assert.equal((await response.json()).ok,false);
+ }
+ const response=await withAdminResult({request:request('save-category')},async()=>Response.json({error:'Kaydedilemedi'}));
+ assert.equal((await response.json()).ok,false);
+});
