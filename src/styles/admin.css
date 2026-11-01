@@ -240,6 +240,13 @@
 .admin-surface .admin-table :is(th,td){padding:10px var(--admin-card-padding);border-bottom:1px solid #ededed;font-size:12px;line-height:1.5;color:#525252}
 .admin-surface .admin-table th{font-size:11px;font-weight:500;letter-spacing:1px;white-space:nowrap;color:#525252;background:#fafafa;border-top:1px solid #ededed}
 .admin-surface .admin-table tbody tr:last-child td{border-bottom:0}
+/* Keep article actions reachable while wide metric columns scroll underneath. */
+@media(min-width:701px){
+ .admin-surface .posts-table tr>:last-child{position:sticky;right:0;z-index:2;white-space:nowrap;background:var(--card,#fff)}
+ .admin-surface .posts-table thead tr>:last-child{z-index:3;background:#fafafa}
+ .admin-surface .posts-table tr>:last-child::before{content:"";position:absolute;inset-block:0;right:100%;width:28px;background:inherit;pointer-events:none;-webkit-mask-image:linear-gradient(to right,transparent,#000);mask-image:linear-gradient(to right,transparent,#000)}
+}
+
 .admin-surface .table-toolbar{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0 12px;padding:0 var(--admin-card-padding);border-bottom:1px solid var(--admin-card-border)}
 .admin-surface .table-title{display:flex;align-items:center;gap:13px;min-width:240px;max-width:470px;font:500 13px/1.5 Inter,Arial,sans-serif;color:#141617}
 @media(max-width:700px){.admin-surface .table-title{max-width:260px;gap:10px}}

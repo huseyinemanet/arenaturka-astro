@@ -38,6 +38,15 @@ if(dashboard){
  window.addEventListener('pagehide',()=>{controller?.abort();disposeChart?.();});select.addEventListener('change',load);document.querySelector('#search-retry')!.addEventListener('click',load);void load();
 }
 const cells=Array.from(document.querySelectorAll<HTMLElement>('[data-seo-cell]'));
-if(cells.length){const ids=[...new Set(cells.map(c=>c.dataset.postId!))],note=document.querySelector('#seo-table-state');
- (async()=>{try{for(let i=0;i<ids.length;i+=100){const data=await get('/api/search-console/pages?ids='+ids.slice(i,i+100).join(','));for(const cell of cells.filter(c=>ids.slice(i,i+100).includes(c.dataset.postId!))){const row=data.rows.find((r:Row)=>r.keys[0]===cell.dataset.seoUrl);cell.textContent=row?metric(row,cell.dataset.metric!):'—';cell.title=row?'Google Arama, son 28 gün':'Google bu URL için veri döndürmedi; sıfır olduğu anlamına gelmez.';}if(note){note.textContent='Google arama performansı · Son 28 gün';const dates=new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});note.setAttribute('title',`${dates.formatRange(new Date(data.startDate+'T12:00:00Z'),new Date(data.endDate+'T12:00:00Z'))}. Güncel haber adreslerinin performansı. — işareti, Google’ın bu haber için veri paylaşmadığını gösterir.`);}}}catch(e){for(const c of cells)c.textContent='Alınamadı';if(note)note.textContent=(e as Error).message;}})();
+if(cells.length){const ids=[...new Set(cells.map(c=>c.dataset.postId!))];
+ (async()=>{try{for(let i=0;i<ids.length;i+=100){
+  const data=await get('/api/search-console/pages?ids='+ids.slice(i,i+100).join(','));
+  const dates=new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+  const period=dates.formatRange(new Date(data.startDate+'T12:00:00Z'),new Date(data.endDate+'T12:00:00Z'));
+  for(const cell of cells.filter(c=>ids.slice(i,i+100).includes(c.dataset.postId!))){
+   const row=data.rows.find((r:Row)=>r.keys[0]===cell.dataset.seoUrl);
+   cell.textContent=row?metric(row,cell.dataset.metric!):'—';
+   cell.title=`Google Arama · ${period}. ${row?'Güncel haber adresinin performansı.':'Google bu URL için veri döndürmedi; sıfır olduğu anlamına gelmez.'}`;
+  }
+ }}catch(e){for(const cell of cells){cell.textContent='Alınamadı';cell.title=(e as Error).message;}}})();
 }
