@@ -14,10 +14,13 @@
 .arena-loading-title { width: 85%; height: 20px; }
 .arena-loading-line { width: 65%; height: 16px; }
 .arena-loading-meta { width: 35%; height: 12px; }
-.arena-loading-search { padding: 4px 16px; }
-.arena-loading-search .arena-loading-row { padding: 12px 0; }
-.arena-loading-search .arena-loading-title { height: 14px; }
-.arena-loading-search .arena-loading-line { height: 10px; }
+.inline-search-panel .arena-loading-search { padding: 0; max-height: 320px; overflow: hidden; }
+.inline-search-panel .arena-loading-search .arena-loading-row { gap: 8px; padding: 6px 10px; min-height: 46px; box-sizing: border-box; }
+.inline-search-panel .arena-loading-search .arena-loading-thumb { flex: 0 0 44px; width: 44px; height: 33px; border-radius: 4px; }
+.inline-search-panel .arena-loading-search .arena-loading-copy { gap: 6px; }
+.inline-search-panel .arena-loading-search .arena-loading-title { height: 10px; width: 92%; }
+.inline-search-panel .arena-loading-search .arena-loading-line { height: 10px; width: 68%; }
+.inline-search-panel .arena-loading-search [data-slot="skeleton"] { background: #303030; border-radius: 3px; }
 @media (min-width: 810px) and (max-width: 1399.98px) {
   .arena-loading-cover { flex-basis: 220px; height: 124px; }
 }

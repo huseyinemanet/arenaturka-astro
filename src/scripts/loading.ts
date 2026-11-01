@@ -9,10 +9,10 @@ function placeholders(kind: 'news' | 'search', anchor: Element) {
   const group = document.createElement('div');
   group.className = `arena-loading-${kind}`;
   group.setAttribute('aria-hidden', 'true');
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < (kind === 'search' ? 7 : 3); i++) {
     const row = document.createElement('div');
     row.className = 'arena-loading-row';
-    if (kind === 'news') row.append(skeleton('arena-loading-cover'));
+    row.append(skeleton(kind === 'news' ? 'arena-loading-cover' : 'arena-loading-thumb'));
     const copy = document.createElement('div');
     copy.className = 'arena-loading-copy';
     copy.append(skeleton('arena-loading-title'), skeleton('arena-loading-line'));
