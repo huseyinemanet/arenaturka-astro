@@ -126,6 +126,12 @@
       "name": "0021-game-cards.mjs",
       "checksum": "658498e927beb28507774435705b0ccdbf9e3b292a53c2003a46b318f8559e48",
       "minimumReaderVersion": 15
+    },
+    {
+      "version": 22,
+      "name": "0022-game-discovery-scheduling.mjs",
+      "checksum": "8a4ded2b64e0f3e97a2e97cd1035a72e8d5aec61186c03880cceb499e62e3d17",
+      "minimumReaderVersion": 15
     }
   ]
 }

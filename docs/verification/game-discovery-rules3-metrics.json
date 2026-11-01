@@ -1,0 +1,2009 @@
+{
+  "scope": "local isolated empty catalogs, visibility=0, no deployment",
+  "baseline_commit": "f2bcb76e0f4c801dc78c556b91626ba145debd3e",
+  "sets": {
+    "target20": {
+      "engine": "rules-3",
+      "corpusHash": "2b357b8ef1128ea57792d618a6920d342fc3d4b2634cc49010c0577a50b8abfe",
+      "started": "2026-11-01T21:30:28.015Z",
+      "seconds": 55.299,
+      "requests": 28,
+      "errors": 0,
+      "limited": 0,
+      "visibility": 0,
+      "engineSourceHash": "fd597d7900daed6551bda7a3ec9f5e7932b81000aaac991ad54aacf3d8f7841a",
+      "articles": 20,
+      "eligible": 19,
+      "correct": 15,
+      "wrong": 0,
+      "precision": 1,
+      "coverage": 0.7894736842105263,
+      "catalog_games": 13,
+      "results": [
+        {
+          "id": 4512,
+          "title": "ARC Raiders’da güven kurmak: Siyaset bilimci Fielder’dan oyuncu diplomasisi",
+          "expected": "ARC Raiders",
+          "actual": "ARC Raiders",
+          "igdbId": 185258,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "6ea857146455be5d60b4b003033a2f31c2cd6d2219cf9a440afbc36de99ed9eb",
+          "assessment": "correct"
+        },
+        {
+          "id": 4511,
+          "title": "Red Barrels, Outlast’ın çizgisini korumak istiyor",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "ambiguous",
+            "reason": "Ana oyun icin baslik, giris ve kategori/etiket destegi yetersiz veya celiskili"
+          },
+          "candidates": [
+            {
+              "query": "The Outlast Trials",
+              "status": "resolved",
+              "error": "",
+              "next_at": 0,
+              "attempts": 0
+            },
+            {
+              "query": "Red Barrels",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173432418,
+              "attempts": 1
+            },
+            {
+              "query": "Red",
+              "status": "ambiguous",
+              "error": "conflicting-provider-records",
+              "next_at": 1796160633523,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "62c31effde09918d8508bbb8a9205d8cd0f7f8d508d05230f894f29438154764",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4509,
+          "title": "Mina the Hollower, Yacht Club’a nefes aldırdı: “Şimdilik”",
+          "expected": "Mina the Hollower",
+          "actual": "Mina the Hollower",
+          "igdbId": 189781,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "9c8a18512902f0c1a84a2e41b1f74652ecb30612c9358b2c96d25f686455ec50",
+          "assessment": "correct"
+        },
+        {
+          "id": 4508,
+          "title": "Phantom Blade Zero’da Soul’un İngilizce sesi Roger Craig Smith oldu",
+          "expected": "Phantom Blade Zero",
+          "actual": "Phantom Blade Zero",
+          "igdbId": 250618,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "b66b9508545e18fc7914c291600bb87d0279c67e2b47e385926a9c7283f16b86",
+          "assessment": "correct"
+        },
+        {
+          "id": 4504,
+          "title": "Warframe Tau aralıkta geliyor: İki güneş, bir halka şehir ve bolca dert",
+          "expected": "Warframe",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "ambiguous",
+            "reason": "Devam oyunu, sürüm veya ek içerik kimliği doğrulanamadı"
+          },
+          "candidates": [
+            {
+              "query": "Warframe",
+              "status": "resolved",
+              "error": "",
+              "next_at": 0,
+              "attempts": 0
+            },
+            {
+              "query": "Warframe Tau",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173438010,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "8477a69b5833115fdf66be442486dec1185690a3490635087016fc6076c5f3b2",
+          "assessment": "missed"
+        },
+        {
+          "id": 4501,
+          "title": "Soulframe’ın kapıları 6 Kasım’da açılıyor; davetiye bekleyişi bitiyor",
+          "expected": "Soulframe",
+          "actual": "Soulframe",
+          "igdbId": 209643,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "cc546cdec07b6a11c4321d68395bf2dd6660c439ac4dfe51c6effb782a20e9d3",
+          "assessment": "correct"
+        },
+        {
+          "id": 4500,
+          "title": "Silver Palace 14 Aralık’ta çıkıyor: Dedektiflerin mesaisi yıl bitmeden başlıyor",
+          "expected": "Silver Palace",
+          "actual": "Silver Palace",
+          "igdbId": 343335,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "0c5eb37c8479cf4c3a775899ec982c7bde001c24289284204f4a2223d013a632",
+          "assessment": "correct"
+        },
+        {
+          "id": 4493,
+          "title": "Honkai: Star Rail 4.7, 11 Kasım’da geliyor; Aha sahneye iniyor",
+          "expected": "Honkai: Star Rail",
+          "actual": "Honkai: Star Rail",
+          "igdbId": 178282,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "c0f0690eb2a1a5bf87501014180ba271edfc8e2b512a53410b4c3a47789fc691",
+          "assessment": "correct"
+        },
+        {
+          "id": 4492,
+          "title": "Petit Planet 4 Aralık’ta geliyor: HoYoverse bu kez küçük bir gezegen kurduruyor",
+          "expected": "Petit Planet",
+          "actual": "Petit Planet",
+          "igdbId": 370095,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "0d9dbf4e6ff2cf6060b89818216a312f8d07c33e4b57892e2fa64c35246039ee",
+          "assessment": "correct"
+        },
+        {
+          "id": 4490,
+          "title": "World of Horror’ın ücretsiz 1.2 güncellemesi çıktı: Shiokawa’nın derdi yüzde 20 büyüdü",
+          "expected": "World of Horror",
+          "actual": "World of Horror",
+          "igdbId": 26869,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "1d3164d904a88765b3cef96bf4e315ec600594947f782f6616e7d5b5881bb3ce",
+          "assessment": "correct"
+        },
+        {
+          "id": 4489,
+          "title": "Helldivers 2’nin EAC sonrası açılış sorunu için Arrowhead’den geçici çözüm adımları",
+          "expected": "Helldivers 2",
+          "actual": "Helldivers 2",
+          "igdbId": 250616,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "bd7d4b40320d01ba2db9083440619257e996f18e431ba6820ae6d2814a34d976",
+          "assessment": "correct"
+        },
+        {
+          "id": 4488,
+          "title": "The Duskbloods 2027’ye ertelendi; FromSoftware kuralları ve dengeyi ayarlıyor",
+          "expected": "The Duskbloods",
+          "actual": "The Duskbloods",
+          "igdbId": 338104,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "6a9b2e20aee4a4e66018cd3db6ba216282661765ae8d67572f6290dad9b3102f",
+          "assessment": "correct"
+        },
+        {
+          "id": 4484,
+          "title": "Monster Train 2’de acıdan güç doğuyor: The Punished 10 Kasım’da geliyor",
+          "expected": "Monster Train 2",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Monster Train 2",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344650062,
+              "attempts": 1
+            },
+            {
+              "query": "Monster Train",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344651215,
+              "attempts": 1
+            },
+            {
+              "query": "Monster",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173452233,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "06fd58e35366232ecd6a80111c5333a7b6935e9a88e11937e8b3cb69cb1ab60e",
+          "assessment": "missed"
+        },
+        {
+          "id": 4482,
+          "title": "Neverness to Everness 1.5, 11 Kasım’da geliyor: Şehir turuna tank da katılıyor",
+          "expected": "Neverness to Everness",
+          "actual": "NTE: Neverness to Everness",
+          "igdbId": 308535,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "08777fa07de2611ba2b12ad0867e8c5cdab6a6a23e39253b4a4be25f855f6bea",
+          "assessment": "correct"
+        },
+        {
+          "id": 4481,
+          "title": "Deep Rock Galactic: Survivor’da yumruk mesaisi: Knockout 17 Kasım’da geliyor",
+          "expected": "Deep Rock Galactic: Survivor",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Deep Rock Galactic: Survivor",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344654387,
+              "attempts": 1
+            },
+            {
+              "query": "Deep Rock Galactic",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344655540,
+              "attempts": 1
+            },
+            {
+              "query": "Deep Rock",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173456733,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "7ff7c94f668a50eee08426e9800c5f95c9cb2930e999aa5efebf2927b3a397b5",
+          "assessment": "missed"
+        },
+        {
+          "id": 4475,
+          "title": "The Outlast Trials Switch 2’ye geldi; Murkoff’un deney listesi büyüyor",
+          "expected": "The Outlast Trials",
+          "actual": "The Outlast Trials",
+          "igdbId": 127165,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "c2414c552d557d441d51454da1ddc69e0accf2f766eabfd870733375033a3c8b",
+          "assessment": "correct"
+        },
+        {
+          "id": 4451,
+          "title": "Phantom Blade Zero PC’de yaklaşık 145 GB; ön yükleme için 300 GB boş alan isteniyor",
+          "expected": "Phantom Blade Zero",
+          "actual": "Phantom Blade Zero",
+          "igdbId": 250618,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "d01756ab35fc3c687cc7800c3231fdb9fed30a45be180b57e96ec26e713c26b8",
+          "assessment": "correct"
+        },
+        {
+          "id": 4449,
+          "title": "ARC Raiders 2.3 çıktı: iyi ganimet daha içeride, Heavy Shield artık 90 şarjla başlıyor",
+          "expected": "ARC Raiders",
+          "actual": "ARC Raiders",
+          "igdbId": 185258,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "f37929d7d7a3430cdf7074a86e30618b9481e0085c0520b5e6b54aaa89d57831",
+          "assessment": "correct"
+        },
+        {
+          "id": 4332,
+          "title": "Helldivers 2 GameGuard’a veda etti: Easy Anti-Cheat geldi, bazı modlar güncelleme bekliyor",
+          "expected": "Helldivers 2",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "ambiguous",
+            "reason": "Devam oyunu, sürüm veya ek içerik kimliği doğrulanamadı"
+          },
+          "candidates": [
+            {
+              "query": "#Helldivers2",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173444456,
+              "attempts": 1
+            },
+            {
+              "query": "Helldivers 2",
+              "status": "resolved",
+              "error": "",
+              "next_at": 0,
+              "attempts": 0
+            },
+            {
+              "query": "Helldivers",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344647839,
+              "attempts": 1
+            },
+            {
+              "query": "Helldivers 2 GameGuard",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173457814,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "6afbeafa23085f4534676c97079d28620e671f23170d7266b039a1e6f2f20d13",
+          "assessment": "missed"
+        },
+        {
+          "id": 2717,
+          "title": "Warframe en iyi grafik ayarları",
+          "expected": "Warframe",
+          "actual": "Warframe",
+          "igdbId": 2903,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "8fdc7f24f97d87b7a3b339affb70e3b30be15bbad7c33d6e09a89470e80d8cfa",
+          "assessment": "correct"
+        }
+      ]
+    },
+    "additional20": {
+      "engine": "rules-3",
+      "corpusHash": "9349f6874d6fa9e8bdda217d8dbcff1982c3591db3338ad8bdfed091469a01dc",
+      "started": "2026-11-01T21:27:07.789Z",
+      "seconds": 87.746,
+      "requests": 53,
+      "errors": 0,
+      "limited": 0,
+      "visibility": 0,
+      "engineSourceHash": null,
+      "articles": 20,
+      "eligible": 14,
+      "correct": 5,
+      "wrong": 0,
+      "precision": 1,
+      "coverage": 0.35714285714285715,
+      "catalog_games": 4,
+      "results": [
+        {
+          "id": 4510,
+          "title": "PC Gamer okurları seçti: Korku elemesinin kazananı Alien: Isolation",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Alien: Isolation",
+              "status": "ambiguous",
+              "error": "conflicting-provider-records",
+              "next_at": 1796160428850,
+              "attempts": 1
+            },
+            {
+              "query": "PC Gamer",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173229990,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "fd87758b09dce877cba60c90f6425ed03c7aed3c5b02cedb9c588c5af3226335",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4507,
+          "title": "Bungie’den Game Awards beklentisine fren: Bu yıl Destiny duyurusu yok",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Destiny 2",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344431141,
+              "attempts": 1
+            },
+            {
+              "query": "Bungie Game Awards",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173232283,
+              "attempts": 1
+            },
+            {
+              "query": "Bungie Game",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173233372,
+              "attempts": 1
+            },
+            {
+              "query": "Bungie",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173234440,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "0fad09a150413fa1b16b5e083eecce212aae01eddb8914796b88c1c5413b1683",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4506,
+          "title": "Probably Stolen yarım milyon sattı; uzay istasyonunda esnaf sayısı hızla artıyor",
+          "expected": "Probably Stolen",
+          "actual": "Probably Stolen",
+          "igdbId": 412177,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "9b950b000228efc33bb96ed2d2ddd44b788d68bcef14f91c3c22a07bfda283e1",
+          "assessment": "correct"
+        },
+        {
+          "id": 4505,
+          "title": "ARK’ın Giganotosaurus yenilemesi 5 Kasım’da geliyor; kral dişlerini gösterdi",
+          "expected": "ARK: Survival Ascended",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "#ARKSurvivalAscended",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173236615,
+              "attempts": 1
+            },
+            {
+              "query": "ARK Giganotosaurus",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173237756,
+              "attempts": 1
+            },
+            {
+              "query": "ARK",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173238882,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "08918c93b441ac24cef5860b9a9369fc1ea248f7e3b815984a6243ac727dcf11",
+          "assessment": "missed"
+        },
+        {
+          "id": 4503,
+          "title": "FFXIV Evercold 23 Şubat 2027’de çıkıyor; erken erişim dört gün önce",
+          "expected": "Final Fantasy XIV: Evercold",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Final Fantasy",
+              "status": "ambiguous",
+              "error": "conflicting-provider-records",
+              "next_at": 1796160440060,
+              "attempts": 1
+            },
+            {
+              "query": "FFXIV Evercold 23 Şubat 2027",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173241161,
+              "attempts": 1
+            },
+            {
+              "query": "FFXIV Evercold 23 Şubat",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173242305,
+              "attempts": 1
+            },
+            {
+              "query": "FFXIV Evercold 23",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173243434,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "b6a63990a416a5f73d2b0e8ba28aef1d64f8a08cc98e1ac9bb24742683b3fca8",
+          "assessment": "missed"
+        },
+        {
+          "id": 4502,
+          "title": "Valhalla’ya 5 Kasım’da New Game+ geliyor; Ubisoft yeni remake geliştirmiyor",
+          "expected": "Assassin’s Creed Valhalla",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Assassin's Creed",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173244451,
+              "attempts": 1
+            },
+            {
+              "query": "Valhalla 5 Kasım New Game+",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173245612,
+              "attempts": 1
+            },
+            {
+              "query": "Valhalla 5 Kasım New",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173246682,
+              "attempts": 1
+            },
+            {
+              "query": "Valhalla 5 Kasım",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173247780,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "22e4240426c4e0cdf8993f14c22a36b29bbd2e8fb11742abdd7457f22553308f",
+          "assessment": "missed"
+        },
+        {
+          "id": 4499,
+          "title": "Seeker Eye, Switch 2’ye de geliyor: Japonya çıkışı 25 Şubat 2027",
+          "expected": "Seeker Eye",
+          "actual": "Seeker Eye",
+          "igdbId": 413757,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "c6096fe5164d252fcd83216fa2995688e04151d06cc9941b797b8a0b4e6b6b82",
+          "assessment": "correct"
+        },
+        {
+          "id": 4498,
+          "title": "GTA 6’nın Criminal Profile sistemi: Suçu nasıl işlediğin hikayeye yansıyacak",
+          "expected": "Grand Theft Auto VI",
+          "actual": "Grand Theft Auto VI",
+          "igdbId": 52189,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "813ea6093c2d15caadb50327726e79eadb8730c8540720f7e2e2dd089f5a7863",
+          "assessment": "correct"
+        },
+        {
+          "id": 4497,
+          "title": "Dark Souls II ve III sunucuları geçici olarak kapatıldı; dönüş saati açıklanmadı",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "ambiguous",
+            "reason": "Karşılaştırma veya çok konulu başlık"
+          },
+          "candidates": [
+            {
+              "query": "#DarkSouls",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173251106,
+              "attempts": 1
+            },
+            {
+              "query": "Dark Souls II",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344452140,
+              "attempts": 1
+            },
+            {
+              "query": "Dark Souls",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344453323,
+              "attempts": 1
+            },
+            {
+              "query": "Dark",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173254501,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "76853c89f6ea1afa31887f230431747579e40dc7acbcd3ab82db3d60bcb760de",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4496,
+          "title": "Activision özür diledi: Itaewon görüntüleri Modern Warfare 4’ten 12 Kasım’da çıkarılacak",
+          "expected": "Call of Duty: Modern Warfare 4",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "#CallOfDuty",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173255627,
+              "attempts": 1
+            },
+            {
+              "query": "Activision",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344456717,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "0b94b4f42b3ded9028ad49d67b9bca3d5716af228390b80c8f5ae5d7a6bb6b0e",
+          "assessment": "missed"
+        },
+        {
+          "id": 4495,
+          "title": "Romero Games yeni yayıncı buldu; FPS daha küçük ekibe göre yeniden tasarlandı",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "John Romero",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173257883,
+              "attempts": 1
+            },
+            {
+              "query": "Romero Games",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173258961,
+              "attempts": 1
+            },
+            {
+              "query": "Romero",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173260107,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "8304c43f06774fee75e445a0de134c49c6621ba9f91a08e80f9f6a7bd020ee12",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4494,
+          "title": "Death Stranding Isolations’ın ilk teaser’ı geldi; anime 2027’de Disney+’ta",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "#DeathStranding",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173261197,
+              "attempts": 1
+            },
+            {
+              "query": "Death Stranding Isolations",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173262267,
+              "attempts": 1
+            },
+            {
+              "query": "Death Stranding",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344463330,
+              "attempts": 1
+            },
+            {
+              "query": "Death",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173264533,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "618e2355cebc91f5cb36f98309a0cbba1d03818926a55fccb9e5729448998af5",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4491,
+          "title": "Resonance of Fate Enhanced Remaster çıktı: silahlı akrobasiye 2x hız geldi",
+          "expected": "Resonance of Fate Enhanced Remaster",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "#PS5,",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173265642,
+              "attempts": 1
+            },
+            {
+              "query": "Resonance of Fate",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344466679,
+              "attempts": 1
+            },
+            {
+              "query": "Resonance of Fate Enhanced Remaster",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344467707,
+              "attempts": 1
+            },
+            {
+              "query": "Resonance of Fate Enhanced",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173268833,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "3401f89fd5459313598b1216b850ec27f6290178e37d6159614a060a2a76b7b1",
+          "assessment": "missed"
+        },
+        {
+          "id": 4487,
+          "title": "GTA 6 için ABD’de yüzde 29 satın alma niyeti: Circana kendi rekorunu açıkladı",
+          "expected": "Grand Theft Auto VI",
+          "actual": "Grand Theft Auto VI",
+          "igdbId": 52189,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "50c302aacf01fb9598018d7359dfcd479ba4cde84a4653bc3842304733e2aec7",
+          "assessment": "correct"
+        },
+        {
+          "id": 4486,
+          "title": "Nintendo Indie World sonuçları: R.E.P.O Switch 2’ye, rakunlar çöp mesaisine geliyor",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Nintendo",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173269957,
+              "attempts": 1
+            },
+            {
+              "query": "Nintendo Indie World",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173271001,
+              "attempts": 1
+            },
+            {
+              "query": "Nintendo Indie",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173272204,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "e6b2870ce7ecacd50fa05de956452eb0f1481234d911658d3ff8a33de3e6a789",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4485,
+          "title": "Rayman, Astro Bot kostümünü giyiyor: PS5’te terzinin ilk hediyesi ücretsiz",
+          "expected": "Rayman Legends Retold",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Rayman Legends Retold",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344473332,
+              "attempts": 1
+            },
+            {
+              "query": "Rayman",
+              "status": "ambiguous",
+              "error": "conflicting-provider-records",
+              "next_at": 1796160474362,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "52c6f4a4afcf97f38155eb9f9486e2a40c665f159e84f26b653c05ce6f9241d6",
+          "assessment": "missed"
+        },
+        {
+          "id": 4483,
+          "title": "Smalland 2, 2027’ye ertelendi; miniklerin büyük yolculuğu bekleyecek",
+          "expected": "Smalland 2: Lost Realms",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Smalland 2: Lost Realms",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344475492,
+              "attempts": 1
+            },
+            {
+              "query": "Smalland 2",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173276612,
+              "attempts": 1
+            },
+            {
+              "query": "Smalland",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344477632,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "6847544757a0b28581382c229b8af94242046899b9ac056cc439c0ebb815e3b6",
+          "assessment": "missed"
+        },
+        {
+          "id": 4480,
+          "title": "FFXIV’te FFVII etkinliği başladı: Klavyeler Gold Saucer’da ringe çıkıyor",
+          "expected": "Final Fantasy XIV Online",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Final Fantasy",
+              "status": "ambiguous",
+              "error": "conflicting-provider-records",
+              "next_at": 1796160440060,
+              "attempts": 1
+            },
+            {
+              "query": "FFXIV FFVII",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173278714,
+              "attempts": 1
+            },
+            {
+              "query": "FFXIV",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344479788,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "affe1ad2bd64fbd2da36a29e5ef30a95f0a8087c1a3227635a0a54b44f7b87e2",
+          "assessment": "missed"
+        },
+        {
+          "id": 4479,
+          "title": "Gundam Battle Operation 3 duyuruldu: PS5 ve PC aynı cephede",
+          "expected": "Mobile Suit Gundam: Battle Operation 3",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "ambiguous",
+            "reason": "Karşılaştırma veya çok konulu başlık"
+          },
+          "candidates": [
+            {
+              "query": "Gundam",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173280835,
+              "attempts": 1
+            },
+            {
+              "query": "Gundam Battle Operation 3",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344481967,
+              "attempts": 1
+            },
+            {
+              "query": "Gundam Battle Operation",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173283127,
+              "attempts": 1
+            },
+            {
+              "query": "Gundam Battle",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173284281,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "d04855e7c28a5ab54393ed595077fd88042ba1227f757180c66770937a6aa73b",
+          "assessment": "missed"
+        },
+        {
+          "id": 4478,
+          "title": "War Thunder’da Mistel 2 etkinliği başladı: Ödül uçağı için altı aşama",
+          "expected": "War Thunder",
+          "actual": "War Thunder",
+          "igdbId": 2165,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "d0d9f78f20788cc34ef5e62cb97b2df23eb9ca68263687ab0fb5e47413998ba1",
+          "assessment": "correct"
+        }
+      ],
+      "stage": "Live run after remaster/expansion fixes; accepted identities rechecked with final guards. This set was used during development, not untouched holdout."
+    },
+    "additional20b": {
+      "engine": "rules-3",
+      "corpusHash": "36c661847e2d9af5589b984ef4cc05101ea29f240d2799bc9b09c80c5afbbb4f",
+      "started": "2026-11-01T21:28:35.662Z",
+      "seconds": 66.464,
+      "requests": 56,
+      "errors": 0,
+      "limited": 0,
+      "visibility": 0,
+      "engineSourceHash": null,
+      "articles": 20,
+      "eligible": 14,
+      "correct": 5,
+      "wrong": 0,
+      "precision": 1,
+      "coverage": 0.35714285714285715,
+      "catalog_games": 5,
+      "results": [
+        {
+          "id": 4477,
+          "title": "Modern Warfare 4’te Itaewon faciasının görüntüleri: Ailelerden kaldırma talebi",
+          "expected": "Call of Duty: Modern Warfare 4",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "#CallOfDuty",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173316820,
+              "attempts": 1
+            },
+            {
+              "query": "Modern Warfare 4 Itaewon",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173317897,
+              "attempts": 1
+            },
+            {
+              "query": "Modern Warfare 4",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173318902,
+              "attempts": 1
+            },
+            {
+              "query": "Modern Warfare",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344520036,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "59b3dda1ca84d304bf282f55c7e60ba4694aca62bb9bc720b526bbf42e3c7722",
+          "assessment": "missed"
+        },
+        {
+          "id": 4476,
+          "title": "Final Fantasy VII Revelation’da Cloud pembe chocoboyla Midgar’ın altına süzülüyor",
+          "expected": "Final Fantasy VII Revelation",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Final Fantasy",
+              "status": "ambiguous",
+              "error": "conflicting-provider-records",
+              "next_at": 1796160521191,
+              "attempts": 1
+            },
+            {
+              "query": "Final Fantasy VII Revelation Cloud",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173322372,
+              "attempts": 1
+            },
+            {
+              "query": "Final Fantasy VII Revelation",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344523451,
+              "attempts": 1
+            },
+            {
+              "query": "Final Fantasy VII",
+              "status": "ambiguous",
+              "error": "conflicting-provider-records",
+              "next_at": 1796160524610,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "9de16d65fa53f5abf9efd576df16f13b69d42352e4c8996ed894c1cbf8e86108",
+          "assessment": "missed"
+        },
+        {
+          "id": 4474,
+          "title": "AION 2’nin 28 Ekim yaması boss’ların elini hafifletiyor; iki zindana zor mod geliyor",
+          "expected": "Aion 2",
+          "actual": "Aion 2",
+          "igdbId": 117297,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "205498ba68587d5473a2bcd7997a70b9b7bec567735bb4e487d7e6afb1351322",
+          "assessment": "correct"
+        },
+        {
+          "id": 4473,
+          "title": "Discord’da bazı açık sunucu mesajları web aramasına geliyor; takvim iki aşamalı",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Discord",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173326760,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "f7658c071a93122f0c2bc5ed9e3201c81ee5b72ccbc1fc7fcdcaf825c0274684",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4472,
+          "title": "Crimson Desert DLC’si Türkiye’de 30 Ekim 01.00’de açılıyor; Pywel’de gece vardiyası",
+          "expected": "Crimson Desert: Charting the Unknown",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Crimson Desert",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344527914,
+              "attempts": 1
+            },
+            {
+              "query": "Pearl Abyss",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173329014,
+              "attempts": 1
+            },
+            {
+              "query": "Crimson Desert DLC Türkiye 30 Ekim 01.00",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173330099,
+              "attempts": 1
+            },
+            {
+              "query": "Crimson Desert DLC Türkiye 30 Ekim",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173331189,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "b5db3503edf0436e70be21689a936b4e5306c8fcfbae27e776441327904b5666",
+          "assessment": "missed"
+        },
+        {
+          "id": 4471,
+          "title": "The Long Dark: Iron Road çıktı; soğukta hayatta kalma mesaisine tren eklendi",
+          "expected": "The Long Dark: Iron Road",
+          "actual": "The Long Dark: Iron Road",
+          "igdbId": 423916,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "dcac871b10d616ee91416a2c01aeaec6325180ccefd8c0d3a3e7b414bd43afb1",
+          "assessment": "correct"
+        },
+        {
+          "id": 4470,
+          "title": "Project Zomboid 42.22 teste açıldı: Merdivene çık, kapıyı levyeyle zorla",
+          "expected": "Project Zomboid",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "#ProjectZomboid",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173334380,
+              "attempts": 1
+            },
+            {
+              "query": "Project Zomboid 42.22",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173335468,
+              "attempts": 1
+            },
+            {
+              "query": "Project Zomboid",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344536512,
+              "attempts": 1
+            },
+            {
+              "query": "Project",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344537598,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "53dbcf34c188365a65f7a01e87effe409a505582662b6a48a2acc35f7a31a7ff",
+          "assessment": "missed"
+        },
+        {
+          "id": 4469,
+          "title": "WoW Forever’da isim rezervasyonu açıldı: Üç karakter hakkı bütün kural setlerinde ortak",
+          "expected": "World of Warcraft Forever",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "World of Warcraft",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344538638,
+              "attempts": 1
+            },
+            {
+              "query": "WoW Forever",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344539794,
+              "attempts": 1
+            },
+            {
+              "query": "WoW",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173340895,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "472c1b35bbe619fd6df4b66cef8c4edd909b0648428d790e5f21aadd62f7aee6",
+          "assessment": "missed"
+        },
+        {
+          "id": 4468,
+          "title": "Where Winds Meet’te Hutuo 13 Kasım’da açılıyor; çift mızrağın sırası ay sonunda",
+          "expected": "Where Winds Meet",
+          "actual": "Where Winds Meet",
+          "igdbId": 214414,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "53889e689d566217511c92377fe8f59646f0a09f0754597c93e57d0b3935c8fd",
+          "assessment": "correct"
+        },
+        {
+          "id": 4467,
+          "title": "Conan Exiles Enhanced ve Aloft PS5’e geliyor: Biri çöl, biri bulut; takvim 2027 başı",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "ambiguous",
+            "reason": "Karşılaştırma veya çok konulu başlık"
+          },
+          "candidates": [
+            {
+              "query": "Conan Exiles",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344543110,
+              "attempts": 1
+            },
+            {
+              "query": "Aloft",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344544201,
+              "attempts": 1
+            },
+            {
+              "query": "Conan Exiles Enhanced",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344545290,
+              "attempts": 1
+            },
+            {
+              "query": "Conan",
+              "status": "ambiguous",
+              "error": "conflicting-provider-records",
+              "next_at": 1796160546361,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "0b302d53b37c26c7469aa4a90831c7978b33de78f282eb44821e794fb1825d27",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4466,
+          "title": "ArcheAge Chronicles erken erişime geliyor: Türkiye’de kapılar 4 Kasım 02.00’de açılıyor",
+          "expected": "ArcheAge Chronicles",
+          "actual": "ArcheAge Chronicles",
+          "igdbId": 317622,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "cc92e9ec730f554fc9996ca9b3c2144bfdc590f46015f7764bfa01de84b421cf",
+          "assessment": "correct"
+        },
+        {
+          "id": 4465,
+          "title": "Farming Simulator 25’te kahve, muz ve alpakalar: Beans & Alpacas genişlemesi çıktı",
+          "expected": "Farming Simulator 25: Beans & Alpacas",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Farming Simulator 25",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344548689,
+              "attempts": 1
+            },
+            {
+              "query": "Farming Simulator",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344549821,
+              "attempts": 1
+            },
+            {
+              "query": "Farming",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344550846,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "ed4802557b4e868ecda3b734ac4b482e73871ce2c0134856046ea3fc679e05a9",
+          "assessment": "missed"
+        },
+        {
+          "id": 4464,
+          "title": "Moonlight Peaks 17 Kasım’da PS5’e geliyor: Vampir çiftliği konsolda büyüyor",
+          "expected": "Moonlight Peaks",
+          "actual": "Moonlight Peaks",
+          "igdbId": 237123,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "7170dd5ed397f8e53d51b2b2fb1a70816ca9a75495c8df9d958c7b900ddbd194",
+          "assessment": "correct"
+        },
+        {
+          "id": 4463,
+          "title": "Nintendo Indie World 28 Ekim’de Türkiye saatiyle 17.00’de: 15 dakikalık bağımsız oyun turu",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "#Nintendo",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173353048,
+              "attempts": 1
+            },
+            {
+              "query": "Nintendo Indie World 28 Ekim Türkiye",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173354224,
+              "attempts": 1
+            },
+            {
+              "query": "Nintendo Indie World 28 Ekim",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173355293,
+              "attempts": 1
+            },
+            {
+              "query": "Nintendo Indie World 28",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173356403,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "742ea00219ac13d21c53e39be37be0e22000a82082ff9abba2573e929df5ca46",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4462,
+          "title": "Street Fighter V’te online özellikler kapalı; PS4 ve Steam satışı geçici olarak duruyor",
+          "expected": "Street Fighter V",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "ambiguous",
+            "reason": "Karşılaştırma veya çok konulu başlık"
+          },
+          "candidates": [
+            {
+              "query": "Street Fighter V",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344557516,
+              "attempts": 1
+            },
+            {
+              "query": "Street Fighter",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173358625,
+              "attempts": 1
+            },
+            {
+              "query": "Street",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173359754,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "bde95b5152615ff2de70b987dbfda165301c9e78aa3b1fd5d03be99411685ee6",
+          "assessment": "missed"
+        },
+        {
+          "id": 4461,
+          "title": "Dark Messiah Community Edition Steam’de listelendi: Co-op geliyor, ana oyun gerekiyor",
+          "expected": "Dark Messiah of Might & Magic: Community Edition",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Dark Messiah of Might & Magic",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344560879,
+              "attempts": 1
+            },
+            {
+              "query": "Dark Messiah Community Edition Steam",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173362049,
+              "attempts": 1
+            },
+            {
+              "query": "Dark Messiah Community Edition",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173363131,
+              "attempts": 1
+            },
+            {
+              "query": "Dark Messiah Community",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173364157,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "ee9ecfcdd5fdb0b77e235327378351ec51edf81e412d503fd10640aaf5c62330",
+          "assessment": "missed"
+        },
+        {
+          "id": 4460,
+          "title": "Warhorse siber saldırıyı doğruladı: Şirket sistemlerine ve verilerine izinsiz erişildi",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "Warhorse Studios",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173365183,
+              "attempts": 1
+            },
+            {
+              "query": "Warhorse",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173366306,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "754ebaa6bbc536a36e6a4c3d68d02a832ebc44a37d317ecae79dc699640cdd23",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4459,
+          "title": "Flight Simulator’a ücretsiz Polonya ve Baltıklar güncellemesi: 12 bölge ve beş havalimanı",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "ambiguous",
+            "reason": "Karşılaştırma veya çok konulu başlık"
+          },
+          "candidates": [
+            {
+              "query": "Microsoft Flight Simulator",
+              "status": "ambiguous",
+              "error": "conflicting-provider-records",
+              "next_at": 1796160567324,
+              "attempts": 1
+            },
+            {
+              "query": "Flight Simulator",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344568498,
+              "attempts": 1
+            },
+            {
+              "query": "Flight",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173369634,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "2c0093c9bb4a509fb9462ae43966ed4ec9a90370ad93a5876b55414d7686d73f",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4458,
+          "title": "BLEACH Mirrors High 28 Ekim’de geliyor: Üç kişilik ekip, yeni hikaye ve kendi Shinigami’n",
+          "expected": "Bleach Mirrors High",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "#Bleach",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344570796,
+              "attempts": 1
+            },
+            {
+              "query": "BLEACH Mirrors High 28 Ekim",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173371875,
+              "attempts": 1
+            },
+            {
+              "query": "BLEACH Mirrors High 28",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173372950,
+              "attempts": 1
+            },
+            {
+              "query": "BLEACH Mirrors High",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344574087,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "acc20427fa046819a650b77134e90164413933b63c603ff2012c2e18412a2db7",
+          "assessment": "missed"
+        },
+        {
+          "id": 4457,
+          "title": "Sankei’ye göre Sony, PSN’de izinsiz aile hesabı eklenmesini araştırıyor",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "#PlayStation",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173375152,
+              "attempts": 1
+            },
+            {
+              "query": "Sankei",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173376156,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "06f3d5b7b1e11714be72d1ceef7de9f41bec07fb1d8fe3cc8b64ba0915152c38",
+          "assessment": "correct_abstention"
+        }
+      ],
+      "stage": "Live run after expanded identity guards; used during development, not untouched holdout."
+    },
+    "final10": {
+      "engine": "rules-3",
+      "corpusHash": "daa3cfa540e15e933cacba1a833bf4a117dfecdeef01bf6c5235aa4a40f43524",
+      "started": "2026-11-01T21:31:23.432Z",
+      "seconds": 49.387,
+      "requests": 18,
+      "errors": 0,
+      "limited": 0,
+      "visibility": 0,
+      "engineSourceHash": "fd597d7900daed6551bda7a3ec9f5e7932b81000aaac991ad54aacf3d8f7841a",
+      "articles": 10,
+      "eligible": 9,
+      "correct": 7,
+      "wrong": 0,
+      "precision": 1,
+      "coverage": 0.7777777777777778,
+      "catalog_games": 7,
+      "results": [
+        {
+          "id": 4456,
+          "title": "Aniimo’ya 29 Ekim’de 51 yeni Aniimo geliyor; Avrupa bakımı Türkiye’de 01.00–10.00",
+          "expected": "Aniimo",
+          "actual": "Aniimo",
+          "igdbId": 348202,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "ab9ba291c8d47fb646034e439eb51f53c670be6ce752d3df62565b4c5e75e77a",
+          "assessment": "correct"
+        },
+        {
+          "id": 4455,
+          "title": "Cronos The New Dawn’a ücretsiz fotoğraf modu geldi; balkabağı kafalar kadraja giriyor",
+          "expected": "Cronos: The New Dawn",
+          "actual": "Cronos: The New Dawn",
+          "igdbId": 320137,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "60bfc4a7b149f99a8a51d289e421db48d2d9a5c28ab9385b227d4095379aa008",
+          "assessment": "correct"
+        },
+        {
+          "id": 4454,
+          "title": "Half-Life Alyx’e masaüstü VR için foveated rendering geldi; AMD’de Vulkan gerekiyor",
+          "expected": "Half-Life: Alyx",
+          "actual": "Half-Life: Alyx",
+          "igdbId": 126098,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "1e002c9ae5cd4aa98b81735d61f93afec95ca6fc7642845f964eac0fd15776b3",
+          "assessment": "correct"
+        },
+        {
+          "id": 4453,
+          "title": "War Thunder giriş serisine dondurma hakkı hazırlıyor: 12 günlük girişe bir hak",
+          "expected": null,
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "War Thunder",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344687927,
+              "attempts": 1
+            },
+            {
+              "query": "War",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344689088,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "1150ab4fd615ad3ee20047013f2a0ed9b15b978c7aeb57abe295f8ee8772d005",
+          "assessment": "correct_abstention"
+        },
+        {
+          "id": 4452,
+          "title": "7 Days to Die 3.4’te çantaya arama geldi; eski ortak görevlerde çökme uyarısı var",
+          "expected": "7 Days to Die",
+          "actual": "7 Days to Die",
+          "igdbId": 5574,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "f09febbbdbc86120dfa9e28ffbc772d290ef413b48de9bb9410937500c61e6b1",
+          "assessment": "correct"
+        },
+        {
+          "id": 4450,
+          "title": "AION 2’de transfer şartı 45. seviyeye çıktı; sıradaki bakım 28 Ekim sabahı",
+          "expected": "Aion 2",
+          "actual": "Aion 2",
+          "igdbId": 117297,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "35b0ef7932088b49e30c1c52502f1e1d49fa108c7bc66dbd4a1b60308f43e54d",
+          "assessment": "correct"
+        },
+        {
+          "id": 4448,
+          "title": "FC 27 v1.1 çıktı: Kariyerde basın toplantılarının sıklığı artık ayarlanabiliyor",
+          "expected": "EA Sports FC 27",
+          "actual": "EA Sports FC 27",
+          "igdbId": 408819,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "e6c33cea7d922b9814d785a3d9c2289cb50c5847ccb301e137ef77f5734efbcb",
+          "assessment": "correct"
+        },
+        {
+          "id": 4447,
+          "title": "STALKER 2’de A-Life mesafesi seçilebilir oldu; ekip liderleri yol parası istiyor",
+          "expected": "S.T.A.L.K.E.R. 2: Heart of Chornobyl",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "S.T.A.L.K.E.R. 2",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173493820,
+              "attempts": 1
+            },
+            {
+              "query": "STALKER 2 A-Life",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173494934,
+              "attempts": 1
+            },
+            {
+              "query": "STALKER 2",
+              "status": "ambiguous",
+              "error": "conflicting-provider-records",
+              "next_at": 1796160696057,
+              "attempts": 1
+            },
+            {
+              "query": "STALKER",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344697142,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "1d090fced2cd89744c7d5220a5389aa70d84935beca1d1cb6de4607c60bef3c1",
+          "assessment": "missed"
+        },
+        {
+          "id": 4446,
+          "title": "WoW Forever’da Tauren yaya hızlanıyor: Irk yeteneklerine çıkış öncesi yeni ayar",
+          "expected": "World of Warcraft Forever",
+          "actual": null,
+          "igdbId": null,
+          "state": {
+            "status": "unmatched",
+            "reason": "Doğrulanmış oyun adı bulunamadı"
+          },
+          "candidates": [
+            {
+              "query": "World of Warcraft",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344698315,
+              "attempts": 1
+            },
+            {
+              "query": "WoW Forever Tauren",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173499437,
+              "attempts": 1
+            },
+            {
+              "query": "WoW Forever",
+              "status": "context_rejected",
+              "error": "context-unverified",
+              "next_at": 1801344700457,
+              "attempts": 1
+            },
+            {
+              "query": "WoW",
+              "status": "not_found",
+              "error": "no-exact-result",
+              "next_at": 1794173501585,
+              "attempts": 1
+            }
+          ],
+          "articleHash": "fb8c93291a02985429c400adca71cd5d9eb8e04406a2492141c8eaf50cc86e70",
+          "assessment": "missed"
+        },
+        {
+          "id": 4445,
+          "title": "Emberville son anda ertelendi: Erken erişim 7 Ocak 2027’ye kaldı",
+          "expected": "Emberville",
+          "actual": "Emberville",
+          "igdbId": 272981,
+          "state": {
+            "status": "matched",
+            "reason": "Başlıkta doğrulanmış oyun adı"
+          },
+          "candidates": [],
+          "articleHash": "6ed54f79b8efd027d28ec5fdcd2e60d61c5fcd3cd2b26ac7d2fa7c118072142d",
+          "assessment": "correct"
+        }
+      ],
+      "stage": "Final source hash equals target20. Additional chronological validation, not a statistical holdout claim."
+    }
+  },
+  "checks": {
+    "application": 557,
+    "game_regressions": 31,
+    "deployment": 44,
+    "typecheck": "passed",
+    "production_build": "passed",
+    "migration_v21_v22_previous_reader": "passed",
+    "initial_regression_red": {
+      "passed": 17,
+      "failed": 6
+    }
+  },
+  "prior_target20": {
+    "correct": 10,
+    "wrong": 0,
+    "eligible": 19,
+    "requests": 36
+  },
+  "prior_additional20": {
+    "correct": 5,
+    "wrong": 1,
+    "eligible": 14,
+    "requests": 46,
+    "wrong_article": 4491
+  },
+  "development_findings": {
+    "early_rules3_target20": {
+      "correct": 19,
+      "wrong": 0,
+      "requests": 21,
+      "not_final": true
+    },
+    "additional20_wrong_remaster": 4491,
+    "additional20b_wrong_base_games": [
+      4472,
+      4471,
+      4469,
+      4465,
+      4458
+    ]
+  }
+}

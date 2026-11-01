@@ -15,12 +15,12 @@ function fixture(t,sources){
 test('bootstrap, legacy adoption and repeated startup preserve existing content',async(t)=>{
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());
  db.exec("CREATE TABLE guest_comments(id INTEGER PRIMARY KEY,post_id INTEGER,author_name TEXT,content TEXT,created_at INTEGER,status TEXT); INSERT INTO guest_comments VALUES(4313,42,'Legacy','Preserved',123,'approved')");
- const result=await migrate(db);assert.equal(result.version,21);assert.equal(result.applied,21);
+ const result=await migrate(db);assert.equal(result.version,22);assert.equal(result.applied,22);
  assert.equal(db.prepare('SELECT content FROM guest_comments WHERE id=4313').get().content,'Preserved');
  assert.ok(db.prepare('PRAGMA table_info(guest_comments)').all().some(row=>row.name==='member_id'));
  db.exec('DELETE FROM pages');
  assert.equal((await migrate(db)).applied,0);assert.equal(db.prepare('SELECT count(*) AS n FROM pages').get().n,0);
- assert.equal(verifyMigrations(db).version,21);
+ assert.equal(verifyMigrations(db).version,22);
 });
 test('failure rolls back the entire batch, schema, data and ledger',async(t)=>{
  const directory=fixture(t,["export function up(db){db.exec('CREATE TABLE example(id INTEGER); INSERT INTO example VALUES(1)')}","export function up(db){db.exec('CREATE TABLE partial(id INTEGER)');throw new Error('deliberate failure')}"]);
@@ -78,4 +78,16 @@ test('previous reader rejects a breaking upgrade and a modified compatibility co
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());await migrate(db,{directory:newDirectory});
  assert.throws(()=>verifyMigrations(db,{directory:oldDirectory}),/reader requirement/);await assert.rejects(migrate(db,{directory:oldDirectory}),/reader requirement/);
  db.exec('UPDATE schema_migrations SET minimum_reader_version=1 WHERE version=2');assert.throws(()=>verifyMigrations(db,{directory:newDirectory}),/modified applied/);
+});
+test('Game scheduling upgrade preserves v21 records and remains readable by the v21 reader',async(t)=>{
+ const directory=mkdtempSync(join(tmpdir(),'arena-v21-reader-'));t.after(()=>rmSync(directory,{recursive:true,force:true}));
+ const manifest=JSON.parse(readFileSync(resolve('src/lib/migrations/manifest.json'),'utf8'));
+ const old={...manifest,migrations:manifest.migrations.slice(0,21)};
+ writeFileSync(join(directory,'manifest.json'),JSON.stringify(old));for(const m of old.migrations)writeFileSync(join(directory,m.name),readFileSync(resolve('src/lib/migrations',m.name)));
+ const db=new DatabaseSync(':memory:');t.after(()=>db.close());await migrate(db,{directory});
+ db.exec("INSERT INTO game_candidates(query,normalized,status,error,next_at) VALUES('Frozen Game','frozen game','not_found','context-unverified',12345);UPDATE settings SET value='0' WHERE key='game_cards_visible'");
+ const before=db.prepare('SELECT * FROM game_candidates').all();const ledger=db.prepare('SELECT * FROM schema_migrations').all();
+ assert.equal((await migrate(db)).applied,1);assert.deepEqual(db.prepare('SELECT * FROM game_candidates').all(),before);assert.deepEqual(db.prepare('SELECT * FROM schema_migrations WHERE version<=21').all(),ledger);
+ assert.equal(verifyMigrations(db,{directory}).version,22);assert.equal((await migrate(db,{directory})).applied,0);
+ db.exec("INSERT INTO game_candidates(query,normalized) VALUES('Old Writer','old writer')");assert.equal(db.prepare('SELECT catalog_target_epoch FROM game_runtime').get().catalog_target_epoch,0);assert.equal(db.prepare("SELECT value FROM settings WHERE key='game_cards_visible'").get().value,'0');
 });

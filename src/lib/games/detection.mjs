@@ -1,11 +1,11 @@
 import {parseDocument} from 'htmlparser2';
 import {textContent,removeElement} from 'domutils';
-export const ENGINE_VERSION='rules-2';
+export const ENGINE_VERSION='rules-3';
 export function normalize(value){return String(value||'').normalize('NFKC').replace(/[İIı]/g,'i').toLowerCase().replace(/[’']/g,"'").replace(/[^\p{L}\p{N}']/gu,' ').replace(/\s+/g,' ').trim();}
 export function articleText(html){const doc=parseDocument(String(html||''));const walk=node=>{for(const child of [...(node.children||[])]){if(['script','style','iframe','aside','nav','figcaption','blockquote'].includes(child.name))removeElement(child);else walk(child);}};walk(doc);return textContent(doc).replace(/\s+/g,' ').trim();}
 export function mentions(text,alias){return normalizedMentions(normalize(text),alias);}
 function normalizedMentions(text,alias){const escaped=alias.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return [...text.matchAll(new RegExp(`(?:^| )${escaped}(?=$| |'[a-zçğıöşü]+(?: |$))`,'gu'))].length;}
-const generic=new Set(['oyun','oyunlar','off topic','yazilim','donanim','tanisma','yönetim duyurulari','oyun hileleri']);
+const generic=new Set(['oyun haberleri','genel','oyun','oyunlar','off topic','yazilim','donanim','tanisma','yönetim duyurulari','oyun hileleri']);
 export function discoveryQueries(article){
  const title=String(article.title||'');
  const quoted=[...title.matchAll(/[“"]([^”"]{3,100})[”"]/g)].map(m=>m[1]);
@@ -17,13 +17,34 @@ export function discoveryQueries(article){
 
  return [...new Map(names.filter(Boolean).map(name=>[normalize(name),String(name).trim()])).entries()].filter(([n])=>n.length>=3&&!generic.has(n)).slice(0,4).map(([,name])=>name);
 }
+// A proper-name suffix may identify an unknown sequel/edition, not the base game.
+function titleExtension(text,alias){
+ const raw=String(text||'').trim();
+ for(let i=1;i<=Math.min(raw.length,180);i++){
+  if(/[\p{L}\p{N}]/u.test(raw[i]||'')||normalize(raw.slice(0,i))!==alias)continue;
+  const tail=raw.slice(i).replace(/^[\s:]+/,'');
+  const word=tail.match(/^([A-ZÇĞİÖŞÜ][\p{L}\p{N}]+)/u)?.[1];
+  if(!word)return '';
+  const n=normalize(word);return /^(?:pc|ps[1-9]|xbox|switch|steam|android|ios)$/.test(n)?'':n;
+ }
+ return '';
+}
 // Providers emit evidence only. Acceptance is owned by validateDetection.
 export const ruleDetector={version:ENGINE_VERSION,detect(article,aliases){
  const body=articleText(article.content),intro=body.slice(0,600),candidates=new Map();
  const normalizedTitle=normalize(article.title),normalizedIntro=normalize(intro),normalizedBody=normalize(body),normalizedExcerpt=normalize(article.excerpt);
+ // Explicit child titles can use verified parent context, but never parent aliases as their identity.
+ const families=new Map(aliases.map(a=>[a.game_id,a]));
+ const explicitChildren=[...families.values()].filter(a=>a.parentId&&['Update','DLC','DLC / Add-on','Expansion'].includes(a.type)&&normalizedMentions(normalizedTitle,a.canonical)&&normalizedMentions(normalizedIntro,a.canonical));
+ aliases=aliases.filter(a=>!explicitChildren.some(child=>a.igdb_id===child.parentId));
  const contextBlocked=/\b(?:film|dizi|yazilim|donanim)\b/u.test(normalize(article.category));
  const owners=new Map();for(const a of aliases){if(!owners.has(a.normalized))owners.set(a.normalized,new Set());owners.get(a.normalized).add(a.game_id);}
- const supported=new Set();for(const value of [article.category,...(article.tags||[])]){const ids=owners.get(normalize(value));if(ids?.size===1)supported.add([...ids][0]);}
+ const compactOwners=new Map();for(const a of aliases){const key=a.normalized.replace(/ /g,'');if(!compactOwners.has(key))compactOwners.set(key,new Set());compactOwners.get(key).add(a.game_id);}
+ const supported=new Set();for(const value of [article.category,...(article.tags||[])]){const n=normalize(value);let ids=owners.get(n);
+ if(String(value).startsWith('#')&&/\d$/.test(n)){const compact=n.replace(/ /g,'');const eligible=aliases.some(a=>a.normalized.includes(' ')&&/\d$/.test(a.normalized)&&a.normalized.replace(/ /g,'')===compact);if(eligible)ids=compactOwners.get(compact);}
+ if(String(value).startsWith('#')&&['control','inside','stray','rust'].includes(n))continue;
+ if(ids?.size===1)supported.add([...ids][0]);}
+ for(const child of explicitChildren)if([article.category,...(article.tags||[])].some(v=>(child.parentAliases||[]).some(p=>normalize(p)===normalize(v))))supported.add(child.game_id);
  for(const alias of aliases){const n=alias.normalized;const title=normalizedMentions(normalizedTitle,n),lead=normalizedMentions(normalizedIntro,n),count=normalizedMentions(normalizedBody,n),excerpt=normalizedMentions(normalizedExcerpt,n),category=normalize(article.category)===n,tags=(article.tags||[]).some(t=>normalize(t)===n);
  if(!title&&!lead&&!count&&!excerpt)continue;
  const collision=owners.get(n).size>1;
@@ -32,8 +53,18 @@ export const ruleDetector={version:ENGINE_VERSION,detect(article,aliases){
  const contextSupported=!contextBlocked&&supported.has(alias.game_id);
  // Unrecognised editions/sequels must not inherit a base-game card.
  const suffix=normalizedTitle.slice(normalizedTitle.indexOf(n)+n.length).trim();
- const edition=/^(?:[0-9]+|i|ii|iii|iv|v|vi|vii|viii|ix|x|remake|remastered|remaster|dlc|dungeons|legends|black budget|ded net|mobile|avatar legends)(?: |$)/.test(suffix);
- const evidence={gameId:alias.game_id,alias:n,title:!!title,lead:!!lead,count,category,tags,collision,contextSupported,eligible:!collision&&!edition&&contextSupported&&title&&subject&&!!lead};
+ const editionNumber=/^(?:[0-9]+|i|ii|iii|iv|v|vi|vii|viii|ix|x|remake|remastered|remaster|enhanced|definitive edition|complete edition|ultimate edition|dlc|dungeons|legends|black budget|ded net|mobile|avatar legends)(?: |'|$)/.test(suffix);
+ const dated=/^(?:[1-9]|[12][0-9]|3[01]) (?:ocak|şubat|mart|nisan|mayis|haziran|temmuz|ağustos|eylül|ekim|kasim|aralik)(?: |'|$)/.test(suffix)||/^(?:19|20)[0-9]{2}(?:'[a-zçğıöşü]+)? (?:ertelen|ertelendi|çik|gel|yili)/.test(suffix);
+ const dotted=normalize(String(article.title||'').replace(/(?<=\d)\.(?=\d)/g,'decimalpoint')).replace(/decimalpoint/g,'.');
+ const tail=dotted.slice(dotted.indexOf(n)+n.length).trim();
+ const patchContext=/güncelle|sürüm|yama|patch/.test(normalizedTitle+' '+normalizedIntro)&&!/devam oyunu|sequel/.test(normalizedTitle+' '+normalizedIntro);
+ const patch=patchContext&&(/^[0-9]+\.[0-9]+(?:\.[0-9]+)*(?: |'|$)/.test(tail)||/^[0-9]+ (?:numarali )?(?:güncelle|sürüm|yama|patch)/.test(suffix));
+ const extension=titleExtension(article.title,n);
+ const unknownExtension=!!extension;
+ const otherEdition=['mobile','remastered','remaster','enhanced','definitive edition'].some(suffix=>normalizedMentions(normalizedIntro,n+' '+suffix));
+ const namedExpansion=alias.type==='Main Game'&&/\bdlc\b|genişleme|ek paket/i.test(intro.split(/[.!?](?:\s|$)/)[0]);
+ const edition=(editionNumber&&!dated&&!patch)||unknownExtension||namedExpansion||otherEdition;
+ const evidence={gameId:alias.game_id,alias:n,title:!!title,lead:!!lead,count,category,tags,collision,contextSupported,identityBlocked:edition,eligible:!collision&&!edition&&contextSupported&&title&&subject&&!!lead};
  const prior=candidates.get(alias.game_id);if(!prior||Number(evidence.eligible)>Number(prior.eligible)||title&&!prior.title)candidates.set(alias.game_id,evidence);
  }
  const comparison=/\bvs\b|\band\b|collection|koleksiyon|bir arada|versus|karşılaştır|oyun listesi|satış listesi|[0-9]+ oyun|sekiz oyun|dokuz oyun/i.test(String(article.title||''))||/\s(?:ve|ile)\s+[A-ZÇĞİÖŞÜ][\p{L}\p{N}]+/u.test(String(article.title||''));
@@ -42,6 +73,7 @@ export const ruleDetector={version:ENGINE_VERSION,detect(article,aliases){
 export function validateDetection(result){
  const candidates=result.candidates;
  if(result.comparison)return {status:'ambiguous',reason:'Karşılaştırma veya çok konulu başlık',gameId:null};
+ if(candidates.some(c=>c.title&&c.identityBlocked))return {status:'ambiguous',reason:'Devam oyunu, sürüm veya ek içerik kimliği doğrulanamadı',gameId:null};
  const strong=candidates.filter(c=>c.eligible),titled=candidates.filter(c=>c.title);
  if(strong.length!==1||titled.some(c=>c.gameId!==strong[0]?.gameId)||candidates.some(c=>c.collision&&(c.title||c.lead)))return {status:candidates.length?'ambiguous':'unmatched',reason:candidates.length?'Ana oyun icin baslik, giris ve kategori/etiket destegi yetersiz veya celiskili':'Doğrulanmış oyun adı bulunamadı',gameId:null};
  const chosen=strong[0];return {status:'matched',reason:chosen.title?'Başlıkta doğrulanmış oyun adı':'Giriş, metin ve kategori/etiket desteği',gameId:chosen.gameId};

@@ -1,10 +1,22 @@
-import {normalize} from './detection.mjs';
-export const IGDB_FIELDS='id,name,url,alternative_names.name,cover.image_id,genres.name,platforms.abbreviation,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,age_ratings.organization.name,age_ratings.rating_category.rating,game_type.type';
+import {normalize,ruleDetector,validateDetection} from './detection.mjs';
+export const IGDB_FIELDS='id,name,url,alternative_names.name,cover.image_id,genres.name,platforms.abbreviation,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,age_ratings.organization.name,age_ratings.rating_category.rating,game_type.type,parent_game.id,parent_game.name,parent_game.alternative_names.name';
 export function decodeGame(row){
  if(!Number.isSafeInteger(row?.id)||!row.name||!/^https:\/\/(www\.)?igdb\.com\/games\//.test(row.url||''))throw new Error('invalid-provider-data');
- return {id:row.id,name:row.name,url:row.url,aliases:(row.alternative_names||[]).map(a=>a.name).filter(Boolean),coverId:/^[a-zA-Z0-9_]+$/.test(row.cover?.image_id||'')?row.cover.image_id:'',metadata:{genres:(row.genres||[]).map(g=>g.name),platforms:(row.platforms||[]).map(p=>p.abbreviation||p.name),developers:(row.involved_companies||[]).filter(c=>c.developer).map(c=>c.company?.name).filter(Boolean),publishers:(row.involved_companies||[]).filter(c=>c.publisher).map(c=>c.company?.name).filter(Boolean),ratings:(row.age_ratings||[]).filter(a=>a.organization?.name&&a.rating_category?.rating).map(a=>({organization:a.organization.name,rating:a.rating_category.rating})),type:row.game_type?.type||''}};
+ const parentAliases=[row.parent_game?.name,...(row.parent_game?.alternative_names||[]).map(a=>a.name)].filter(Boolean);
+ return {id:row.id,name:row.name,url:row.url,aliases:(row.alternative_names||[]).map(a=>a.name).filter(a=>a&&!parentAliases.some(p=>normalize(p)===normalize(a))),coverId:/^[a-zA-Z0-9_]+$/.test(row.cover?.image_id||'')?row.cover.image_id:'',metadata:{genres:(row.genres||[]).map(g=>g.name),platforms:(row.platforms||[]).map(p=>p.abbreviation||p.name),developers:(row.involved_companies||[]).filter(c=>c.developer).map(c=>c.company?.name).filter(Boolean),publishers:(row.involved_companies||[]).filter(c=>c.publisher).map(c=>c.company?.name).filter(Boolean),ratings:(row.age_ratings||[]).filter(a=>a.organization?.name&&a.rating_category?.rating).map(a=>({organization:a.organization.name,rating:a.rating_category.rating})),type:row.game_type?.type||'',parentId:Number.isSafeInteger(row.parent_game)?row.parent_game:row.parent_game?.id||null,parentAliases}};
 }
-export function selectExact(rows,query){const n=normalize(query);const matches=rows.filter(row=>[row.name,...(row.alternative_names||[]).map(a=>a.name)].some(name=>normalize(name)===n));return matches.length===1?decodeGame(matches[0]):null;}
+export function gameAliases(game,id=game.id){return [game.name,...(game.aliases||[])].map(name=>({game_id:id,normalized:normalize(name),canonical:normalize(game.name),igdb_id:game.id,parentId:game.metadata?.parentId,type:game.metadata?.type,parentAliases:game.metadata?.parentAliases||[]}));}
+export function exactRows(rows,query){const n=normalize(query);return rows.filter(row=>[row.name,...(row.alternative_names||[]).map(a=>a.name)].some(name=>normalize(name)===n));}
+// Only verified direct DLC/update families may disambiguate a shared alias.
+export function selectExact(rows,query,articles=[],detector=ruleDetector){
+ const matches=exactRows(rows,query);if(matches.length===1)return decodeGame(matches[0]);
+ const main=matches.filter(r=>r.game_type?.type==='Main Game'&&normalize(r.name)===normalize(query));
+ if(main.length!==1||!matches.every(r=>r.id===main[0].id||((r.parent_game?.id||r.parent_game)===main[0].id&&['Update','DLC','DLC / Add-on','Expansion'].includes(r.game_type?.type))))return null;
+ const games=matches.map(row=>decodeGame(row.id===main[0].id?row:{...row,parent_game:main[0]}));
+ const aliases=games.flatMap(game=>gameAliases(game)),selected=new Set();
+ for(const article of articles){const decision=validateDetection(detector.detect(article,aliases));if(decision.gameId)selected.add(decision.gameId);}
+ return selected.size===1?games.find(g=>g.id===[...selected][0]):null;
+}
 export function createIGDB({clientId=process.env.IGDB_CLIENT_ID,clientSecret=process.env.IGDB_CLIENT_SECRET,fetcher=fetch,clock=Date.now,onRequest=(_status)=>{}}={}){
  let token='',expires=0;
  async function request(url,options){let status=0;try{const response=await fetcher(url,{...options,signal:AbortSignal.timeout(4000)});status=response.status;if(!response.ok)throw Object.assign(new Error(status===401||status===403?'igdb-auth':'igdb-http'),{status,retryAfter:Number(response.headers.get('retry-after')||0)});return await response.json();}finally{onRequest(status);}}

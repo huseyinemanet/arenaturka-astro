@@ -1,21 +1,27 @@
 import {normalize} from './detection.mjs';
 export function atomic(db,fn){db.exec('BEGIN IMMEDIATE');try{const result=fn();db.exec('COMMIT');return result;}catch(error){db.exec('ROLLBACK');throw error;}}
-export function bumpCatalog(db){db.prepare('UPDATE game_runtime SET catalog_epoch=catalog_epoch+1,catalog_after=0 WHERE id=1').run();}
+export function bumpCatalog(db,now=Date.now()){
+ const r=db.prepare('SELECT catalog_changed_at FROM game_runtime WHERE id=1').get();
+ const start=r.catalog_changed_at||now;
+ db.prepare('UPDATE game_runtime SET catalog_epoch=catalog_epoch+1,catalog_changed_at=?,catalog_due_at=? WHERE id=1').run(start,Math.min(now+30000,start+120000));
+}
 export function putGame(db,game,now=Date.now()){
- const existing=db.prepare('SELECT id,name FROM games WHERE igdb_id=?').get(game.id);
+ const existing=db.prepare('SELECT id,name,metadata FROM games WHERE igdb_id=?').get(game.id);
  db.prepare(`INSERT INTO games(igdb_id,name,url,cover_id,metadata,updated_at,next_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(igdb_id) DO UPDATE SET name=excluded.name,url=excluded.url,cover_id=excluded.cover_id,metadata=excluded.metadata,updated_at=excluded.updated_at,next_at=excluded.next_at`).run(game.id,game.name,game.url,game.coverId||'',JSON.stringify(game.metadata||{}),now,now+7*86400000);
  const id=db.prepare('SELECT id FROM games WHERE igdb_id=?').get(game.id).id;
  const before=db.prepare("SELECT normalized FROM game_aliases WHERE game_id=? AND source='igdb' ORDER BY normalized").all(id).map(r=>r.normalized).join('|');
  db.prepare("DELETE FROM game_aliases WHERE game_id=? AND source='igdb'").run(id);
  for(const name of [game.name,...(game.aliases||[])])if(normalize(name))db.prepare("INSERT OR IGNORE INTO game_aliases VALUES(?,?,?,'igdb','',?)").run(id,name,normalize(name),now);
  const after=db.prepare("SELECT normalized FROM game_aliases WHERE game_id=? AND source='igdb' ORDER BY normalized").all(id).map(r=>r.normalized).join('|');
- if(!existing||before!==after)bumpCatalog(db);
+ const identity=m=>JSON.stringify([m.type||'',m.parentId||null,[...(m.parentAliases||[])].map(normalize).sort()]);
+ if(!existing||before!==after||identity(JSON.parse(existing.metadata))!==identity(game.metadata||{}))bumpCatalog(db,now);
  return id;
 }
 export function addVerifiedAlias(db,gameId,name,actor,now=Date.now()){
  if(!db.prepare('SELECT 1 FROM games WHERE id=?').get(gameId))throw Object.assign(new Error('Oyun bulunamadı'),{status:400});
  const n=normalize(name);if(n.length<2||name.length>120||!actor)throw Object.assign(new Error('Geçersiz alias'),{status:400});
- db.prepare("INSERT INTO game_aliases VALUES(?,?,?,'local_verified',?,?) ON CONFLICT(game_id,normalized,source) DO UPDATE SET name=excluded.name,actor=excluded.actor,verified_at=excluded.verified_at").run(gameId,name.trim(),n,actor,now);bumpCatalog(db);
+ const existed=db.prepare("SELECT 1 FROM game_aliases WHERE game_id=? AND normalized=?").get(gameId,n);
+ db.prepare("INSERT INTO game_aliases VALUES(?,?,?,'local_verified',?,?) ON CONFLICT(game_id,normalized,source) DO UPDATE SET name=excluded.name,actor=excluded.actor,verified_at=excluded.verified_at").run(gameId,name.trim(),n,actor,now);if(!existed)bumpCatalog(db,now);
 }
 export function loadArticle(db,id){const row=db.prepare("SELECT p.*,c.name category,v.version FROM posts p JOIN categories c ON c.id=p.category_id JOIN content_versions v ON v.kind='post' AND v.entity_id=p.id WHERE p.id=?").get(id);return row?{...row,tags:db.prepare('SELECT t.name FROM tags t JOIN post_tags pt ON pt.tag_id=t.id WHERE pt.post_id=?').all(id).map(t=>t.name)}:null;}
 export function primaryGame(db,id,{preview=false}={}){
