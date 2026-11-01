@@ -1,5 +1,5 @@
 {
-  "version": 2,
+  "version": 3,
   "timezone": "Europe/Istanbul",
   "sources": [
     {
@@ -26,8 +26,8 @@
       "url": "https://www.gamespot.com/category/news/",
       "role": "global",
       "access": {
-        "preferred": "rendered_browser",
-        "fallback": "rendered_browser",
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true,
         "verified_on": "2026-10-21",
         "reason": "Reader returned a two-month-old cached listing; live browser returned October 20 articles."
@@ -38,8 +38,8 @@
       "url": "https://www.pcgamer.com/",
       "role": "pc",
       "access": {
-        "preferred": "web_reader",
-        "fallback": "rendered_browser",
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true
       }
     },
@@ -67,8 +67,8 @@
       "url": "https://www.gamesradar.com/",
       "role": "global",
       "access": {
-        "preferred": "web_reader",
-        "fallback": "rendered_browser",
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true
       }
     },
@@ -77,8 +77,8 @@
       "url": "https://www.videogameschronicle.com/",
       "role": "industry",
       "access": {
-        "preferred": "web_reader",
-        "fallback": "rendered_browser",
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true
       }
     },
@@ -87,8 +87,8 @@
       "url": "https://www.gematsu.com/",
       "role": "announcements",
       "access": {
-        "preferred": "web_reader",
-        "fallback": "rendered_browser",
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true
       }
     },
@@ -97,8 +97,8 @@
       "url": "https://www.rockstargames.com/newswire",
       "role": "primary",
       "access": {
-        "preferred": "rendered_browser",
-        "fallback": "rendered_browser",
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true,
         "verified_on": "2026-10-21",
         "reason": "Reader returned zero lines; rendered Newswire loaded dated article links."
@@ -109,8 +109,8 @@
       "url": "https://blog.playstation.com/",
       "role": "primary",
       "access": {
-        "preferred": "web_reader",
-        "fallback": "rendered_browser",
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true
       }
     },
@@ -119,8 +119,8 @@
       "url": "https://news.xbox.com/",
       "role": "primary",
       "access": {
-        "preferred": "web_reader",
-        "fallback": "rendered_browser",
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true
       }
     },
@@ -129,8 +129,8 @@
       "url": "https://store.steampowered.com/news/",
       "role": "primary",
       "access": {
-        "preferred": "rendered_browser",
-        "fallback": "rendered_browser",
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true,
         "verified_on": "2026-10-21",
         "reason": "Reader returned only an image; rendered hub loaded event cards and article dialogs.",
@@ -144,5 +144,5 @@
       "reason": "User-selected launch coverage; verify every date from current primary sources."
     }
   ],
-  "discovery_note": "Read access instructions per source. URLs are discovery entrypoints, not verified RSS feeds. A loaded header, empty JS shell or stale cached listing is not a successful scan. Record coverage gaps; alternative reporting does not imply the inaccessible source was read."
+  "discovery_note": "newsroom.py scan discovers same-origin RSS/Atom through HTTP on allowed sources. Feeds are candidate discovery, never full article or coverage evidence. Policy/access denials must not be bypassed. Empty/stale/JS-only results may use the documented browser fallback."
 }

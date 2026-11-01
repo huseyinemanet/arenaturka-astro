@@ -1,0 +1,290 @@
+"""Bounded mechanical helpers. No CMS writes, editorial approvals or access bypasses."""
+import argparse
+from collections import Counter
+import hashlib
+from html.parser import HTMLParser
+import json
+import os
+from pathlib import Path
+import tempfile
+import urllib.parse
+import urllib.request
+import urllib.error
+import xml.etree.ElementTree as ET
+from datetime import datetime, timedelta, timezone
+from email.utils import parsedate_to_datetime
+
+COMMANDS = {'brief', 'scan', 'albums', 'tags', 'internal-links', 'verify-anon', 'report'}
+BASE = Path(__file__).resolve().parent
+UA = 'ArenaTurkaNewsroom/1.0 (+https://arenaturka.com/iletisim)'
+SEEN_TTL = timedelta(days=7)
+QUEUE_TTL = timedelta(hours=72)
+
+
+def write_private(path, data):
+    path = Path(path)
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    fd, temp = tempfile.mkstemp(dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w') as out:
+            json.dump(data, out, ensure_ascii=False, indent=2)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(temp, path)
+    finally:
+        if os.path.exists(temp):
+            os.unlink(temp)
+
+
+class RestrictedRedirect(urllib.request.HTTPRedirectHandler):
+    def __init__(self, host):
+        self.host = host
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        parsed = urllib.parse.urlsplit(newurl)
+        if parsed.scheme != 'https' or parsed.netloc != self.host:
+            raise ValueError('Cross-origin redirect requires separate access review')
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch(url, cookie=None):
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.scheme != 'https' or parsed.username or parsed.password:
+        raise ValueError('HTTPS URL required')
+    headers = {'User-Agent': UA}
+    if cookie:
+        if any(ord(c) < 32 or ord(c) == 127 for c in cookie):
+            raise ValueError('Invalid CMS session header')
+        if parsed.netloc != 'arenaturka.com':
+            raise ValueError('CMS session must remain same-origin')
+        headers['Cookie'] = cookie
+    opener = urllib.request.build_opener(RestrictedRedirect(parsed.netloc))
+    with opener.open(urllib.request.Request(url, headers=headers), timeout=20) as res:
+        body = res.read(2 * 1024 * 1024 + 1)
+        if len(body) > 2 * 1024 * 1024:
+            raise ValueError('Response size limit exceeded')
+        return body
+
+
+class Links(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.feeds, self.links = [], []
+        self.current = None
+        self.in_article = 0
+
+    def handle_starttag(self, tag, attrs):
+        a = dict(attrs)
+        if tag == 'article':
+            self.in_article += 1
+        if tag == 'link' and a.get('type') in ('application/rss+xml', 'application/atom+xml'):
+            self.feeds.append(a.get('href', ''))
+        if tag == 'a' and self.in_article:
+            self.current = [a.get('href', ''), '']
+
+    def handle_data(self, data):
+        if self.current:
+            self.current[1] += data
+
+    def handle_endtag(self, tag):
+        if tag == 'a' and self.current:
+            self.links.append(self.current)
+            self.current = None
+        if tag == 'article':
+            self.in_article = max(0, self.in_article-1)
+
+
+def parse_feed(body, base, since, now):
+    # ElementTree never loads external entities. Refuse entity/doctype expansion too.
+    if b'<!DOCTYPE' in body.upper() or b'<!ENTITY' in body.upper():
+        raise ValueError('Feed entity declarations are not accepted')
+    root = ET.fromstring(body)
+    items = []
+    entries = root.findall('.//item') + root.findall('{http://www.w3.org/2005/Atom}entry')
+    if not entries:
+        raise ValueError('No dated feed entries; coverage requires review')
+    for entry in entries:
+        fields = {child.tag.split('}')[-1]: child for child in entry}
+        def value(name):
+            node = fields.get(name)
+            return ''.join(node.itertext()).strip() if node is not None else ''
+        raw_date = value('pubDate') or value('published') or value('updated') or value('date')
+        try:
+            try:
+                date = datetime.fromisoformat(raw_date.replace('Z', '+00:00'))
+            except ValueError:
+                date = parsedate_to_datetime(raw_date)
+            if date.tzinfo is None or not since <= date <= now:
+                continue
+        except (ValueError, TypeError, OverflowError):
+            continue
+        link = fields.get('link')
+        url = urllib.parse.urljoin(base, link.get('href', '') or value('link')) if link is not None else ''
+        parsed = urllib.parse.urlsplit(url)
+        if parsed.scheme != 'https' or parsed.netloc != urllib.parse.urlsplit(base).netloc:
+            continue
+        url = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, parsed.query, ''))
+        items.append({'title': value('title')[:300], 'url': url, 'published_at': date.isoformat()})
+    return items
+
+
+def scan(config, state, cache, now, get=fetch):
+    candidates, outcomes = [], []
+    stored = cache.get('seen_urls', {})
+    if isinstance(stored, list):  # Older caches kept a bare list without dates.
+        stored = dict.fromkeys(stored, now.isoformat())
+    seen = {url: at for url, at in stored.items() if datetime.fromisoformat(at) >= now-SEEN_TTL}
+    known = {event[key] for event in state.get('events', {}).values()
+             for key in ('source_url', 'url') if isinstance(event.get(key), str)}
+    for source in config['sources']:
+        name, url = source['name'], source['url']
+        access, recorded = source.get('access', {}), state.get('sources', {}).get(name, {})
+        # Only a policy denial stops discovery. full_text_required concerns article
+        # bodies, so the list is rescanned once its cooldown passes.
+        if access.get('status') == 'policy_blocked' or recorded.get('status') == 'policy_blocked':
+            outcomes.append({'source': name, 'status': 'policy_blocked'})
+            continue
+        prior = cache.get('sources', {}).get(name, {})
+        if prior.get('status') == 'access_denied':
+            outcomes.append(prior)
+            continue
+        retry = recorded.get('retry_after') or prior.get('retry_after')
+        if retry and now < datetime.fromisoformat(retry):
+            outcomes.append({'source': name, 'status': 'cooldown', 'retry_after': retry})
+            continue
+        try:
+            feed_url = source.get('feed_url') or prior.get('feed_url')
+            if not feed_url:
+                parser = Links()
+                parser.feed(get(url).decode('utf-8', errors='replace'))
+                feed_url = urllib.parse.urljoin(url, parser.feeds[0]) if parser.feeds else None
+            if not feed_url:
+                outcomes.append({'source': name, 'status': 'needs_rendered_discovery'})
+                continue
+            if urllib.parse.urlsplit(feed_url).netloc != urllib.parse.urlsplit(url).netloc:
+                raise ValueError('Feed origin needs explicit policy review')
+            since = now-timedelta(hours=48)
+            if recorded.get('covered_through'):
+                # Never look back further than seen URLs are remembered.
+                since = max(datetime.fromisoformat(recorded['covered_through'])-timedelta(hours=2),
+                            now-SEEN_TTL+timedelta(hours=1))
+            items = parse_feed(get(feed_url), feed_url, since, now)
+            for item in items:
+                if item['url'] not in seen and item['url'] not in known:
+                    candidates.append({**item, 'source': name, 'fact_verified': False})
+                    seen[item['url']] = now.isoformat()
+            outcomes.append({'source': name, 'status': 'discovery_only', 'feed_url': feed_url,
+                             'dated_items': len(items), 'window_covered': False})
+        except (OSError, ValueError, ET.ParseError) as error:
+            # A denial is never followed by a different access method automatically.
+            code = getattr(error, 'code', None)
+            outcomes.append({'source': name, 'status': 'access_denied' if code in (401,403,451) else 'transient',
+                             'error': type(error).__name__, 'retry_after': (now+timedelta(hours=1)).isoformat()})
+    return {'checked_at': now.isoformat(), 'candidates': candidates, 'sources': outcomes,
+            'seen_urls': seen, 'coverage_complete': False}
+
+
+def cms_search(action, term, cookie=None, get=fetch):
+    q = urllib.parse.urlencode({'q': term})
+    if action in ('tags', 'albums'):
+        if not cookie:
+            return {'ok': False, 'status': 'cms_session_required', 'fallback': 'existing_authenticated_CMS_UI'}
+        path = '/api/tags' if action == 'tags' else '/api/albums'
+        result = json.loads(get('https://arenaturka.com'+path+'?'+q, cookie))
+        if not isinstance(result, dict) or not isinstance(result.get('items'), list):
+            raise ValueError('Unexpected CMS response; do not treat as empty results')
+        if action == 'albums':
+            # Keep IDs/counts; full membership comes from /api/albums/{id} at media stage.
+            result['items'] = [{k:v for k,v in x.items() if k not in ('preview', 'items')} for x in result['items']]
+        return {'ok': True, **result}
+    parser = Links()
+    parser.feed(get('https://arenaturka.com/arama?'+q).decode('utf-8', errors='replace'))
+    items, seen = [], set()
+    for href, title in parser.links:
+        url = urllib.parse.urljoin('https://arenaturka.com', href)
+        target = urllib.parse.urlsplit(url)
+        if (target.netloc == 'arenaturka.com' and target.path.count('/') == 1 and target.path != '/'
+                and not target.query and not target.fragment and title.strip() and url not in seen):
+            items.append({'url': url, 'title': title.strip(), 'verified': False})
+            seen.add(url)
+    return {'ok': True, 'items': items, 'requires_target_verification': True,
+            'note': 'First public result page only; not a duplicate search across CMS drafts.'}
+
+
+def discover(room, state, token, now=None, get=fetch):
+    now = now or datetime.now(timezone.utc)
+    cache_path = room.root/'discovery.json'
+    cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
+    result = scan(json.loads((BASE/'sources.json').read_text()), state, cache, now, get)
+    # Persist the entire discovery queue before returning a bounded candidate list.
+    queue = {x['url']: x for x in cache.get('queue', [])}
+    queue.update({x['url']: x for x in result['candidates']})
+    known = {e.get('source_url') for e in state['events'].values()}
+    queue = {url: item for url, item in queue.items()
+             if url not in known and datetime.fromisoformat(item['published_at']) >= now-QUEUE_TTL}
+    room.run('renew', token)
+    write_private(cache_path, {'seen_urls': result['seen_urls'], 'queue': list(queue.values()),
+                              'sources': {x['source']: x for x in result['sources']}})
+    result.pop('seen_urls')
+    result['candidates'] = sorted(queue.values(), key=lambda x: x['published_at'], reverse=True)[:12]
+    result['queued_total'] = len(queue)
+    result['writing_limit'] = 2
+    return result
+
+
+def brief(found, plan):
+    """One compact view of discovery and plan; idle means the run can close without reading docs."""
+    from newsroom_workflow import compact_plan
+    plan = compact_plan(plan)
+    work = plan['resume'] + plan['reconcile'] + plan['new_in_progress']
+    attention = [x for x in found['sources'] if x['status'] in ('transient', 'needs_rendered_discovery')]
+    return {'ok': True, 'idle': not found['candidates'] and not work,
+            'candidates': found['candidates'], 'queued_total': found['queued_total'],
+            'resume': plan['resume'], 'reconcile': plan['reconcile'], 'new_in_progress': plan['new_in_progress'],
+            'remaining': plan['remaining'], 'waiting_counts': plan['waiting_counts'],
+            'sources_needing_attention': [{'source': x['source'], 'status': x['status']} for x in attention],
+            'source_status_counts': dict(Counter(x['status'] for x in found['sources']))}
+
+
+def dispatch(argv, room):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('action', choices=sorted(COMMANDS))
+    parser.add_argument('query', nargs='?')
+    parser.add_argument('--token', required=True)
+    parser.add_argument('--output', type=Path)
+    parser.add_argument('--summary', type=Path)
+    parser.add_argument('--apply', action='store_true')
+    args = parser.parse_args(argv)
+    try:
+        room.run('renew', args.token)
+        state = room.run('status')
+        slot = state['lease']['slot']
+        evidence = room.root/'runs'/slot
+        name = args.action
+        if args.query:
+            # Separate files per query, so one search never invalidates another event's evidence.
+            name += '-'+hashlib.sha256(args.query.encode()).hexdigest()[:10]
+        output = args.output or evidence/(name+'.json')
+        if not output.resolve().is_relative_to(room.root.resolve()):
+            raise ValueError('Output must stay in private .editorial directory')
+        if args.action == 'scan':
+            result = discover(room, state, args.token)
+        elif args.action == 'brief':
+            result = brief(discover(room, state, args.token), room.run('plan'))
+        elif args.action == 'verify-anon':
+            from anonymous_check import check
+            result = check(args.query)
+        elif args.action == 'report':
+            from newsroom_report import report
+            result = report(room, args.token, args.summary, args.apply)
+        else:
+            if not args.query:
+                raise ValueError('Search term is required')
+            result = cms_search(args.action, args.query, os.environ.get('ARENATURKA_CMS_COOKIE'))
+        room.run('renew', args.token)
+        write_private(output, result)
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 1 if result.get('ok') is False or result.get('classification') in ('edge_blocked','unverified') else 0
+    except (OSError, ValueError, TypeError, KeyError, ET.ParseError) as error:
+        print(json.dumps({'ok': False, 'error': str(error)}, ensure_ascii=False))
+        return 1

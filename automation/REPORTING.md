@@ -1,0 +1,11 @@
+# Günlük rapor teslimi
+
+Mevcut GitHub günlük rapor hedefi huseyinemanet/arenaturka korunur. Her Türkiye tarihi için tek Issue, başlık `Günlük yayın raporu: YYYY-MM-DD`, gövde işareti `<!-- arenaturka-editorial-report:YYYY-MM-DD -->`. Eski ve yeni akış aynı tarihli Issue'yu paylaşır; eski rapor bölümlerini/kullanıcı metnini koru, yeni “Oyun merkezi haberleri” bölümünü yalnız doğrulanmış sonuç değiştiğinde güncelle. Kaynak kanıtlarını, kimlik bilgilerini veya ham özel kayıtları dışarı gönderme. Sayıları cms_id bazında ayır: yeni yayımlananlar, güncellenenler, taslaklar ve bekleyenler. Yorum üretimi yoktur.
+
+Oluşturmadan önce açık/kapalı Issue'ları ve yerel makbuzu kontrol et. Arama hatası yokluk değildir. Create öncesi .editorial/reports/YYYY-MM-DD.json içinde intent kaydet; belirsiz cevapta aynı Issue'yu uzlaştırmadan yeni create yok. Sonucu fetch ile doğrula. Rapor teslim hatası içerikleri yeniden üretmez, sonraki koşu mevcut raporu uzlaştırır. İlk teslimde kısa sonuç/link; değişiklik yoksa sessiz kal. 17.00 koşusu günlük özeti tamamlar; bilgisayar kapalıysa rapor garantisi yok.
+
+Mevcut metadata tercihi: assignee huseyinemanet, labels daily-report/automation/editorial, ArenaTurka Editoryal Yayınlar projesi. Aylık milestone/üst Issue'yu güncel olarak doğrula, eski sayısal kimlikleri varsayma; kullanıcı değişikliklerini ezme. Bu geçiş yeni aylık kayıt oluşturmaz. Eksik metadata teslimi içerik üretimini tekrarlatmaz. Yalnız anlamlı yeni sonuç, tamamlanma, hata veya kullanıcı müdahalesi ihtiyacında bildir.
+
+`newsroom.py report --token TOKEN --summary PRIVATE_SUMMARY.md` mevcut açık/kapalı Issue'ları kontrol ederek değişikliği hazırlar. `--apply` aynı gövdenin işaretli bölümünü günceller; yeni Issue gerekiyorsa önce intent kaydeder, sonucu tekrar okuyarak doğrular. Özet yalnız kamuya uygun sonuçlardan oluşur; kaynak dosyalarını/oturumları ekleme. Eski işaretsiz bölüm ve kullanıcı metni korunur. Sonuç belirsizse ikinci create yapılmaz. Aynı metin yeniden gönderilmez.
+
+Proje/durum, aylık milestone ve üst Issue doğrulaması mevcut GitHub araçlarıyla ayrı yapılır; script bunları tamamlandı saymaz. Bu aşama yalnız ilk teslimde veya metadata bekliyorsa yüklenir. Issue gövdesi için GitHub atomik karşılaştırmalı güncelleme sunmaz; script yazmadan hemen önce yeniden okuyup değişikliği reddeder, eşzamanlı son-an düzenleme riski sürer.

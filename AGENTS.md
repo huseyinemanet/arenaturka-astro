@@ -38,4 +38,6 @@
 - Web SQLite must use busy_timeout=0. Await the shared bounded database admission at atomic synchronous transaction boundaries; never replay handlers/network/file/password work, await inside an open transaction or refresh captured versions after waiting. Preserve rollback and post-wait authorization checks. See docs/DATABASE_ADMISSION.md.
 - Error logging must remain a bounded, redacted, best-effort deferred queue, never a request-level SQLite wait or recursive failure log. Expose overflow/timeouts. Keep candidate HTTP contention, responsiveness, saturation, disconnect cancellation, no-partial-write and recovery gates mandatory in the existing Git release.py; fault injection must never target live data.
 
+- Browser automation and visual tests must follow automation/BROWSER_RESOURCES.md: one active navigation, at most 3 automation-used pages total, reuse sessions and tabs, and immediately close owned resources on every exit. Never terminate unrelated user sessions.
+
 - ArenaTurka writing rule: never use circumflex-accented Latin letters in site text. Use plain equivalents (a, i, u and corresponding uppercase letters). This applies to headlines, body text, excerpts, metadata, captions, interface text and future editorial output. Preserve functional URLs, identifiers and immutable migration/history evidence. See docs/WRITING_STYLE.md.

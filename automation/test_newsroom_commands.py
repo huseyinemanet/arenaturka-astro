@@ -1,0 +1,169 @@
+import json
+from pathlib import Path
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from unittest.mock import Mock
+from newsroom import Newsroom
+from newsroom_workflow import compact_plan
+from newsroom_commands import scan, parse_feed, cms_search, RestrictedRedirect, brief
+from newsroom_report import merge_section, report
+
+NOW = datetime(2026,10,31,9,tzinfo=timezone.utc)
+FEED = b'<rss><channel><item><title>Game announcement</title><link>https://example.com/story</link><pubDate>Sat, 31 Oct 2026 08:00:00 GMT</pubDate></item></channel></rss>'
+
+
+class HelpersTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.room = Newsroom(self.tmp.name)
+        self.token = self.room.run('start', now=NOW.timestamp())['token']
+
+    def record(self, key, **fields):
+        return self.room.run('record', self.token, {'event_key': key, 'status': 'selected', 'reason': 'verified event', **fields}, now=NOW.timestamp()+1)
+
+    def test_new_limit_is_persistent_and_does_not_lose_discovery(self):
+        self.record('a')
+        self.record('b')
+        with self.assertRaisesRegex(ValueError, 'limit'):
+            self.record('c')
+        self.record('c', status='pending', source_url='https://example.com/c')
+        self.assertEqual(self.room.run('status')['events']['c']['status'], 'pending')
+        with self.assertRaisesRegex(ValueError, 'limit'):
+            self.record('c')
+
+    def test_backlog_limit_is_separate_and_atomic(self):
+        with self.room.locked() as state:
+            for i in range(4):
+                state['events'][str(i)] = {'status': 'pending', 'reason': 'existing'}
+        for i in range(3):
+            self.record(str(i))
+        before = (self.room.root/'state.json').read_bytes()
+        with self.assertRaisesRegex(ValueError, 'limit'):
+            self.record('3')
+        self.assertEqual(before, (self.room.root/'state.json').read_bytes())
+        self.record('new')
+
+    def test_compact_plan_hides_unchanged_waiting_and_history(self):
+        for i in range(21):
+            self.record(str(i), status='pending', blocker='human_action')
+        result = compact_plan(self.room.run('plan', now=NOW.timestamp()+2))
+        self.assertEqual(result['waiting_counts'], {'human_action': 21})
+        self.assertNotIn('waiting', result)
+        self.assertEqual(result['resume'], [])
+
+    def test_blocker_cannot_clear_without_evidence(self):
+        self.record('a', status='pending', blocker='human_action')
+        with self.assertRaises(KeyError):
+            self.record('a', blocker=None)
+        proof = self.room.root/'proof.txt'
+        proof.write_text('Specific observed condition changed')
+        self.record('a', blocker=None, condition_change_evidence=str(proof))
+
+    def test_source_policy_denial_performs_no_http(self):
+        get = Mock(side_effect=AssertionError('Must not fetch'))
+        result = scan({'sources':[{'name':'blocked','url':'https://example.com','access':{'status':'policy_blocked'}}]}, {}, {}, NOW, get)
+        self.assertEqual(result['candidates'], [])
+        get.assert_not_called()
+
+    def test_cached_denial_is_not_retried_next_hour(self):
+        get = Mock(side_effect=AssertionError('Must not fetch'))
+        source = {'name':'one','url':'https://example.com'}
+        cache = {'sources': {'one': {'source':'one','status':'access_denied'}}}
+        self.assertEqual(scan({'sources':[source]}, {}, cache, NOW, get)['sources'][0]['status'], 'access_denied')
+        get.assert_not_called()
+
+    def test_feed_discovery_dedup_keeps_fact_verification_false(self):
+        source = {'name':'one','url':'https://example.com','feed_url':'https://example.com/feed'}
+        get = Mock(return_value=FEED)
+        first = scan({'sources':[source]}, {}, {}, NOW, get)
+        self.assertEqual(len(first['candidates']), 1)
+        self.assertFalse(first['candidates'][0]['fact_verified'])
+        self.assertFalse(first['coverage_complete'])
+        second = scan({'sources':[source]}, {}, {'seen_urls':first['seen_urls']}, NOW, get)
+        self.assertEqual(second['candidates'], [])
+
+    def test_undated_and_future_feed_items_not_candidates(self):
+        for feed in (FEED.replace(b'08:00:00', b'12:00:00'), FEED.replace(b'Sat, 31 Oct 2026 08:00:00 GMT', b'unknown')):
+            self.assertEqual(parse_feed(feed, 'https://example.com', NOW, NOW), [])
+
+    def test_feed_cannot_expand_entities(self):
+        with self.assertRaises(ValueError):
+            parse_feed(b'<!DOCTYPE rss [<!ENTITY a "x">]><rss/>', 'https://example.com', NOW, NOW)
+
+    def test_cms_no_cookie_does_not_claim_empty_search(self):
+        get = Mock()
+        self.assertFalse(cms_search('albums', 'GTA', get=get)['ok'])
+        get.assert_not_called()
+
+    def test_album_identity_and_pagination_retained_without_large_html(self):
+        get = Mock(return_value=b'{"items":[{"id":"album-1","preview":"large","items":[],"count":99}],"pages":3,"total":45}')
+        result = cms_search('albums', 'GTA', 'session', get)
+        self.assertEqual(result['items'][0]['id'], 'album-1')
+        self.assertNotIn('preview', result['items'][0])
+        self.assertEqual(result['pages'], 3)
+
+    def test_redirect_cannot_leak_cookie_to_other_host(self):
+        with self.assertRaises(ValueError):
+            RestrictedRedirect('arenaturka.com').redirect_request(None,None,302,'',{},'https://elsewhere.com/')
+
+    def test_report_preserves_user_text_and_idempotent_section(self):
+        original = 'User notes\nOld report\n'
+        updated = merge_section(original, '2026-10-31', 'Two drafts')
+        self.assertTrue(updated.startswith(original))
+        self.assertEqual(merge_section(updated, '2026-10-31', 'Two drafts'), updated)
+        self.assertIn('Three drafts', merge_section(updated, '2026-10-31', 'Three drafts'))
+
+    def test_report_ambiguous_marker_fails(self):
+        with self.assertRaises(ValueError):
+            merge_section('<!-- newsroom:2026-10-31:start -->', '2026-10-31', 'x')
+
+    def test_report_intent_prevents_second_create(self):
+        summary = self.room.root/'summary.md'
+        summary.write_text('Draft summary')
+        from zoneinfo import ZoneInfo
+        date = datetime.now(ZoneInfo('Europe/Istanbul')).date().isoformat()
+        receipts = self.room.root/'reports'
+        receipts.mkdir()
+        (receipts/(date+'.json')).write_text('{"status":"delivery_intent"}')
+        api = Mock(return_value=[])
+        with self.assertRaisesRegex(ValueError, 'reconciliation'):
+            report(self.room, self.token, summary, apply=True, api=api)
+        self.assertEqual(api.call_count, 1)
+
+
+    def test_full_text_required_source_is_still_scanned(self):
+        source = {'name':'one','url':'https://example.com','feed_url':'https://example.com/feed'}
+        state = {'sources': {'one': {'status':'full_text_required'}}}
+        self.assertEqual(len(scan({'sources':[source]}, state, {}, NOW, Mock(return_value=FEED))['candidates']), 1)
+
+    def test_seen_urls_expire_and_accept_legacy_list(self):
+        source = {'name':'one','url':'https://example.com','feed_url':'https://example.com/feed'}
+        legacy = scan({'sources':[source]}, {}, {'seen_urls':['https://example.com/story']}, NOW, Mock(return_value=FEED))
+        self.assertEqual(legacy['candidates'], [])
+        old = {'https://example.com/story': '2026-10-20T00:00:00+00:00'}
+        self.assertEqual(len(scan({'sources':[source]}, {}, {'seen_urls':old}, NOW, Mock(return_value=FEED))['candidates']), 1)
+
+    def test_brief_is_idle_only_without_candidates_or_jobs(self):
+        found = {'candidates': [], 'queued_total': 0, 'sources': [{'source':'one','status':'policy_blocked'}]}
+        self.assertTrue(brief(found, self.room.run('plan'))['idle'])
+        self.record('a')
+        self.assertFalse(brief(found, self.room.run('plan', now=NOW.timestamp()+2))['idle'])
+
+    def test_read_only_plan_does_not_rewrite_state(self):
+        path = self.room.root/'state.json'
+        before = path.stat().st_mtime_ns
+        self.room.run('plan'); self.room.run('status')
+        self.assertEqual(path.stat().st_mtime_ns, before)
+
+    def test_report_lists_only_issues_touched_today(self):
+        summary = self.room.root/'summary.md'
+        summary.write_text('Draft summary')
+        api = Mock(return_value=[])
+        report(self.room, self.token, summary, api=api)
+        self.assertIn('&since=', api.call_args_list[0].args[0])
+
+
+if __name__ == '__main__':
+    unittest.main()

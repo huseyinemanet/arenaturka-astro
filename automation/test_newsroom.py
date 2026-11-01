@@ -28,15 +28,36 @@ class NewsroomTests(unittest.TestCase):
         with self.assertRaises(ValueError): self.room.run('record',self.token,{**receipt,'cms_id':43},now=self.now+4)
     def test_publication_survives_new_day(self):
         event={'event_key':'one','status':'published','reason':'reviewed','cms_id':42,'url':'https://arenaturka.com/example','verified_at':'now','verification_evidence':'live page checked'}
-        self.room.run('record',self.token,event,now=self.now+1)
+        # A historical receipt from the old publication workflow is immutable.
+        with self.room.locked() as state:
+            state['events']['one'] = event
         token=self.room.run('start',now=self.now+86400)['token']
         with self.assertRaises(ValueError): self.room.run('record',token,{**event,'status':'selected'},now=self.now+86401)
+    def test_draft_only_rejects_new_publication_intents_and_receipts(self):
+        for status in ('publish_intent','published'):
+            with self.assertRaisesRegex(ValueError,'Draft-only'):
+                self.room.run('record',self.token,{'event_key':'new','status':status,'reason':'not allowed'},now=self.now+1)
     def test_uncertain_write_blocks_completion(self):
         self.room.run('record',self.token,{'event_key':'one','status':'save_intent','reason':'save'},now=self.now+1)
         with self.assertRaises(ValueError): self.room.run('complete',self.token,now=self.now+2)
     def test_corruption_fails_closed(self):
         (self.room.root/'state.json').write_text('{')
         with self.assertRaises(ValueError): self.room.run('start',now=self.now+3600)
+    def test_manual_start_preserves_schedule_lease_and_receipts(self):
+        evening=self.now+9*3600
+        self.assertEqual(self.room.run('start',now=evening)['status'],'outside_schedule')
+        with self.assertRaises(ValueError): self.room.run('manual-start',now=evening)
+        result=self.room.run('manual-start',now=evening,manual_reason='User: Devam et')
+        self.assertEqual(result['status'],'started')
+        self.assertIn('-manual-',result['slot'])
+        self.assertEqual(self.room.run('manual-start',now=evening+1,manual_reason='User request')['status'],'busy')
+        with self.assertRaises(ValueError): self.room.run('renew',self.token,now=evening+2)
+        self.room.run('record',result['token'],{'event_key':'manual-event','status':'pending','reason':'Needs source'},now=evening+3)
+        self.room.run('complete',result['token'],now=evening+4)
+        state=self.room.run('status',now=evening+5)
+        self.assertEqual(state['cycles'][result['slot']]['trigger'],'explicit_user')
+        self.assertEqual(state['events']['manual-event']['status'],'pending')
+        self.assertEqual(self.room.run('start',now=evening+6)['status'],'outside_schedule')
     def test_failed_cycle_can_resume_and_outside_schedule_cannot_start(self):
         self.room.run('fail',self.token,now=self.now+1)
         self.assertEqual(self.room.run('start',now=self.now+2)['status'],'started')

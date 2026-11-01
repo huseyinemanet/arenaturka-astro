@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Local ownership and durable event receipts. Does not publish or access CMS data."""
+"""Draft-only newsroom ownership, planning and mechanical helpers; never publishes."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime
@@ -11,6 +11,7 @@ import secrets
 import tempfile
 import time
 from zoneinfo import ZoneInfo
+from newsroom_workflow import checkpoint, source_result, resume_plan, resource_capacity, BLOCKERS
 
 ROOT = Path(__file__).resolve().parents[1] / '.editorial'
 LEASE = 2700
@@ -20,7 +21,7 @@ class Newsroom:
         self.root = Path(root)
 
     @contextmanager
-    def locked(self):
+    def locked(self, write=True):
         self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.root.chmod(0o700)
         with os.fdopen(os.open(self.root / '.lock', os.O_CREAT | os.O_RDWR, 0o600), 'r+') as lock:
@@ -29,7 +30,11 @@ class Newsroom:
             state = json.loads(path.read_text()) if path.exists() else {'version':1, 'lease':None, 'cycles':{}, 'events':{}}
             if state.get('version') != 1 or not isinstance(state.get('events'), dict) or not isinstance(state.get('cycles'), dict):
                 raise ValueError('Invalid state; do not reset it.')
+            if not isinstance(state.get('sources', {}), dict):
+                raise ValueError('Invalid source state; do not reset it.')
             yield state
+            if not write:
+                return
             fd, tmp = tempfile.mkstemp(dir=self.root)
             try:
                 with os.fdopen(fd, 'w') as out:
@@ -40,31 +45,73 @@ class Newsroom:
             finally:
                 if os.path.exists(tmp): os.unlink(tmp)
 
-    def run(self, action, token=None, event=None, now=None):
+    def run(self, action, token=None, event=None, now=None, manual_reason=None):
         stamp = time.time() if now is None else now
         date = datetime.fromtimestamp(stamp, ZoneInfo('Europe/Istanbul'))
         slot = date.strftime('%Y-%m-%dT%H')
-        with self.locked() as state:
+        with self.locked(write=action not in ('status', 'plan', 'backlog')) as state:
             lease = state['lease']
             if action == 'status':
                 return {'ok':True, **state}
-            if action == 'start':
-                if not 11 <= date.hour <= 17:
+            if action in ('plan', 'backlog'):
+                return {'ok':True, **resume_plan(state, self.root, date)}
+            if action in ('start', 'manual-start'):
+                if action == 'manual-start':
+                    if not isinstance(manual_reason, str) or not manual_reason.strip():
+                        raise ValueError('Manual start requires the explicit user instruction.')
+                    slot = date.strftime('%Y-%m-%dT%H%M%S') + '-manual-' + secrets.token_hex(4)
+                elif not 11 <= date.hour <= 17:
                     return {'ok':True,'status':'outside_schedule'}
                 if lease and lease['expires'] > stamp:
                     return {'ok':True,'status':'busy'}
                 if state['cycles'].get(slot, {}).get('status') == 'completed':
                     return {'ok':True,'status':'completed'}
+                first_daily_start = not any(c.get('started_at','').startswith(date.date().isoformat()) for c in state['cycles'].values())
+                # Expiry is reconciled here; preserve prior attempts rather than leaving
+                # misleading running records or overwriting their history on retry.
+                if lease and state['cycles'].get(lease['slot'], {}).get('status') == 'running':
+                    state['cycles'][lease['slot']].update(status='interrupted', reason='ownership_expired', finished_at=date.isoformat())
+                previous = state['cycles'].get(slot)
+                attempts = list(previous.get('attempts', [])) if previous else []
+                if previous:
+                    attempts.append({k:v for k,v in previous.items() if k != 'attempts'})
                 token = secrets.token_hex(24)
                 state['lease'] = {'token':token,'slot':slot,'expires':stamp+LEASE}
-                state['cycles'][slot] = {'status':'running','started_at':date.isoformat()}
+                state['cycles'][slot] = {'status':'running','started_at':date.isoformat(), 'attempts':attempts}
+                if action == 'manual-start':
+                    state['cycles'][slot].update(trigger='explicit_user', manual_reason=manual_reason.strip())
                 evidence = self.root / 'runs' / slot
                 evidence.mkdir(parents=True, exist_ok=True, mode=0o700)
-                return {'ok':True,'status':'started','token':token,'slot':slot,'evidence_dir':str(evidence)}
+                return {'ok':True,'status':'started','token':token,'slot':slot,'evidence_dir':str(evidence),
+                        'first_daily_start':first_daily_start,'limits': {'new': 2, 'backlog': 3}}
             if not lease or not token or token != lease['token'] or lease['expires'] <= stamp:
                 raise ValueError('Missing or expired ownership. Stop all CMS writes.')
+            cycle = state['cycles'][lease['slot']]
+            if action in ('record', 'checkpoint') and isinstance(event, dict):
+                key = event.get('event_key')
+                prior = state['events'].get(key)
+                # Discovery-only pending receipts do not consume a writing slot.
+                working = action == 'checkpoint' or event.get('status') in ('selected', 'save_intent', 'draft')
+                if working:
+                    new_keys = cycle.setdefault('new_work', [])
+                    old_keys = cycle.setdefault('backlog_work', [])
+                    if key not in new_keys + old_keys:
+                        is_new = prior is None or prior.get('created_slot') == lease['slot']
+                        bucket, limit = (new_keys, 2) if is_new else (old_keys, 3)
+                        if len(bucket) >= limit:
+                            raise ValueError('Cycle work limit reached; retain remaining work for the next scheduled run.')
+                        bucket.append(key)
             if action == 'renew':
                 lease['expires'] = stamp+LEASE
+            elif action == 'checkpoint':
+                checkpoint(state, self.root, event, date)
+            elif action == 'source':
+                source_result(state, self.root, event, date)
+            elif action == 'resources':
+                result = resource_capacity(self.root, event)
+                result['observed_at'] = date.isoformat()
+                state['cycles'][lease['slot']]['browser_resources'] = result
+                return {'ok':True,'status':action, **result}
             elif action in ('complete','fail'):
                 if action == 'complete' and any(e.get('status') in ('save_intent','publish_intent') for e in state['events'].values()):
                     raise ValueError('Reconcile uncertain CMS writes before completing a cycle.')
@@ -78,6 +125,14 @@ class Newsroom:
                 status = event.get('status')
                 if status not in ('selected','rejected','pending','save_intent','draft','publish_intent','published'):
                     raise ValueError('Invalid event status.')
+                if status in ('publish_intent','published'):
+                    raise ValueError('Draft-only automation: publication receipts and intents are disabled. Historical records remain unchanged.')
+                if event.get('blocker') is not None and event['blocker'] not in BLOCKERS:
+                    raise ValueError('Invalid event blocker.')
+                if event.get('blocker') == 'transient':
+                    retry = datetime.fromisoformat(event['retry_after'])
+                    if retry.tzinfo is None:
+                        raise ValueError('Retry time must be timezone-aware.')
                 if not event.get('reason'):
                     raise ValueError('Record a specific editorial reason.')
                 if prior and prior.get('status') in ('save_intent','publish_intent'):
@@ -96,20 +151,38 @@ class Newsroom:
                         raise ValueError('A verified CMS receipt is required.')
                 if status == 'published' and not str(event.get('url','')).startswith('https://arenaturka.com/'):
                     raise ValueError('A canonical public URL is required.')
-                state['events'][key] = {**(prior or {}), **event, 'updated_at':date.isoformat()}
+                if prior and prior.get('blocker') in BLOCKERS and event.get('blocker', prior.get('blocker')) is None:
+                    from newsroom_workflow import evidence_file
+                    evidence_file(self.root, event['condition_change_evidence'])
+                state['events'][key] = {**(prior or {}), **event, 'updated_at':date.isoformat(),
+                                       'created_slot': (prior or {}).get('created_slot', lease['slot'])}
             else:
                 raise ValueError('Unknown action.')
             return {'ok':True,'status':action}
 
 def main():
-    parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=['start','status','renew','record','complete','fail'])
+    import sys
+    from newsroom_commands import dispatch, COMMANDS
+    if len(sys.argv) > 1 and sys.argv[1] in COMMANDS:
+        return dispatch(sys.argv[1:], Newsroom())
+    if len(sys.argv) > 1 and sys.argv[1] == 'save-draft':
+        from newsroom_draft import main as save_draft
+        return save_draft(sys.argv[1:])
+    parser=argparse.ArgumentParser(description=__doc__, epilog='Helpers: scan, albums, tags, internal-links, verify-anon, report, save-draft. Use COMMAND --help.')
+    parser.add_argument('action',choices=['start','manual-start','status','plan','backlog','renew','record','checkpoint','source','resources','complete','fail'])
+    parser.add_argument('--manual-reason', help='Explicit user instruction for this one manual run; never use from a heartbeat.')
     parser.add_argument('--token')
     parser.add_argument('--event',type=Path)
+    parser.add_argument('--full', action='store_true', help='Include unchanged waiting/history details (diagnostics only).')
     args=parser.parse_args()
     try:
         event=json.loads(args.event.read_text()) if args.event else None
-        result=Newsroom().run(args.action,args.token,event)
+        if args.manual_reason and args.action != 'manual-start':
+            raise ValueError('--manual-reason is only valid for manual-start.')
+        result=Newsroom().run(args.action,args.token,event,manual_reason=args.manual_reason)
+        if args.action in ('plan', 'backlog') and not args.full:
+            from newsroom_workflow import compact_plan
+            result = compact_plan(result)
         print(json.dumps(result,ensure_ascii=False,indent=2))
     except (OSError,ValueError,TypeError,KeyError) as error:
         print(json.dumps({'ok':False,'error':str(error)},ensure_ascii=False))
