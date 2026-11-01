@@ -480,6 +480,16 @@
 .admin-surface .pell-button:hover,.admin-surface .pell-button-selected{background:#e5e5e5;color:#141617}
 .admin-surface .pell-button:focus-visible{outline:2px solid var(--admin-focus-ring,#f28a57);outline-offset:-2px}
 .admin-surface .pell .pell-content{padding:16px;outline:none}
+/* Keep paragraph breaks visibly distinct from Shift+Enter line breaks. */
+.admin-surface .pell .visual-editor p{margin:0 0 1em}
+.admin-surface .pell .visual-editor :is(h1,h2,h3,h4,h5,h6){margin:1.5em 0 .75em}
+.admin-surface .pell .visual-editor :is(ul,ol,blockquote,pre){margin:0 0 1em}
+.admin-surface .pell .visual-editor :is(ul,ol){padding-inline-start:1.5em}
+.admin-surface .pell .visual-editor ul{list-style:disc}
+.admin-surface .pell .visual-editor ol{list-style:decimal}
+.admin-surface .pell .visual-editor li+li{margin-top:.25em}
+.admin-surface .pell .visual-editor>:first-child{margin-top:0}
+.admin-surface .pell .visual-editor>:last-child{margin-bottom:0}
 .admin-surface .pell .pell-content:focus-visible{box-shadow:inset 0 0 0 2px var(--admin-focus-ring,#f28a57)}
 /* One management search/filter layout; feature pages only choose a modifier. */
 .admin-surface .filterbar{display:grid;align-items:center;gap:12px;padding:12px var(--admin-card-padding);min-width:0;max-width:100%}
