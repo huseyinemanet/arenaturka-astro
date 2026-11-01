@@ -1,6 +1,6 @@
 import {parseDocument} from 'htmlparser2';
 import {textContent,removeElement} from 'domutils';
-export const ENGINE_VERSION='rules-3';
+export const ENGINE_VERSION='rules-4';
 export function normalize(value){return String(value||'').normalize('NFKC').replace(/[İIı]/g,'i').toLowerCase().replace(/[’']/g,"'").replace(/[^\p{L}\p{N}']/gu,' ').replace(/\s+/g,' ').trim();}
 export function articleText(html){const doc=parseDocument(String(html||''));const walk=node=>{for(const child of [...(node.children||[])]){if(['script','style','iframe','aside','nav','figcaption','blockquote'].includes(child.name))removeElement(child);else walk(child);}};walk(doc);return textContent(doc).replace(/\s+/g,' ').trim();}
 export function mentions(text,alias){return normalizedMentions(normalize(text),alias);}
@@ -29,6 +29,15 @@ function titleExtension(text,alias){
  }
  return '';
 }
+// Relationships are evidence even when the related game has not entered the local catalog.
+function specificLeadIdentity(intro,alias){
+ if((alias.relatedIdentities||[]).some(r=>normalize(r.name)!==alias.normalized&&mentions(intro,normalize(r.name))))return true;
+ // Unknown colon-qualified identities also fail closed without provider relationship metadata.
+ const escaped=alias.normalized.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+ const pattern=new RegExp(escaped.replace(/ /g,'\\s+')+'\\s*:\\s*','giu');
+ for(const match of intro.matchAll(pattern))if(/^[A-ZÇĞİÖŞÜ][\p{L}\p{N}]+/u.test(intro.slice(match.index+match[0].length)))return true;
+ return false;
+}
 // Providers emit evidence only. Acceptance is owned by validateDetection.
 export const ruleDetector={version:ENGINE_VERSION,detect(article,aliases){
  const body=articleText(article.content),intro=body.slice(0,600),candidates=new Map();
@@ -41,7 +50,7 @@ export const ruleDetector={version:ENGINE_VERSION,detect(article,aliases){
  const owners=new Map();for(const a of aliases){if(!owners.has(a.normalized))owners.set(a.normalized,new Set());owners.get(a.normalized).add(a.game_id);}
  const compactOwners=new Map();for(const a of aliases){const key=a.normalized.replace(/ /g,'');if(!compactOwners.has(key))compactOwners.set(key,new Set());compactOwners.get(key).add(a.game_id);}
  const supported=new Set();for(const value of [article.category,...(article.tags||[])]){const n=normalize(value);let ids=owners.get(n);
- if(String(value).startsWith('#')&&/\d$/.test(n)){const compact=n.replace(/ /g,'');const eligible=aliases.some(a=>a.normalized.includes(' ')&&/\d$/.test(a.normalized)&&a.normalized.replace(/ /g,'')===compact);if(eligible)ids=compactOwners.get(compact);}
+ if(String(value).startsWith('#')){const compact=n.replace(/ /g,'');const eligible=aliases.some(a=>a.normalized.includes(' ')&&(/\d$/.test(a.normalized)||compact.length>=8)&&a.normalized.replace(/ /g,'')===compact);if(eligible)ids=compactOwners.get(compact);}
  if(String(value).startsWith('#')&&['control','inside','stray','rust'].includes(n))continue;
  if(ids?.size===1)supported.add([...ids][0]);}
  for(const child of explicitChildren)if([article.category,...(article.tags||[])].some(v=>(child.parentAliases||[]).some(p=>normalize(p)===normalize(v))))supported.add(child.game_id);
@@ -60,12 +69,17 @@ export const ruleDetector={version:ENGINE_VERSION,detect(article,aliases){
  const patchContext=/güncelle|sürüm|yama|patch/.test(normalizedTitle+' '+normalizedIntro)&&!/devam oyunu|sequel/.test(normalizedTitle+' '+normalizedIntro);
  const patch=patchContext&&(/^[0-9]+\.[0-9]+(?:\.[0-9]+)*(?: |'|$)/.test(tail)||/^[0-9]+ (?:numarali )?(?:güncelle|sürüm|yama|patch)/.test(suffix));
  const extension=titleExtension(article.title,n);
- const unknownExtension=!!extension;
+ const knownLongerTitle=aliases.some(other=>other.game_id===alias.game_id&&other.normalized.startsWith(n+' ')&&normalizedMentions(normalizedTitle,other.normalized));
+ const unknownExtension=!!extension&&!knownLongerTitle;
  const otherEdition=['mobile','remastered','remaster','enhanced','definitive edition'].some(suffix=>normalizedMentions(normalizedIntro,n+' '+suffix));
  const namedExpansion=alias.type==='Main Game'&&/\bdlc\b|genişleme|ek paket/i.test(intro.split(/[.!?](?:\s|$)/)[0]);
- const edition=(editionNumber&&!dated&&!patch)||unknownExtension||namedExpansion||otherEdition;
- const evidence={gameId:alias.game_id,alias:n,title:!!title,lead:!!lead,count,category,tags,collision,contextSupported,identityBlocked:edition,eligible:!collision&&!edition&&contextSupported&&title&&subject&&!!lead};
- const prior=candidates.get(alias.game_id);if(!prior||Number(evidence.eligible)>Number(prior.eligible)||title&&!prior.title)candidates.set(alias.game_id,evidence);
+ const edition=(editionNumber&&!dated&&!patch&&!knownLongerTitle)||unknownExtension||namedExpansion||otherEdition||specificLeadIdentity(intro,alias);
+ const evidence={gameId:alias.game_id,alias:n,title:!!title,lead:!!lead,count,category,tags,subject,collision,contextSupported,identityBlocked:edition,eligible:!collision&&!edition&&contextSupported&&title&&subject&&!!lead};
+ const prior=candidates.get(alias.game_id);
+ // Union evidence across provider/local-verified aliases of one identity, never across games.
+ const merged=prior?{...prior,aliases:[...prior.aliases,n],title:prior.title||!!title,lead:prior.lead||!!lead,subject:prior.subject||subject,tags:prior.tags||tags,contextSupported:prior.contextSupported||contextSupported,collision:prior.collision||collision,identityBlocked:prior.identityBlocked||(!!title&&edition)||specificLeadIdentity(intro,alias)}:{...evidence,aliases:[n],identityBlocked:(!!title&&edition)||specificLeadIdentity(intro,alias)};
+ merged.eligible=!merged.collision&&!merged.identityBlocked&&merged.contextSupported&&merged.title&&merged.subject&&merged.lead;
+ candidates.set(alias.game_id,merged);
  }
  const comparison=/\bvs\b|\band\b|collection|koleksiyon|bir arada|versus|karşılaştır|oyun listesi|satış listesi|[0-9]+ oyun|sekiz oyun|dokuz oyun/i.test(String(article.title||''))||/\s(?:ve|ile)\s+[A-ZÇĞİÖŞÜ][\p{L}\p{N}]+/u.test(String(article.title||''));
  return {engine:this.version,candidates:[...candidates.values()],queries:discoveryQueries(article),comparison};

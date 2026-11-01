@@ -231,3 +231,35 @@ test('Unknown title extensions remain unsafe when the lead starts with a studio;
  for(const [title,content] of [['Silver Palace Forever yeni haber','Studio, Silver Palace Forever duyurusunu yaptı.'],['Silver Palace yeni haber','Studio, Silver Palace ve Silver Palace Mobile için yeni özellik açıkladı.']])assert.equal(validateDetection(ruleDetector.detect({title,content,tags:['Silver Palace']},aliases)).gameId,null);
  assert.equal(validateDetection(ruleDetector.detect({title:'Silver Palace, Studio için satış rekoru kırdı',content:'Silver Palace satış rekoru kırdı.',tags:['Silver Palace']},aliases)).gameId,1);
 });
+
+test('Exact-name fallback persists across cycles, uses another rate slot and never retries indefinitely',async()=>{
+ const p=post('Exact Meadow yeni haber','Exact Meadow yeni haber');await cycle({client:{configured:false}});
+ run('UPDATE game_runtime SET engine=?,applied_epoch=catalog_epoch,backfill_after=backfill_max,next_api_at=0',ENGINE_VERSION);
+ run('UPDATE game_candidates SET next_at=?',Date.now()+86400000);
+ const c=one("SELECT * FROM game_candidates WHERE normalized='exact meadow'");run('UPDATE game_candidates SET next_at=0 WHERE id=?',c.id);
+ const now=Date.now(),calls=[];const client={configured:true,supportsExactSearch:true,games:async(query,options)=>{calls.push(options);return [];}};
+ await cycle({now,client});assert.equal(one('SELECT exact_search FROM game_candidates WHERE id=?',c.id).exact_search,1);assert.equal(calls.length,1);
+ await cycle({now:now+500,client});assert.equal(calls.length,1);
+ await cycle({now:now+1000,client});assert.equal(calls.length,2);assert.equal(calls[1].exact,true);
+ const final=one('SELECT * FROM game_candidates WHERE id=?',c.id);assert.equal(final.exact_search,0);assert.equal(final.status,'not_found');assert.equal(final.next_at,now+1000+7*86400000);
+});
+
+test('Remake relationships invalidate existing matches without erasing verified aliases',()=>{
+ const base={id:9930,name:'Quiet Valley',url:'https://www.igdb.com/games/quiet-valley',metadata:{type:'Main Game'}};
+ const id=atomic(db,()=>putGame(db,base));atomic(db,()=>addVerifiedAlias(db,id,'Quiet V','tester'));
+ const epoch=one('SELECT catalog_epoch FROM game_runtime').catalog_epoch;
+ atomic(db,()=>putGame(db,{...base,metadata:{...base.metadata,relatedIdentities:[{id:9931,name:'Quiet Valley: Dawn',kind:'remakes'}]}}));
+ assert.equal(one('SELECT catalog_epoch FROM game_runtime').catalog_epoch,epoch+1);
+ assert(one("SELECT 1 FROM game_aliases WHERE game_id=? AND source='local_verified'",id));
+});
+
+test('Exact-search phase survives a provider outage and resumes without repeating fuzzy search',async()=>{
+ const p=post('Exact Harbor yeni haber','Exact Harbor yeni haber');await cycle({client:{configured:false}});
+ run('UPDATE game_runtime SET engine=?,applied_epoch=catalog_epoch,backfill_after=backfill_max,next_api_at=0',ENGINE_VERSION);
+ run('UPDATE game_candidates SET next_at=?',Date.now()+86400000);
+ const c=one("SELECT * FROM game_candidates WHERE normalized='exact harbor'");run('UPDATE game_candidates SET next_at=0,exact_search=1 WHERE id=?',c.id);
+ const now=Date.now();await cycle({now,client:{configured:true,supportsExactSearch:true,games:async(_query,options)=>{assert.equal(options.exact,true);throw Object.assign(new Error('offline'),{status:503});}}});
+ const interrupted=one('SELECT * FROM game_candidates WHERE id=?',c.id);assert.equal(interrupted.exact_search,1);assert.equal(interrupted.status,'error');
+ await cycle({now:interrupted.next_at,client:{configured:true,supportsExactSearch:true,games:async(_query,options)=>{assert.equal(options.exact,true);return [];}}});
+ assert.equal(one('SELECT exact_search FROM game_candidates WHERE id=?',c.id).exact_search,0);
+});

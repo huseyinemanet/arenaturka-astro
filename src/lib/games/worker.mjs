@@ -67,8 +67,12 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  let reserved=false;queue.commit(job,{},()=>{const r=db.prepare('SELECT next_api_at FROM game_runtime WHERE id=1').get();if(r.next_api_at<=now){db.prepare('UPDATE game_runtime SET next_api_at=? WHERE id=1').run(now+1000);reserved=true;}});
  if(!reserved)return commit(()=>{});
  try{
- const response=await api.games(candidate?candidate.query:refresh.igdb_id);
+ const response=await api.games(candidate?candidate.query:refresh.igdb_id,{exact:!!candidate?.exact_search});
  if(response.tokenReady)return commit(()=>{});
+ // One fallback per search attempt, in a separate persisted/rate-limited worker cycle.
+ if(candidate&&api.supportsExactSearch&&!candidate.exact_search&&!exactRows(response,candidate.query).length)return commit(()=>{
+ db.prepare("UPDATE game_candidates SET exact_search=1,status='pending',error='exact-search-pending',next_at=? WHERE id=?").run(now+1000,candidate.id);
+ });
  const linked=candidate?db.prepare("SELECT cp.post_id FROM game_candidate_posts cp JOIN game_match_state s ON s.post_id=cp.post_id WHERE cp.candidate_id=? AND s.mode='auto' ORDER BY cp.post_id DESC LIMIT 20").all(candidate.id).map(r=>loadArticle(db,r.post_id)).filter(Boolean):[];
  const game=candidate?selectExact(response,candidate.query,linked,detector):response.length===1?decodeGame(response[0]):null;
  // A real provider record alone is not proof of the article's subject.
@@ -82,8 +86,8 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
 
  return commit(()=>{
  if(game&&candidate&&supporting.length&&!supporting.some(a=>db.prepare("SELECT 1 FROM content_versions v JOIN game_match_state s ON s.post_id=v.entity_id JOIN game_candidate_posts cp ON cp.post_id=s.post_id WHERE v.kind='post' AND v.entity_id=? AND v.version=? AND v.deleted=0 AND s.mode='auto' AND s.generation=? AND s.control_version=? AND cp.candidate_id=?").get(a.id,a.version,a.generation,a.controlVersion,candidate.id)))return;
- if(game&&(!candidate||supporting.length)){const id=putGame(db,game,now);if(candidate){db.prepare("UPDATE game_candidates SET status='resolved',game_id=?,error='',failures=0 WHERE id=?").run(id,candidate.id);db.prepare("UPDATE game_match_state SET generation=generation+1,status='pending',priority=1 WHERE mode='auto' AND post_id IN (SELECT post_id FROM game_candidate_posts WHERE candidate_id=?)").run(candidate.id);}}
- else if(candidate){const matches=exactRows(response,candidate.query);const status=game?'context_rejected':matches.length>1?'ambiguous':matches.length?'context_rejected':'not_found';const days=status==='not_found'?[7,30,90][Math.min(candidate.attempts,2)]:status==='ambiguous'?30:90;const reason=status==='not_found'?'no-exact-result':status==='ambiguous'?'conflicting-provider-records':'context-unverified';db.prepare("UPDATE game_candidates SET status=?,attempts=attempts+1,next_at=?,error=?,failures=0 WHERE id=?").run(status,now+days*DAY,reason,candidate.id);}
+ if(game&&(!candidate||supporting.length)){const id=putGame(db,game,now);if(candidate){db.prepare("UPDATE game_candidates SET status='resolved',exact_search=0,game_id=?,error='',failures=0 WHERE id=?").run(id,candidate.id);db.prepare("UPDATE game_match_state SET generation=generation+1,status='pending',priority=1 WHERE mode='auto' AND post_id IN (SELECT post_id FROM game_candidate_posts WHERE candidate_id=?)").run(candidate.id);}}
+ else if(candidate){const matches=exactRows(response,candidate.query);const status=game?'context_rejected':matches.length>1?'ambiguous':matches.length?'context_rejected':'not_found';const days=status==='not_found'?[7,30,90][Math.min(candidate.attempts,2)]:status==='ambiguous'?30:90;const reason=status==='not_found'?'no-exact-result':status==='ambiguous'?'conflicting-provider-records':'context-unverified';db.prepare("UPDATE game_candidates SET status=?,exact_search=0,attempts=attempts+1,next_at=?,error=?,failures=0 WHERE id=?").run(status,now+days*DAY,reason,candidate.id);}
  else db.prepare('UPDATE games SET next_at=? WHERE id=?').run(now+7*DAY,refresh.id);
  });
  }catch(error){return commit(()=>{

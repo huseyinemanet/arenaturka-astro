@@ -6,6 +6,7 @@ if(!output)throw Error('Usage: node scripts/summarize-game-discovery-independent
 const bytes=readFileSync(labelsPath),registration=JSON.parse(bytes),run=JSON.parse(readFileSync(runPath));
 assert.equal(createHash('sha256').update(bytes).digest('hex'),run.preRegistrationHash);
 assert.equal(registration.engineSourceHash,run.engineSourceHash);assert.equal(run.visibility,0);
+assert.equal((run.replayMisses||[]).length,0,'Incomplete replay cannot be scored');
 const gold=new Map(registration.articles.map(r=>[r.id,r]));assert.equal(run.results.length,gold.size);assert.equal(new Set(run.results.map(r=>r.id)).size,gold.size);
 const blank=()=>({n:0,eligible:0,providerResolved:0,correct:0,wrong:0,missed:0,unnecessary:0,correctAbstention:0,unscorableCard:0,apiTouching:0,apiAllocated:0});
 const categories=Object.fromEntries(['single','dlc','update','sequel','comparison','industry'].map(k=>[k,blank()]));const total=blank();
@@ -34,5 +35,5 @@ for(const c of Object.values(categories)){
 assert(Math.abs(Object.values(categories).reduce((n,c)=>n+c.apiAllocated,0)+commonRequests-run.requests)<1e-8);
 total.apiTouching=run.requests;total.apiAllocated=run.requests;
 total.coverage=total.correct/total.eligible;total.resolvableCoverage=total.correct/total.providerResolved;total.precision=total.correct/(total.correct+total.wrong+total.unnecessary);total.falsePositives=total.wrong+total.unnecessary;
-const report={registrationHash:run.preRegistrationHash,engineSourceHash:run.engineSourceHash,sourceCommit:registration.sourceCommit,started:run.started,seconds:run.seconds,requests:run.requests,commonRequests,errors:run.errors,limited:run.limited,visibility:run.visibility,catalogGames:run.catalog.length,total,categories,results};
+const report={measurement:run.measurement||'real-igdb',actualHttpRequests:run.measurement==='recorded-response-replay'?0:run.requests,exactFallback:run.exactFallback,registrationHash:run.preRegistrationHash,engineSourceHash:run.engineSourceHash,sourceCommit:registration.sourceCommit,started:run.started,seconds:run.seconds,requests:run.requests,commonRequests,errors:run.errors,limited:run.limited,visibility:run.visibility,catalogGames:run.catalog.length,total,categories,results};
 writeFileSync(output,JSON.stringify(report,null,2)+'\n');console.log(JSON.stringify({total,categories,requests:run.requests,commonRequests},null,2));

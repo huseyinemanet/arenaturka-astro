@@ -28,7 +28,7 @@ try{
  }
  assert.equal(db.prepare('SELECT COUNT(*) n FROM games').get().n,0);
  const api=createIGDB({onRequest:status=>requests.push(status)});assert(api.configured,'IGDB credentials must be supplied privately');
- const client={configured:true,async games(query){const rows=await api.games(query);if(Array.isArray(rows))searches.push({query,rows});return rows;}};
+ const client={configured:true,supportsExactSearch:api.supportsExactSearch,async games(query,options){const rows=await api.games(query,options);if(Array.isArray(rows))searches.push({query,rows});return rows;}};
  let cycles=0;
  while(cycles++<2000){
  assert(requests.length<200,'API budget exceeded');assert(Date.now()-started<600000,'Sample timeout');

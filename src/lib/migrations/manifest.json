@@ -132,6 +132,12 @@
       "name": "0022-game-discovery-scheduling.mjs",
       "checksum": "8a4ded2b64e0f3e97a2e97cd1035a72e8d5aec61186c03880cceb499e62e3d17",
       "minimumReaderVersion": 15
+    },
+    {
+      "version": 23,
+      "name": "0023-game-exact-search.mjs",
+      "checksum": "4b106067a4a434bd62c59d355cdeb1bdc678948b6d1b6370b62b0a561b96dbb2",
+      "minimumReaderVersion": 15
     }
   ]
 }

@@ -1,0 +1,3590 @@
+{
+  "description": "Previously used independent100 now development regression. Lead text only; fixed provider records, not cold discovery. Expected identities unchanged.",
+  "rows": [
+    {
+      "id": 386,
+      "name": "Final Fantasy XIV Online",
+      "url": "https://www.igdb.com/games/final-fantasy-xiv-online--1",
+      "alternative_names": [
+        {
+          "id": 49480,
+          "name": "Final Fantasy XIV: A Realm Reborn"
+        },
+        {
+          "id": 62787,
+          "name": "FFXIV"
+        },
+        {
+          "id": 62788,
+          "name": "FF14"
+        },
+        {
+          "id": 62789,
+          "name": "Final Fantasy 14 Online"
+        },
+        {
+          "id": 62790,
+          "name": "Final Fantasy 14"
+        },
+        {
+          "id": 62791,
+          "name": "FINAL FANTASY XIV ONLINE"
+        },
+        {
+          "id": 161297,
+          "name": "Final Fantasy XIV"
+        },
+        {
+          "id": 178301,
+          "name": "ffxivboot.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "expansions": [
+        {
+          "id": 112412,
+          "name": "Final Fantasy XIV: Shadowbringers"
+        },
+        {
+          "id": 259338,
+          "name": "Final Fantasy XIV: Dawntrail"
+        },
+        {
+          "id": 14723,
+          "name": "Final Fantasy XIV: Heavensward"
+        },
+        {
+          "id": 143232,
+          "name": "Final Fantasy XIV: Endwalker"
+        },
+        {
+          "id": 399337,
+          "name": "Final Fantasy XIV: Evercold"
+        },
+        {
+          "id": 26625,
+          "name": "Final Fantasy XIV: Stormblood"
+        }
+      ]
+    },
+    {
+      "id": 1081,
+      "name": "The Elder Scrolls Online",
+      "url": "https://www.igdb.com/games/the-elder-scrolls-online",
+      "alternative_names": [
+        {
+          "id": 35687,
+          "name": "上古卷轴在线"
+        },
+        {
+          "id": 13146,
+          "name": "Elder Scrolls MMO"
+        },
+        {
+          "id": 35685,
+          "name": "TESO"
+        },
+        {
+          "id": 126636,
+          "name": "The Elder Scrolls® Online"
+        },
+        {
+          "id": 178210,
+          "name": "zosSteamStarter.exe"
+        },
+        {
+          "id": 292738,
+          "name": "Elder Scrolls: Online"
+        },
+        {
+          "id": 290010,
+          "name": "ESO"
+        },
+        {
+          "id": 293041,
+          "name": "TES Online"
+        },
+        {
+          "id": 291495,
+          "name": "The Elder Scrolls Online: Tamriel Unlimited"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "expansions": [
+        {
+          "id": 128442,
+          "name": "The Elder Scrolls Online: Greymoor"
+        },
+        {
+          "id": 143024,
+          "name": "The Elder Scrolls Online: Blackwood"
+        },
+        {
+          "id": 283120,
+          "name": "The Elder Scrolls Online: Gold Road"
+        },
+        {
+          "id": 95058,
+          "name": "The Elder Scrolls Online: Summerset"
+        },
+        {
+          "id": 113996,
+          "name": "The Elder Scrolls Online: Elsweyr"
+        },
+        {
+          "id": 27030,
+          "name": "The Elder Scrolls Online: Morrowind"
+        },
+        {
+          "id": 195342,
+          "name": "The Elder Scrolls Online: High Isle"
+        },
+        {
+          "id": 233587,
+          "name": "The Elder Scrolls Online: Necrom"
+        }
+      ],
+      "dlcs": [
+        {
+          "id": 80011,
+          "name": "The Elder Scrolls Online: Dragon Bones"
+        },
+        {
+          "id": 335415,
+          "name": "The Elder Scrolls Online: Fallen Banners"
+        },
+        {
+          "id": 180605,
+          "name": "The Elder Scrolls Online: Deadlands"
+        },
+        {
+          "id": 237337,
+          "name": "The Elder Scrolls Online: Ascending Tide"
+        },
+        {
+          "id": 343636,
+          "name": "The Elder Scrolls Online: Seasons of the Worm Cult"
+        },
+        {
+          "id": 135827,
+          "name": "The Elder Scrolls Online: Stonethorn"
+        },
+        {
+          "id": 296825,
+          "name": "The Elder Scrolls Online: Scions of Ithelia"
+        },
+        {
+          "id": 63873,
+          "name": "The Elder Scrolls Online: Horns of the Reach"
+        },
+        {
+          "id": 117156,
+          "name": "The Elder Scrolls Online: Imperial City"
+        },
+        {
+          "id": 111297,
+          "name": "The Elder Scrolls Online: Murkmire"
+        },
+        {
+          "id": 361156,
+          "name": "The Elder Scrolls Online: Feast of Shadows"
+        },
+        {
+          "id": 116150,
+          "name": "The Elder Scrolls Online: Wrathstone"
+        },
+        {
+          "id": 180615,
+          "name": "The Elder Scrolls Online: Waking Flame"
+        },
+        {
+          "id": 251417,
+          "name": "The Elder Scrolls Online: Scribes of Fate"
+        },
+        {
+          "id": 128443,
+          "name": "The Elder Scrolls Online: Harrowstorm"
+        },
+        {
+          "id": 121725,
+          "name": "The Elder Scrolls Online: Thieves Guild"
+        },
+        {
+          "id": 119326,
+          "name": "The Elder Scrolls Online: Scalebreaker"
+        },
+        {
+          "id": 180622,
+          "name": "The Elder Scrolls Online: Flames of Ambition"
+        },
+        {
+          "id": 119327,
+          "name": "The Elder Scrolls Online: Dragonhold"
+        },
+        {
+          "id": 237335,
+          "name": "The Elder Scrolls Online: Clockwork City"
+        },
+        {
+          "id": 237336,
+          "name": "The Elder Scrolls Online: Markarth"
+        },
+        {
+          "id": 128473,
+          "name": "The Elder Scrolls Online: Dark Brotherhood"
+        },
+        {
+          "id": 237338,
+          "name": "The Elder Scrolls Online: Lost Depths"
+        },
+        {
+          "id": 128476,
+          "name": "The Elder Scrolls Online: Shadows of the Hist"
+        },
+        {
+          "id": 237340,
+          "name": "The Elder Scrolls Online: Firesong"
+        },
+        {
+          "id": 23477,
+          "name": "The Elder Scrolls Online: Orsinium"
+        },
+        {
+          "id": 107018,
+          "name": "The Elder Scrolls Online: Wolfhunter"
+        }
+      ]
+    },
+    {
+      "id": 1877,
+      "name": "Cyberpunk 2077",
+      "url": "https://www.igdb.com/games/cyberpunk-2077",
+      "alternative_names": [
+        {
+          "id": 71590,
+          "name": "赛博朋克2077"
+        },
+        {
+          "id": 71591,
+          "name": "電馭叛客2077"
+        },
+        {
+          "id": 71593,
+          "name": "Киберпанк 2077"
+        },
+        {
+          "id": 53534,
+          "name": "사펑"
+        },
+        {
+          "id": 282431,
+          "name": "サイバーパンク2077"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "expansions": [
+        {
+          "id": 215769,
+          "name": "Cyberpunk 2077: Phantom Liberty"
+        }
+      ]
+    },
+    {
+      "id": 2165,
+      "name": "War Thunder",
+      "url": "https://www.igdb.com/games/war-thunder",
+      "alternative_names": [
+        {
+          "id": 178306,
+          "name": "launcher.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "dlcs": [
+        {
+          "id": 156104,
+          "name": "War Thunder: Reaper Pack"
+        }
+      ]
+    },
+    {
+      "id": 3070,
+      "name": "Euro Truck Simulator 2",
+      "url": "https://www.igdb.com/games/euro-truck-simulator-2",
+      "alternative_names": [
+        {
+          "id": 9017,
+          "name": "ets2"
+        },
+        {
+          "id": 37462,
+          "name": "ETS 2"
+        },
+        {
+          "id": 59040,
+          "name": "欧洲卡车模拟2"
+        },
+        {
+          "id": 59042,
+          "name": "歐洲卡車模擬2"
+        },
+        {
+          "id": 179806,
+          "name": "eurotrucks2.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "expansions": [
+        {
+          "id": 349765,
+          "name": "Euro Truck Simulator 2: Iceland"
+        },
+        {
+          "id": 398433,
+          "name": "Euro Truck Simulator 2: Soul of Anatolia"
+        },
+        {
+          "id": 76432,
+          "name": "Euro Truck Simulator 2: Italia"
+        },
+        {
+          "id": 284138,
+          "name": "Euro Truck Simulator 2: Nordic Horizons"
+        },
+        {
+          "id": 125011,
+          "name": "Euro Truck Simulator 2: Beyond the Baltic Sea"
+        },
+        {
+          "id": 349790,
+          "name": "Euro Truck Simulator 2: Coaches"
+        },
+        {
+          "id": 274881,
+          "name": "Euro Truck Simulator 2: Greece"
+        },
+        {
+          "id": 118305,
+          "name": "Euro Truck Simulator 2: Road to the Black Sea"
+        },
+        {
+          "id": 165013,
+          "name": "Euro Truck Simulator 2: Heart of Russia"
+        },
+        {
+          "id": 375302,
+          "name": "Euro Truck Simulator 2: Isle of Ireland"
+        },
+        {
+          "id": 26252,
+          "name": "Euro Truck Simulator 2: Going East"
+        },
+        {
+          "id": 26253,
+          "name": "Euro Truck Simulator 2: Scandinavia"
+        },
+        {
+          "id": 26254,
+          "name": "Euro Truck Simulator 2: Vive La France"
+        },
+        {
+          "id": 145585,
+          "name": "Euro Truck Simulator 2: Iberia"
+        },
+        {
+          "id": 204244,
+          "name": "Euro Truck Simulator 2: West Balkans"
+        }
+      ],
+      "dlcs": [
+        {
+          "id": 125025,
+          "name": "Euro Truck Simulator 2: Special Transport"
+        },
+        {
+          "id": 311995,
+          "name": "Euro Truck Simulator 2: Renault Trucks E-Tech T"
+        },
+        {
+          "id": 136172,
+          "name": "Euro Truck Simulator 2: Heavy Cargo"
+        },
+        {
+          "id": 277585,
+          "name": "Euro Truck Simulator 2: DAF XD"
+        }
+      ]
+    },
+    {
+      "id": 3189,
+      "name": "Project Zomboid",
+      "url": "https://www.igdb.com/games/project-zomboid",
+      "alternative_names": [
+        {
+          "id": 31009,
+          "name": "PZ"
+        },
+        {
+          "id": 141045,
+          "name": "프로젝트 좀보이드"
+        },
+        {
+          "id": 178175,
+          "name": "ProjectZomboid32.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 3277,
+      "name": "Rust",
+      "url": "https://www.igdb.com/games/rust",
+      "alternative_names": [
+        {
+          "id": 87006,
+          "name": "러스트"
+        },
+        {
+          "id": 178304,
+          "name": "rust.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "dlcs": [
+        {
+          "id": 401308,
+          "name": "Rust: Sunburn Pack"
+        },
+        {
+          "id": 154246,
+          "name": "Rust: Voice Props Pack"
+        }
+      ]
+    },
+    {
+      "id": 6292,
+      "name": "Black Desert",
+      "url": "https://www.igdb.com/games/black-desert",
+      "alternative_names": [
+        {
+          "id": 49514,
+          "name": "Black Desert Online Remastered"
+        },
+        {
+          "id": 78716,
+          "name": "Black Desert Online"
+        },
+        {
+          "id": 30608,
+          "name": "Schwarze Wüste Online Remastered"
+        },
+        {
+          "id": 66715,
+          "name": "黑色沙漠"
+        },
+        {
+          "id": 66716,
+          "name": "BDO Remastered"
+        },
+        {
+          "id": 66717,
+          "name": "黑色沙漠：Remastered"
+        },
+        {
+          "id": 66720,
+          "name": "BDO"
+        },
+        {
+          "id": 85823,
+          "name": "검은사막 리마스터"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 11312,
+      "name": "Romancing SaGa 2",
+      "url": "https://www.igdb.com/games/romancing-saga-2",
+      "alternative_names": [
+        {
+          "id": 144075,
+          "name": "Romanshingu Sa Ga Tsū"
+        },
+        {
+          "id": 244066,
+          "name": "rs2.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "remakes": [
+        {
+          "id": 306154,
+          "name": "Romancing SaGa 2: Revenge of the Seven"
+        }
+      ]
+    },
+    {
+      "id": 14754,
+      "name": "Ace Combat Zero: The Belkan War",
+      "url": "https://www.igdb.com/games/ace-combat-zero-the-belkan-war",
+      "alternative_names": [
+        {
+          "id": 75575,
+          "name": "ACZ"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 17832,
+      "name": "Don't Starve Together",
+      "url": "https://www.igdb.com/games/dont-starve-together",
+      "alternative_names": [
+        {
+          "id": 186985,
+          "name": "dontstarve_steam_x64.exe"
+        },
+        {
+          "id": 278246,
+          "name": "DST"
+        }
+      ],
+      "game_type": {
+        "id": 4,
+        "type": "Standalone Expansion"
+      },
+      "parent_game": {
+        "id": 3152,
+        "alternative_names": [
+          {
+            "id": 186830,
+            "name": "dontstarve_steam.exe"
+          }
+        ],
+        "name": "Don't Starve"
+      }
+    },
+    {
+      "id": 18866,
+      "name": "Dead by Daylight",
+      "url": "https://www.igdb.com/games/dead-by-daylight",
+      "alternative_names": [
+        {
+          "id": 37455,
+          "name": "DBD"
+        },
+        {
+          "id": 37636,
+          "name": "死于日光"
+        },
+        {
+          "id": 86568,
+          "name": "데바데"
+        },
+        {
+          "id": 97342,
+          "name": "黎明死線"
+        },
+        {
+          "id": 156610,
+          "name": "黎明杀机"
+        },
+        {
+          "id": 178219,
+          "name": "DeadByDaylight.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "dlcs": [
+        {
+          "id": 358407,
+          "name": "Dead by Daylight: The Walking Dead"
+        },
+        {
+          "id": 129471,
+          "name": "Dead by Daylight: The Saw Chapter"
+        },
+        {
+          "id": 76226,
+          "name": "Dead by Daylight: A Nightmare on Elm Street"
+        },
+        {
+          "id": 358409,
+          "name": "Dead by Daylight: The Walking Dead - Daryl Dixon"
+        },
+        {
+          "id": 358415,
+          "name": "Dead by Daylight: Silent Hill - James Sunderland"
+        },
+        {
+          "id": 301204,
+          "name": "Dead by Daylight: Endless Hunt Pack"
+        },
+        {
+          "id": 358419,
+          "name": "Dead by Daylight: Resident Evil - Chris Redfield"
+        },
+        {
+          "id": 129474,
+          "name": "Dead by Daylight: Cursed Legacy Chapter"
+        },
+        {
+          "id": 358410,
+          "name": "Dead by Daylight: Stranger Things - Jonathan Byers"
+        },
+        {
+          "id": 76225,
+          "name": "Dead by Daylight: Leatherface"
+        },
+        {
+          "id": 252477,
+          "name": "Dead by Daylight: Nicolas Cage"
+        },
+        {
+          "id": 308596,
+          "name": "Dead by Daylight: Tomb Raider Chapter"
+        },
+        {
+          "id": 212662,
+          "name": "Dead by Daylight: Resident Evil - Project W"
+        },
+        {
+          "id": 129473,
+          "name": "Dead by Daylight: Stranger Things Chapter"
+        },
+        {
+          "id": 203959,
+          "name": "Dead by Daylight: Roots of Dread"
+        },
+        {
+          "id": 369789,
+          "name": "Dead by Daylight: Sinister Grace"
+        },
+        {
+          "id": 156230,
+          "name": "Dead by Daylight: Silent Hill Chapter"
+        },
+        {
+          "id": 338122,
+          "name": "Dead by Daylight: Tokyo Ghoul"
+        },
+        {
+          "id": 342802,
+          "name": "Dead by Daylight: Steady Pulse"
+        },
+        {
+          "id": 129406,
+          "name": "Dead by Daylight: Curtain Call Chapter"
+        },
+        {
+          "id": 120510,
+          "name": "Dead by Daylight: Ghost Face"
+        },
+        {
+          "id": 325776,
+          "name": "Dead By Daylight: Doomed Course"
+        },
+        {
+          "id": 129475,
+          "name": "Dead by Daylight: Ash vs Evil Dead"
+        },
+        {
+          "id": 129472,
+          "name": "Dead by Daylight: Darkness Among Us Chapter"
+        },
+        {
+          "id": 420825,
+          "name": "Dead by Daylight: Chorus of Sin"
+        },
+        {
+          "id": 167819,
+          "name": "Dead by Daylight: Hellraiser Chapter"
+        },
+        {
+          "id": 193520,
+          "name": "Dead by Daylight: Portrait of a Murder Chapter"
+        },
+        {
+          "id": 290845,
+          "name": "Dead by Daylight: All Things Wicked Chapter"
+        },
+        {
+          "id": 388693,
+          "name": "Dead by Daylight: Stranger Things Chapter 2"
+        },
+        {
+          "id": 350030,
+          "name": "Dead by Daylight: Five Nights at Freddy's"
+        },
+        {
+          "id": 300809,
+          "name": "Dead by Daylight: Castlevania Chapter"
+        },
+        {
+          "id": 227635,
+          "name": "Dead by Daylight: Forged in Fog Chapter"
+        },
+        {
+          "id": 358411,
+          "name": "Dead by Daylight: Silent Hill - Lisa Garland"
+        },
+        {
+          "id": 284709,
+          "name": "Dead by Daylight: Alan Wake Chapter"
+        },
+        {
+          "id": 358413,
+          "name": "Dead by Daylight: Silent Hill - Cybil Bennett"
+        },
+        {
+          "id": 76222,
+          "name": "Dead by Daylight: Of Flesh and Mud Chapter"
+        },
+        {
+          "id": 76223,
+          "name": "Dead by Daylight: Spark of Madness Chapter"
+        },
+        {
+          "id": 129407,
+          "name": "Dead by Daylight: Demise of the Faithful Chapter"
+        },
+        {
+          "id": 154343,
+          "name": "Dead by Daylight: Chains of Hate Chapter"
+        },
+        {
+          "id": 241319,
+          "name": "Dead by Daylight: Tools of Torment Chapter"
+        },
+        {
+          "id": 278424,
+          "name": "Dead by Daylight: Chucky Chapter"
+        },
+        {
+          "id": 358416,
+          "name": "Dead by Daylight: Resident Evil - Claire Redfield"
+        },
+        {
+          "id": 154345,
+          "name": "Dead by Daylight: Descend Beyond Chapter"
+        },
+        {
+          "id": 152483,
+          "name": "Dead by Daylight: Resident Evil Chapter"
+        },
+        {
+          "id": 263939,
+          "name": "Dead by Daylight: Alien Chapter Pack"
+        },
+        {
+          "id": 154346,
+          "name": "Dead by Daylight: All-Kill Chapter"
+        },
+        {
+          "id": 285698,
+          "name": "Dead by Daylight: Maddening Darkness Pack"
+        },
+        {
+          "id": 358418,
+          "name": "Dead by Daylight: Resident Evil - Sheva Alomar"
+        },
+        {
+          "id": 253114,
+          "name": "Dead by Daylight: End Transmission"
+        },
+        {
+          "id": 168867,
+          "name": "Dead by Daylight: A Binding of Kin Chapter"
+        },
+        {
+          "id": 193756,
+          "name": "Dead by Daylight: Hour of the Witch Chapter"
+        },
+        {
+          "id": 358420,
+          "name": "Dead by Daylight: Resident Evil - Carlos Oliveira"
+        },
+        {
+          "id": 358421,
+          "name": "Dead by Daylight: Resident Evil - Hunk"
+        },
+        {
+          "id": 407237,
+          "name": "Dead by Daylight: Jason"
+        },
+        {
+          "id": 195822,
+          "name": "Dead by Daylight: Sadako Rising Chapter"
+        },
+        {
+          "id": 300798,
+          "name": "Dead by Daylight: Dungeons & Dragons"
+        },
+        {
+          "id": 129470,
+          "name": "Dead by Daylight: Shattered Bloodline Chapter"
+        },
+        {
+          "id": 76221,
+          "name": "Dead by Daylight: The Halloween Chapter"
+        }
+      ]
+    },
+    {
+      "id": 19795,
+      "name": "Knight Online",
+      "url": "https://www.igdb.com/games/knight-online",
+      "alternative_names": [
+        {
+          "id": 90522,
+          "name": "나이트 온라인"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 38029,
+      "name": "Zula",
+      "url": "https://www.igdb.com/games/zula",
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 55029,
+      "name": "Age of Empires IV",
+      "url": "https://www.igdb.com/games/age-of-empires-iv",
+      "alternative_names": [
+        {
+          "id": 58764,
+          "name": "Age of Empires 4"
+        },
+        {
+          "id": 58765,
+          "name": "AOE4"
+        },
+        {
+          "id": 77345,
+          "name": "에이지 오브 엠파이어 4"
+        },
+        {
+          "id": 181880,
+          "name": "RelicCardinal.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "expansions": [
+        {
+          "id": 405077,
+          "name": "Age of Empires IV: Raiders of the North"
+        },
+        {
+          "id": 361886,
+          "name": "Age of Empires IV: Dynasties of the East"
+        }
+      ],
+      "dlcs": [
+        {
+          "id": 262704,
+          "name": "Age of Empires IV: The Sultans Ascend"
+        },
+        {
+          "id": 341814,
+          "name": "Age of Empires IV: Knights of Cross and Rose"
+        },
+        {
+          "id": 400928,
+          "name": "Age of Empires IV: Yue Fei's Legacy"
+        }
+      ]
+    },
+    {
+      "id": 70985,
+      "name": "Conqueror's Blade",
+      "url": "https://www.igdb.com/games/conquerors-blade",
+      "alternative_names": [
+        {
+          "id": 180405,
+          "name": "proven_ground_client.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "dlcs": [
+        {
+          "id": 168184,
+          "name": "Conqueror's Blade: Hounds of War"
+        },
+        {
+          "id": 297098,
+          "name": "Conqueror's Blade: Battle Pass - Dragonrise"
+        }
+      ]
+    },
+    {
+      "id": 114795,
+      "name": "Apex Legends",
+      "url": "https://www.igdb.com/games/apex-legends",
+      "alternative_names": [
+        {
+          "id": 30491,
+          "name": "Apex 英雄"
+        },
+        {
+          "id": 50345,
+          "name": "에이펙스 레전드"
+        },
+        {
+          "id": 139709,
+          "name": "エーペックスレジェンズ"
+        },
+        {
+          "id": 177616,
+          "name": "Apex"
+        },
+        {
+          "id": 178215,
+          "name": "start_protected_game.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "dlcs": [
+        {
+          "id": 148173,
+          "name": "Apex Legends: Mirage Edition"
+        },
+        {
+          "id": 136065,
+          "name": "Apex Legends: Lifeline and Bloodhound Double Pack"
+        },
+        {
+          "id": 136063,
+          "name": "Apex Legends: Lifeline Edition"
+        },
+        {
+          "id": 136064,
+          "name": "Apex Legends: Bloodhound Edition"
+        },
+        {
+          "id": 136188,
+          "name": "Apex Legends: Octane Edition"
+        },
+        {
+          "id": 179296,
+          "name": "Apex Legends: Loba Edition"
+        },
+        {
+          "id": 146158,
+          "name": "Apex Legends: Gibraltar Edition"
+        }
+      ]
+    },
+    {
+      "id": 117297,
+      "name": "Aion 2",
+      "url": "https://www.igdb.com/games/aion-2",
+      "alternative_names": [
+        {
+          "id": 294357,
+          "name": "AION 2"
+        },
+        {
+          "id": 296052,
+          "name": "AION2.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 119277,
+      "name": "Genshin Impact",
+      "url": "https://www.igdb.com/games/genshin-impact",
+      "alternative_names": [
+        {
+          "id": 50009,
+          "name": "Genshin Impact: Mobile"
+        },
+        {
+          "id": 50010,
+          "name": "GI: Mobile"
+        },
+        {
+          "id": 65906,
+          "name": "原神"
+        },
+        {
+          "id": 65908,
+          "name": "Genshin"
+        },
+        {
+          "id": 65909,
+          "name": "Yuanshen"
+        },
+        {
+          "id": 116742,
+          "name": "原神セレベンツ"
+        },
+        {
+          "id": 139809,
+          "name": "Genshin Impact Version 1.0: Welcome to Teyvat"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 123051,
+      "name": "Shadow of the Tomb Raider: Definitive Edition",
+      "url": "https://www.igdb.com/games/shadow-of-the-tomb-raider-definitive-edition",
+      "game_type": {
+        "id": 3,
+        "type": "Bundle"
+      },
+      "version_parent": {
+        "id": 37777,
+        "name": "Shadow of the Tomb Raider"
+      }
+    },
+    {
+      "id": 125165,
+      "name": "Diablo IV",
+      "url": "https://www.igdb.com/games/diablo-iv",
+      "alternative_names": [
+        {
+          "id": 121935,
+          "name": "D4"
+        },
+        {
+          "id": 175469,
+          "name": "Diablo 4"
+        },
+        {
+          "id": 175470,
+          "name": "DIV"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "expansions": [
+        {
+          "id": 381239,
+          "name": "Diablo IV: Lord of Hatred"
+        },
+        {
+          "id": 275171,
+          "name": "Diablo IV: Vessel of Hatred"
+        }
+      ]
+    },
+    {
+      "id": 135381,
+      "name": "Pokémon Unite",
+      "url": "https://www.igdb.com/games/pokemon-unite",
+      "alternative_names": [
+        {
+          "id": 36787,
+          "name": "Pokemon Unite"
+        },
+        {
+          "id": 66566,
+          "name": "Pokémon UNITE"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 148372,
+      "name": "Victoria 3",
+      "url": "https://www.igdb.com/games/victoria-3",
+      "alternative_names": [
+        {
+          "id": 63122,
+          "name": "Victoria III"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "expansions": [
+        {
+          "id": 258893,
+          "name": "Victoria 3: Sphere of Influence"
+        }
+      ],
+      "dlcs": [
+        {
+          "id": 419167,
+          "name": "Victoria 3: Pivot of Empire"
+        },
+        {
+          "id": 273972,
+          "name": "Victoria 3: Colossus of the South"
+        }
+      ]
+    },
+    {
+      "id": 151665,
+      "name": "Palworld",
+      "url": "https://www.igdb.com/games/palworld",
+      "alternative_names": [
+        {
+          "id": 64880,
+          "name": "Pal World"
+        },
+        {
+          "id": 64881,
+          "name": "幻兽帕鲁"
+        },
+        {
+          "id": 64882,
+          "name": "幻兽帕鲁"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 165351,
+      "name": "Cult of the Lamb",
+      "url": "https://www.igdb.com/games/cult-of-the-lamb",
+      "alternative_names": [
+        {
+          "id": 156334,
+          "name": "咩咩启示录"
+        },
+        {
+          "id": 156335,
+          "name": "進擊羔羊傳說"
+        },
+        {
+          "id": 182035,
+          "name": "Cult Of The Lamb.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "expansions": [
+        {
+          "id": 361888,
+          "name": "Cult of the Lamb: Woolhaven"
+        }
+      ],
+      "dlcs": [
+        {
+          "id": 312627,
+          "name": "Cult of the Lamb: Pilgrim Pack"
+        }
+      ]
+    },
+    {
+      "id": 200551,
+      "name": "Zenless Zone Zero",
+      "url": "https://www.igdb.com/games/zenless-zone-zero",
+      "alternative_names": [
+        {
+          "id": 88607,
+          "name": "ZZZ"
+        },
+        {
+          "id": 88781,
+          "name": "絕區零"
+        },
+        {
+          "id": 88782,
+          "name": "绝区零"
+        },
+        {
+          "id": 155570,
+          "name": "Perilous Zone Zero"
+        },
+        {
+          "id": 280770,
+          "name": "HYP.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 204538,
+      "name": "Once Human",
+      "url": "https://www.igdb.com/games/once-human",
+      "alternative_names": [
+        {
+          "id": 153495,
+          "name": "七日世界"
+        },
+        {
+          "id": 178206,
+          "name": "ONCE_HUMAN.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 214417,
+      "name": "The Finals",
+      "url": "https://www.igdb.com/games/the-finals",
+      "alternative_names": [
+        {
+          "id": 98784,
+          "name": "THE FINALS"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 225582,
+      "name": "Control Resonant",
+      "url": "https://www.igdb.com/games/control-resonant--1",
+      "alternative_names": [
+        {
+          "id": 214846,
+          "name": "CONTROL Resonant"
+        },
+        {
+          "id": 216146,
+          "name": "Control 2"
+        },
+        {
+          "id": 268692,
+          "name": "CONTROL RESONANT"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 248643,
+      "name": "Enshrouded",
+      "url": "https://www.igdb.com/games/enshrouded",
+      "alternative_names": [
+        {
+          "id": 245073,
+          "name": "霧鎖王國 (Enshrouded)"
+        },
+        {
+          "id": 245074,
+          "name": "인슈라오디드 (Enshrouded)"
+        },
+        {
+          "id": 245075,
+          "name": "雾锁王国 (Enshrouded)"
+        },
+        {
+          "id": 245076,
+          "name": "Enshrouded~霧の王国~"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 250618,
+      "name": "Phantom Blade Zero",
+      "url": "https://www.igdb.com/games/phantom-blade-zero",
+      "alternative_names": [
+        {
+          "id": 134169,
+          "name": "影之刃零"
+        },
+        {
+          "id": 298276,
+          "name": "PBZ.exe"
+        },
+        {
+          "id": 295407,
+          "name": "影之刃零"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 275070,
+      "name": "Gray Zone Warfare",
+      "url": "https://www.igdb.com/games/gray-zone-warfare",
+      "alternative_names": [
+        {
+          "id": 178352,
+          "name": "GZWClientEAC.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 279621,
+      "name": "Exodus",
+      "url": "https://www.igdb.com/games/exodus--5",
+      "alternative_names": [
+        {
+          "id": 162948,
+          "name": "EXODUS"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 282831,
+      "name": "The Blood of Dawnwalker",
+      "url": "https://www.igdb.com/games/the-blood-of-dawnwalker",
+      "alternative_names": [
+        {
+          "id": 289512,
+          "name": "Dawnwalker.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 284716,
+      "name": "Sonic X Shadow Generations",
+      "url": "https://www.igdb.com/games/sonic-x-shadow-generations",
+      "alternative_names": [
+        {
+          "id": 153262,
+          "name": "索尼克 × 夏特 世代重啟"
+        },
+        {
+          "id": 153333,
+          "name": "索尼克 × 夏特 世代重启"
+        },
+        {
+          "id": 183563,
+          "name": "SONIC_X_SHADOW_GENERATIONS.exe"
+        }
+      ],
+      "game_type": {
+        "id": 3,
+        "type": "Bundle"
+      },
+      "dlcs": [
+        {
+          "id": 331901,
+          "name": "Sonic X Shadow Generations: Digital Deluxe Upgrade"
+        },
+        {
+          "id": 325688,
+          "name": "Sonic X Shadow Generations: Sonic the Hedgehog 3 Movie Pack"
+        }
+      ]
+    },
+    {
+      "id": 292809,
+      "name": "Azur Promilia",
+      "url": "https://www.igdb.com/games/azur-promilia",
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 294041,
+      "name": "Marvel Rivals",
+      "url": "https://www.igdb.com/games/marvel-rivals",
+      "alternative_names": [
+        {
+          "id": 164024,
+          "name": "漫威爭鋒"
+        },
+        {
+          "id": 164023,
+          "name": "漫威争锋"
+        },
+        {
+          "id": 178218,
+          "name": "MarvelRivals_Launcher.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 301298,
+      "name": "Deadlock",
+      "url": "https://www.igdb.com/games/deadlock--2",
+      "alternative_names": [
+        {
+          "id": 160396,
+          "name": "Shadowline"
+        },
+        {
+          "id": 157058,
+          "name": "Project 8"
+        },
+        {
+          "id": 157125,
+          "name": "Citadel"
+        },
+        {
+          "id": 157124,
+          "name": "Neon Prime"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 305160,
+      "name": "Gears of War: E-Day",
+      "url": "https://www.igdb.com/games/gears-of-war-e-day",
+      "alternative_names": [
+        {
+          "id": 296051,
+          "name": "start_protected_game.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 306154,
+      "name": "Romancing SaGa 2: Revenge of the Seven",
+      "url": "https://www.igdb.com/games/romancing-saga-2-revenge-of-the-seven",
+      "alternative_names": [
+        {
+          "id": 187719,
+          "name": "Romancing SaGa 2 RotS-Win64.exe"
+        }
+      ],
+      "game_type": {
+        "id": 8,
+        "type": "Remake"
+      },
+      "parent_game": {
+        "id": 11312,
+        "alternative_names": [
+          {
+            "id": 144075,
+            "name": "Romanshingu Sa Ga Tsū"
+          },
+          {
+            "id": 244066,
+            "name": "rs2.exe"
+          }
+        ],
+        "name": "Romancing SaGa 2"
+      }
+    },
+    {
+      "id": 324256,
+      "name": "Hell Clock",
+      "url": "https://www.igdb.com/games/hell-clock",
+      "alternative_names": [
+        {
+          "id": 162606,
+          "name": "Hellclock"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      },
+      "expansions": [
+        {
+          "id": 404456,
+          "name": "Hell Clock: Cursed War"
+        }
+      ]
+    },
+    {
+      "id": 325588,
+      "name": "Rematch",
+      "url": "https://www.igdb.com/games/rematch--1",
+      "alternative_names": [
+        {
+          "id": 163251,
+          "name": "REMATCH"
+        },
+        {
+          "id": 178185,
+          "name": "start_protected_game.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 325602,
+      "name": "Onimusha: Way of the Sword",
+      "url": "https://www.igdb.com/games/onimusha-way-of-the-sword",
+      "alternative_names": [
+        {
+          "id": 289697,
+          "name": "OnimushaWotS.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 328140,
+      "name": "Look Outside",
+      "url": "https://www.igdb.com/games/look-outside",
+      "alternative_names": [
+        {
+          "id": 187003,
+          "name": "Game.exe"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 331215,
+      "name": "Saros",
+      "url": "https://www.igdb.com/games/saros",
+      "alternative_names": [
+        {
+          "id": 219754,
+          "name": "SAROS"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 337738,
+      "name": "Assassin's Creed Black Flag Resynced",
+      "url": "https://www.igdb.com/games/assassins-creed-black-flag-resynced",
+      "alternative_names": [
+        {
+          "id": 283313,
+          "name": "ACBlackFlag.exe"
+        },
+        {
+          "id": 283459,
+          "name": "Assassin's Creed: Black Flag Resynced"
+        },
+        {
+          "id": 265324,
+          "name": "Assassin's Creed Black Flag Remake"
+        },
+        {
+          "id": 274768,
+          "name": "AC4 Remake"
+        }
+      ],
+      "game_type": {
+        "id": 8,
+        "type": "Remake"
+      },
+      "parent_game": {
+        "id": 1970,
+        "alternative_names": [
+          {
+            "id": 68488,
+            "name": "AC4"
+          },
+          {
+            "id": 68490,
+            "name": "Assassins Creed 4"
+          },
+          {
+            "id": 68491,
+            "name": "Assassin's Creed 4: Black Flag"
+          },
+          {
+            "id": 88537,
+            "name": "Assassin's Creed IV Черный флаг"
+          },
+          {
+            "id": 88538,
+            "name": "ACIV"
+          },
+          {
+            "id": 164395,
+            "name": "Assassin's Creed IV: Black Flag"
+          },
+          {
+            "id": 184300,
+            "name": "AC4BFSP.exe"
+          }
+        ],
+        "name": "Assassin's Creed IV Black Flag"
+      }
+    },
+    {
+      "id": 348187,
+      "name": "Grounded 2",
+      "url": "https://www.igdb.com/games/grounded-2",
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 349524,
+      "name": "Peak",
+      "url": "https://www.igdb.com/games/peak--1",
+      "alternative_names": [
+        {
+          "id": 175092,
+          "name": "PEAK"
+        },
+        {
+          "id": 297002,
+          "name": "PEAK: Console Edition"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 349765,
+      "name": "Euro Truck Simulator 2: Iceland",
+      "url": "https://www.igdb.com/games/euro-truck-simulator-2-iceland",
+      "game_type": {
+        "id": 2,
+        "type": "Expansion"
+      },
+      "parent_game": {
+        "id": 3070,
+        "alternative_names": [
+          {
+            "id": 9017,
+            "name": "ets2"
+          },
+          {
+            "id": 37462,
+            "name": "ETS 2"
+          },
+          {
+            "id": 59040,
+            "name": "欧洲卡车模拟2"
+          },
+          {
+            "id": 59042,
+            "name": "歐洲卡車模擬2"
+          },
+          {
+            "id": 179806,
+            "name": "eurotrucks2.exe"
+          }
+        ],
+        "name": "Euro Truck Simulator 2"
+      }
+    },
+    {
+      "id": 381235,
+      "name": "Tomb Raider: Legacy of Atlantis",
+      "url": "https://www.igdb.com/games/tomb-raider-legacy-of-atlantis",
+      "game_type": {
+        "id": 8,
+        "type": "Remake"
+      },
+      "parent_game": {
+        "id": 912,
+        "alternative_names": [
+          {
+            "id": 69411,
+            "name": "Tomb Raider 1"
+          },
+          {
+            "id": 69412,
+            "name": "Tomb Raider featuring Lara Croft"
+          },
+          {
+            "id": 69413,
+            "name": "Tomb Raider I"
+          },
+          {
+            "id": 69414,
+            "name": "TR"
+          },
+          {
+            "id": 69815,
+            "name": "古墓奇兵"
+          },
+          {
+            "id": 69816,
+            "name": "古墓丽影"
+          },
+          {
+            "id": 69817,
+            "name": "Tomb Raiders"
+          },
+          {
+            "id": 69818,
+            "name": "Tomb Raider starring Lara Croft"
+          },
+          {
+            "id": 69820,
+            "name": "TR1"
+          },
+          {
+            "id": 69821,
+            "name": "TRI"
+          }
+        ],
+        "name": "Tomb Raider"
+      }
+    },
+    {
+      "id": 393015,
+      "name": "We Were Here Tomorrow",
+      "url": "https://www.igdb.com/games/we-were-here-tomorrow",
+      "alternative_names": [
+        {
+          "id": 272725,
+          "name": "Where Are We?"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 394666,
+      "name": "ReVamp",
+      "url": "https://www.igdb.com/games/revamp",
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 397683,
+      "name": "SnowRunner: Season 19 - Research & Restore",
+      "url": "https://www.igdb.com/games/snowrunner-season-19-research-and-restore",
+      "game_type": {
+        "id": 1,
+        "type": "DLC"
+      },
+      "parent_game": {
+        "id": 107215,
+        "alternative_names": [
+          {
+            "id": 83033,
+            "name": "MudRunner 2"
+          },
+          {
+            "id": 83034,
+            "name": "SnowRunner: A MudRunner Game"
+          },
+          {
+            "id": 83035,
+            "name": "Spintires: MudRunner 2"
+          },
+          {
+            "id": 184793,
+            "name": "SnowRunner.exe"
+          }
+        ],
+        "name": "SnowRunner"
+      }
+    },
+    {
+      "id": 402959,
+      "name": "Planet Zoo 2",
+      "url": "https://www.igdb.com/games/planet-zoo-2",
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 403310,
+      "name": "Call of Duty: Modern Warfare 4",
+      "url": "https://www.igdb.com/games/call-of-duty-modern-warfare-4",
+      "alternative_names": [
+        {
+          "id": 278330,
+          "name": "Call of Duty: Modern Warfare IV"
+        },
+        {
+          "id": 278331,
+          "name": "COD MW4"
+        },
+        {
+          "id": 278332,
+          "name": "MW4"
+        },
+        {
+          "id": 278333,
+          "name": "Call of Duty: MW4"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 405070,
+      "name": "Wo Long 2: Wings of Ember",
+      "url": "https://www.igdb.com/games/wo-long-2-wings-of-ember",
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 405454,
+      "name": "Final Fantasy Resonance",
+      "url": "https://www.igdb.com/games/final-fantasy-resonance",
+      "game_type": {
+        "id": 8,
+        "type": "Remake"
+      },
+      "parent_game": {
+        "id": 19334,
+        "alternative_names": [
+          {
+            "id": 28239,
+            "name": "FF: Brave Exvius"
+          }
+        ],
+        "name": "Final Fantasy: Brave Exvius"
+      }
+    },
+    {
+      "id": 408819,
+      "name": "EA Sports FC 27",
+      "url": "https://www.igdb.com/games/ea-sports-fc-27",
+      "alternative_names": [
+        {
+          "id": 282840,
+          "name": "FC 27"
+        }
+      ],
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    },
+    {
+      "id": 416102,
+      "name": "Crimson Desert: Charting the Unknown",
+      "url": "https://www.igdb.com/games/crimson-desert-charting-the-unknown",
+      "game_type": {
+        "id": 2,
+        "type": "Expansion"
+      },
+      "parent_game": {
+        "id": 125633,
+        "alternative_names": [
+          {
+            "id": 139698,
+            "name": "紅の砂漠"
+          },
+          {
+            "id": 192774,
+            "name": "赤血沙漠"
+          },
+          {
+            "id": 192775,
+            "name": "붉은사막"
+          },
+          {
+            "id": 192773,
+            "name": "红色沙漠"
+          },
+          {
+            "id": 267149,
+            "name": "Crimson Desert"
+          },
+          {
+            "id": 268465,
+            "name": "CrimsonDesert.exe"
+          }
+        ],
+        "name": "Crimson Desert Enhanced"
+      }
+    },
+    {
+      "id": 417650,
+      "name": "World of Warcraft: Forever",
+      "url": "https://www.igdb.com/games/world-of-warcraft-forever",
+      "alternative_names": [
+        {
+          "id": 293821,
+          "name": "World of Warcraft: Classic Plus"
+        },
+        {
+          "id": 293872,
+          "name": "wow forever"
+        }
+      ],
+      "game_type": {
+        "id": 11,
+        "type": "Port"
+      },
+      "parent_game": {
+        "id": 123,
+        "alternative_names": [
+          {
+            "id": 32104,
+            "name": "WoW"
+          },
+          {
+            "id": 30531,
+            "name": "魔兽世界"
+          },
+          {
+            "id": 50163,
+            "name": "와우"
+          }
+        ],
+        "name": "World of Warcraft"
+      }
+    },
+    {
+      "id": 418272,
+      "name": "Total War: Shogun 2 - Complete Edition",
+      "url": "https://www.igdb.com/games/total-war-shogun-2-complete-edition",
+      "alternative_names": [
+        {
+          "id": 296648,
+          "name": "shogun2_complete_edition.exe"
+        },
+        {
+          "id": 296932,
+          "name": "Total War: SHOGUN 2 - Complete Edition"
+        }
+      ],
+      "game_type": {
+        "id": 9,
+        "type": "Remaster"
+      },
+      "parent_game": {
+        "id": 432,
+        "name": "Total War: Shogun 2"
+      }
+    },
+    {
+      "id": 422320,
+      "name": "Marvel Cosmic Invasion: The Siege of Castle Doom",
+      "url": "https://www.igdb.com/games/marvel-cosmic-invasion-the-siege-of-castle-doom",
+      "game_type": {
+        "id": 1,
+        "type": "DLC"
+      },
+      "parent_game": {
+        "id": 337035,
+        "alternative_names": [
+          {
+            "id": 169568,
+            "name": "MARVEL Cosmic Invasion"
+          },
+          {
+            "id": 202593,
+            "name": "Game.exe"
+          }
+        ],
+        "name": "Marvel Cosmic Invasion"
+      }
+    },
+    {
+      "id": 424208,
+      "name": "Shrek 2 Remastered",
+      "url": "https://www.igdb.com/games/shrek-2-remastered",
+      "alternative_names": [
+        {
+          "id": 297485,
+          "name": "DreamWorks Shrek 2 Remastered"
+        }
+      ],
+      "game_type": {
+        "id": 9,
+        "type": "Remaster"
+      },
+      "parent_game": {
+        "id": 3668,
+        "alternative_names": [
+          {
+            "id": 291425,
+            "name": "Shrek 2: Team Action"
+          }
+        ],
+        "name": "Shrek 2"
+      }
+    },
+    {
+      "id": 425052,
+      "name": "Serious Sam: The Third Encounter",
+      "url": "https://www.igdb.com/games/serious-sam-the-third-encounter",
+      "game_type": {
+        "id": 0,
+        "type": "Main Game"
+      }
+    }
+  ],
+  "cases": [
+    {
+      "id": 4416,
+      "expectedIds": [
+        393015
+      ],
+      "article": {
+        "title": "We Were Here Tomorrow 1.1.2 çıktı: Siyah ekran ve ilerleme kilitleri düzeltildi",
+        "content": "We Were Here Tomorrow’un 1.1.2 yaması yayımlandı. Total Mayhem Games’in 23 Ekim notları, kontrol noktası yüklenirken siyah ekranda kalma ve dünyanın bazı parçalarının yüklenmemesi sorunlarını ele alıyor. Bulmacayı çözmek zaten iki kişilik iş; yükleme ekranıyla üçüncü bir tartışma gerekmiyordu.Telsiz yeniden mesaiye dönüyorVivox sunucularının kesintisinden sonra sesli sohbetin çalışmaması veya yeniden bağlanmaması düzeltildi. Ara sıra ortadan kaybolan telsiz ve etkileşim sırasında kalıcı olarak kilitlenebilen envanter eşyaları da listede.Başlangıçtaki shader derlemesi daha hızlı ve hafif hale g",
+        "excerpt": "Total Mayhem Games, kontrol noktası yüklemesini, sesli sohbeti ve bazı bulmaca kilitlerini düzeltti. DX11 başlatma seçeneği de eklendi.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "We Were Here Tomorrow"
+        ]
+      }
+    },
+    {
+      "id": 4377,
+      "expectedIds": [
+        405070
+      ],
+      "article": {
+        "title": "Wo Long 2 alpha sonrası savuşturmayı kolaylaştıracak, PC sorunlarına da eğiliyor",
+        "content": "Team Ninja, Wo Long 2: Wings of Ember alpha demosundan sonra hangi noktaları değiştirmeyi planladığını açıkladı. 23 Ekim raporunda savuşturma zamanlaması, karmaşık tuş girişleri ve PC optimizasyonu öne çıkıyor. Oyuncuların geri bildirimi bu kez menüde kaybolmamış; ekip yapılacaklar listesini açmış.Savuşturma ve Spirit tarafında ne değişecek?Plan, Deflect Insight için zamanlama aralığını genişletmek ve bazı girdileri sadeleştirmek. Spirit kazanımı ile toparlanma da yeniden ayarlanacak. Ekip, saldırgan oynamanın karşılığını daha belirgin vermek istiyor. Savunmada milisaniye hesabı yapılırken par",
+        "excerpt": "Team Ninja, Deflect Insight zamanlaması ve Spirit düzenlemelerini planlıyor. Demo tamamlama bonusu için kayıt verisinin korunması gerekiyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Wo Long 2"
+        ]
+      }
+    },
+    {
+      "id": 4380,
+      "expectedIds": [
+        306154
+      ],
+      "article": {
+        "title": "Romancing SaGa 2 bir milyonu geçti; seri 29 yıl sonra bu eşiğe döndü",
+        "content": "Romancing SaGa 2: Revenge of the Seven, dünya genelinde fiziksel sevkiyat ve dijital satış toplamında bir milyonu geçti. Square Enix’in resmi SaGa hesabı, 23 Ekim’de paylaştığı kutlamada rakamı doğruladı. İmparatorluğun bilançosunda bu kez gayet okunaklı bir sayı var.Eşiğin seri için ayrı bir ağırlığı bulunuyor: resmi açıklamaya göre SaGa Frontier’dan beri, yani 29 yıldır, bir milyon seviyesine ulaşan ilk SaGa oyunu bu. Serinin uzun soluklu yapısına uygun bir bekleyiş olmuş; takvim de seviye atlamış.X paylaşımıKutlamaya Yoshiro Anbe’nin hazırladığı karakter çizimi eşlik ediyor. Paylaşılan topl",
+        "excerpt": "Revenge of the Seven’ın dünya genelindeki fiziksel sevkiyat ve dijital satış toplamı açıklandı. Kutlama çizimini Yoshiro Anbe hazırladı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Romancing SaGa 2"
+        ]
+      }
+    },
+    {
+      "id": 4412,
+      "expectedIds": [],
+      "article": {
+        "title": "Xbox’ta 26–30 Ekim: The Wolf Among Us dönüyor, üç oyun Game Pass listesinde",
+        "content": "Xbox Wire, 26–30 Ekim haftasının oyun takvimini paylaştı. The Wolf Among Us Remastered ile Mouthwashing aynı güne yerleşirken üç oyun Game Pass etiketi taşıyor. Ekim, son haftasında da ışıkları açık bırakacak bir şeyler bulmuş.Game Pass etiketli üç çıkış26 Ekim: Scramble Knights Online, Game Preview kapsamında geliyor.27 Ekim: The Séance of Blake Manor.29 Ekim: Terrible Lizards.Resmi listede bu üç oyunun yanında Game Pass ve Xbox Play Anywhere etiketleri bulunuyor. Takvim, oyunların hangi abonelik kademelerine dahil olduğunu ayrı ayrı açıklamıyor.29 Ekim kalabalıkThe Wolf Among Us Remastered, ",
+        "excerpt": "Xbox Wire’ın haftalık takviminde Scramble Knights Online, The Séance of Blake Manor ve Terrible Lizards var. Mouthwashing de 29 Ekim’de geliyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Xbox",
+          "#XboxGamePass"
+        ]
+      }
+    },
+    {
+      "id": 4358,
+      "expectedIds": [
+        38029
+      ],
+      "article": {
+        "title": "Zula 1.92 çıktı: Arena’da takıma puan bağışı, çarkta kazanan bilgisi geliyor",
+        "content": "Zula Türkiye’nin 1.92 güncellemesi, Arena’da oyuncuların kendi takımlarına puan bağışlamasını sağlıyor. Takıma destek bu kez sohbet penceresine yazılan moral cümlesinin ötesine geçiyor; doğrudan puan aktarımı yapılabiliyor. Çark duyuruları da daha ayrıntılı hale geliyor. Kazanan oyuncunun adı, çevrilen çark ve kazanılan eşya birlikte gösterilecek. Ekranda bir isim belirdiğinde ne çıktığını tahmin etme mesaisi azalıyor. Werewolf ve DJ Frost serileri genişliyor Yama notlarında Werewolf serisinin Elite renk seçenekleri ve karakter eldivenleri ile DJ Frost’un Legendary serisi ve eldivenleri yer al",
+        "excerpt": "Güncelleme, Arena bağışları ve çark duyurularının yanında yeni desenler, klan logoları ve arayüzde taşan metinler için düzeltmeler getiriyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Zula"
+        ]
+      }
+    },
+    {
+      "id": 4328,
+      "expectedIds": [],
+      "article": {
+        "title": "Game Pass ekim listesini açıkladı: Final Fantasy VII Remake 29 Ekim’de geliyor",
+        "content": "Final Fantasy VII Remake Intergrade, 29 Ekim’de Game Pass’e geliyor. Xbox’ın 20 Ekim’de açıkladığı yeni listede oyun; PC, Xbox Series X|S ve bulut için Ultimate, Premium ve PC Game Pass kapsamında yer alıyor. Midgar’a giden yol bu kez abonelik kütüphanesinden geçiyor.Ekim sonunda korku da eksik değilResmi duyurudaki takvime göre öne çıkan eklemeler şöyle:21 Ekim: Sandustry (Game Preview), PC.22 Ekim: Dodo Duckie.26 Ekim: Scramble Knights Online (Game Preview).27 Ekim: The Séance of Blake Manor.29 Ekim: Final Fantasy VII Remake Intergrade, Mouthwashing, Plants vs. Zombies: Replanted ve Terrible",
+        "excerpt": "Final Fantasy VII Remake Intergrade ve Mouthwashing, Game Pass’in yeni listesinde.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Xbox",
+          "#XboxGamePass",
+          "Final Fantasy"
+        ]
+      }
+    },
+    {
+      "id": 4370,
+      "expectedIds": [
+        381235
+      ],
+      "article": {
+        "title": "Lara Croft’un yeni kıyafeti önce gerçekte dikildi: Legacy of Atlantis tasarımı anlatıldı",
+        "content": "Tomb Raider: Legacy of Atlantis’te Lara Croft’un kıyafetlerinden biri için gerçek bir terzi çalıştı. Crystal Dynamics ekibi kıyafeti diktirdi, mankene giydirdi ve tarayarak oyuna taşıdı. PlayStation Blog’da yayımlanan tasarım yazısında anlatılan süreç, gardırop işinin de sonunda üretim hattına bağlandığını gösteriyor.Önce kumaş, sonra pikselCrystal Dynamics’ten Brendon Bengston’a göre ekip, temel vücut modelini gerçek ölçekte üç boyutlu bastırıp üzerine gerçek kıyafetler yerleştirdi. Böylece kumaşın kıvrımları taramadan geldi. Kotla ipeğin aynı şekilde buruşmasını beklemiyorlar; Lara’nın da bü",
+        "excerpt": "Crystal Dynamics ve Flying Wild Hog, Lara’nın yeni modelini nasıl hazırladıklarını anlattı. Ekip gerçek kıyafetten saç tellerine kadar ayrıntıları tarıyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Tomb Raider"
+        ]
+      }
+    },
+    {
+      "id": 4371,
+      "expectedIds": [],
+      "article": {
+        "title": "Hearts of Iron IV Romanya paketini anlattı: hızlı sanayi mi, uzun vadeli tarım mı?",
+        "content": "Hearts of Iron IV’ün yaklaşan Romania Focus Pack’i, Romanya’nın ekonomi ağacını iki farklı tempoya ayırıyor. 22 Ekim tarihli resmi geliştirici günlüğünde hızlı sanayileşme ile tarıma dayalı uzun vadeli büyüme yolları anlatıldı. Haritada sınır çizmeden önce bütçenin nerede duracağına karar vermek gerekiyor. Bürokrasi cepheye erken gelmiş.İki ekonomi, iki ayrı bekleme süresiBalkan Industrialist kolu daha kısa ve hızlı tamamlanıyor. Barış dönemindeki hazırlık sürecinde erken üretim bonusları veriyor; böylece siyasi ve askeri hedeflere daha çabuk ağırlık ayrılabiliyor. Uzun vadeli ekonomik potansi",
+        "excerpt": "Romania Focus Pack’in ilk geliştirici günlüğü siyasi yolları ve iki ekonomi kolunu tanıttı. Erken üretim avantajıyla uzun vadeli büyüme farklı tercihler istiyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#HeartsOfIronIV"
+        ]
+      }
+    },
+    {
+      "id": 4365,
+      "expectedIds": [
+        301298
+      ],
+      "article": {
+        "title": "Nurse Harrow, Deadlock’a katıldı: City Never Sleeps kadrosu tamamlandı",
+        "content": "Nurse Harrow, Deadlock’ta oynanabilir hale geldi ve City Never Sleeps’in altı kahramanlık çıkış sırası tamamlandı. Valve, 20 Ekim tarihli duyurusunda hem karakterin yeteneklerini hem de oyuncuların çıkış sırasını belirlediği oylamanın sonuçlarını paylaştı. Son kapıyı açan hemşirenin çantası, sakin bir vizite pek uygun görünmüyor. Leech Therapy ile atılan kavanozdaki sülükler rakiplere yapışıp can ve enerji topluyor, sonra geri dönüyor. Wretched Vapors takım arkadaşlarını güçlendiriyor; etkisi bittiğinde yan etkileri var. Healing Needles doğrudan iyileştirme sağlarken Lurking Terrors çantadaki ",
+        "excerpt": "Valve, son yeni kahramanı ve etkinliğin oylama sonuçlarını açıkladı. 110 milyonu aşan sayı oy toplamı; Nurse Harrow’a tek başına 1.000 oy veren bir oyuncu da var.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Deadlock"
+        ]
+      }
+    },
+    {
+      "id": 4337,
+      "expectedIds": [
+        424208
+      ],
+      "article": {
+        "title": "Shrek 2 Remastered 10 Kasım’da geliyor: dört kişilik maceraya çevrimiçi co-op ekleniyor",
+        "content": "Shrek 2 Remastered, 10 Kasım 2026’da çıkıyor. Aspyr’ın yenilediği macera, Shrek, Fiona ve Eşek’i tekrar Far Far Away yollarına gönderirken dört kişilik co-op’u çevrimiçi ortama da taşıyor. Bataklıktan ayrılmak bu kez arkadaş grubuyla daha kolay olacak.Remaster’da yerel, çevrimiçi ve ikisinin bir arada kullanıldığı karma çok oyunculu destek bulunuyor. Tek başına oynamak da mümkün. Dört kişilik ekipte karakterler arasında geçiş yapılarak düşmanlarla dövüşülüyor ve farklı yeteneklerle çevre bulmacaları çözülüyor.YouTube videosuYenilenen grafikler, fotoğraf modu ve hilelerResmi Steam sayfası, daha",
+        "excerpt": "Aspyr, Shrek ve arkadaşlarını yenilenen grafikler, fotoğraf modu ve yerel-çevrimiçi karma co-op desteğiyle geri getiriyor. Resmi çıkış tarihi 10 Kasım 2026.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Shrek 2 Remastered"
+        ]
+      }
+    },
+    {
+      "id": 4401,
+      "expectedIds": [
+        123051
+      ],
+      "article": {
+        "title": "Shadow of the Tomb Raider Switch 2’ye geldi; yedi DLC mezarı da pakette",
+        "content": "Shadow of the Tomb Raider: Definitive Edition, 22 Ekim’de Nintendo Switch 2 için çıktı. Aspyr ve Crystal Dynamics, Lara’nın Survivor üçlemesinin son bölümünü bütün DLC içeriğiyle platforma getirdi. Ormana bu kez yan görevleri ayrı ayrı toplamadan giriliyor.Paket ana oyunun yanında yedi DLC meydan okuma mezarını, ek görevleri, silahları, kıyafetleri ve yetenekleri içeriyor. Duyuruda iki kişilik çevrim içi eşli oyun da listeleniyor. Lara’nın takvimi yine dolu; mezarlar ana hikaye bitince kendiliğinden azalmıyor.YouTube videosuÜç oyun için ayrı koleksiyonTomb Raider: Definitive Survivor Trilogy k",
+        "excerpt": "Aspyr’ın Definitive Edition sürümü ana oyun ve bütün DLC’leri içeriyor. Survivor üçlemesi ayrıca tek koleksiyon halinde sunuluyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Tomb Raider"
+        ]
+      }
+    },
+    {
+      "id": 4388,
+      "expectedIds": [
+        1081
+      ],
+      "article": {
+        "title": "ESO’da Greymoor temel oyuna katıldı; iki zindanın tek kişilik sürümü açıldı",
+        "content": "The Elder Scrolls Online’ın Echoes of Skyrim sezonu, Greymoor bölümünü ve Wolfhunter DLC’sini temel oyuna kattı. PC/Mac, Xbox ve PlayStation’da başlayan sezon, 27 Ocak 2027’ye kadar sürüyor. Bu erişim mevcut ESO oyuncuları için geçerli; temel oyunun tamamen ücretsiz hale geldiği anlamına gelmiyor.YouTube videosuGreymoor ve Wolfhunter ile neler açıldı?Greymoor’un bölgesi ve hikayesiyle birlikte Antiquities sistemi ve 12 kişilik Kyne’s Aegis Trial da temel oyun erişimine dahil. Wolfhunter’ın iki zindanı Moon Hunter Keep ve March of Sacrifices içinse yeni tek kişilik sürümler açıldı. Tek kişilik ",
+        "excerpt": "Echoes of Skyrim sezonu tüm platformlarda başladı. Wolfhunter da temel oyunda; Markarth’ın eklenmesi 9 Kasım için duyuruldu.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "The Elder Scrolls Online"
+        ]
+      }
+    },
+    {
+      "id": 4414,
+      "expectedIds": [
+        117297
+      ],
+      "article": {
+        "title": "AION 2’nin Avrupa sunucularındaki 25 Ekim bakımı tamamlandı",
+        "content": "AION 2’nin Avrupa sunucularında saat dilimi geçişi için yapılan 25 Ekim bakımı tamamlandı. NC, resmi duyuruyu tamamlandı bilgisiyle güncelledi. Önceden açıklanan Türkiye saatiyle 03.30–06.00 aralığı planlanan takvimdi; gerçekleşen bitiş saati ayrıca verilmedi.İlk duyuru başlangıcı 24 Ekim 17.30 PDT ve 25 Ekim 02.30 CEST olarak açıklamıştı. Türkiye saati PDT referansından çevrildi; Avrupa’daki yaz saatinin bitmesi Türkiye’nin saatini değiştirmiyor. Saatler geri giderken sunucuların da takvim mesaisi vardı.Avrupa saat dilimi düzenlemesi yapıldıÇalışmanın konusu, Avrupa’da CEST’ten CET’e geçiş iç",
+        "excerpt": "NC, Avrupa sunucularındaki saat dilimi düzenlemesi bakımını tamamladığını duyurdu. Türkiye saatiyle 03.30–06.00 aralığı önceden açıklanan planlı takvimdi.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "AION 2"
+        ]
+      }
+    },
+    {
+      "id": 4344,
+      "expectedIds": [],
+      "article": {
+        "title": "AMD FSR 4.1, Xbox Series X ve S’e geliyor; ilk durak Xbox Ally",
+        "content": "AMD, FSR Upscaling 4.1’in Xbox Ally el konsollarından başlayarak Xbox Series S ve X’e geleceğini açıkladı. Şirketin 20 Ekim duyurusunda konsol sürümü için “yakında” ifadesi kullanılıyor. Salondaki Xbox da görüntü yükseltme kuyruğuna girdi; sıranın hangi gün geleceği henüz belli olmadı.Geliştiricilere yeni görüntü aracıFSR 4.1, daha düşük çözünürlükte üretilen görüntüyü makine öğrenmesi yardımıyla yeniden oluşturan yükseltme teknolojisi. AMD, Xbox ekibiyle geliştirilen desteği oyun yapımcılarına performans ve görüntü kalitesi için yeni bir araç olarak sunuyor. Duyuruda Series konsollarında bu d",
+        "excerpt": "Makine öğrenmesi tabanlı yükseltme teknolojisi konsollara genişliyor. AMD, Series X ve S için kesin tarih vermedi.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Xbox",
+          "#AMD"
+        ]
+      }
+    },
+    {
+      "id": 4422,
+      "expectedIds": [
+        2165
+      ],
+      "article": {
+        "title": "War Thunder’da DIRCM değişiyor: Tek karıştırıcı aynı anda tek füzeye odaklanacak",
+        "content": "War Thunder’ın bir sonraki büyük güncellemesinde DIRCM sistemi yeniden çalışılacak. Gaijin’in 23 Ekim tarihli açıklamasına göre yönlendirilmiş kızılötesi karşı önlemler, füze uyarı sisteminin gördüğü tehdide dönecek ve her karıştırıcı aynı anda yalnız bir füzeyle uğraşacak. Gökyüzündeki bütün sorunlara tek düğmeyle yetişme dönemi kapanıyor.Önce füzeyi görmek gerekecekMevcut sistem, IRCM açıkken geniş ve sabit bir alanda sürekli yayın yapıyor, birden fazla tehdidi aynı anda etkileyebiliyor. Yeni düzende dar karıştırma sinyali doğrudan hedefe çevrilecek. Füze uyarı sistemi tehdidi algılamazsa DI",
+        "excerpt": "Bir sonraki büyük güncelleme, yönlendirilmiş kızılötesi karşı önlemleri füze uyarı sistemine bağlayacak. Görülmeyen tehdide karşı otomatik koruma da olmayacak.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "War Thunder"
+        ]
+      }
+    },
+    {
+      "id": 4359,
+      "expectedIds": [
+        416102
+      ],
+      "article": {
+        "title": "Crimson Desert Twitch Drops takvimi açıklandı: ikinci hafta DLC sahiplerine özel",
+        "content": "Crimson Desert, Charting the Unknown çıkışı için iki haftalık Twitch Drops kampanyası duyurdu. Türkiye saatiyle 30 Ekim 01.00’de başlayacak etkinlikte ekipman, evcil hayvan ve gemi özelleştirme parçaları dağıtılacak. Yayını arka planda açık tutma ekonomisine bu kez denizcilik de katılıyor. Ödüllerin kullanımında haftaya göre önemli bir fark var: ilk haftanın ödülleri ana oyuna sahip bütün oyuncular tarafından alınabilecek ve kullanılabilecek. İkinci haftanın ödülleri ise Charting the Unknown DLC’sine sahip oyuncuların kullanımına açık olacak. Türkiye saatiyle kampanya aralıkları İlk hafta: 30 ",
+        "excerpt": "İki haftalık kampanya Türkiye saatiyle 30 Ekim 01.00’de başlıyor. İlk haftanın ödülleri ana oyunda, ikinci haftanınkiler Charting the Unknown ile kullanılabilecek.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Crimson Desert"
+        ]
+      }
+    },
+    {
+      "id": 4366,
+      "expectedIds": [
+        19795
+      ],
+      "article": {
+        "title": "Knight Online’a özel tuş ataması geldi; ayarlar bilgisayarda saklanıyor",
+        "content": "Knight Online, klavye kısayollarını oyuncunun değiştirebildiği bir ayar ekranı ekledi. NTTGame’in 22 Ekim’de yayımlanan bakım notları, tuş düzenini H menüsünden kişiselleştirme olanağını açıklıyor. Parmakların yıllardır aynı tuşlara gidiyor olabilir; artık oyun da bu konuda pazarlığa açık. H menüsünde yeni ayar H ile açılan kısayol penceresindeki KEYBOARD TIP bölümünün yanındaki + düğmesi özelleştirme ekranını açıyor. Sol alttaki Change: OFF düğmesini Change: ON durumuna getirince atamalar değiştirilebiliyor. Kilit simgesi taşıyan kısayollar yerinde kalıyor. Apply düzeni kaydediyor. Default ba",
+        "excerpt": "Yeni klavye düzeni H menüsünden değiştirilebiliyor. Kilitli kısayollar korunuyor; hazırladığın düzen başka bilgisayara otomatik taşınmıyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#KnightOnline"
+        ]
+      }
+    },
+    {
+      "id": 4331,
+      "expectedIds": [
+        1877
+      ],
+      "article": {
+        "title": "Cyberpunk 2077’nin ücretsiz 2.5 güncellemesi çıktı: yeni chrome, çift silah",
+        "content": "Cyberpunk 2077’nin ücretsiz Edgerunners 2 güncellemesi 22 Ekim’de çıktı. CD Projekt Red’in 2.5 sürümü, siber donanım özelleştirmesi ve çift silah kullanımı getiriyor. Night City’ye dönüş bahanesi artık takvimde beklemiyor.Yeni donanım, yeni oyun tarzıResmi notlara göre Double Trouble yeteneği, Cool ağacından açılıyor ve Power sınıfındaki tabanca ile revolverleri çift elde kullanmayı sağlıyor. El siber donanımının görünüşünü değiştirmek içinse haritadaki beş Glamdoc’a uğramak gerekiyor. Yeni chrome için doktor sırası bu kez tamamen estetik.Edgerunners 2’nin fragmanıyla başlayan yeni sezon günde",
+        "excerpt": "22 Ekim’de çıkan ücretsiz Edgerunners 2 güncellemesi, siber donanım görünümünü özelleştirme ve Power tabanca ile revolverleri çift elde kullanma seçeneği getirdi.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Cyberpunk2077",
+          "#CyberpunkEdgerunners2"
+        ]
+      }
+    },
+    {
+      "id": 4348,
+      "expectedIds": [
+        324256
+      ],
+      "article": {
+        "title": "Hell Clock 2.1 çıktı: Journey of Miracles sezonu takvimden kurtarıyor",
+        "content": "Hell Clock'un 2.1 güncellemesi Journey of Miracles'ı açtı. Yeni yolculuk, oyuna sahip olanlara ücretsiz ve kalıcı olarak sunuluyor. Sezon fikrini sevip sezon takvimine bekçilik etmekten hoşlanmayanlar için iyi bir ayrıntı. Rogue Snail'in 20 Ekim duyurusuna göre güncelleme Steam, PS5, Xbox Series ve Android'de yayında. Journey sistemi yeni kayıt oluştururken seçilebiliyor; önceki Journey of Nightmares da yerinde duruyor. İkisini birlikte açıp ortalığı biraz daha karıştırmak mümkün. YouTube videosu Heykelin ödülü var, şartları da Yeni Tainted Statue'lar, Defiled Sanctum adlı savaş alanlarına geç",
+        "excerpt": "Kalıcı Journey of Miracles; yeni savaş alanları, 19 kutsama ve Underground Crypt bölgesini getiriyor. Güncelleme ücretsiz sunuluyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Hell Clock"
+        ]
+      }
+    },
+    {
+      "id": 4389,
+      "expectedIds": [
+        2165
+      ],
+      "article": {
+        "title": "War Thunder büyük finalleri bugün başlıyor; Twitch Drops üç hafta sonuna yayıldı",
+        "content": "War Thunder Championship Series 2026 büyük finalleri bugün, 23 Ekim’de başlıyor. Sekiz takım 15 bin dolarlık ödül havuzu için yarışacak. Ekranın öbür tarafında da üç hafta sonuna yayılan Twitch Drops maratonu var: Bf 109 E-3, BT-7M ve üç renkli duman başlıca ödüller arasında. Takımlar kupayı kovalarken izleyici tarafında da bir sayaç mesaisi açılıyor.WTCS Grand Finals 2026 resmi fragmanıÜç hafta sonu, üç ayrı ödül listesiİlk maçlar 23–25 Ekim, ikinci tur 30 Ekim–1 Kasım, son dönem ise 6–8 Kasım tarihlerinde yapılacak. Her dönemde yarım saat izlemeye yüzde 50 Silver Lion güçlendiricisi, bir saa",
+        "excerpt": "Sekiz takım 15 bin dolar için yarışırken izleyicilere Bf 109 E-3, BT-7M ve üç renkli duman ödülleri sunuluyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "War Thunder"
+        ]
+      }
+    },
+    {
+      "id": 4415,
+      "expectedIds": [
+        117297
+      ],
+      "article": {
+        "title": "AION 2’de Ludra 4 Kasım’da dönüyor: Normal için 2800, zor için 3000 eşya seviyesi",
+        "content": "Ludra, AION 2’ye 4 Kasım’da yeni mekaniklerle dönüyor. NC’nin resmi duyurusuna göre normal ve zor mod aynı gün açılacak. Normal için 2800, zor mod için 3000 eşya seviyesi gerekiyor. Boss’un kapısında iki ayrı ekipman kontrolü var.Yarış bölge başına ilk 20 grup içinLudra Hunt etkinliğinde her bölgede zor modu ilk tamamlayan 20 gruba özel unvanlar verilecek. Liste Avrupa, Kuzey Amerika Doğu ve Batı, Güney Amerika ile Asya’yı kapsıyor. Normal veya zor modda Ludra’yı etkinlik sırasında yenen diğer oyuncular da Ludra Hunter unvanını alabilecek.Avrupa takviminde Ludra Hunt, 4 Kasım bakımından sonra ",
+        "excerpt": "NC, Ludra’nın iki zorlukla geleceğini açıkladı. Giriş ödülleri, Twitch Drops ve bölge başına ilk 20 gruba özel unvanlar da duyuruldu.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "AION 2"
+        ]
+      }
+    },
+    {
+      "id": 4378,
+      "expectedIds": [
+        417650
+      ],
+      "article": {
+        "title": "WoW Forever’a RP-PvP geliyor; isim rezervasyonu 27 Ekim’de açılıyor",
+        "content": "World of Warcraft: Forever için RP-PvP kural seti resmen onaylandı. Blizzard’ın açıklamasına göre bu seçenek, 27 Ekim’de erken isim rezervasyonları açıldığında kullanılabilir olacak. Rol yapma grubunun takvimine artık karşı fraksiyon da müdahil.X paylaşımıBlizzard haberi resmi Warcraft hesabında, RP-PvP seçeneğini doğrulayan görselle duyurdu. İsim rezervasyonuna hazırlanan ve rol yapmayla oyuncular arası çatışmayı aynı yerde isteyenlerin seçebileceği kural seti böylece netleşti. Karakterin geçmişini yazarken düşmanın adını da düşünmek gerekecek; Azeroth evrak işini bile sakin bırakmıyor.Açıkla",
+        "excerpt": "Blizzard, rol yapma ve PvP’yi birleştiren kural setini doğruladı. RP-PvP seçeneği erken isim rezervasyonunda kullanılabilecek.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "World of Warcraft"
+        ]
+      }
+    },
+    {
+      "id": 4432,
+      "expectedIds": [
+        117297
+      ],
+      "article": {
+        "title": "AION 2’de günlük Shugo anahtarları ve Nightmare biletleri eksik kaldı; NC inceliyor",
+        "content": "AION 2’de bazı oyuncular, 25 Ekim’deki günlük sıfırlamada Shugo anahtarlarını ve Nightmare biletlerini alamadı. NC, sorunu resmi Steam duyurusuyla doğruladı ve incelemeye başladığını açıkladı. Gün değişmiş, günlük haklar kapıda kalmış.Ekibin 25 Ekim saat 15.28 Türkiye saatiyle yayımladığı bildirim, o sabahki CET sıfırlamasını işaret ediyor. Etkilenen hesap sayısı ve düzeltme takvimi paylaşılmıyor. 26 Ekim’de kontrol ettiğimiz resmi Steam haber akışında bu bildirimin üzerine yeni bir çözüm açıklaması eklenmemişti.Avrupa bakımının telafi postası da var25 Ekim Avrupa bakımı için hazırlanan ayrı d",
+        "excerpt": "NC, 25 Ekim günlük sıfırlamasında bazı ödüllerin gelmediğini doğruladı. Ayrı Avrupa bakımı duyurusunda beş kalem telafi ve yedi günlük posta süresi var.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "AION 2"
+        ]
+      }
+    },
+    {
+      "id": 4343,
+      "expectedIds": [
+        405454
+      ],
+      "article": {
+        "title": "Final Fantasy Resonance’ın Visions sistemi: Cloud’u seçince savaş planı da değişiyor",
+        "content": "Final Fantasy Resonance, serinin eski kahramanlarını Visions sistemiyle yeni ekibin savaş düzenine katıyor. PlayStation Blog’da 20 Ekim’de yayımlanan Corey Brotherson imzalı ön izlemeye göre oyunda 26 klasik kahramanın Vision’ı bulunuyor. Cloud, Noctis ve Zidane gibi tanıdık yüzler, parti kurarken bir kez daha kadro tartışması çıkaracak.Sevdiğin kahraman, farklı bir rolBrotherson’ın oynadığı bölümde Rain ve Lasswell’e takılan Visions, istatistiklerin yanında büyü ve saldırılar da kazandırıyor. Savaşarak ustalık ilerletiliyor. Böylece seçim yalnız sevdiğin karakterin adını görmekle kalmıyor; sı",
+        "excerpt": "PlayStation Blog’un ön izlemesi, 26 klasik kahramanın yetenekleri ve parti rollerini nasıl etkilediğini gösteriyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#playstation5",
+          "Final Fantasy"
+        ]
+      }
+    },
+    {
+      "id": 4351,
+      "expectedIds": [],
+      "article": {
+        "title": "Xbox, Game Pass olmadan saatlik bulut oyun paketlerini test ediyor",
+        "content": "Xbox, Game Pass aboneliği olmadan bulut oyun süresi satın alma seçeneğini Insider testine açtı. Cloud Playtime paketleri 10, 25 ve 50 saatlik. Aylık abonelik takviminin yanına bu kez bir saat sayacı geliyor. 21 Ekim tarihli Xbox Wire duyurusundaki tanıtım fiyatları şöyle: 10 saat: 3,99 dolar25 saat: 7,99 dolar50 saat: 11,99 dolar Satın alınan süre, kullanılana kadar hesapta kalıyor. Dolayısıyla hafta sonu için alınan paketin kalanını bitirmek üzere pazar gecesi mesaiye kalmak gerekmiyor. Paketler reklamsız yayın, daha kısa bekleme süreleri ve yüksek kaliteli görüntü sunacak. Önce Insider testi",
+        "excerpt": "Cloud Playtime, 10 saat için 3,99 dolardan başlayan paketlerle Insider testinde. Süre kullanılana kadar kalıyor; geniş dağıtım kasımda planlanıyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Xbox",
+          "Xbox Cloud Gaming"
+        ]
+      }
+    },
+    {
+      "id": 4335,
+      "expectedIds": [
+        408819
+      ],
+      "article": {
+        "title": "FC 27’de Archetype puanları yeniden dağıtılacak: seviye ve toplam AP korunuyor",
+        "content": "EA SPORTS FC 27’de The Grounds ve Clubs oyuncularının dağıttığı Archetype puanları sıfırlanacak. EA, özellik geliştirmelerindeki AP maliyetlerini değiştiriyor ve düzenlemeyi 22 Ekim’e kadar devreye almayı planlıyor. Seviye ve toplam AP korunacak; oyuncular ellerindeki puanları yeniden dağıtacak.Geliştiriciye göre bazı özellikler yanlış sınıflandırıldığı için yükseltme bedelleri hedeflenen dengeden uzaklaştı. Yeni maliyetler her Archetype’ın oyun tarzını daha belirgin hale getirecek. Bunun yanında uzmanlaşmalar için gereken Attacking Positioning şartı kaldırılıyor; puanları bu gereksinimi tamam",
+        "excerpt": "EA, The Grounds ve Clubs için AP maliyetlerini değiştiriyor. Dağıtılan puanlar sıfırlanacak; mevcut Pro sahiplerine 5.000 Club Coins ve AXP çarpanı verilecek.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "EA SPORTS FC 27"
+        ]
+      }
+    },
+    {
+      "id": 4394,
+      "expectedIds": [],
+      "article": {
+        "title": "Steam Kişisel Takvim deneme aşamasından çıktı; sıradaki sekiz haftayı oyunlara ayırıyor",
+        "content": "Steam’in Kişisel Takvim özelliği Steam Labs’ten çıktı ve mağazanın kalıcı parçalarından biri oldu. Valve’ın 23 Ekim duyurusuyla tamamlanan geçiş, yeni çıkan ve yakında çıkacak oyunları kişiye göre süzen takvimi ana mağazaya taşıyor. Çıkış tarihlerini kafada tutma işini bir süreliğine mağazaya devredebiliriz. Zaten istek listesi yeterince mesai yapıyor.Kişisel Takvim, sekiz haftalık bir ufukta oyun öneriyor. Sayfa, kişisel önerileri göstermek için Steam hesabıyla giriş istiyor. Valve’a göre sistem, yakın zamanda çok oynadığın oyunlardan benzer alışkanlıklara sahip oyuncuları buluyor; onların oy",
+        "excerpt": "Valve, Kişisel Takvim’i Steam mağazasının kalıcı özelliği yaptı. Öneriler oynama alışkanlıklarından besleniyor; takvimde ücretli yerleştirme bulunmuyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Steam"
+        ]
+      }
+    },
+    {
+      "id": 4338,
+      "expectedIds": [
+        402959
+      ],
+      "article": {
+        "title": "Planet Zoo 2’de kayıt ve borç hataları için düzeltme hazırlanıyor",
+        "content": "Planet Zoo 2’de otomatik kaydın aksaması ve hayvanat bahçelerini hızla borca sürükleyen hata için düzeltmeler test ediliyor. Frontier, 20 Ekim tarihli inceleme notunda bunları gelecek güncellemenin hedefleri arasında saydı. Henüz yayımlanmış bir yama veya kesinleşmiş son yama notu yok.Merkeze uğramak kayıt sayacını sıfırlayabiliyorOtomatik kayıt sorununun tetikleyicisi, Planet Hub’a girildiğinde kayıt zamanlayıcısının sıfırlanması. Bu durum otomatik kaydın beklenen zamanda çalışmamasına yol açabiliyor. Frontier, düzeltme gelene kadar My Saves menüsünden elle kayıt alınmasını öneriyor.Diğer büy",
+        "excerpt": "Frontier, otomatik kayıt aksamasını ve hızla büyüyen borç hatasını gelecek güncellemede çözmeyi hedefliyor. Düzeltmeler test aşamasında, yama henüz yayımlanmadı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Planet Zoo 2"
+        ]
+      }
+    },
+    {
+      "id": 4434,
+      "expectedIds": [],
+      "article": {
+        "title": "ExileCon ana sunumu Türkiye’de 7 Kasım 00.00’da: PoE 1 ve 2 için iki saatlik yayın",
+        "content": "ExileCon 2026’nın ana sunumu Türkiye saatiyle 7 Kasım Cumartesi 00.00’da başlayacak. Grinding Gear Games, Path of Exile 1 ve 2’nin yeni gelişmelerini yaklaşık iki saatlik yayında gösterecek. Wraeclast mesaisi bu kez gece yarısı başlayacak; eşya çantası bir süre bekleyebilir.Yayın öncesi sohbet 6 Kasım Cuma 23.30’da başlayacak. ZiggyD, Mathil, RaizQT ve DarthMicrotransaction bu bölüme katılıyor. Resmi duyurudaki saatler 6 Kasım 12.30 ve 13.00 PST; Türkiye’de ana sunum takvimde ertesi güne geçiyor.Yayın, Path of Exile’ın resmi Twitch kanalı ve YouTube kanalı üzerinden izlenebilecek. Ana sunumdan",
+        "excerpt": "GGG, ExileCon 2026 yayın saatlerini ve izleme kanallarını açıkladı. Ön sohbet 6 Kasım 23.30’da; Twitch Drops ödülleri gelecek hafta belli olacak.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#PathOfExile2",
+          "#PathOfExile"
+        ]
+      }
+    },
+    {
+      "id": 4383,
+      "expectedIds": [
+        165351
+      ],
+      "article": {
+        "title": "Cult of the Lamb Switch 2 sürümü çıktı; mevcut oyunculara ücretsiz yükseltme",
+        "content": "Cult of the Lamb’ın Nintendo Switch 2 sürümü çıktı. Mevcut Switch oyununa sahip olanlar, ücretsiz yükseltme paketiyle yeni sürüme geçebiliyor. Nintendo’nun resmi mağazasında paket 0,00 dolar ve ücretsiz indirme olarak listeleniyor. Tarikatın bütçesinde bu kalem sıfır yazıyor; nadir görülen bir mali rahatlama.Yeni sürüm, daha yüksek çözünürlük ve iyileştirilmiş kare hızının yanında GameShare desteği getiriyor. Resmi ürün sayfası GameShare’i yerel kullanım olarak listeliyor. Aynı sistemde oyuncu sayısı da bir veya iki kişi.Switch 2 sürümünün mağazada belirtilen oyun boyutu 3,8 GB. Temel Switch o",
+        "excerpt": "Yeni sürüm daha yüksek çözünürlük, iyileştirilmiş kare hızı ve yerel GameShare desteği getiriyor. Yükseltme paketi temel Switch oyununu gerektiriyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#NintendoSwitch2",
+          "Cult of the Lamb"
+        ]
+      }
+    },
+    {
+      "id": 4430,
+      "expectedIds": [
+        381235
+      ],
+      "article": {
+        "title": "Tomb Raider 30. yıl fragmanı geldi: Legacy of Atlantis, Lara’yı eski rotasına döndürüyor",
+        "content": "Tomb Raider: Legacy of Atlantis’in 30. yıl fragmanı yayımlandı. Resmi Tomb Raider kanalı, TR30 Derby ve MCM London’da gösterilen kısa videoyu 25 Ekim’de paylaştı. Lara’nın doğum günü programında yine tehlikeli mekanlar var; pastanın nerede kesileceği belli değil.YouTube videosuLegacy of Atlantis, 1996’daki ilk macerayı yeniden yorumluyor. Scion parçalarının peşindeki rota Peru ormanlarından Yunanistan ve Mısır’a, oradan Akdeniz’deki gizemli bir adaya uzanıyor. Lara’nın seyahat planı dolu; otel rezervasyonu yerine ölümcül düzeneklerle uğraşıyoruz. Yeni Lara tasarımında kullanılan gerçek kıyafet",
+        "excerpt": "TR30 Derby ve MCM London’da gösterilen yeni Legacy of Atlantis videosu paylaşıldı. Resmi yıldönümü yazısı 12 Şubat 2027 çıkışını yeniden doğruluyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Tomb Raider"
+        ]
+      }
+    },
+    {
+      "id": 4427,
+      "expectedIds": [
+        151665
+      ],
+      "article": {
+        "title": "Pocketpair açıkladı: Side by Side, Palworld’ün 1.1 güncellemesi",
+        "content": "Pocketpair’in yayın ve iletişim sorumlusu John “Bucky” Buckley, Side by Side adının Palworld’ün 1.1 güncellemesine ait olduğunu açıkladı. 22 Ekim paylaşımında, duyuruyu yeni oyun sanan oyuncular gördüğü için bunu yeniden belirtti.20 Ekim tanıtımı, güncellemeyi 2026 kışı için işaret ediyor. Yeni alt başlık biraz büyük düşünmeye davet etmiş; Bucky sürüm numarasını birkaç kez yazarak tabelayı yerine astı.Pocketpair yayın sorumlusunun açıklamasıBu açıklamada ayrıntılı içerik listesi yok. Aynı konuşmada Bucky, 1.0’ın hemen ardından Sakurajima ya da Feybreak boyutunda bir güncelleme beklenmemesi ger",
+        "excerpt": "Bucky, Side by Side’ın hangi sürüm olduğunu netleştirdi. Güncellemenin tanıtımı kış 2026’yı gösteriyor; bu açıklamada ayrıntılı içerik listesi yok.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Palworld"
+        ]
+      }
+    },
+    {
+      "id": 4349,
+      "expectedIds": [
+        250618
+      ],
+      "article": {
+        "title": "Phantom Blade Zero çıkış fragmanı geldi: dijital sürüm 29 Ekim’de, PS5 kutusu 2027’de",
+        "content": "Phantom Blade Zero’nun çıkış fragmanı yayımlandı. S-GAME, dijital sürümün 29 Ekim’de PS5 ve PC’ye geleceğini, PS5’in kutulu sürümlerinin ise 2027’yi bekleyeceğini açıkladı. Kılıçlar hazır; diskin biraz daha yolu var. Resmi kanalın paylaştığı 3 dakika 11 saniyelik video, stüdyonun “kungfupunk” dediği dünyaya son bir bakış sunuyor. Çin dövüş sanatları, mekanik parçalar ve karanlık fantezi aynı sahnede buluşuyor. Soul’un peşinde eski yoldaşları var; adamın zaten yaralı kalbiyle uğraşması yetmiyormuş gibi. YouTube videosu Dijital sürüm için Türkiye saatiyle 05.00 S-GAME’in video açıklamasındaki ta",
+        "excerpt": "S-GAME yeni fragmanla çıkış takvimini paylaştı. Dijital sürüm ve ön yükleme saatlerini Türkiye saatine çevirdik; kutulu PS5 sürümleri daha sonra gelecek.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Phantom Blade Zero",
+          "S-GAME"
+        ]
+      }
+    },
+    {
+      "id": 4436,
+      "expectedIds": [
+        328140
+      ],
+      "article": {
+        "title": "Look Outside 30 Ekim’de konsollara geliyor: Bu apartmanda pencereden bakmak tehlikeli",
+        "content": "Look Outside, 30 Ekim’de PlayStation 5, PlayStation 4, Nintendo Switch 2 ve Nintendo Switch için çıkacak. Devolver Digital, dört konsol sürümünün tarihini 23 Ekim’deki resmi paylaşımında duyurdu. Francis Coulombe’un geliştirdiği oyun, PC’de Mart 2025’ten beri bulunuyor.X paylaşımıOyunun bütün dünyası tek bir apartmana sığıyor. Dışarı bakanları yaratıklara dönüştüren olayın ardından yiyecek, silah ve malzeme aramak için koridorlara çıkıyorsun. Manzaralı daire ilanı bu binada pek prim yapmayacaktır.Sıra tabanlı çatışmalarda düşmanla arandaki mesafe hesaba katılıyor. Eve döndüğünde yemek hazırlam",
+        "excerpt": "Devolver, piksel görselli korku RPG’sini PS5, PS4, Switch 2 ve Switch’e getiriyor. PC’deki tuhaf apartmanın yeni sakinleri konsol oyuncuları olacak.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Look Outside"
+        ]
+      }
+    },
+    {
+      "id": 4386,
+      "expectedIds": [
+        17832
+      ],
+      "article": {
+        "title": "Don’t Starve Together final güncellemesini aldı; Switch sürümü sertifikayı bekliyor",
+        "content": "Don’t Starve Together’ın Cursed Confrontation Part 2 güncellemesi, Steam, Xbox ve PlayStation’da çıktı. Klei, bunun From Beyond hikaye akışının finali olduğunu duyurdu. Nintendo Switch sürümü ise sertifika süreci tamamlandıktan sonra gelecek. Constant’ta hayatta kalmak zaten yeterince evrak işi çıkarıyordu; bir konsolun kapısında gerçek evrak var.YouTube videosuGölge hikayesi, Keystone’un Ancient Gateway’e götürülmesinden sonra devam ediyor. Mağaralardaki Odd Skeleton’ı Possessed Atrium ile yeniden canlandırmak da yeni hikaye etkileşimleri açıyor. Yer altına inmek için bir sebep daha; orası za",
+        "excerpt": "Cursed Confrontation Part 2, From Beyond hikayesini tamamlıyor. Yeni yaratıklar ve orman-mağara geçişinde daha hızlı yükleme de pakette.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Don’t Starve Together"
+        ]
+      }
+    },
+    {
+      "id": 4367,
+      "expectedIds": [],
+      "article": {
+        "title": "Capcom ID veri ihlalini açıkladı: 11,7 milyondan fazla kayıt etkilendi",
+        "content": "Capcom, CAPCOM ID hizmetindeki izinsiz erişimden dünya genelinde 11.774.247 kaydın etkilendiğini açıkladı. Şirketin 22 Ekim duyurusuna göre bu kayıtlarda e-posta adresleri ile hesap açılış zamanı, son giriş zamanı, giriş sayısı ve son girişte kullanılan IP adresi bulunuyor. CAPCOM ID, Street Fighter 6 gibi oyunların çevrimiçi özelliklerinde de kullanılan ortak hesap sistemi. Capcom, acil önlemleri tamamladığını ve olayın oyunlara erişimi veya oyun oynamayı etkilemediğini söylüyor. 196 hesapta şifre değiştirildi 196 hesabın giriş şifresi izinsiz değiştirildi. Capcom bu hesapların şifrelerini sı",
+        "excerpt": "Capcom, e-posta adresleri ve hesap hareketi bilgilerine izinsiz erişildiğini duyurdu. 196 hesabın şifresi sıfırlandı; oyunlara erişim sürüyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Capcom",
+          "CAPCOM ID"
+        ]
+      }
+    },
+    {
+      "id": 4423,
+      "expectedIds": [
+        386
+      ],
+      "article": {
+        "title": "Final Fantasy XIV, giriş kesintisi için uygun hesaplara bir gün oyun süresi verecek",
+        "content": "Final Fantasy XIV’te 21–22 Ekim arasındaki yeni giriş kesintisi için uygun hesaplara bir gün oyun süresi verilecek. Square Enix’in 23 Ekim duyurusuna göre dağıtım 28 Ekim’de başlayacak. Eorzea’nın kapısında geçen gün, abonelik takvimine geri yazılıyor.Hangi hesaplara eklenecek?Telafi için hizmet hesabında oyunun tam sürümünün kayıtlı olması ve 21 veya 22 Ekim 2026’da, Pasifik yaz saatine göre aktif abonelik bulunması gerekiyor. Duyuru global sürümün hizmetlerini kapsıyor; diğer işletim bölgelerinde koşullar ve verilecek gün sayısı değişebiliyor.Tekrarlayan ödeme kullananlarda aboneliğin bitiş ",
+        "excerpt": "Telafi dağıtımı 28 Ekim’de başlayacak. Tam oyun kaydı ve 21 veya 22 Ekim’de aktif abonelik şartı aranıyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Final Fantasy"
+        ]
+      }
+    },
+    {
+      "id": 4413,
+      "expectedIds": [
+        402959
+      ],
+      "article": {
+        "title": "Planet Zoo 2 1.0.7, Franchise kayıtlarını açamayan Resume hatasını düzeltti",
+        "content": "Planet Zoo 2’nin 1.0.7 düzeltmesi Steam’de yayımlandı. Frontier, 1.0.6 sonrasında Franchise kaydını ana menüdeki Resume seçeneğiyle açmaya çalışınca oluşan bağlantı hatasını giderdi. Bu hata, ardından diğer oyun modlarına girişi de engelleyebiliyordu. Hayvanat bahçesinin sahibi bile kapıda kalmıştı.Sorun, 23 Ekim’de çıkan 1.0.6 güncellemesinin ardından bildirildi. Ana menünün çalışmaması kayıtların kaybolduğu endişesini yaratınca Frontier ayrıca açıklama yaptı: kayıt dosyaları korunuyor; kayıt klasörünü silmeyin.1.0.7 henüz indirilemiyorsaFrontier’ın 1.0.6 yüklü olup yeni düzeltmeyi indiremeye",
+        "excerpt": "Frontier, 1.0.6 sonrasında görülen bağlantı hatası için Steam’de 1.0.7’yi çıkardı. Şirket, oyuncuların kayıtlarının korunduğunu belirtiyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Planet Zoo 2"
+        ]
+      }
+    },
+    {
+      "id": 4441,
+      "expectedIds": [
+        135381
+      ],
+      "article": {
+        "title": "Pokémon UNITE 23 Mart 2027’de kapanıyor; Aeos gem satışı bugün durdu",
+        "content": "Pokémon UNITE, Switch ve mobilde 23 Mart 2027’de Türkiye saatiyle 03.00’te kapanacak. The Pokémon Company’nin resmi duyurusu, arenadaki son maçların tarihini ve o güne kadar işleyecek veda takvimini açıklıyor.Mağaza, arenadan daha erken kepenk indirdi. Aeos gem satışı, yeni UNITE Club üyelikleri ve otomatik yenilemeler bugün, 27 Ekim’de saat 08.00’de durdu. Oyuncular ellerindeki gemleri kapanışa kadar kullanabilecek. Aktif Club üyeliklerinin avantajları ise mevcut üyelik döneminin sonuna kadar sürecek.Kasımda son etkinlik, ardından kayıt kütüphanesi12 Kasım’da başlayacak özel etkinlikte eski U",
+        "excerpt": "Switch ve mobildeki Pokémon UNITE için veda takvimi açıklandı. Satışlar durdu; kasım ayında son bir etkinlik ve kayıt kütüphanesi gelecek.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Pokémon UNITE"
+        ]
+      }
+    },
+    {
+      "id": 4341,
+      "expectedIds": [],
+      "article": {
+        "title": "Fight Night geri dönüyor: EA SPORTS sessizliği bozdu",
+        "content": "EA SPORTS, Fight Night’ın geri döneceğini 20 Ekim’de resmi hesabından duyurdu. Paylaşım, yıllardır seriden haber bekleyen oyunculara kısa bir mesaj veriyor: Köşemizde kalan herkese, Fight Night geri geliyor. Eldivenler yeniden ortaya çıktı; ringe çıkış takvimi için biraz daha bekleyeceğiz.Duyuru görselinde kırmızı boks eldivenleri ve “The fight is never over” ifadesi var. EA henüz çıkış tarihi, platform, oyun adı veya oynanış görüntüsü paylaşmadı. Şimdilik elimizde serinin dönüş teyidi bulunuyor. Basın toplantısı bir yumruk kadar kısa tutulmuş.Serinin son oyunu Fight Night Champion, 2011’de çı",
+        "excerpt": "EA, boks serisinin dönüşünü resmi hesabından duyurdu. Çıkış tarihi ve platformlar henüz açıklanmadı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Fight Night"
+        ]
+      }
+    },
+    {
+      "id": 4391,
+      "expectedIds": [
+        18866
+      ],
+      "article": {
+        "title": "Dead by Daylight eşleştirmesinde yardımın ağırlığı arttı; Mori sistemi ayrışıyor",
+        "content": "Dead by Daylight ekibi, 22 Ekim topluluk yayınında eşleştirme hesabındaki son değişikliği ve 10.3.0 için hazırlanan perk ve Mori düzenlemelerini anlattı. Takım arkadaşına yardım etmenin MMR hesabındaki ağırlığı bu hafta artırıldı. Sisli ormanda dayanışmanın muhasebesi yeniden tutuluyor.Yardım etmenin karşılığı hesaba daha fazla giriyorMMR, 10.1.0’dan beri öldürme ve kaçışın yanında maçın ilerlemesine katkı sağlayan çeşitli eylemleri de değerlendiriyor. Ekip, hayatta kalanların Altruism başlığı altındaki katkısının beklenenden düşük ağırlık taşıdığını tespit etti. Bu haftaki ayar bunun için yap",
+        "excerpt": "Altruism’in MMR hesabındaki ağırlığı canlı sistemde artırıldı. 10.3.0 planında Calm Spirit, Dark Sense ve üç Mori türü öne çıkıyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Dead by Daylight"
+        ]
+      }
+    },
+    {
+      "id": 4342,
+      "expectedIds": [
+        394666
+      ],
+      "article": {
+        "title": "ReVamp herkese açık testini erteliyor: Digital Sun oyunun klonlanmasından endişeli",
+        "content": "Digital Sun, Dracula olarak kale savunduğumuz ReVamp’ın ilk testini daha küçük bir gruba açacak. Stüdyo, 19 Ekim açıklamasında herkese açık testten önce Discord topluluğunda sınırlı bir deneme yapacağını söyledi. Gerekçe geliştirme takviminin tanıdık düşmanlarından biri: Oyunun kopyasının asıl oyundan önce piyasaya çıkması riski.Kalenin kapıları önce küçük gruba açılıyorDiscord testi 29 Ekim’de başlayacak. Digital Sun, daha geniş katılımlı testi ocak civarında yapmayı umuyor. Bu tarih şimdilik stüdyonun hedefi; takvimde kesinleşmiş bir test günü bulunmuyor.Ekip, çıkışa daha aylar varken on bin",
+        "excerpt": "Önce 29 Ekim’de Discord üzerinden sınırlı test yapılacak. Stüdyo, daha geniş test için ocak ayını hedefliyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#PC",
+          "ReVamp"
+        ]
+      }
+    },
+    {
+      "id": 4381,
+      "expectedIds": [
+        349524
+      ],
+      "article": {
+        "title": "PEAK Xbox Series X|S’e geldi; çapraz oyun ve tüm güncellemeler dahil",
+        "content": "PEAK, Xbox Series X|S’te çıktı. Aggro Crab’ın Xbox Wire’da duyurduğu sürüm, çapraz platform eşli oyun ve bugüne kadarki içerik güncellemeleriyle geliyor. Arkadaşını uçurumdan çekip alma mesaisine artık Xbox oyuncuları da katılabiliyor.YouTube videosuOyun tek başına veya toplam dört kişilik bir grupla oynanıyor. Çapraz oyun, farklı platformlardaki arkadaşları davetle kurulan aynı tırmanış grubunda buluşturuyor. Xbox çıkışına ek biyomlar, kozmetikler ve diğer güncellemeler de dahil edilmiş.Adanın düzeni her 24 saatte bir değişiyor. Aynı gün içinde aynı rotayı yeniden deneyebilirsin; ertesi gün d",
+        "excerpt": "Dört kişilik tırmanış oyunu Xbox’a açıldı. Farklı platformlardaki arkadaşlar aynı ekibe katılabiliyor; ada her gün değişiyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Xbox",
+          "PEAK"
+        ]
+      }
+    },
+    {
+      "id": 4396,
+      "expectedIds": [
+        331215
+      ],
+      "article": {
+        "title": "Saros’un boss dövüşleri nasıl kuruldu? Housemarque ve Nixxes iş bölümünü anlattı",
+        "content": "Saros’un Overlord dövüşlerinin arkasında Housemarque ile Nixxes’in ortak çalışması var. İki ekip, 23 Ekim tarihli PlayStation Blog yazısında Carcosa’nın devlerini nasıl kurduklarını anlattı. Ekrana bolca mermi koymak işin yalnız görünen kısmı; oyuncunun o kalabalıkta ne olduğunu okuyabilmesi de gerekiyor.Housemarque yaratıcı yönü, kurşun desenlerini, konseptleri ve görsel efektleri üstlenirken Nixxes karşılaşmaların animasyon, çevre, ışıklandırma ve teknik uygulamasına katkı verdi. Dövüşler iki ekip arasında gidip gelen denemelerle şekillendi. Dev bir düşmanın sahneye girişi bile tek stüdyonun",
+        "excerpt": "İki stüdyo, üç aşamalı Overlord dövüşlerini birlikte geliştirdi. Hedef, oyuncunun yenildiğinde nerede hata yaptığını anlayabilmesi.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Saros"
+        ]
+      }
+    },
+    {
+      "id": 4438,
+      "expectedIds": [
+        6292
+      ],
+      "article": {
+        "title": "Black Desert’ta Saf Yürek No. 12 sahnede: Boss bu kez taş, kağıt, makas oynuyor",
+        "content": "Black Desert’ın Türkiye/MENA sunucularında Marni’nin Ürpertici Oyun Parkı’na yeni bir dünya bossu katıldı. Saf Yürek No. 12, 22 Ekim bakımıyla başlayan etkinlikte her gün 14.15 ve 23.25’te ortaya çıkıyor. Etkinlik 5 Kasım bakımına kadar sürüyor; saatler Türkiye saatiyle veriliyor.Bu karşılaşmada silahı parlatıp saldırmak pek işe yaramıyor: Boss normal karakter becerilerinden hasar almıyor. Günlük girişte Meydan Okuma (Y) üzerinden verilen dönüşüm kitaplarıyla çağrılan yaratıklara biniliyor, Q/E becerileriyle taş, kağıt, makas mücadelesine giriliyor. Marni, dünya bossunun dövüşünü de oyun parkı",
+        "excerpt": "Türkiye/MENA’daki Marni etkinliği 5 Kasım bakımına kadar sürüyor. Saf Yürek No. 12, her gün 14.15 ve 23.25’te ortaya çıkıyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Black Desert"
+        ]
+      }
+    },
+    {
+      "id": 4421,
+      "expectedIds": [],
+      "article": {
+        "title": "Miyamoto’ya göre yapay zeka geliştikçe yaratıcı niyet daha görünür olacak",
+        "content": "Shigeru Miyamoto, üretken yapay zeka geliştikçe insanın yaratıcı niyetinin önemini koruyacağını düşünüyor. GAME Watch’ın 23 Ekim’de yayımladığı soru-cevapta, araçların işi kolaylaştırmasıyla bir şey tasarlamanın arasındaki farkı anlattı.Konuşma, 22 Ekim’de Nintendo’nun Kyoto merkezinde, Miyamoto’nun Kültür Nişanı alacağının açıklanması üzerine düzenlenen basın toplantısında yapıldı. Miyamoto, bilgisayarların gelişimini hatırlattı: Eskiden düzgün harf çizebilmek veya hazır tasarımları uyarlamak yeterli görülebilirken, araçlar ilerledikçe kişinin tasarım anlayışı daha belirgin hale geldi.İşi bit",
+        "excerpt": "Miyamoto, üretken yapay zekayı tasarım araçlarının devamı olarak görüyor; işi bitirmenin verdiği tatmin konusunda bir çekincesi var.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Nintendo"
+        ]
+      }
+    },
+    {
+      "id": 4399,
+      "expectedIds": [
+        119277
+      ],
+      "article": {
+        "title": "Genshin Impact 7.2, 4 Kasım’da geliyor: Snezhnaya yerin altına açılıyor",
+        "content": "Genshin Impact’in 7.2 güncellemesi Hour of Ruin, 4 Kasım’da çıkıyor. HoYoverse, Snezhnaya yolculuğunu Novokitezhgrad adlı yer altı şehrine ve Wingspan Peak’e taşıyor. Teyvat’ın yüzeyindeki işler yetmemiş olacak ki gündem bir kat aşağıya iniyor.İki yeni Electro karakter de geliyor: beş yıldızlı katalizör kullanıcısı Mitya ile dört yıldızlı kılıç kullanıcısı Valeriy. Mitya sahada ve saha dışında saldırı kurabilen yapısıyla, Valeriy ise kalkan desteğiyle öne çıkıyor. Stellar Conduct sistemi bu yeni takım düzeninin parçalarından biri.YouTube videosuİlk yarıda Mitya, Valeriy ve FurinaGüncellemenin ",
+        "excerpt": "Hour of Ruin, Novokitezhgrad ve Wingspan Peak bölgelerini, Mitya ile Valeriy’i getiriyor. Yeni Archon görevinde süreli 560 Primogem ödülü var.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Genshin Impact"
+        ]
+      }
+    },
+    {
+      "id": 4355,
+      "expectedIds": [
+        204538
+      ],
+      "article": {
+        "title": "Once Human, Isles of Abyss ile denize açılıyor: üssünü de yanında götürüyorsun",
+        "content": "Once Human’ın ücretsiz Isles of Abyss genişlemesi, hayatta kalma işini okyanusa taşıyor. Beş yeni deniz bölgesinin merkezinde, inşa edip geliştirebildiğin Sea Fortress var. Üssü geride bırakıp yola çıkma dönemi kapanıyor; bu kez evi de suya indiriyorsun. Sea Fortress hem hareketli üs hem atölye hem de silahlı bir platform olarak çalışıyor. Arkadaşlarla filo kurmak, gemiyi özelleştirmek ve denizdeki tehditlerle birlikte uğraşmak genişlemenin ana döngüsünü oluşturuyor. Okyanus manzarası güzel. Ev sahibinin Sunken Lord olması ufak bir pürüz. Karada topladığın, denizde işine yarıyor Başlangıç adas",
+        "excerpt": "Ücretsiz Isles of Abyss genişlemesi beş deniz bölgesi ve özelleştirilebilir Sea Fortress getiriyor. Kara ve deniz ilerleyişi birbirini besliyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#OnceHuman"
+        ]
+      }
+    },
+    {
+      "id": 4339,
+      "expectedIds": [
+        331215
+      ],
+      "article": {
+        "title": "Saros Zenith çıktı: New Game+, boss rush ve ayarlanabilir oyun hızı",
+        "content": "Saros’un ücretsiz Zenith güncellemesi 19 Ekim’de çıktı. Housemarque, oyunu bitirenlere New Game+ ve boss rush getirirken çatışmaların hızını ayarlama ve otomatik ateş gibi erişilebilirlik seçenekleri de ekledi. Carcosa’ya geri dönmek için artık daha fazla sebep var. Carcosa’nın sana iyi davranmak gibi bir niyeti yine yok. Kurşun yağmuruna biraz düşünme payı Slow Game Speed ayarı, saldırılara tepki vermek için daha fazla zaman sağlıyor. Yavaşlatmanın derecesi seçilebiliyor; çatışmada otomatik devreye girmesi veya elle açılması ayarlanabiliyor. Otomatik ateş ise düşmana nişan alındığında çalışıy",
+        "excerpt": "Ücretsiz Zenith güncellemesi, Carcosa’ya yeni koşular ve sekiz boss’luk Totality mücadelesi getiriyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Saros"
+        ]
+      }
+    },
+    {
+      "id": 4373,
+      "expectedIds": [],
+      "article": {
+        "title": "ABD Eylül 2026 oyun satışları: Wolverine lider, PS5 yükselişte",
+        "content": "Marvel’s Wolverine, ABD’de Eylül 2026 döneminin tam oyun satış gelirinde birinci oldu. NBA 2K27 ayı ikinci bitirdi, ocak-eylül toplamında ise Resident Evil Requiem’i geçerek zirveye çıktı. Circana’dan Mat Piscatella’nın 22 Ekim’de paylaştığı veriler, aylık sıralama ile yılın o tarihe kadarki toplamını ayrı değerlendiriyor.Wolverine’in çıkışı Sony’nin tablosunu değiştirdiWolverine, 2026’nın yıl başından eylül sonuna kadarki sıralamasına 11’inci sıradan girdi. Oyunun çıkış ayındaki dolar geliri, Sony tarafından yayımlanan oyunlar arasında Şubat 2024’teki Helldivers 2’den bu yana en yüksek seviye",
+        "excerpt": "Circana verilerinde Wolverine eylül ayının, NBA 2K27 ocak-eylül toplamının gelir lideri. ABD konsol satışlarında adet ve gelir değişimleri.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "NBA 2K27",
+          "Marvel's Wolverine"
+        ]
+      }
+    },
+    {
+      "id": 4368,
+      "expectedIds": [
+        386
+      ],
+      "article": {
+        "title": "Final Fantasy XIV’in 21–22 Ekim kesintisinde oyuncular birbirinin bahçesine baktı",
+        "content": "Final Fantasy XIV’in 21–22 Ekim giriş kesintisi sırasında oyuncular, oyuna ulaşamayanların bahçelerini sulamak için yardımlaştı. Square Enix, 21 Ekim tarihli açıklamasında PHP’deki kritik bir güvenlik açığına karşı sunucuları güçlendirdiğini ve bu sırada tüm dünyalarda yeni girişleri geçici olarak durdurduğunu duyurdu. Şirketin Lodestone açıklamasında o tarihte yeniden açılış için kesin saat verilmemişti. Square Enix’in 23 Ekim telafi duyurusu, girişlerin 21–22 Ekim boyunca yaklaşık bir gün durdurulduğunu belirtiyor. Oyunda kalanların işi bahçıvanlık oldu Kesintinin beklenmedik bir yan etkisi ",
+        "excerpt": "Square Enix’in 21–22 Ekim güvenlik çalışması sırasında oyuna erişebilen oyuncular, dışarıda kalanların bitkilerini sulamak için yardımlaştı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Final Fantasy"
+        ]
+      }
+    },
+    {
+      "id": 4429,
+      "expectedIds": [
+        284716
+      ],
+      "article": {
+        "title": "Sonic X Shadow Generations 3 milyon sattı; ikinci yaşına kalabalık girdi",
+        "content": "Sonic X Shadow Generations dünya çapında 3 milyon satışa ulaştı. SEGA, haberi Sonic’in resmi hesabından oyunculara teşekkür ederek duyurdu. Sonic’in yanına Shadow’u koyan paket, ikinci yaşını da kalabalık bir satış tablosuyla karşılıyor.Paketin yolculuğu 25 Ekim 2024’te PS5, Xbox Series, PS4, Xbox One, Nintendo Switch ve PC’de başladı. Switch 2 bu trene 5 Haziran 2025’te bindi. Açıklanan 3 milyonluk toplam için platformlara ayrı ayrı kaç kopya düştüğü paylaşılmadı.X paylaşımıSatış duyurusunun görselinde Doom Shadow ile Devil Doom var. Kutlama fotoğrafında bile ortalık kıyamet yeri; Shadow’un s",
+        "excerpt": "SEGA, Sonic X Shadow Generations’ın dünya çapında 3 milyon satışa ulaştığını resmi Sonic hesabından duyurdu.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Sonic"
+        ]
+      }
+    },
+    {
+      "id": 4376,
+      "expectedIds": [
+        14754
+      ],
+      "article": {
+        "title": "Ace Combat Zero Steam’de ayrı uygulama oldu; mevcut kayıtlar korunuyor",
+        "content": "Ace Combat Zero: The Belkan War, Steam’de ayrı bir uygulama olarak dağıtılmaya başladı. Bandai Namco’nun 23 Ekim duyurusuna göre uygulama, Ace Combat 8 ön sipariş bonusuna zaten sahip olanların kütüphanesine kademeli ekleniyor. Zero’yu açmak için Ace Combat 8’i kurulu tutma zorunluluğu kalkıyor. Eski savaş uçağı sonunda kendi hangarına kavuşmuş.Aynı bilgisayarda kayıtlar yerinde kalıyorAynı PC’de yeni uygulamayı açınca mevcut Zero ilerlemesi otomatik korunuyor. Tamamlanan görevler, uçaklar, madalyalar ve Assault Records kaybolmuyor; bu aktarım için Steam Cloud’un açık olması da gerekmiyor.Başk",
+        "excerpt": "Ace Combat 8 ön sipariş bonusu sahiplerine kademeli dağıtılan uygulama, Zero’yu ana oyun kurulmadan açıyor. Kayıt ve başarım aktarımının koşulları açıklandı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Ace Combat"
+        ]
+      }
+    },
+    {
+      "id": 4362,
+      "expectedIds": [],
+      "article": {
+        "title": "Fortune: Game Pass için seçilebilir özellikler, yeni Xbox için 2028 planı masada",
+        "content": "Xbox, Game Pass’i oyuncunun kullanacağı özellikleri seçebildiği daha parçalı bir yapıya taşımayı değerlendiriyor. Fortune’dan Sebastian Herrera’nın 20 Ekim tarihli araştırması, bulut oyun, çok oyunculu erişim ve konsola özel oyun eklentilerini seçilebilir bileşenler arasında sayıyor. Abonelik menüsüne yeni kutucuklar hazırlanıyor olabilir. Haberde bu plan, stratejiyi bilen kişilere dayandırılıyor. Yeni paket adları, fiyatlar veya geçiş tarihi açıklanmış değil. Seçeneklerin hangi pakette toplanacağı ve oyuncunun toplamda ne ödeyeceği henüz belli değil. Menünün taslağı var, hesabı daha gelmedi. ",
+        "excerpt": "Fortune, seçilebilir abonelik özellikleri ve Project Helix için 1.200–1.800 dolarlık iç fiyat tahmini aktarıyor. Yeni paketlerin ve donanımın resmi ayrıntıları bekleniyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Xbox",
+          "#XboxGamePass"
+        ]
+      }
+    },
+    {
+      "id": 4329,
+      "expectedIds": [
+        348187
+      ],
+      "article": {
+        "title": "Grounded 2 Rot and Ruin güncellemesi: kırkayak boss’u ve böcek bineği geldi",
+        "content": "Grounded 2’nin Rot and Ruin güncellemesi, Brookhollow Park’a yeni bir keşif alanı ve yeni yaratıklar ekledi. Woodpile bölgesinde termitler geri dönerken, kırkayak da yeni boss olarak sahneye çıkıyor. Küçülmüş olmak yetmiyormuş gibi, şimdi bir de kaç bacağı olduğunu sayamadığımız şeylerden kaçacağız.Obsidian’ın 20 Ekim tarihli tanıtımına göre bölgede işçi ve asker termitlerin yanında Termite King ve yeni O.G.R.R. varyantları bulunuyor. Eski tanıdıkların saldırıları da değişmiş.Yeni bineğin işi sadece taşımak değilPotato Beetle Buggy, yakın mesafeli çatışmaya yönelik yeni binek. Önündeki düşmanl",
+        "excerpt": "Woodpile bölgesi, yeni bir boss, Potato Beetle bineği ve boya sistemi Grounded 2’ye eklendi. Bahçede bu kez tadilatla hayatta kalma aynı pakette.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Xbox",
+          "Grounded 2",
+          "Obsidian"
+        ]
+      }
+    },
+    {
+      "id": 4411,
+      "expectedIds": [],
+      "article": {
+        "title": "Arkane Lyon’da danışma süreci 13 Kasım’da bitiyor; stüdyonun geleceği belirsiz",
+        "content": "Le Monde’a göre Arkane Lyon’daki kapanış projesine ilişkin CSE danışma süreci 13 Kasım’da sona erecek. Sendikalar, 217 işin risk altında olduğunu belirtiyor.Microsoft ise gazeteye, seçenekleri değerlendirdiğini ve projenin geliştirilmesiyle piyasaya çıkışını destekleyecek bir ortak aradığını söyledi.Marvel’s Blade’in geliştirilmesi sürüyor. 13 Kasım, danışma sürecinin sonu; kesinleşmiş bir kapanış günü açıklanmış değil. Stüdyonun ve çalışanların geleceğine ilişkin karar bekleniyor.",
+        "excerpt": "Le Monde’un haberinde 217 işin risk altında olduğu aktarılıyor. Microsoft, ortak arayışının sürdüğünü söylüyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Arkane Lyon"
+        ]
+      }
+    },
+    {
+      "id": 4409,
+      "expectedIds": [],
+      "article": {
+        "title": "Atari VCS mağazası 1 Şubat’ta kapanacak; çevrimdışı kullanım için güncelleme planlanıyor",
+        "content": "Atari VCS’nin mağazası 1 Şubat 2027’de kapanacak. VGC’nin aktardığı resmi Atari Discord açıklamasına göre oyun satın almak için son gün 31 Ocak. 2021’de çıkan konsol-PC karışımı cihaz, destek döneminin sonuna yaklaşıyor.Topluluk yöneticisi Carly Francis, mağaza kapandıktan sonra kimlik doğrulama ve yazılım için Atari altyapısına duyulan ihtiyacı kaldıracak bir işletim sistemi güncellemesi planlandığını söylüyor. Amaç, işlevleri yerel cihaza taşıyarak VCS’yi kullanılır tutmak. Mağazanın ışıkları sönerken konsolun fişinin de çekilmemesi için bir çıkış yolu hazırlanıyor.Home Brew için de geçiş pl",
+        "excerpt": "Atari’nin 2021 konsolunda son satın alma günü 31 Ocak 2027. Şirket, sunucu bağımlılığını kaldıran bir işletim sistemi geçişi ve Home Brew uygulaması hazırlıyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Atari"
+        ]
+      }
+    },
+    {
+      "id": 4384,
+      "expectedIds": [
+        292809
+      ],
+      "article": {
+        "title": "Azur Promilia Japonya’da 26 Kasım’da çıkıyor; İngilizce sürümün hedefi yaz 2027",
+        "content": "Azur Promilia’nın Japonya çıkışı 26 Kasım 2026 olarak açıklandı. Oyunun resmi Japonca hesabı tarihi yeni tanıtım görseliyle duyurdu. İngilizce sürümün takviminde ise yaz 2027 hedefi var. Aynı maceraya hazırlanıyorlar, mevsim konusunda anlaşamamışlar.X paylaşımıJaponya tarafında ön kayıtlar açılmış durumda. 23 Ekim paylaşımı, 26 Kasım Perşembe gününü resmi çıkış olarak veriyor. Fantastik karakterler ve yaratıklarla dolu yeni görsel de bu duyuruya eşlik ediyor.İngilizce sürüm ayrı bir takvim izliyorİngilizce ekip, 13 Ekim tarihli geliştirici mektubunda bölgesel geliştirme takvimlerinin farklı ol",
+        "excerpt": "Japonya çıkış tarihi resmi hesapta doğrulandı. İngilizce ekip ilk çıkışa katılmayacağını ve ayrı geliştirme takvimini daha önce açıklamıştı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Azur Promilia"
+        ]
+      }
+    },
+    {
+      "id": 4387,
+      "expectedIds": [
+        305160
+      ],
+      "article": {
+        "title": "Gears of War: E-Day yaması geldi; Horde’dan topluca atılma sorunu düzeltildi",
+        "content": "Gears of War: E-Day’in 22 Ekim düzeltmesi, PC, Xbox ve el konsollarında kararlılık iyileştirmeleriyle geldi. En can sıkıcı maddelerden biri Horde Siege tarafında: Bir oyuncu yüklenemediğinde sunucudaki herkesin oyundan atılması sorunu giderildi. Tek kişinin bağlantı derdini bütün ekibe paylaştıran dayanışma modeli kapatılmış.Horde’da başka bir ekibin E-Hole kapatması yüzünden kendi ikincil hedefini tamamlayamama sorunu da düzeltildi. Kampanyada ise kameranın karakterden kopup köşede kalması, yönlendirme yardımının takılması ve tren vagonunun ilerlememesi gibi engellere müdahale var. Locust yet",
+        "excerpt": "22 Ekim düzeltmesi kampanya, Horde Siege ve Versus’a dokunuyor. Uzun oturumlardaki donma ve çökmeler ise incelenmeye devam ediyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#GearsOfWarEDay'in"
+        ]
+      }
+    },
+    {
+      "id": 4440,
+      "expectedIds": [
+        349524
+      ],
+      "article": {
+        "title": "PEAK’in büyük güncellemesinin sebebi belli: Günlük döngüde artık 208 harita var",
+        "content": "PEAK’in konsol çıkışıyla birlikte Steam’e gelen yaklaşık 10 GB’lık güncellemenin nedeni belli oldu: Günlük harita döngüsünün havuzu 208 haritaya çıkarıldı. Aggro Crab, 23 Ekim tarihli açıklama videosunda daha önce yaklaşık 5 GB olan oyunun bu güncellemeyle yaklaşık 15 GB’a çıktığını anlatıyor. Dağ aynı dağ gibi duruyor, valiz üç kat ağırlaşmış.Ekibin eski yöntemi, Steam yamalarıyla yaklaşık 30 yeni haritayı oyuna koyup birkaç haftada bir bu grubu değiştirmekti. Haritalar geliştirici tarafında elle üretiliyor, ardından yeni paket oyunculara gönderiliyordu. Her yeni rota, ekibe de yeni bir paket",
+        "excerpt": "Aggro Crab, Steam’de oyunu yaklaşık 5 GB’tan 15 GB’a çıkaran güncellemeyi açıkladı: Küçük harita paketlerinin yerini kalıcı 208 haritalık havuz aldı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "PEAK"
+        ]
+      }
+    },
+    {
+      "id": 4442,
+      "expectedIds": [
+        337738
+      ],
+      "article": {
+        "title": "Black Flag Resynced’e New Game+ bugün 17.00’de geliyor; beş tur daha yelken açacağız",
+        "content": "Assassin’s Creed Black Flag Resynced’in 1.0.8 güncellemesi bugün, 27 Ekim’de Türkiye saatiyle 17.00’de geliyor. Ubisoft’un resmi yama notlarına göre New Game+, macerayı beş döngüye kadar yeniden başlatmaya izin verecek. Her turda seçkin askerler ve yüksek seviyeli gemiler daha sık karşımıza çıkacak.Edward’ın silahları, araçları ve geliştirmeleri; Jackdaw’ın yükseltmeleri, açılmış subay yetenekleri ve evcil hayvanlar korunacak. Subayları yeniden toplamak, kaleleri tekrar ele geçirmek gerekecek. Gemi hazır, mürettebatla tanışma faslı başa sarıyor.Yeni Escudos parası, New Game+ görevlerinden ve ö",
+        "excerpt": "1.0.8 güncellemesi, beş döngülü New Game+ ve Nightmare zorluğunu getiriyor. Ubisoft, sonraki aylarda yaşam kalitesi yamalarını sürdürecek.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Black Flag Resynced"
+        ]
+      }
+    },
+    {
+      "id": 4405,
+      "expectedIds": [
+        418272
+      ],
+      "article": {
+        "title": "Shogun 2 Complete Edition için Creative Assembly sorumluluğu üstlendi; yeni adımlar hazırlanıyor",
+        "content": "Creative Assembly, Shogun 2: Complete Edition’ın durumuyla ilgili sorumluluğu üstlendi. Total War yöneticisi Roger Collum, stüdyonun resmi hesabından paylaştığı açıklamada sürümün beklenen kaliteyi karşılamadığını kabul etti. Bu kez savaş haritasındaki yangın, kalite kontrol cephesinde.Collum’a göre oyun dışarıdaki bir geliştirici tarafından hazırlandı ve Creative Assembly’nin kendi oyunlarıyla aynı iç inceleme ve kalite güvencesi sürecinden geçmedi. Stüdyo diğer projelerine odaklanırken dış geliştirmeyi gözden kaçırdığını söylüyor. Total War adının kutuda bulunmasının sorumluluğunu da üstleni",
+        "excerpt": "Roger Collum, dışarıda geliştirilen sürümün beklenen kaliteyi karşılamadığını kabul etti. Küçük bir kıdemli ekip SEGA ve geliştiriciyle çalışacak.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Shogun 2"
+        ]
+      }
+    },
+    {
+      "id": 4410,
+      "expectedIds": [],
+      "article": {
+        "title": "Modern Warfare 4’ün C.O.D.E. Valor paketi çıktı; net gelir Endowment’a aktarılacak",
+        "content": "Call of Duty: Modern Warfare 4 için C.O.D.E. Valor paketi satışa çıktı. Activision’ın 23 Ekim çıkış duyurusuna göre paket, Multiplayer ve DMZ’de kullanılabiliyor. Warzone’a ise Sezon 1 ile gelecek.Paket, ABD Deniz Piyadeleri gazisi ve Medal of Honor sahibi Kyle Carpenter ile hazırlandı. İçerikte Valor operatörü, Relentless görünümü, M4 ve Rezi 12 silah tasarımları, bıçak tasarımı ve kozmetik öğeler bulunuyor. Birer saatlik seviye ve silah XP jetonları da pakete dahil.Bağışın kapsamı net gelirActivision, paketten elde ettiği net gelirin tamamını Call of Duty Endowment’a bağışlayacağını belirtiy",
+        "excerpt": "Kyle Carpenter ile hazırlanan paket Multiplayer ve DMZ’de kullanılabiliyor. Warzone desteği Sezon 1’de gelecek; bağış Activision’ın net gelirini kapsıyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#CallOfDuty"
+        ]
+      }
+    },
+    {
+      "id": 4336,
+      "expectedIds": [
+        200551
+      ],
+      "article": {
+        "title": "Zenless Zone Zero 3.3: Phoenix, Severian ve kontrol edilebilir Bangboo Mech geliyor",
+        "content": "Zenless Zone Zero’nun 3.3 sürümü Journey to the Sky için güncelleme ayrıntıları açıklandı. 21 Ekim takvimli sürüm, Phoenix ve Severian adlı iki S sınıfı ajanı, yeni hikaye bölümünü ve kontrol edilebilir bir Bangboo Mech’i getiriyor. Küçük yardımcılar bu kez büyük makinenin kumandasına geçiyor.Phoenix ve Severian sahneye çıkıyorPhoenix, Fire ve Anomaly; Severian ise Wind ve Attack özellikleriyle kadroya katılıyor. Hikaye, 3. sezonun dördüncü bölümüyle devam ediyor. Quietude Isle ve Airspace Control Tower da yeni alanlar arasında.Yeni bölüm kalıcı içerik olarak ekleniyor. Normal ilerleyişte önce",
+        "excerpt": "Journey to the Sky güncellemesi yeni hikaye bölümünü, Quietude Isle’ı ve iki S sınıfı ajanı getiriyor. Takım önerileri ve karakter rehberleri de yenilikler arasında.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Zenless Zone Zero"
+        ]
+      }
+    },
+    {
+      "id": 4406,
+      "expectedIds": [
+        325602
+      ],
+      "article": {
+        "title": "Capcom, Onimusha’nın zorluğundan memnun: Oyuncular ölüyor ama ilerliyor",
+        "content": "Capcom, Onimusha: Way of the Sword’un zorluk dengesinin hedeflediği yerde olduğunu düşünüyor. Yönetmen Satoru Nihei, PC Gamer’a verdiği röportajda oyuncu verilerinin takılma ve ölümlere rağmen ilerlemenin sürdüğünü gösterdiğini söyledi. Musashi’nin yolu pürüzsüz değil; ekibin aradığı tempo da zaten bu.Nihei, oyuncunun zorlanıp karşılığını alabileceği bir denge tarif ediyor. Ölüm ekranı mesaiye dahil, fakat bütün vardiyayı kaplaması beklenmiyor.Yaklaşık 20 saatlik bir yapı hedeflenmişYönetmen, çoğunlukla doğrusal ilerleyen ve isteğe bağlı keşif alanları bulunan bir yapıdan söz ediyor. Ekibin ya",
+        "excerpt": "Yönetmen Satoru Nihei, oyuncu verilerinin hedeflenen dengeye işaret ettiğini söyledi. Yaklaşık 20 saatlik yapı da tasarımın parçası.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Onimusha"
+        ]
+      }
+    },
+    {
+      "id": 4403,
+      "expectedIds": [
+        279621
+      ],
+      "article": {
+        "title": "Exodus, Jun’un yeni görünümünü gösterdi; karakter seçimi oyuncuda kalıyor",
+        "content": "Exodus’un erkek Jun tasarımı yenilendi. Archetype Entertainment, 22 Ekim topluluk güncellemesinde oyuncu geri bildirimleriyle değişen görünümü paylaştı. Galaksiler arası yolculuk hazırlığı sürerken karakter yaratma ekranının mesaisi de bitmemiş.Jun için erkek veya kadın karakter seçilebiliyor. Saç modeli ve rengi, yüz kılları ve dövmeler de kişiselleştirme seçenekleri arasında. Paylaşılan yeni yüzün üstüne kendi tercihlerini eklemek için alan var. Galaksiyi kurtarırken saç rengine de söz hakkı düşüyor.Kadın Jun ve dövüş tanıtımı sıradaStüdyo, kadın Jun’un yenilenmiş görünümünü de yakında göste",
+        "excerpt": "Archetype, erkek Jun’un tasarımını oyuncu geri bildirimleriyle yeniledi. Kadın Jun’un güncellenmiş hali ve daha kapsamlı dövüş tanıtımı sırada.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Exodus"
+        ]
+      }
+    },
+    {
+      "id": 4424,
+      "expectedIds": [
+        125165
+      ],
+      "article": {
+        "title": "Diablo IV 3.3.0 PTR 27 Ekim’de açılıyor: War Plans’e puanlı tercihler geliyor",
+        "content": "Diablo IV’ün 3.3.0 test sunucusu, Türkiye saatiyle 27 Ekim 20.00’de açılıp 3 Kasım 21.00’de kapanacak. Blizzard, 16. sezon öncesinde War Plans’e yeni bir ilerleme katmanı ekliyor.Tactics sisteminde tamamladığın etkinliklerden puan kazanıp istediğin etkinlik ve ödül düğümlerine en fazla üçer puan yatırıyorsun. Böylece onların sonraki planlarda görünme ihtimali artıyor. Ganimet masasının başında biraz da sen oturuyorsun; istediğin eşyanın garantisi yine yok.Bu yapı hem Seasonal hem Eternal karakterlere geliyor. Planları yeniden düzenlemek için altın yerine Marks of Wisdom harcanacak; testte bu p",
+        "excerpt": "Test sunucusunda etkinlik ve ödül olasılıkları puanlarla yönlendirilecek. Türkiye saatiyle test aralığı 27 Ekim 20.00 ile 3 Kasım 21.00.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Diablo4"
+        ]
+      }
+    },
+    {
+      "id": 4352,
+      "expectedIds": [
+        294041
+      ],
+      "article": {
+        "title": "Marvel Rivals’ta Endgame etkinliği geliyor: Thanos seansları 24 Ekim’de",
+        "content": "Marvel Rivals’ın 22 Ekim yaması, Avengers: Endgame etkinliğini başlatıyor. Path to Doomsday modunun ilk oyun seansları ise 24 Ekim’de açılacak. Thanos evreni yeniden kurmaya geliyor; önce takvimde yer bulması gerekiyor. 20261022 sürümü Türkiye saatiyle 12.00 için planlandı. Sunucular kapanmadan uygulanacak yamanın etkinlik dönemi 26 Kasım saat 12.00’ye kadar sürecek. Thanos’la randevu 24 Ekim’de Mod dört hafta boyunca belirli zaman aralıklarında oynanabilecek. İlk günün duyurulan iki seansı, Türkiye saatiyle 04.00-06.00 ve 21.00-23.00. Sabah vardiyası hayli iddialı; akşamki buluşma daha insani",
+        "excerpt": "22 Ekim yaması, ücretsiz Captain America kostümü ve Times Square ödüllerini getiriyor. Endgame modunun 24 Ekim seansları Türkiye saatiyle 04.00 ve 21.00’de.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#MarvelRivals"
+        ]
+      }
+    },
+    {
+      "id": 4404,
+      "expectedIds": [
+        225582
+      ],
+      "article": {
+        "title": "Control Resonant’ın Board konuşmaları neden anlamlı geliyor? Remedy ses hilesini anlattı",
+        "content": "Control Resonant’ın Board konuşmalarında duyduğun kelimelerin bir kısmını zihnin tamamlıyor. Remedy’nin ses ekibinden Lucas Pierrot, GameSpot’a verdiği röportajda bu rahatsız edici sesin bilinçli olarak kurulmuş anlamsız konuşmalardan oluştuğunu anlattı. Board, anlaşılmadan da toplantıyı yönetebiliyor.Seslerin arkasında öğrenilip çözülebilecek gerçek bir dil yok. Ekip, konuşma yapısını kısmen koruyarak akıllı bir varlık dinliyormuş hissi yaratıyor. Kulak tanıdık bir düzen yakalayınca beyin kalan boşlukları kelimelerle dolduruyor. Beyin bu işte gönüllü tercümanlık yapıyor.Konuşmanın altında bir",
+        "excerpt": "Remedy’nin ses ekibi, Board’un anlaşılmaz konuşmalarını oyuncunun zihninde kelimelere dönüştüren ritim ve vurgu düzenini açıkladı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#ControlResonant."
+        ]
+      }
+    },
+    {
+      "id": 4375,
+      "expectedIds": [],
+      "article": {
+        "title": "Epic’te Sker Ritual ve Home 29 Ekim’e kadar ücretsiz",
+        "content": "Epic Games Store bu hafta Sker Ritual ile Home – A Unique Horror Adventure dağıtıyor. İki PC oyunu da 29 Ekim Perşembe, Türkiye saatiyle 18.00’e kadar ücretsiz alınabiliyor. Cadılar Bayramı hazırlığında kütüphaneye hem silahlı kalabalık hem sessiz bir cinayet gizemi düşmüş.Sker’da arkadaşını getir, Home’da şüpheleriniSker Ritual, tek başına veya dört kişiye kadar ekiple oynanan bir hayatta kalma FPS’i. Quiet Ones dalgalarına karşı silahları geliştiriyor, Miracle güçlerinden yararlanıyorsun. Zorluk oyuncu sayısına göre ölçekleniyor; gruba birini daha çağırınca yaratıklar da hesabı güncelliyor.H",
+        "excerpt": "İki korku oyunu Türkiye saatiyle 18.00’e kadar ücretsiz alınabiliyor. Sonraki haftanın oyunu Sorry We’re Closed olacak.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#EpicGames",
+          "Sker Ritual"
+        ]
+      }
+    },
+    {
+      "id": 4443,
+      "expectedIds": [
+        422320
+      ],
+      "article": {
+        "title": "Marvel Cosmic Invasion’da Doom’un kalesine 10 Kasım’da giriyoruz; kapı seçmek de dövüşün parçası",
+        "content": "Marvel Cosmic Invasion’ın The Siege of Castle Doom ek paketi 10 Kasım’da geliyor. Doctor Doom ve Invisible Woman oynanabilir kadroya katılırken, Doomstadt Kalesi de tekrar tekrar girilecek bir mücadele alanına dönüşecek.Tribute Games bölüm tasarımcısı Kevin Chiasson’ın PlayStation Blog’daki yazısına göre ilerleme, temalı kapılardan seçilen rotalarla şekillenecek. Bir kapı ekipman verecek, diğeri can dolduracak; etkinlik odalarıysa kuralları geçici olarak değiştirecek. Doom’un evinde yanlış kapıyı çalmanın masrafı biraz daha yüksek.Yenilgi, Doom’un göstergesini dolduruyorKahramanlar düşmanlara ",
+        "excerpt": "The Siege of Castle Doom, Doctor Doom ve Invisible Woman’ı oynanabilir kadroya ekliyor. Değişen rotalar, kuşatma göstergesi ve perkler yeni modun temelini oluşturuyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Marvel Cosmic Invasion"
+        ]
+      }
+    },
+    {
+      "id": 4345,
+      "expectedIds": [],
+      "article": {
+        "title": "PEGI, ücretli rastgele eşya içeren mevcut dijital oyunları 16 yaşa taşıyor",
+        "content": "Ücretli rastgele eşya içeren bazı mevcut dijital oyunların PEGI yaş sınıfı 16’ya yükseliyor. Games Rating Authority politika yöneticisi Connor Hinde, 16 Ekim paylaşımında güncellemelerin başladığını ve ekim boyunca aşamalı süreceğini açıkladı. Mağazada aynı oyun duracak, yanındaki yaş etiketi büyüyecek. Ganimet kutusunun ambalajı da sonunda hesaba katılıyor.Hangi kayıtlar değişiyor?GRA’nın açıkladığı kapsam, halen PEGI 3, 7 veya 12 olarak sınıflandırılmış ve ücretli rastgele eşya sunan seçili dijital oyunlar. Bu oyunlar PEGI 16 yaş sınıfına geçirilecek ve “Paid random items” açıklaması taşıyac",
+        "excerpt": "GRA, PEGI 3, 7 ve 12 sınıfındaki seçili dijital oyunların yaş etiketlerini ekim boyunca güncelliyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "PEGI"
+        ]
+      }
+    },
+    {
+      "id": 4372,
+      "expectedIds": [
+        282831
+      ],
+      "article": {
+        "title": "Dawnwalker 1.1 Steam’de çıktı: yeni hikaye modu, yetenek sıfırlama ve hayvan sevme",
+        "content": "The Blood of Dawnwalker’ın 1.1 güncellemesi Steam’de yayımlandı. Yeni Story modu ek savaş yardımı getirirken, daha önce Story adını taşıyan zorluk Forgiving olarak yeniden adlandırıldı. Yetenekleri baştan düzenleme ve hayvanları sevme de pakete dahil. Coen’in yoğun programında nihayet dört ayaklılara ayrılmış bir satır var.Karakter planına yeniden bakma imkanıYeni Draught of Mind Rebirth, Swordmastery, Witchcraft ve Vampirism yeteneklerini unutturup bunları öğrenmek için harcanan süreyi başka yeteneklere ayırmayı sağlıyor. Kılıç, büyü ve vampirlik arasında kurulan ilk plana ömür boyu sadakat g",
+        "excerpt": "The Blood of Dawnwalker 1.1 güncellemesi Steam’e geldi. Yeni Story modu savaş yardımı sunuyor; eski Story zorluğunun adı Forgiving oldu.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "The Blood of Dawnwalker"
+        ]
+      }
+    },
+    {
+      "id": 4407,
+      "expectedIds": [
+        417650
+      ],
+      "article": {
+        "title": "WoW Forever’da layering için iyileştirme geliyor: Gemi yolculuğunda grup bölünmesi hedefte",
+        "content": "Blizzard, World of Warcraft: Forever’ın çıkışı için layering sisteminde önemli iyileştirmeler hazırlıyor. Şirketin GameSpot’a verdiği açıklama, özellikle gemi ve zeplin yolculuklarında grup üyelerinin ayrılması ile kalabalık grupların başkentlere giriş çıkışlarına odaklanıyor. Aynı bileti alıp farklı Azeroth’lara inmek, yolculuğun aranan sürprizi sayılmıyor.Layering, kalabalığı yönetmek için dünyanın aynı anda çalışan farklı katmanlarını oluşturuyor. Bir arkadaşınla aynı gruba girmek sizi buluşturabiliyor; tartışmanın merkezinde bu birlikteliğin bazı geçişlerde beklenmedik biçimde bozulması va",
+        "excerpt": "Blizzard, aynı gruptaki oyuncuların yolculuk ve başkent geçişlerinde farklı katmanlara düşmesini azaltmak için çalışıyor. Sistem oyunda kalacak.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "World of Warcraft"
+        ]
+      }
+    },
+    {
+      "id": 4390,
+      "expectedIds": [
+        55029
+      ],
+      "article": {
+        "title": "Age of Empires IV 17.0 önizlemesi: Duraklatma ve saldırı emri değişiyor",
+        "content": "Age of Empires IV, 29 Ekim’de Raiders of the North genişlemesiyle birlikte gelecek güncellemenin 17.0 önizlemesini paylaştı. Vikingler ve İskoçlar sahaya çıkarken mevcut oyunun kumanda paneli de elden geçiyor. Tek oyunculu maçlarda oyunu duraklatıp birliklere emir vermek mümkün olacak. Köylüler nefes alırken sen de aynı anda üç yerde çıkan yangını biraz daha sakin değerlendirebileceksin.Saldır emri artık binalarla pazarlığa açıkYeni Attack Move Targets Buildings ayarı, saldırarak ilerleyen birliklerin binaları hedefleyip hedeflemeyeceğini seçtiriyor. Koçbaşı, mancınık ve toplar gibi bina öncel",
+        "excerpt": "29 Ekim güncellemesinde tek oyunculu duraklatma, saldırı emri ayarı ve yeni taunt’lar var. Crucible yeniliklerinin DLC koşulları da açıklandı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Age of Empires IV"
+        ]
+      }
+    },
+    {
+      "id": 4420,
+      "expectedIds": [
+        403310
+      ],
+      "article": {
+        "title": "Modern Warfare 4 dünya çapında çıktı: 20 harita ve Hajin’de DMZ",
+        "content": "Call of Duty: Modern Warfare 4, 23 Ekim’de dünya çapında yayımlandı. Activision’ın çıkış duyurusu üç ana alanı öne çıkarıyor: yeni hikaye, 20 haritalı çok oyunculu bölüm ve Hajin’de geçen DMZ. Price yine kaçak durumda; serinin bu adama sakin bir hafta sonu borcu büyüyor.Yirmi haritanın dağılımıÇıkış kadrosunda 12 yeni 6v6 haritası, dört Gunfight haritası, üç Ground War haritası ve Kill Block bulunuyor. Kill Block, modüler bir eğitim tesisi olarak tanıtılıyor. Aynı toplamın altında farklı ölçeklerde çatışmalar var.Hikaye modunda çatışma Kore Yarımadası’na yayılırken tehlikeli bir savaş silahını",
+        "excerpt": "Call of Duty’nin yeni oyunu 23 Ekim’de yayımlandı. Hikaye moduna 20 çok oyunculu harita ve DMZ eşlik ediyor; beta dönemindeki Discord bağlantıları yenilenecek.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#CallOfDuty"
+        ]
+      }
+    },
+    {
+      "id": 4417,
+      "expectedIds": [
+        248643
+      ],
+      "article": {
+        "title": "Keen Games duyurdu: Enshrouded 1.0, Steam Deck Verified aldı",
+        "content": "Enshrouded 1.0, Keen Games’in açıklamasına göre Steam Deck Verified aldı. Ekip, Valve’dan gelen haberi 23 Ekim tarihli resmi Steam duyurusunda paylaştı. Embervale’i yanında taşımak isteyenlere bu kez sisin içinden bir uyumluluk haberi çıktı.Duyuru doğrudan 1.0 sürümünü işaret ediyor. PC’de üs kurma, keşif ve hayatta kalmayı bir araya getiren oyunun taşınabilir taraftaki resmi doğrulama durumu böylece güncellenmiş oldu.Keen Games, gelecek hafta yeni düzeltme ve iyileştirmelerle döneceğini de belirtiyor. Hafta sonunun planı kısa: Embervale cepte, ekip bir sonraki düzeltmelerin başında.",
+        "excerpt": "Geliştirici, Valve’dan Enshrouded 1.0 için Steam Deck doğrulaması aldığını açıkladı. Ekip gelecek hafta yeni düzeltmelerle dönecek.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Enshrouded"
+        ]
+      }
+    },
+    {
+      "id": 4330,
+      "expectedIds": [
+        214417
+      ],
+      "article": {
+        "title": "THE FINALS PRIME TIME çıktı: binalar daha dinamik yıkılıyor, 12 kişilik solo mod geldi",
+        "content": "THE FINALS’ın PRIME TIME güncellemesi 20 Ekim’de yayımlandı. Embark, oyunun çıkışından bu yana en büyük yıkım güncellemesini; yeni Light oyun tarzı, 12 kişilik Solo Showdown ve elden geçirilen arenalarla bir araya getiriyor. Binanın arkasına saklanma planı yine geçerli. Binanın orada kalacağı kısmı biraz daha tartışmalı.Binalar aşama aşama hasar alıyorYapılar aşamalı hasar alıyor, binaların çöküşü daha dinamik hale geliyor. Patlama fiziği ve enkaz yığınları da değişirken duman ve gaz sistemleri yenileniyor. Monaco, Seoul ve Skyway Stadium ise yeni görsel kimlikler, dolaşım düzenlemeleri ve gel",
+        "excerpt": "Yeni Light oyun tarzı Infiltrator, yenilenen haritalar ve daha kapsamlı yıkım sistemi aynı güncellemede buluştu.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#TheFinals",
+          "#EmbarkStudios"
+        ]
+      }
+    },
+    {
+      "id": 4354,
+      "expectedIds": [
+        425052
+      ],
+      "article": {
+        "title": "Serious Sam: The Third Encounter duyuruldu; hikaye Second Encounter’dan devam ediyor",
+        "content": "Serious Sam: The Third Encounter, PC için duyuruldu. Croteam’in geliştirdiği, Devolver Digital’ın yayımlayacağı oyun hikayeyi doğrudan The Second Encounter’ın bıraktığı yerden sürdürecek. Sam’in Mental ile hesabı kapanmamış. Aradan geçen yıllar da belli ki faiz işletmiş. İlk tanıtım, serinin kalabalık düşman sürülerini ve hareket halindeyken ateş etmeye dayanan temposunu geri getiriyor. Yeni duraklar yabancı gezegenler, kaleler ve düşman bölgeleri. Ortam değişiyor, üzerimize koşanların mesai düzeni aynı. Eski silahlar, yeni dünyalar, birlikte çatışma Croteam, tanıdık silahların yanına yeni ara",
+        "excerpt": "Croteam ve Devolver Digital, yeni Serious Sam’i PC için duyurdu. Tek oyunculu ve co-op destekli oyun erken geliştirme aşamasında; çıkış tarihi açıklanmadı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Serious Sam"
+        ]
+      }
+    },
+    {
+      "id": 4382,
+      "expectedIds": [],
+      "article": {
+        "title": "Xbox Free Play Days açıldı: Dying Light 2 dahil altı oyun, farklı erişim koşulları",
+        "content": "Xbox’ın yeni Free Play Days listesinde altı oyun var. Dying Light 2: Stay Human – Reloaded Edition, Let’s Build a Zoo ve Tropico 6, Game Pass Ultimate, Premium veya Essential üyelerine açılmış durumda. Microsoft bu üçlü için resmi takvimi 22–25 Ekim olarak veriyor. Hafta sonunun bir ucunda zombi, öteki ucunda hayvanat bahçesi ve devlet yönetimi var. Dinlenme kavramı biraz esnetilmiş.Üyelik istemeyen üç seçenekMonster Hunter Stories ile Monster Hunter Stories 2: Wings of Ruin, tüm Xbox oyuncularına üçer saatlik deneme sunuyor. Bu ikisi için Game Pass üyeliği gerekmiyor. Hikayeye giriş bileti va",
+        "excerpt": "Game Pass üyeleri için üç oyun var. Monster Hunter Stories oyunlarında üç saatlik deneme, Riders Republic’te ise üyelik gerektirmeyen hafta sonu sunuluyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Xbox",
+          "#XboxGamePass"
+        ]
+      }
+    },
+    {
+      "id": 4357,
+      "expectedIds": [
+        3189
+      ],
+      "article": {
+        "title": "Project Zomboid ekibi Java modlarının sınırını çizdi: resmi destek Lua tarafında",
+        "content": "Project Zomboid’in geliştiricisi The Indie Stone, Java modları, yükleyicileri ve çerçeveleri için resmi destek vermediğini açıkladı. Oyunun desteklediği modlama yolu Lua. Java üzerinden iç yapıya müdahale eden çözümlerin sorumluluğu onları hazırlayan ve kullanan tarafta kalıyor. Zombi kıyametinin yanında bir de uyumluluk nöbeti var. Ekibin 21 Ekim tarihli açıklamasına göre Java modları, oyun güncellemeleriyle önceden haber verilmeksizin bozulabiliyor. Geliştiriciler çekirdek oyunu ilerletirken bu araçları çalışır tutma veya onlara teknik destek sağlama taahhüdü vermiyor. Workshop’ta bulunması ",
+        "excerpt": "The Indie Stone, Java modları ve yükleyicilerinin güncellemelerle bozulabileceğini hatırlattı. Hata bildirimi için sorun modsuz oyun ve kayıtta yeniden gösterilmeli.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#ProjectZomboid"
+        ]
+      }
+    },
+    {
+      "id": 4369,
+      "expectedIds": [],
+      "article": {
+        "title": "PlayStation Store eylül listesi: ABD/Kanada’da Wolverine, Avrupa’da FC 27 zirvede",
+        "content": "PlayStation Store’un eylül PS5 indirme listelerinde ABD/Kanada’da Marvel’s Wolverine, Avrupa’da EA Sports FC 27 birinci oldu. Sony’nin 22 Ekim’de paylaştığı sıralamada iki oyun diğer bölgede ikinci sıraya yerleşiyor. Bir tarafta pençeler, diğer tarafta futbol; eylülün ortak noktası sakin geçmemesi.Dawnwalker Avrupa’da ilk üçteThe Blood of Dawnwalker, Avrupa PS5 listesinde üçüncü, ABD/Kanada’da beşinci. NBA 2K27 ise ABD/Kanada’da üçüncü sıradayken Avrupa’da sekizinci. İki bölgenin ilk beşini yan yana koyunca tercih farkı hemen görünüyor:ABD/Kanada: Marvel’s Wolverine, EA Sports FC 27, NBA 2K27,",
+        "excerpt": "Sony’nin eylül PS5 indirme listelerinde iki bölgenin lideri farklı. The Blood of Dawnwalker Avrupa’da üçüncü sıraya çıktı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "PlayStation Store"
+        ]
+      }
+    },
+    {
+      "id": 4364,
+      "expectedIds": [],
+      "article": {
+        "title": "PlayStation Fırsatlar Gezegeni Türkiye’de başladı; Pragmata yüzde 20 indirimde",
+        "content": "PlayStation Store’un Fırsatlar Gezegeni kampanyası Türkiye mağazasında açıldı. Yerel listede Pragmata Standard Edition 2.063,20 TL, klasik Resident Evil 2 ise 214,50 TL görünüyor. Uzay temalı kampanyanın fiyatları için Dünya’daki Türkiye mağazasına baktık. Türkiye mağazasında doğrulanan iki teklif Pragmata Standard Edition, PS5: 2.579 TL yerine 2.063,20 TL, yüzde 20 indirim.Resident Evil 2, klasik sürüm, PS4/PS5: 429 TL yerine 214,50 TL, yüzde 50 indirim. İkinci satırdaki Resident Evil 2, 1998’deki PlayStation oyununun yeni konsollara taşınmış sürümü. Geri sarma, hızlı kayıt ve görüntü filtrel",
+        "excerpt": "Pragmata Standard 2.063,20 TL, klasik Resident Evil 2 ise 214,50 TL. İki teklifin Türkiye mağazasındaki bitişi 5 Kasım 02.59.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#PlayStation",
+          "PlayStation Store"
+        ]
+      }
+    },
+    {
+      "id": 4363,
+      "expectedIds": [],
+      "article": {
+        "title": "No, I’m Not a Human 2027’de Xbox ve Game Pass’e geliyor; Arctic Eggs çıktı",
+        "content": "No, I’m Not a Human, 2027’de Xbox Series X|S, Xbox One ve Game Pass’e gelecek. CRITICAL REFLEX’in Xbox duyurusu, kapıdaki ziyaretçilerin kim olduğunu anlamaya çalıştığın paranoya oyununu konsola taşıyor. Kıyamet dışarıda, kapı zili içeride mesai yapıyor. Trioskaz’ın oyununda ziyaretçileri sorgulayıp içeri kimin alınacağına karar veriyorsun. Duyuru yıl olarak 2027’yi veriyor; gün ve ay henüz açıklanmadı. Yayıncı, PC sürümünün bir milyon satışı geçtiğini de belirtiyor. Arctic Eggs için bekleyiş bitti Arctic Eggs, 20 Ekim’de Xbox Series X|S’e çıktı. The Water Museum’ın tuhaf yemek oyununda tava, ",
+        "excerpt": "CRITICAL REFLEX’in Xbox planında No, I’m Not a Human için 2027, Mouthwashing için 29 Ekim var. Arctic Eggs ise Xbox Series X|S’te oynanabiliyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Xbox",
+          "#XboxGamePass",
+          "No Im Not a Human"
+        ]
+      }
+    },
+    {
+      "id": 4346,
+      "expectedIds": [
+        416102
+      ],
+      "article": {
+        "title": "Crimson Desert yeni DLC videosunda denize açılıyor, evlilik ve işletme işine de giriyor",
+        "content": "Crimson Desert'ın Charting the Unknown genişlemesi, gemi yapımından evliliğe uzanan yeni sistemlerini altı dakikalık videoyla gösterdi. Pearl Abyss, bunların hangi görevlerden sonra açılacağını da paylaştı. Pywel'de yapılacak işler listesi, belli ki biraz daha uzayacak. Charting the Unknown resmi tanıtım videosunu YouTube’da izle (Video yaş sınırlaması nedeniyle YouTube üzerinde açılıyor.) Denize açıl, sonra eve duvar ör Su altı keşfinde harabeler, sandıklar ve yeni canlılar var. Dalış için özel görev şartı aranmazken nefes sınırlı. Gemi tarafında ise Howling Hill'deki kampı kurup ilgili görev",
+        "excerpt": "Charting the Unknown videosu gemi yapımı, su altı keşfi, evlilik ve yeni hikayeleri gösteriyor. Pearl Abyss açılma koşullarını da açıkladı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Crimson Desert",
+          "Pearl Abyss"
+        ]
+      }
+    },
+    {
+      "id": 4400,
+      "expectedIds": [
+        3277
+      ],
+      "article": {
+        "title": "Rust’ta Halloween başladı: Şeker avı 5 Kasım’a kadar sürüyor",
+        "content": "Rust’ın Halloween etkinliği 5 Kasım’a kadar açık. Facepunch’ın 22 Ekim’de başlattığı dönemde, yaklaşık iki oyun gününde bir üç dakikalık şeker avı düzenleniyor. Adada normalde ganimet için koşuluyor; takvim uygun olunca aynı mesai balkabağı kovasına taşınıyor.Şeker avında ilk üçe girenlere özel ganimet torbaları veriliyor. Toplanan şekerler de daha iyi ganimet için yükseltilebiliyor. Podyuma çıkamayanların kovası tamamen dekor olmuyor.Kendi canavarını kurma mesaisiKorkuluk ve mumyalardan toplanan baş, gövde ve bacaklar Frankenstein masasında birleştiriliyor. Ortaya çıkan yaratık P menüsüyle yö",
+        "excerpt": "Facepunch’ın etkinliği üç dakikalık şeker avını, Frankenstein yaratığını ve adadaki yarıkları geri getiriyor. Genel Twitch Drops 1 Kasım’a kadar açık.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Rust"
+        ]
+      }
+    },
+    {
+      "id": 4435,
+      "expectedIds": [
+        125165
+      ],
+      "article": {
+        "title": "Diablo IV 3.2.4, 28 Ekim’de geliyor: Prime Evil Splinters 99’lu yığınlara geçiyor",
+        "content": "Diablo IV’ün 28 Ekim tarihli 3.2.4 güncellemesi, Prime Evil Splinters için yığın sınırını 1’den 99’a çıkaracak. Blizzard’ın 74043 numaralı yapısı tüm platformlar için listeleniyor.Değişiklik doğrudan bu malzemelerin aynı yığında tutulabilen miktarını artırıyor. Tek tek yer kaplayan parçalar sonunda yan yana oturmayı öğrenecek. Ganimet avının arasına sıkışan envanter mesaisi için küçük ama somut bir rahatlama.Resmi notların diğer maddesi kararlılık, görsel ve arayüz iyileştirmeleri. Blizzard bu başlık altında tek tek hata veya performans ölçümü paylaşmıyor.Oyunun sıradaki test gündeminde ise 27",
+        "excerpt": "Blizzard’ın tüm platformlar için tarih verdiği küçük yama, Prime Evil Splinters sınırını 1’den 99’a çıkaracak. Notlarda arayüz ve kararlılık iyileştirmeleri de var.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Diablo4"
+        ]
+      }
+    },
+    {
+      "id": 4353,
+      "expectedIds": [
+        3070
+      ],
+      "article": {
+        "title": "ETS2 1.62 açık betası geldi: garajlar yenileniyor, DAF XG+ üç özel sürüm alıyor",
+        "content": "Euro Truck Simulator 2’nin 1.62 açık betası Steam’de denemeye açıldı. Güncelleme, bütün haritalara yeni garaj modelleri getiriyor; DAF XG+ için üç özel sürüm ve Iveco S-Way kabinine yenilenen malzeme sistemi de pakette. Nakliye şirketinin tadilatı bu kez garajdan başlıyor. Garajlar yenileniyor, DAF üç farklı kıyafetle geliyor Yeni garajların hem dış cephesi hem iç mekanı elden geçiriliyor. Değişiklik temel haritanın tamamına ve harita DLC’lerine yayılıyor. SCS, daha ayrıntılı modelleri hazırlarken eski garajlara kıyasla performans maliyetini de kontrol altında tutmaya çalıştığını söylüyor. DAF",
+        "excerpt": "SCS, 1.62 açık betasını Steam’e açtı. Yeni garajlar, DAF XG+ sürümleri, Iveco S-Way kabin malzemeleri ve Escape radyosuna 11 parça geliyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#ETS2"
+        ]
+      }
+    },
+    {
+      "id": 4356,
+      "expectedIds": [
+        325588
+      ],
+      "article": {
+        "title": "Rematch 6. sezonu 23 Ekim’de açıyor: dereceli maçlar iki saatliğine kapanacak",
+        "content": "Rematch’in 6. sezonu 23 Ekim Cuma günü Türkiye saatiyle 17.00’de başlayacak. Sezon geçişinde dereceli maçlar 15.00–17.00 arasında kapalı kalacak. Son bir maçın mesaiyi uzatması bu kez sunucu takvimine takılıyor. Geliştiricinin açıkladığı Türkiye saatiyle geçiş planı şöyle: S6.0 yaması 11.00’de, mağaza yenilemesi 13.00’te geliyor. Beşinci sezon 15.00’te bitiyor; ödüllerin dağıtıldığı iki saatlik aranın ardından yeni sezon ve dereceli maçlar 17.00’de açılıyor. Seviye yerine kontrat Player Contracts, eski Player Level sisteminin yerini alıyor. İlerleme ödülleri ve profil özelleştirmeleri bu yapı ",
+        "excerpt": "Player Contracts eski seviye sisteminin yerini alıyor. Netcode 2.0 testte kalırken Legends League 7. sezona, temas yenilemesi 8. sezona kayıyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Rematch"
+        ]
+      }
+    },
+    {
+      "id": 4333,
+      "expectedIds": [
+        397683
+      ],
+      "article": {
+        "title": "SnowRunner 19. sezon çıktı: İsviçre Alpleri’nde üç harita ve iki yeni kamyon",
+        "content": "SnowRunner’ın 19. sezonu Research & Restore yayımlandı. Bu kez rota İsviçre Alpleri: üç yeni harita, iki yeni kamyon ve kar altında yeniden ayağa kaldırılacak bir bölge var. Manzara kartpostallık, taşınacak yükler ise tatil planına pek uymuyor.Sezonun merkezinde bir gözlemevinin onarımı bulunuyor. Hassas optik parçaları dağ yollarından geçirmek, eski bir viyadüğü yeniden kullanılabilir hale getirmek ve çığ önleme altyapısını kurmak görevler arasında. Bölgede bir balon festivalinin hazırlıklarına da yardım ediliyor. Yani dağ başında bilim yapılacaksa önce birinin malzemeyi oraya taşıması gereki",
+        "excerpt": "Research & Restore, karlı İsviçre yollarına gözlemevi onarımı ve iki yeni kamyon getiriyor. 44.0 yaması da Mercedes araçlarını ve Switch 2 hatalarını elden geçiriyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#SnowRunner"
+        ]
+      }
+    },
+    {
+      "id": 4397,
+      "expectedIds": [
+        275070
+      ],
+      "article": {
+        "title": "Gray Zone Warfare Rogue Ops çıktı: Üs kurma geldi, sıfırlama bu kez kısmi",
+        "content": "Gray Zone Warfare’ın Rogue Ops güncellemesi 22 Ekim’de yayımlandı. MADFINGER Games, 0.5 ile çatışmanın arasına sığınak kurma, üretim ve kaçakçılık işlerini ekliyor. Lamang’dan sağ çıkmak zaten mesaiydi; şimdi arada bir de üs işlerine bakılıyor.Güncelleme, PvE ve PvEvP tarafındaki gruplara dağıtılabilen dört karakter yuvası getiriyor. Yeni Tier4 bölgeleri de keşif alanını genişletiyor. Yapay zeka artık el bombası kullanabiliyor ve yere düşen oyuncuları bitirebiliyor. Yerde beklerken rakibin nezaketini sayan planlar biraz daha zayıflıyor.Görevler kalıyor, dolap boşalıyorKısmi sıfırlama görevleri",
+        "excerpt": "0.5 güncellemesi sığınak, üretim ve dört ayrı karakter yuvası ekliyor. Görev ilerlemesi korunurken para ve ekipman sıfırlanıyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Gray Zone Warfare"
+        ]
+      }
+    },
+    {
+      "id": 4334,
+      "expectedIds": [
+        114795
+      ],
+      "article": {
+        "title": "Apex Legends dereceliyi değiştiriyor: karakter yasakları ve yeni rütbeler geliyor",
+        "content": "Apex Legends’ın dereceli sistemi iki sezon içinde ciddi biçimde değişecek. Respawn’ın açıkladığı yol haritasında kasım ayındaki 31. sezon için karakter yasaklama, 2027 başındaki 32. sezon içinse yeni rütbeler, iki lig ve takımın öldürmelerini ortak puanlayan bir sistem var.Kasımda karakter seçmeden önce yasak oylaması31. sezonda Diamond ve üzeri lobilerde, Drop Zones ile birlikte Legend Ban uygulanması planlanıyor. Her oyuncu bir karakter için oy verecek. Yasaklanacak karakter ağırlıklı rastgele seçimle belirlenecek; daha çok oy alanın seçilme ihtimali daha yüksek olacak. Favori karakter o maç",
+        "excerpt": "Respawn iki sezonluk planını açıkladı. Kasımda Diamond ve üzeri lobilerde karakter yasaklama, 2027 başında ise yeni ligler ve ortak takım öldürme puanları hedefleniyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#apexlegends"
+        ]
+      }
+    },
+    {
+      "id": 4398,
+      "expectedIds": [],
+      "article": {
+        "title": "Troublemaker 3 duyuruldu: Jayakarta’da dört karakter, beş bölge ve yeni bir kavga",
+        "content": "Troublemaker 3: Fallen Dynasty PC için duyuruldu. Gamecom Team’in açık dünya aksiyon komedisi, ikinci oyundan üç yıl sonrasına gidiyor. Jayakarta yine kavgaya hazır. Bu kez şehrin yükünü dört ana karakter taşıyor.Budi okulunun dövüş şampiyonu olarak geri dönerken Jordan, Beyond Dream’in piyanisti kimliğiyle hikayede yer alıyor. Eski çete üyesi Febri ve polis Cinthya da ekibe katılıyor. Aynı sokaklara bakan dört farklı konum var; herkesin derdi aynı kapıya çıkacak kadar küçük görünmüyor.Jayakarta beş bölgeye açılıyorŞehir kuzey, güney, doğu, batı ve merkez olmak üzere beş bölgeden oluşuyor. Res",
+        "excerpt": "Gamecom Team, Fallen Dynasty’yi PC için duyurdu. Budi, Jordan, Febri ve Cinthya aynı şehirde farklı taraflardan hikayeye katılıyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Troublemaker 3"
+        ]
+      }
+    },
+    {
+      "id": 4361,
+      "expectedIds": [],
+      "article": {
+        "title": "Variety: Star Wars Battlefront 3, DICE ve Respawn’ın ortak projesi",
+        "content": "Star Wars Battlefront 3, DICE ile Respawn’ın birlikte geliştirdiği proje olabilir. Variety’den Todd Spangler, birden fazla kaynağının yeni oyunun adını doğruladığını yazdı. EA ise iki stüdyonun gelecekteki ortak çalışmasını resmen duyurdu, ancak bu çalışmayı henüz Battlefront adıyla tanıtmadı. Dolayısıyla elimizde iki ayrı dayanak var: stüdyoların bir araya gelmesi EA’nın açıklaması; Battlefront 3 adı Variety’nin haberi. Yıllardır üçüncü oyunu bekleyen seri için bu ayrım, hayali bir fragmanın oynatma düğmesine basmadan önce önemli. DICE’ın yanına Respawn geliyor EA’nın portföy açıklaması, Batt",
+        "excerpt": "Variety’nin kaynakları, iki stüdyonun yeni oyununun Battlefront 3 olduğunu söylüyor. EA ortak çalışmayı doğruladı; oyunun adını henüz açıklamadı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#StarWars",
+          "Battlefront"
+        ]
+      }
+    },
+    {
+      "id": 4418,
+      "expectedIds": [
+        70985
+      ],
+      "article": {
+        "title": "Conqueror’s Blade’e Shorn Ones geliyor: Keskinlik azaldıkça savaş ritmi değişiyor",
+        "content": "Conqueror’s Blade’in S28 sezonundaki beş yıldızlı Shorn Ones birliği 26 Ekim’de çıkacak. Resmi Steam tanıtımı, birliğin savaş ritmini Sharpness yani keskinlik üzerinden kuruyor. Silah körelince mesai bitmiyor; kavganın dili değişiyor.Keskinlik iki ayrı evre yaratıyorYüksek Sharpness seviyesinde kesme hasarı ve biriken kanama etkisi öne çıkıyor. Seviye düştükçe darbe hasarı ve kontrol etkileri ağırlık kazanıyor. Keskinlik tamamen tükenince birlik, darbe ve baskılama üzerinden savaşmayı sürdürüyor.Blade of No Return becerisi keskinliği ve canın bir kısmını geri getiriyor. Böylece kesme ve kanama",
+        "excerpt": "26 Ekim’de çıkacak beş yıldızlı birlik, yüksek Sharpness seviyesinde kesme ve kanama, düşük seviyede darbe ve kontrol etkilerine yöneliyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Conquerors Blade"
+        ]
+      }
+    },
+    {
+      "id": 4433,
+      "expectedIds": [
+        349765
+      ],
+      "article": {
+        "title": "ETS2 Iceland 10 Kasım’da çıkıyor: 14 yerleşim, tek şeritli köprüler ve kuzey ışıkları",
+        "content": "Euro Truck Simulator 2’nin Iceland genişlemesi 10 Kasım 2026’da çıkıyor. SCS Software, tarihi resmi fragmanla birlikte açıkladı. Yeni rota İzlanda’ya uzanıyor; yük yine yük, camın dışı bu kez volkanlar ve buzullar.YouTube videosuHaritada Reykjavík ve Akureyri dahil 14 şehir ve yerleşim bulunuyor. Adayı dolaşan Ring Road, kıyı yollarını ve daha uzak bölgeleri birbirine bağlıyor. SCS’nin saydığı duraklar arasında Jökulsárlón, Gullfoss, Geysir ve Þingvellir de var. Teslimat rotasının turistik geziye dönüşmesi için navigasyona fazla yardım gerekmeyecek.Yolun işi ciddileştirdiği yerler de var: tek ",
+        "excerpt": "SCS Software, Iceland genişlemesinin tarihini resmi fragmanla açıkladı. Ring Road rotasına 14 yerleşim ve yeni teslimat tesisleri ekleniyor.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#ETS2"
+        ]
+      }
+    },
+    {
+      "id": 4439,
+      "expectedIds": [],
+      "article": {
+        "title": "Xbox’ın operasyon şefi Helen Chiang, Microsoft’tan ayrıldı",
+        "content": "Xbox’ın operasyon şefi (COO) Helen Chiang, Microsoft’tan ayrıldı. The Verge’den Tom Warren’ın 23 Ekim tarihli haberinde aktardığı iç yazışmaya göre Xbox CEO’su Asha Sharma, Chiang’ın ayrılığını çalışanlara duyurdu. Şirket içinde 21 yılı geride bırakan Chiang, temmuz ayında Xbox’ın ilk COO’su olmuştu.Operasyon tarafındaki işler şimdilik diğer Xbox liderleri arasında paylaşılacak. Sharma, COO yönetimiyle ilgili planlar kesinleştiğinde daha fazla bilgi verileceğini belirtiyor. Duyuruda Chiang’ın yerine geçecek bir isim açıklanmıyor; görev dağılımı geçici olarak yürütülüyor.Chiang, Xbox operasyonl",
+        "excerpt": "The Verge’ün ulaştığı iç yazışmaya göre Chiang’ın sorumlulukları şimdilik diğer Xbox liderlerine dağıtılıyor. Yeni COO henüz açıklanmadı.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#Xbox"
+        ]
+      }
+    },
+    {
+      "id": 4408,
+      "expectedIds": [],
+      "article": {
+        "title": "Alinea tahmini: Elden Ring 36,4 milyon, Baldur’s Gate 3 23,2 milyon kopyada",
+        "content": "Alinea Analytics, son yılların yılın oyunu kazananları için yeni satış tahminlerini paylaştı. Rhys Elliott’ın 22 Ekim tarihli analizinde Elden Ring 36,4 milyon, Baldur’s Gate 3 ise 23,2 milyon kopyada görünüyor. Eski kayıt dosyaları tozlanırken satış sayacı çalışmayı sürdürüyor.Elden Ring: 36,4 milyon kopya ve yaklaşık 2 milyar dolar gelir.Baldur’s Gate 3: 23,2 milyon kopya ve 1,2 milyar doların üzerinde gelir.Clair Obscur: Expedition 33: 8,7 milyon kopya ve 366 milyon dolar gelir.Bunlar Alinea’nın Steam, PlayStation ve Xbox için oluşturduğu tahminler. Satış ile oynayan kişi sayısı da ayrı tut",
+        "excerpt": "Alinea’nın 22 Ekim araştırması Expedition 33’ü de 8,7 milyon kopyada gösteriyor. Rakamlar, şirketin izlediği platformlara ilişkin analist tahminleri.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "#EldenRing",
+          "#ClairObscurExpedition33",
+          "#BaldursGate3"
+        ]
+      }
+    },
+    {
+      "id": 4444,
+      "expectedIds": [],
+      "article": {
+        "title": "Aftermath’a göre Sucker Punch’ta 24 kişi işten çıkarıldı; ilk sayı düzeltildi",
+        "content": "Sucker Punch Productions’ta 24 kişi işten çıkarıldı. Sayı, Aftermath’ın Nathan Grayson imzalı haberinde konuştuğu eski bir çalışana dayanıyor. Ghost of Tsushima ve Ghost of Yotei’nin geliştiricisi, Sony bünyesinde yer alıyor.Asıl haberde dikkat edilmesi gereken bir düzeltme var: İlk sürümde 26 kişi yazılmıştı. Aftermath, daha sonra gerçek sayının 24 olduğunu öğrendiğini belirterek metni güncelledi. Diğer yayınlardaki ilk aktarımlarda 26 sayısı hala görülebiliyor.Çalışanlara gönderilen mesaj ne diyor?Aftermath’ın gördüğünü belirttiği şirket içi e-postada, piyasa koşulları ve bir sonraki projeni",
+        "excerpt": "Ghost of Tsushima ve Ghost of Yotei’nin geliştiricisindeki kesinti, eski bir çalışanın aktarımına dayanıyor. Haberin asıl kaynağı 26 sayısını 24 olarak düzeltti.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Sucker Punch"
+        ]
+      }
+    },
+    {
+      "id": 4426,
+      "expectedIds": [
+        148372
+      ],
+      "article": {
+        "title": "Victoria 3 1.15’te saray favorileri kanunlara karışacak; modların da elden geçmesi gerekecek",
+        "content": "Victoria 3’ün 1.15 güncellemesi, kanun geçirme hesabına hükümdarın gözdesini de katacak. Paradox’un 22 Ekim tarihli geliştirici günlüğünde anlattığı Favorites rolü, State and Revolution sahiplerine iktidarın yeterince tek kişi etrafında toplandığı rejimlerde bir favori atama seçeneği veriyor. Sarayda bir kişinin daha fikrini sormamız gerekiyormuş.Favorinin ideolojisi, ilgili kanunun geçme ihtimalini olumlu ya da olumsuz etkiliyor. Mevcut iktidarla ters düşen birini seçmenin de siyasi bedeli var. Hükümdar popülerse tepki hafifliyor; sevilmeyen bir hükümdarın aykırı tercihi ise daha fazla huzurs",
+        "excerpt": "Paradox, State and Revolution ile gelecek Favorites sistemini ve 1.15’in modlama değişikliklerini anlattı. Eski kayıtlar için de geniş çaplı uyumsuzluk uyarısı var.",
+        "category": "Oyun Haberleri",
+        "tags": [
+          "Victoria 3"
+        ]
+      }
+    }
+  ]
+}
