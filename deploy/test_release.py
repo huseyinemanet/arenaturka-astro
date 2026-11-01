@@ -241,6 +241,18 @@ class ReleaseSafetyTests(unittest.TestCase):
                         with self.assertRaises(RuntimeError):
                             release.verify_upgrade('candidate', data)
 
+    def test_expired_request_gate_distinguishes_autonomous_games_from_recount(self):
+        with closing(release.sqlite3.connect(':memory:')) as db:
+            db.execute('CREATE TABLE background_jobs(id INTEGER PRIMARY KEY,operation TEXT,status TEXT)')
+            db.execute("INSERT INTO background_jobs VALUES(1,'recount','succeeded')")
+            db.execute("INSERT INTO background_jobs VALUES(2,'game-cycle','succeeded')")
+            release.assert_no_new_recount_job(db, 1)
+            db.execute("DELETE FROM background_jobs WHERE operation='game-cycle'")
+            release.assert_no_new_recount_job(db, 1)
+            db.execute("INSERT INTO background_jobs VALUES(3,'recount','succeeded')")
+            with self.assertRaisesRegex(RuntimeError, 'enqueued background work'):
+                release.assert_no_new_recount_job(db, 1)
+
     def test_previous_image_uses_the_same_upgraded_copy_and_must_pass(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

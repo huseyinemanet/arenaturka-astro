@@ -933,6 +933,13 @@ def verify_database_contention(base, data, cookie, csrf, container):
     print('PASS HTTP SQLite contention, responsive public/error routes, bounded retry/deadline, conflicts, disconnect cancellation and recovery',flush=True)
 
 
+def assert_no_new_recount_job(db, after_id):
+    # Autonomous game-cycle jobs may run while HTTP admission is tested. Only
+    # recount is submitted by this expired request, including already-finished jobs.
+    if db.execute("SELECT 1 FROM background_jobs WHERE id>? AND operation='recount' LIMIT 1", (after_id,)).fetchone():
+        raise RuntimeError('Expired administrator request enqueued background work')
+
+
 def verify_admin_elevation(base, data):
     if not base.startswith('http://127.0.0.1:'):
         raise RuntimeError('Elevation fault checks require an isolated candidate')
@@ -970,8 +977,8 @@ def verify_admin_elevation(base, data):
     # Hold a writer lock so expiry occurs after HTTP authorization but before a write retry.
     from concurrent.futures import ThreadPoolExecutor
     with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
-        before_jobs=db.execute('SELECT count(*) FROM background_jobs').fetchone()[0]
         db.execute('BEGIN IMMEDIATE')
+        before_job_id=db.execute('SELECT coalesce(max(id),0) FROM background_jobs').fetchone()[0]
         with ThreadPoolExecutor(max_workers=1) as pool:
             future=pool.submit(request,base,'/api/maintenance',{'operation':'recount','csrf':csrf},'https://arenaturka.com',cookie)
             try:
@@ -984,8 +991,7 @@ def verify_admin_elevation(base, data):
                 db.commit()
                 if future.result(timeout=5)[0]!=401:
                     raise RuntimeError('Queued administrator write ignored post-wait expiry')
-                if db.execute('SELECT count(*) FROM background_jobs').fetchone()[0]!=before_jobs:
-                    raise RuntimeError('Expired administrator request enqueued background work')
+                assert_no_new_recount_job(db, before_job_id)
             finally:
                 if db.in_transaction:db.rollback()
     if request(base,'/admin/dogrula',fields,'https://arenaturka.com',cookie)[0]!=303:
