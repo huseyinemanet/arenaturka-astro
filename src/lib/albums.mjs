@@ -1,3 +1,4 @@
+import {containsPattern} from './sql-search.mjs';
 import {randomBytes} from 'node:crypto';
 import {db,all,one,run} from './db.mjs';
 import {mediaSelection} from './media-view.mjs';
@@ -20,7 +21,7 @@ export function loadAlbum(id){return readSnapshot(()=>{const album=loadAlbums([i
 /** @returns {{items:import('./album-types').AlbumSummary[],total:number,page:number,pages:number}} */
 export function listAlbums(q='',page=1){return readSnapshot(()=>listAlbumRows(q,page));}
 function listAlbumRows(q,page){
- const limit=24,where=" WHERE (?='' OR name LIKE ?)",args=[q,'%'+q+'%'];
+ const limit=24,where=" WHERE (?='' OR name LIKE ? ESCAPE '!')",args=[q,containsPattern(q)];
  const total=one('SELECT count(*) n FROM media_albums'+where,...args).n;
  const pages=Math.max(1,Math.ceil(total/limit));page=Math.min(pages,Math.max(1,page));
  const rows=all(`SELECT a.*,(SELECT count(*) FROM media_album_items WHERE album_id=a.id) count,(SELECT count(*) FROM (SELECT DISTINCT kind,entity_id FROM media_album_usage WHERE album_id=a.id)) usage_count FROM media_albums a${where} ORDER BY updated_at DESC,id LIMIT ? OFFSET ?`,...args,limit,(page-1)*limit);

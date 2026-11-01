@@ -1,3 +1,4 @@
+import {containsPattern} from './sql-search.mjs';
 import {all,one,run} from './db.mjs';
 import {siteSetting} from './site-settings.mjs';
 export const stateLabels={pending:'İnceleme',approved:'Onaylı',hidden:'Gizli',spam:'Spam',trash:'Çöp kutusu'};
@@ -49,7 +50,7 @@ export function recordClassification(id,result,now){
 export function listComments(params,limit=20,offset=0){
  const where=[],args=[];
  const q=(params.get('q')||'').trim().slice(0,150),state=params.get('durum');
- if(q){where.push('(c.content LIKE ? OR c.author_name LIKE ?)');args.push('%'+q+'%','%'+q+'%');}
+ if(q){where.push('(c.content LIKE ? ESCAPE \'!\' OR c.author_name LIKE ? ESCAPE \'!\')');args.push(containsPattern(q),containsPattern(q));}
  if(Object.hasOwn(stateLabels,state)){where.push('COALESCE(m.state,c.status)=?');args.push(state);}else where.push("COALESCE(m.state,c.status)!='trash'");
  for(const [key,column] of [['haber','c.post_id'],['uye','c.author_id']])if(/^\d+$/.test(params.get(key)||'')){where.push(column+'=?');args.push(Number(params.get(key)));}
  if(params.get('eposta')){where.push('g.author_email=?');args.push(params.get('eposta').slice(0,254));}

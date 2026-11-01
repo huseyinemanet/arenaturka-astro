@@ -1,3 +1,4 @@
+import {containsPattern} from './sql-search.mjs';
 import {memberEditorRecords} from './member-editor-data';
 import type {CategoryRow,MemberRow,MemberGroupRow} from './db-types';
 import {categoryOrderClause} from './category-order.mjs';
@@ -11,22 +12,22 @@ const managementMemberSql="(m.role IN ('admin','moderator','editor') OR EXISTS (
 export function loadManagementSection(section:string,url:URL){
 const q=(url.searchParams.get('q')||'').trim().slice(0,150),category=Number(url.searchParams.get('kategori'))||0;
 const status=['published','draft','archived'].includes(url.searchParams.get('durum'))?url.searchParams.get('durum'):'published';
-const page=Math.max(1,Math.min(10000,Number(url.searchParams.get('sayfa'))||1)),limit=Number(siteSetting(section==='medya'?'admin_media_page_size':'admin_page_size')),offset=(page-1)*limit;
+const page=Math.max(1,Math.min(10000,Math.floor(Number(url.searchParams.get('sayfa'))||1))),limit=Number(siteSetting(section==='medya'?'admin_media_page_size':'admin_page_size')),offset=(page-1)*limit;
 const categories=all<CategoryRow & {count:number}>('SELECT c.*,COUNT(p.id) count FROM categories c LEFT JOIN posts p ON p.category_id=c.id GROUP BY c.id ORDER BY '+categoryOrderClause);
 const s=stats();
 let rows=[],total=0,draftSelection=[];
 if(section==='haberler'){
  const search=q.toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
- const where=' WHERE p.status=? AND (?=0 OR p.category_id=?) AND (?=\'\' OR p.search_text LIKE ?)';
- const args=[status,category,category,q,'%'+search+'%'];
- rows=all(postSelect.replace('SELECT p.*,',"SELECT p.*,(SELECT version FROM content_versions WHERE kind='post' AND entity_id=p.id) version,")+where+' ORDER BY p.created_at DESC LIMIT ? OFFSET ?',...args,limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM posts p'+where,...args).n;
+ const where=' WHERE p.status=? AND (?=0 OR p.category_id=?) AND (?=\'\' OR p.search_text LIKE ? ESCAPE \'!\')';
+ const args=[status,category,category,q,containsPattern(search)];
+ rows=all(postSelect.replace('SELECT p.*,',"SELECT p.*,(SELECT version FROM content_versions WHERE kind='post' AND entity_id=p.id) version,")+where+' ORDER BY p.created_at DESC,p.id DESC LIMIT ? OFFSET ?',...args,limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM posts p'+where,...args).n;
  if(status==='draft')draftSelection=all("SELECT p.id,p.title,(SELECT version FROM content_versions WHERE kind='post' AND entity_id=p.id AND deleted=0) version FROM posts p"+where+' ORDER BY p.created_at DESC,p.id DESC LIMIT 100',...args);
 }else if(section==='yorumlar'){
- rows=all('SELECT c.*,(SELECT g.author_email FROM guest_comments g WHERE c.origin=\'guest\' AND g.id=-c.id) private_email,p.title,p.slug FROM comment_entries c JOIN posts p ON p.id=c.post_id WHERE (?=\'\' OR c.content LIKE ? OR c.author_name LIKE ?) ORDER BY c.created_at DESC LIMIT ? OFFSET ?',q,'%'+q+'%','%'+q+'%',limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM comment_entries WHERE (?=\'\' OR content LIKE ? OR author_name LIKE ?)',q,'%'+q+'%','%'+q+'%').n;
+ rows=all('SELECT c.*,(SELECT g.author_email FROM guest_comments g WHERE c.origin=\'guest\' AND g.id=-c.id) private_email,p.title,p.slug FROM comment_entries c JOIN posts p ON p.id=c.post_id WHERE (?=\'\' OR c.content LIKE ? ESCAPE \'!\' OR c.author_name LIKE ? ESCAPE \'!\') ORDER BY c.created_at DESC LIMIT ? OFFSET ?',q,containsPattern(q),containsPattern(q),limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM comment_entries WHERE (?=\'\' OR content LIKE ? ESCAPE \'!\' OR author_name LIKE ? ESCAPE \'!\')',q,containsPattern(q),containsPattern(q)).n;
 }else if(section==='medya'){
- rows=all('SELECT * FROM media WHERE (?=\'\' OR alt LIKE ? OR filename LIKE ? OR title LIKE ? OR caption LIKE ?) ORDER BY id DESC LIMIT ? OFFSET ?',q,...Array(4).fill('%'+q+'%'),limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM media WHERE (?=\'\' OR alt LIKE ? OR filename LIKE ? OR title LIKE ? OR caption LIKE ?)',q,...Array(4).fill('%'+q+'%')).n;
+ rows=all('SELECT * FROM media WHERE (?=\'\' OR alt LIKE ? ESCAPE \'!\' OR filename LIKE ? ESCAPE \'!\' OR title LIKE ? ESCAPE \'!\' OR caption LIKE ? ESCAPE \'!\') ORDER BY id DESC LIMIT ? OFFSET ?',q,...Array(4).fill(containsPattern(q)),limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM media WHERE (?=\'\' OR alt LIKE ? ESCAPE \'!\' OR filename LIKE ? ESCAPE \'!\' OR title LIKE ? ESCAPE \'!\' OR caption LIKE ? ESCAPE \'!\')',q,...Array(4).fill(containsPattern(q))).n;
 }else if(section==='uyeler'){
- rows=all('SELECT m.*,'+managementMemberSql+' AS is_management,(SELECT version FROM member_identity_versions WHERE member_id=m.id AND deleted=0) identity_version,(SELECT COUNT(*) FROM posts WHERE author_id=m.id)+(SELECT COUNT(*) FROM comments WHERE author_id=m.id)+(SELECT COUNT(*) FROM guest_comments WHERE member_id=m.id) total_content,(SELECT COUNT(*) FROM posts p WHERE p.author_id=m.id AND p.status=\'published\') posts,(SELECT COUNT(*) FROM comment_entries c WHERE c.author_id=m.id AND c.status=\'approved\') comments FROM members m WHERE (?=\'\' OR display_name LIKE ? OR login LIKE ?) ORDER BY is_management DESC,registered_at DESC,m.id DESC LIMIT ? OFFSET ?',q,'%'+q+'%','%'+q+'%',limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM members WHERE (?=\'\' OR display_name LIKE ? OR login LIKE ?)',q,'%'+q+'%','%'+q+'%').n;
+ rows=all('SELECT m.*,'+managementMemberSql+' AS is_management,(SELECT version FROM member_identity_versions WHERE member_id=m.id AND deleted=0) identity_version,(SELECT COUNT(*) FROM posts WHERE author_id=m.id)+(SELECT COUNT(*) FROM comments WHERE author_id=m.id)+(SELECT COUNT(*) FROM guest_comments WHERE member_id=m.id) total_content,(SELECT COUNT(*) FROM posts p WHERE p.author_id=m.id AND p.status=\'published\') posts,(SELECT COUNT(*) FROM comment_entries c WHERE c.author_id=m.id AND c.status=\'approved\') comments FROM members m WHERE (?=\'\' OR display_name LIKE ? ESCAPE \'!\' OR login LIKE ? ESCAPE \'!\') ORDER BY is_management DESC,registered_at DESC,m.id DESC LIMIT ? OFFSET ?',q,containsPattern(q),containsPattern(q),limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM members WHERE (?=\'\' OR display_name LIKE ? ESCAPE \'!\' OR login LIKE ? ESCAPE \'!\')',q,containsPattern(q),containsPattern(q)).n;
 }
 const levels=section==='uyeler'?memberLevels(rows.map(m=>m.id)):new Map();
 const manualGroups=section==='uyeler'?all<MemberGroupRow>("SELECT * FROM member_groups WHERE kind='manual' ORDER BY name"):[];
