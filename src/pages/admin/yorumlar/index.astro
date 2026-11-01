@@ -1,0 +1,71 @@
+---
+import PublicationChart from '../../../components/PublicationChart.astro';
+import Icon from '../../../components/Icon.astro';
+import AdminSearchField from '../../../components/AdminSearchField.astro';
+import {avatarURL} from '../../../lib/theme.mjs';
+import Admin from '../../../layouts/Admin.astro';
+import Control from '../../../components/controls/Control.astro';
+import AdminPagination from '../../../components/AdminPagination.astro';
+import AdminEmpty from '../../../components/AdminEmpty.astro';
+import RelativeTime from '../../../components/RelativeTime.astro';
+import CommentModeration from '../../../components/CommentModeration.astro';
+import {richFragment} from '../../../lib/rich-fragment';
+import {all,one,number} from '../../../lib/db.mjs';
+import {listComments,stateLabels} from '../../../lib/comment-moderation.mjs';
+import {adminListUrl,adminPage} from '../../../lib/admin-pagination.mjs';
+import {siteSetting} from '../../../lib/site-settings.mjs';
+import '../../../styles/comment-moderation.css';
+const params=Astro.url.searchParams,limit=Number(siteSetting('admin_page_size'));
+const initial=listComments(params,limit,0),page=adminPage(params.get('sayfa'),initial.total,limit);
+const {rows,total}=page===1?initial:listComments(params,limit,(page-1)*limit);
+const csrf=Astro.locals.admin.csrf,returnTo=Astro.url.pathname+Astro.url.search;
+const counts=one(`SELECT COUNT(*) total,SUM(COALESCE(m.state,c.status)='pending') pending,SUM(COALESCE(m.state,c.status)='spam') spam,SUM(date(c.created_at,'unixepoch','+3 hours')=date('now','+3 hours')) today FROM comment_entries c LEFT JOIN comment_moderation m ON m.comment_id=c.id`);
+const trendRows=all("SELECT date(created_at,'unixepoch','+3 hours') day,COUNT(*) n FROM comment_entries WHERE created_at>=unixepoch('now','-14 days') GROUP BY day ORDER BY day");
+const top=all('SELECT p.id,p.title,COUNT(*) n FROM comment_entries c JOIN posts p ON p.id=c.post_id GROUP BY p.id ORDER BY n DESC LIMIT 5');
+const state=params.get('durum')||'';
+
+const today=new Date(Date.now()+10800000).toISOString().slice(0,10);
+const trend=Array.from({length:14},(_,i)=>{const day=new Date(Date.parse(today+'T00:00:00Z')-(13-i)*86400000).toISOString().slice(0,10);return {day,n:Number(trendRows.find(row=>row.day===day)?.n||0)};});
+const byState=all("SELECT COALESCE(m.state,c.status) state,COUNT(*) n FROM comment_entries c LEFT JOIN comment_moderation m ON m.comment_id=c.id GROUP BY 1");
+const statusCount=value=>value?Number(byState.find(row=>row.state===value)?.n||0):Number(counts.total)-Number(byState.find(row=>row.state==='trash')?.n||0);
+const advanced=['haber','uye','baslangic','bitis','baglanti','sikayet','eposta'].some(key=>params.get(key));
+const badge=state=>state==='approved'?'status-ok':state==='pending'?'status-warning':state==='spam'?'status-error':'';
+---
+
+<Admin title="Yorumlar" active="comments">
+ <div class="page-heading"><div><h1>Yorumlar<span class="accent">.</span></h1><p class="muted">Topluluğun sesini takip et, yorumları güvenle yönet.</p></div><Control tag="a" parentClass="page-heading" class="button secondary" href="/admin/ayarlar/tartisma"><Icon name="settings" size={16}/>Moderasyon ayarları</Control></div>
+ <section class="stat-grid">{[[counts.total,'Toplam yorum','chat','Tüm yorum kayıtları',''],[counts.pending,'İnceleme bekleyen','clock','Değerlendirmeni bekliyor','pending'],[counts.spam,'Spam','shield','Karantinada korunuyor','spam'],[counts.today,'Bugün','activity','Bugün gönderilen yorumlar','']].map(([value,label,icon,note,state],i)=><Control tag="a" parentClass="stat-grid" class:list={['stat-card',{'stat-highlight':i===0}]} href={'/admin/yorumlar?durum='+state+(i===3?'&baslangic='+today:'')}><div class="stat-top"><span>{label}</span><Icon name={icon} size={20}/></div><strong class="stat-value">{number(Number(value)||0)}</strong><span class="stat-note"><span class="status-dot"/>{note}</span></Control>)}</section>
+ <section class="panel comment-filter-panel">
+ <div class="table-toolbar"><nav class="tabs" aria-label="Yorum durumu">{[['','Tümü'],...Object.entries(stateLabels)].map(([value,label])=><Control tag="a" parentClass="tabs" class:list={['tab',{selected:state===value}]} aria-current={state===value?'page':undefined} href={adminListUrl(Astro.url.pathname,params,1,{durum:value||null})}>{label}<span class="admin-badge admin-count">{number(statusCount(value))}</span></Control>)}</nav></div>
+ <form method="get" role="search" aria-label="Yorumları filtrele">
+ <input type="hidden" name="durum" value={state}/>
+ <div class="filterbar filterbar--search filterbar--count"><AdminSearchField value={params.get('q')||''} label="Yorum veya kullanıcı ara" placeholder="Yorum veya kullanıcı ara..."/><Control tag="button" parentClass="filterbar filterbar--search filterbar--count" class="button secondary" type="submit">Ara</Control><span class="admin-result-count">{number(total)} kayıt</span></div>
+ <details class="admin-disclosure comment-advanced" open={advanced}><summary><Icon name="settings" size={16}/><span>Gelişmiş filtreler</span>{advanced&&<span class="admin-badge admin-count">Aktif</span>}<Icon name="chevron" size={14} class="admin-disclosure-chevron"/></summary>
+ <div class="comment-filter-fields">
+ <label>Haber numarası<Control tag="input" management type="number" name="haber" min="1" value={params.get('haber')||''} placeholder="Tüm haberler"/></label>
+ <label>Üye numarası<Control tag="input" management type="number" name="uye" min="1" value={params.get('uye')||''} placeholder="Tüm üyeler"/></label>
+ {params.has('eposta')&&<input type="hidden" name="eposta" value={params.get('eposta')}/>}
+ <label>Başlangıç<Control tag="input" management type="date" name="baslangic" value={params.get('baslangic')||''}/></label><label>Bitiş<Control tag="input" management type="date" name="bitis" value={params.get('bitis')||''}/></label>
+ <label>Bağlantı<Control tag="select" management name="baglanti"><option value="">Tümü</option><option value="1" selected={params.get('baglanti')==='1'}>Bağlantı içerenler</option></Control></label>
+ <label>Şikayet<Control tag="select" management name="sikayet"><option value="">Tümü</option><option value="1" selected={params.get('sikayet')==='1'}>Açık şikayetler</option></Control></label>
+ </div><div class="comment-filter-footer"><Control tag="button" type="submit" class="button secondary">Filtreleri uygula</Control><Control tag="a" class="text-link" href="/admin/yorumlar">Temizle</Control></div></details>
+ </form></section>
+ {rows.length>0&&<form id="bulk-comments" class="comment-bulk" action="/api/manage" method="post">
+ <input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="action" value="bulk-comments"/><input type="hidden" name="return_to" value={returnTo}/>
+ <label class="comment-select-all"><Control tag="input" type="checkbox" id="select-comments"/>Bu sayfayı seç</label><span id="comment-selection-count" class="small muted" aria-live="polite">0 seçili</span><div class="comment-bulk-actions">
+ <Control tag="select" management name="status" aria-label="Toplu işlem"><option value="approved">Onayla</option><option value="pending">İncelemeye al / geri al</option><option value="spam">Spam işaretle</option><option value="trash">Çöp kutusuna taşı</option></Control><Control tag="button" type="submit" class="button secondary">Uygula</Control></div></form>}
+ <div class="comment-list">{rows.map(c=><article class="panel comment-card">
+ <header class="comment-card-head"><Control tag="input" type="checkbox" form="bulk-comments" name="selection" value={JSON.stringify({id:c.id,version:c.version})} aria-label={c.author_name+' yorumunu seç'}/><Control tag="img" class="avatar comment-avatar" src={avatarURL(c.author_id,true)} width="36" height="36" loading="lazy" alt=""/><div class="comment-identity"><div class="comment-author-line"><a href={'/admin/yorumlar/'+c.id}><strong>{c.author_name}</strong></a><span class="comment-date"><RelativeTime value={c.created_at}/></span></div></div><span class={'admin-badge comment-status '+badge(c.moderation_state)}>{stateLabels[c.moderation_state]}</span></header>
+ <div class="comment-content prose" set:html={richFragment(c.content)}/>
+ {(JSON.parse(c.reasons).length>0||c.reports>0)&&<div class="comment-signals">{JSON.parse(c.reasons).map(reason=><span class="admin-badge"><Icon name="shield" size={12}/>{reason}</span>)}{c.reports>0&&<span class="admin-badge status-warning"><Icon name="warning" size={12}/>{c.reports} açık şikayet</span>}</div>}
+ <footer class="comment-card-foot"><Control tag="a" class="comment-article-link" href={'/'+c.slug}><Icon name="news" size={16}/><span>{c.title}</span><Icon name="arrow" size={12}/></Control><div class="comment-moderation"><Control tag="a" class="text-link" href={'/admin/yorumlar/'+c.id}>Detay<Icon name="chevron" size={12}/></Control><CommentModeration comment={c} csrf={csrf} returnTo={returnTo}/></div></footer>
+ </article>)}</div>
+ {!rows.length&&<section class="panel"><AdminEmpty title="Yorum bulunamadı" description="Filtreleri değiştirerek tekrar deneyin." icon="chat" href="/admin/yorumlar"/></section>}
+ <AdminPagination total={total} limit={limit} page={page} hrefForPage={p=>adminListUrl(Astro.url.pathname,params,p)}/>
+ <div class="dashboard-columns comment-analytics"><section class="panel activity-panel"><div class="panel-header"><div><h2 class="admin-section-title">Yorum hareketi</h2><p class="admin-section-description">Son 14 günde gönderilen yorumlar.</p></div><Icon name="chart-column" size={20}/></div><PublicationChart daily id="comment-activity" months={trend.map(t=>({month:t.day,n:t.n}))}/></section><section class="panel category-panel"><div class="panel-header"><div><h2 class="admin-section-title">En çok konuşulanlar</h2><p class="admin-section-description">En çok yorum alan haberler.</p></div><Icon name="chat" size={20}/></div><div class="category-bars">{top.map((p,i)=><div class="category-bar-row"><div><a href={'/admin/yorumlar?haber='+p.id}>{p.title}</a><strong>{number(p.n)}</strong></div><div class="bar-track"><span class={'color-'+i} style={'width:'+Number(p.n)/Number(top[0].n)*100+'%'}/></div></div>)}</div></section></div>
+ <script>
+ const boxes=[...document.querySelectorAll<HTMLInputElement>('input[name="selection"]')],toggle=document.querySelector<HTMLInputElement>('#select-comments'),count=document.querySelector('#comment-selection-count');
+ function update(){const selected=boxes.filter(box=>box.checked).length;if(count)count.textContent=selected+' seçili';if(toggle){toggle.checked=boxes.length>0&&selected===boxes.length;toggle.indeterminate=selected>0&&selected<boxes.length;}}
+ toggle?.addEventListener('change',()=>{boxes.forEach(box=>box.checked=toggle.checked);update();});boxes.forEach(box=>box.addEventListener('change',update));
+ </script>
+</Admin>

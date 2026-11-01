@@ -1,23 +1,25 @@
 ---
 import {number} from '../lib/format.mjs';
-const {months}=Astro.props as {months:{month:string,n:number}[]};
+const {months,daily=false,id='publication'}=Astro.props as {months:{month:string,n:number}[];daily?:boolean;id?:string};
+const unit=daily?'yorum':'haber';
 const total=months.reduce((sum,m)=>sum+m.n,0);
 const peak=months.reduce((best,m)=>m.n>best.n?m:best,months[0]);
-const ceiling=Math.max(4,Math.ceil(Math.max(...months.map(m=>m.n),1)/4/100)*400);
-const monthName=(value:string,short=false)=>new Intl.DateTimeFormat('tr-TR',{month:short?'short':'long',...(short?{}:{year:'numeric'}),timeZone:'UTC'}).format(new Date(value+'-15T12:00:00Z'));
+const max=Math.max(...months.map(m=>m.n),1);
+const ceiling=daily?Math.max(4,Math.ceil(max/4)*4):Math.max(4,Math.ceil(max/4/100)*400);
+const monthName=(value:string,short=false)=>daily?(short?value.slice(8):new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(value+'T12:00:00Z'))):new Intl.DateTimeFormat('tr-TR',{month:short?'short':'long',...(short?{}:{year:'numeric'}),timeZone:'UTC'}).format(new Date(value+'-15T12:00:00Z'));
 ---
-<div class="publication-chart">
- <div class="publication-summary"><div><strong>{number(total)}</strong><span>Gösterilen dönemde yayımlanan haber</span></div>{peak&&<div class="publication-peak"><span>En yoğun ay</span><strong>{monthName(peak.month)} <span>· {number(peak.n)} haber</span></strong></div>}</div>
- <div class="publication-plot" role="group" aria-label="Aylık yayın sayıları. Ayrıntı için bir aya odaklanın veya dokunun.">
+<div class:list={["publication-chart",{"publication-chart-daily":daily}]} data-publication-chart>
+ <div class="publication-summary"><div><strong>{number(total)}</strong><span>{daily?'Gösterilen dönemde gönderilen yorum':'Gösterilen dönemde yayımlanan haber'}</span></div>{peak&&total>0&&<div class="publication-peak"><span>{daily?'En yoğun gün':'En yoğun ay'}</span><strong>{monthName(peak.month)} <span>· {number(peak.n)} {unit}</span></strong></div>}</div>
+ <div class="publication-plot" role="group" aria-label={daily?'Günlük yorum sayıları. Ayrıntı için bir güne odaklanın veya dokunun.':'Aylık yayın sayıları. Ayrıntı için bir aya odaklanın veya dokunun.'}>
   <div class="publication-axis" aria-hidden="true">{[4,3,2,1,0].map(n=><span>{number(ceiling*n/4)}</span>)}</div>
   <div class="publication-grid" aria-hidden="true">{[0,1,2,3,4].map(()=><span/>)}</div>
-  <div class="publication-columns">{months.map((m,i)=><button type="button" class:list={['publication-column',{'is-peak':m.month===peak?.month}]} aria-label={`${monthName(m.month)}: ${number(m.n)} haber`} aria-describedby={'publication-tip-'+i} style={`--bar-height:${m.n/ceiling*100}%;--bar-delay:${i*65}ms`}>
+  <div class="publication-columns">{months.map((m,i)=><button type="button" class:list={['publication-column',{'is-peak':total>0&&m.month===peak?.month}]} aria-label={`${monthName(m.month)}: ${number(m.n)} ${unit}`} aria-describedby={id+'-tip-'+i} style={`--bar-height:${m.n/ceiling*100}%;--bar-delay:${i*65}ms`}>
    <span class="publication-bar-zone" aria-hidden="true"><span class="publication-bar"><span class="publication-count">{number(m.n)}</span></span></span>
    <span class="publication-month" aria-hidden="true">{monthName(m.month,true)}</span>
-   <span class="publication-tooltip" role="tooltip" id={'publication-tip-'+i}><strong>{monthName(m.month)}</strong><span><i/>{number(m.n)} haber</span><small>Dönemdeki payı: %{total?new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(m.n/total*100):0}</small></span>
+   <span class="publication-tooltip" role="tooltip" id={id+'-tip-'+i}><strong>{monthName(m.month)}</strong><span><i/>{number(m.n)} {unit}</span><small>Dönemdeki payı: %{total?new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(m.n/total*100):0}</small></span>
   </button>)}</div>
  </div>
- <div class="publication-legend"><span><i/>Yayımlanan haberler</span><span>Ayrıntılar için aylara dokunun veya odaklanın.</span></div>
+ <div class="publication-legend"><span><i/>{daily?'Gönderilen yorumlar':'Yayımlanan haberler'}</span><span>{daily?'Ayrıntılar için günlere dokunun veya odaklanın.':'Ayrıntılar için aylara dokunun veya odaklanın.'}</span></div>
 </div>
 <style>
 .publication-chart{padding:4px 18px 16px;color:var(--foreground,#171717)}
@@ -35,4 +37,21 @@ const monthName=(value:string,short=false)=>new Intl.DateTimeFormat('tr-TR',{mon
 @keyframes publication-grow{from{transform:scaleY(0);opacity:0}to{transform:scaleY(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.publication-bar{animation:none}.publication-tooltip,.publication-bar{transition:none}}
 @media(max-width:600px){.publication-chart{padding:4px 14px 14px}.publication-summary{align-items:flex-start;margin-bottom:32px}.publication-summary>div>strong{font-size:24px}.publication-summary>div>span{font-size:11px}.publication-peak{max-width:45%}.publication-summary .publication-peak>strong{font-size:12px}.publication-peak strong span{display:block}.publication-plot{height:190px;padding-left:33px}.publication-axis{width:26px;font-size:9px}.publication-grid{left:33px}.publication-columns{gap:5px}.publication-bar{width:70%}.publication-count{font-size:9px}.publication-month{font-size:10px}.publication-legend>span:last-child{font-size:10px}}
+.publication-chart-daily .publication-columns{gap:6px}
+.publication-chart-daily .publication-column:nth-child(-n+3) .publication-tooltip{left:0;right:auto;transform:translate(0,5px)}
+.publication-chart-daily .publication-column:nth-last-child(-n+3) .publication-tooltip{left:auto;right:0;transform:translate(0,5px)}
+.publication-chart-daily .publication-column:is(:hover,:focus):nth-child(-n+3) .publication-tooltip,.publication-chart-daily .publication-column:is(:hover,:focus):nth-last-child(-n+3) .publication-tooltip{transform:translate(0,0)}
 </style>
+<script>
+ document.querySelectorAll<HTMLElement>('[data-publication-chart]').forEach(chart=>{
+  const columns=[...chart.querySelectorAll<HTMLButtonElement>('.publication-column')];
+  columns.forEach((column,index)=>{
+   column.addEventListener('click',()=>column.focus());
+   column.addEventListener('keydown',event=>{
+    if(event.key==='Escape'){column.blur();return;}
+    if(event.key!=='ArrowLeft'&&event.key!=='ArrowRight')return;
+    event.preventDefault();columns[(index+(event.key==='ArrowRight'?1:-1)+columns.length)%columns.length]?.focus();
+   });
+  });
+ });
+</script>

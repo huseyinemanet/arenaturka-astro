@@ -1,0 +1,74 @@
+import test,{after} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const dir=mkdtempSync(join(tmpdir(),'arena-moderation-'));process.env.DATA_DIR=dir;
+const {db,run,one}=await import('../src/lib/db.mjs');
+const {classifyComment,recordClassification,getComment,listComments}=await import('../src/lib/comment-moderation.mjs');
+const {POST}=await import('../src/pages/api/manage');
+const {POST:report}=await import('../src/pages/yorum-bildir');
+const {createMemberSession,readMemberSession}=await import('../src/lib/member-auth.mjs');
+after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
+const now=Math.floor(Date.now()/1000);
+run("INSERT INTO members(id,login,display_name,email,registered_at) VALUES(1,'member','Member','member@example.test',1)");
+run("INSERT INTO categories(id,name,slug) VALUES(1,'Test','test')");
+run("INSERT INTO posts(id,title,slug,content,category_id,author_id,created_at,updated_at) VALUES(1,'One','one','Body',1,1,1,1),(2,'Two','two','Body',1,1,1,1)");
+const insert=(id:number,content='İyi bir haber',member=1)=>run('INSERT INTO guest_comments(id,post_id,member_id,author_name,author_email,content,created_at,request_hash) VALUES(?,1,?,?,?, ?,?,?)',id,member,'Member','member@example.test',content,now,'hash-'+id);
+insert(1);insert(2);
+const set=(key:string,value:string)=>run('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',key,value);
+const submit=async(fields:Record<string,string>,admin:any={csrf:'valid',username:'moderator-one'})=>{const form=new FormData();for(const [k,v] of Object.entries(fields))form.set(k,v);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form,headers:{Accept:'application/json'}}),locals:{admin},redirect:(location:string,status:number)=>new Response(null,{status,headers:{location}})} as any);};
+test('Rules quarantine blocked hosts and repetitions; word/link signals stay reviewable; trust requires member authentication',()=>{
+ set('comment_blocked_domains','bad.example');set('comment_blocked_words','yasak ifade');
+ const classify=(text:string,memberId:any=1)=>classifyComment({text,content:text,memberId,email:'member@example.test',now});
+ assert.equal(classify('https://sub.bad.example/x').state,'spam');
+ assert.equal(classify('https://bad.example.safe.test/x').state,'pending');
+ assert.equal(classify('yasak ifade burada').state,'pending');assert.ok(classify('yasak ifade burada').reasons.includes('Kelime filtresi'));
+ assert.equal(classify('İyi   bir haber').state,'spam');
+ set('comment_auto_approve','1');set('comment_trust_count','1');
+ run("UPDATE guest_comments SET status='approved' WHERE id=1");
+ assert.equal(classify('Tamamen yeni bir görüş').state,'approved');
+ assert.equal(classify('Tamamen yeni bir görüş',null).state,'pending');
+ assert.equal(classify('Bağlantı https://safe.test').state,'pending');
+ run("UPDATE guest_comments SET status='hidden' WHERE id=2");
+ assert.equal(classify('Tamamen yeni bir görüş').state,'pending');
+});
+test('Moderation requires authorization, CSRF and captured version; trash and restore preserve text and actor audit',async()=>{
+ const fields={action:'delete-comment',id:'-1',version:String(getComment(-1).version),csrf:'valid',confirm:'yes'};
+ assert.equal((await submit(fields,null)).status,403);assert.equal((await submit({...fields,csrf:'bad'})).status,403);
+ assert.equal((await submit({...fields,confirm:''})).status,400);
+ assert.equal((await submit(fields)).status,200);assert.equal(getComment(-1).moderation_state,'trash');
+ assert.equal(getComment(-1).status,'hidden');assert.equal(getComment(-1).content,'İyi bir haber');
+ assert.equal((await submit(fields)).status,409);
+ assert.equal((await submit({action:'moderate-comment',id:'-1',version:String(getComment(-1).version),status:'pending',csrf:'valid'})).status,200);
+ assert.equal(getComment(-1).status,'pending');assert.equal(one('SELECT actor FROM comment_audit WHERE comment_id=-1 ORDER BY id DESC').actor,'moderator-one');
+});
+test('Bulk conflicts roll back every write and audit; notes share the version guard',async()=>{
+ const form=new FormData();form.set('action','bulk-comments');form.set('csrf','valid');form.set('status','spam');
+ form.append('selection',JSON.stringify({id:-1,version:getComment(-1).version}));form.append('selection',JSON.stringify({id:-2,version:999}));
+ const before=getComment(-1),audit=one('SELECT COUNT(*) n FROM comment_audit').n;
+ const response=await POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form}),locals:{admin:{csrf:'valid',username:'two'}},redirect:()=>new Response()} as any);
+ assert.equal(response.status,409);assert.equal(getComment(-1).version,before.version);assert.equal(one('SELECT COUNT(*) n FROM comment_audit').n,audit);
+ assert.equal((await submit({action:'comment-note',id:'-1',version:String(before.version),csrf:'valid',note:'Yalnız yönetim notu'})).status,200);
+ assert.equal((await submit({action:'comment-note',id:'-1',version:String(before.version),csrf:'valid',note:'Eski sürüm'})).status,409);
+});
+test('Filters apply consistently to totals, links, member, article and state',()=>{
+ insert(3,'https://safe.test');recordClassification(-3,{state:'spam',reasons:['Test']},now);
+ const result=listComments(new URLSearchParams('durum=spam&uye=1&haber=1&baglanti=1'));
+ assert.equal(result.total,1);assert.equal(result.rows[0].id,-3);
+ assert.equal(listComments(new URLSearchParams('haber=2')).total,0);
+});
+test('Previous status writes advance versions; ID reuse cannot accept an old token',()=>{
+ const old=getComment(-3).version;run("UPDATE guest_comments SET status='approved' WHERE id=3");assert.ok(getComment(-3).version>old);assert.equal(getComment(-3).moderation_state,'approved');
+ const before=getComment(-3).version;run('DELETE FROM guest_comments WHERE id=3');insert(3);assert.ok(getComment(-3).version>before);
+});
+test('Reporting is session bound, deduplicated, private and never changes public visibility',async()=>{
+ run("UPDATE guest_comments SET status='approved' WHERE id=1");const member=readMemberSession(createMemberSession(1));
+ const send=(csrf=member.csrf,origin='https://arenaturka.com',m:any=member)=>{const form=new FormData();form.set('id','-1');form.set('csrf',csrf);form.set('reason','İncelenmesini rica ederim');return report({request:new Request('https://arenaturka.com/yorum-bildir',{method:'POST',body:form,headers:{Origin:origin}}),url:new URL('https://arenaturka.com/yorum-bildir'),locals:{member:m}} as any);};
+ assert.equal((await send('bad')).status,403);assert.equal((await send(member.csrf,'https://evil.test')).status,403);assert.equal((await send(member.csrf,undefined,null)).status,401);
+ const beforeReport=getComment(-1).version;
+ assert.equal((await send()).status,303);assert.equal((await send()).status,200);assert.equal(one('SELECT COUNT(*) n FROM comment_reports').n,1);assert.equal(getComment(-1).status,'approved');
+ assert.equal((await submit({action:'resolve-comment-reports',id:'-1',version:String(beforeReport),csrf:'valid'})).status,409);
+ assert.equal((await submit({action:'resolve-comment-reports',id:'-1',version:String(getComment(-1).version),csrf:'valid'})).status,200);
+ assert.equal(getComment(-1).reports,0);
+});

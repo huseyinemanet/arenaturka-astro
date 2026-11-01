@@ -20,7 +20,10 @@ export function actionMessage(data: FormData) {
   case 'save-post': return data.get('status') === 'published' ? (data.get('id') ? 'Haber güncellendi ve yayında.' : 'Haber oluşturuldu ve yayınlandı.') : 'Taslak kaydedildi.';
   case 'delete-category': return 'Kategori silindi. Varsa haberleri seçilen kategoriye aktarıldı.';
   case 'delete-media': return 'Görsel kütüphaneden kaldırıldı. Cloudinary dosyası korundu.';
-  case 'delete-comment': return 'Yorum kalıcı olarak silindi.';
+  case 'delete-comment': return 'Yorum çöp kutusuna taşındı. Detay ekranından geri alabilirsiniz.';
+  case 'bulk-comments': return 'Seçilen yorumlar güncellendi.';
+  case 'comment-note': return 'Yönetici notu kaydedildi.';
+  case 'resolve-comment-reports': return 'Şikayetler incelendi olarak işaretlendi.';
   case 'delete-post': return 'Haber kalıcı olarak silindi.';
   case 'update-member': return 'Üye bilgileri güncellendi.';
   case 'create-member': return 'Üye eklendi.';
@@ -28,7 +31,7 @@ export function actionMessage(data: FormData) {
   case 'publish-post': return 'Haber yayınlandı.';
   case 'archive-post': return 'Haber arşivlendi.';
   case 'restore-post': return 'Haber taslaklara geri alındı.';
-  case 'moderate-comment': return data.get('status') === 'approved' ? 'Yorum onaylandı.' : 'Yorum gizlendi.';
+  case 'moderate-comment': return 'Yorumun moderasyon durumu güncellendi.';
   case 'save-tag': return data.get('id') ? 'Etiket güncellendi.' : 'Etiket oluşturuldu.';
   case 'delete-tag': return 'Etiket silindi. Haberler korundu.';
   case 'delete-tags': return 'Seçilen etiketler silindi. Haberler korundu.';

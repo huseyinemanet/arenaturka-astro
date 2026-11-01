@@ -1,0 +1,44 @@
+/* Feature layout only. Cards, typography, icons, inputs, badges and menus use
+   the shared Admin surface and the same primitives as posts, polls and members. */
+.admin-surface .comment-filter-panel{margin-bottom:16px}
+.admin-surface .comment-advanced{border-top:1px solid var(--admin-card-border)}
+.admin-surface .comment-advanced>summary{font-size:12px;font-weight:400;padding-block:12px}
+.admin-surface .comment-filter-fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;padding:0 var(--admin-card-padding) var(--admin-card-padding)}
+.admin-surface .comment-filter-fields label{margin:0;min-width:0}
+.admin-surface .comment-filter-footer{display:flex;align-items:center;gap:16px;padding:0 var(--admin-card-padding) var(--admin-card-padding)}
+.admin-surface .comment-bulk{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:16px 0}
+.admin-surface .comment-select-all{display:flex;flex-direction:row;align-items:center;gap:8px;margin:0}
+.admin-surface .comment-bulk-actions{display:flex;align-items:center;gap:8px;margin-left:auto}
+.admin-surface .comment-bulk-actions [data-slot=native-select-wrapper]{width:200px}
+.admin-surface .comment-signals{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 14px}
+.admin-surface .comment-moderation{display:flex;align-items:center;gap:12px;flex-shrink:0}
+.admin-surface .comment-moderation>.text-link{display:inline-flex;align-items:center;gap:3px;font-size:12px}
+.admin-surface .comment-analytics{margin-top:24px}
+.admin-surface .comment-analytics .category-bar-row a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.admin-surface .comment-analytics .chart{gap:6px}
+.admin-surface .comment-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
+.admin-surface .comment-detail-main,.admin-surface .comment-detail-aside{display:grid;gap:20px;min-width:0}
+.admin-surface .comment-widget-body{padding:0 var(--admin-card-padding) var(--admin-card-padding);margin:0}
+.admin-surface .comment-widget-footer{padding:12px var(--admin-card-padding);border-top:1px solid var(--admin-card-border)}
+.admin-surface .comment-note{display:grid;gap:12px;justify-items:start}
+.admin-surface .comment-note label{width:100%;margin:0}
+.admin-surface .comment-note textarea{resize:vertical;min-height:88px}
+.admin-surface .comment-user{display:flex;align-items:center;gap:10px;margin:4px 0 18px}
+.admin-surface .comment-user>div{display:grid;gap:2px;min-width:0}
+.admin-surface .comment-user strong{font:500 13px/1.5 Inter,Arial,sans-serif;overflow-wrap:anywhere}
+.admin-surface .comment-user img{width:36px;height:36px;object-fit:cover;flex:none}
+.admin-surface .comment-context{margin:0;font:400 12px/1.6 Inter,Arial,sans-serif}
+.admin-surface .comment-context>div{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-top:1px solid var(--admin-card-border)}
+.admin-surface .comment-context dt{display:flex;align-items:center;gap:8px;color:var(--muted-foreground);flex-shrink:0}.admin-surface .comment-context dt>svg{flex:none;color:var(--admin-icon-muted)}
+.admin-surface .comment-context dd{margin:0;text-align:right;overflow-wrap:anywhere;min-width:0;color:var(--foreground)}
+.admin-surface .comment-audit-table td{vertical-align:top}
+.admin-surface .comment-audit-table small{display:block;margin-top:3px}
+.admin-surface .comment-audit-table p{margin:6px 0 0;white-space:pre-wrap;font:inherit;overflow-wrap:anywhere}
+.admin-surface .comment-related-row{display:flex;align-items:center;gap:10px;padding:12px var(--admin-card-padding);border-top:1px solid var(--admin-card-border);font:400 12px/1.5 Inter,Arial,sans-serif;min-width:0}
+.admin-surface .comment-related-row>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.admin-surface .comment-related-row>svg{flex:none;color:var(--admin-icon-muted)}
+.admin-surface .comment-related-row small{display:block;font-size:11px;color:var(--muted-foreground);margin-top:3px}
+.admin-surface .comment-related-row:hover{background:var(--admin-state-hover)}
+@media(max-width:1150px){.admin-surface .comment-detail-grid{grid-template-columns:minmax(0,1fr) 260px}}
+@media(max-width:809.98px){.admin-surface .comment-detail-grid{grid-template-columns:1fr}.admin-surface .comment-filter-fields{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-surface .comment-detail-aside{grid-template-columns:1fr}.admin-surface .comment-signals{padding-inline:14px}}
+@media(max-width:480px){.admin-surface .comment-bulk-actions{width:100%;margin:0}.admin-surface .comment-bulk-actions [data-slot=native-select-wrapper]{flex:1;width:auto}.admin-surface .comment-filter-fields{grid-template-columns:1fr}.admin-surface .comment-moderation{justify-content:space-between}}

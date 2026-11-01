@@ -108,6 +108,12 @@
       "name": "0018-newsroom-drafts.mjs",
       "checksum": "8714aa01ee0429d02322e40b97253ff832f7555fa19a5987d1ce7ce76338b97f",
       "minimumReaderVersion": 15
+    },
+    {
+      "version": 19,
+      "name": "0019-comment-moderation.mjs",
+      "checksum": "9e02fa51e388df3790d817c7e01a55031d444e1ba50194ea62554dcd71e971b9",
+      "minimumReaderVersion": 15
     }
   ]
 }

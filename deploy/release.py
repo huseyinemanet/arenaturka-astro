@@ -281,6 +281,42 @@ def verify_editor_conflicts(base, data, cookie, csrf):
     return fixtures
 
 
+def verify_comment_moderation(base, data, cookie, csrf):
+    # Only the isolated candidate database; no production comments are mutated.
+    unique = 'release-comment-' + secrets.token_hex(6)
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
+        member = db.execute("INSERT INTO members(login,display_name,registered_at) VALUES(?,?,?)", (unique, unique, int(time.time()))).lastrowid
+        category = db.execute('INSERT INTO categories(name,slug) VALUES(?,?)', (unique, unique)).lastrowid
+        post = db.execute("INSERT INTO posts(title,slug,content,category_id,author_id,status,created_at,updated_at) VALUES(?,?,?,?,?,'published',1,1)", (unique, unique, '<p>Fixture</p>', category, member)).lastrowid
+        identity = -db.execute("INSERT INTO guest_comments(post_id,author_name,content,created_at,request_hash) VALUES(?,?,?,1,?)", (post, unique, '<p>Preserved comment</p>', unique)).lastrowid
+    def state():
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+            return db.execute('SELECT state,version FROM comment_moderation WHERE comment_id=?', (identity,)).fetchone()
+    fields = {'action':'moderate-comment','id':identity,'version':state()[1],'status':'approved','csrf':csrf}
+    for path in ['/admin/yorumlar?q=' + unique, '/admin/yorumlar/' + str(identity)]:
+        status, _, body = request(base, path, cookie=cookie)
+        if status != 200 or unique.encode() not in body:
+            raise RuntimeError('Comment moderation page did not render its fixture')
+    if request(base, '/api/manage', fields, 'https://evil.test', cookie)[0] != 403:
+        raise RuntimeError('Comment moderation accepted foreign Origin')
+    if request(base, '/api/manage', {**fields,'csrf':'wrong'}, 'https://arenaturka.com', cookie)[0] != 403:
+        raise RuntimeError('Comment moderation accepted invalid CSRF')
+    if request(base, '/api/manage', fields, 'https://arenaturka.com', cookie)[0] != 303:
+        raise RuntimeError('Comment approval failed')
+    if request(base, '/api/manage', fields, 'https://arenaturka.com', cookie)[0] != 409:
+        raise RuntimeError('Comment stale version was accepted')
+    for action, target in [('delete-comment','trash'),('moderate-comment','pending')]:
+        payload = {**fields,'action':action,'status':target,'version':state()[1],'confirm':'yes'}
+        if request(base, '/api/manage', payload, 'https://arenaturka.com', cookie)[0] != 303 or state()[0] != target:
+            raise RuntimeError('Comment trash or restore failed')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        content, status = db.execute('SELECT content,status FROM guest_comments WHERE id=?', (-identity,)).fetchone()
+        audit = db.execute('SELECT actor,operation FROM comment_audit WHERE comment_id=? ORDER BY id', (identity,)).fetchall()
+    if content != '<p>Preserved comment</p>' or status != 'pending' or [row[1] for row in audit] != ['approved','trash','pending'] or not all(row[0] for row in audit):
+        raise RuntimeError('Comment content, private audit or visibility was lost')
+    print('PASS real HTTP comment moderation, stale conflicts, trash restoration and actor audit', flush=True)
+
+
 def newsroom_draft_request(base, cookie, fields, origin='https://arenaturka.com'):
     body = json.dumps(fields).encode()
     status, _, raw = request(base, '/api/newsroom/drafts', body, origin, cookie, {'Content-Type': 'application/json'})
@@ -1010,6 +1046,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
         if core_tests:
             fixtures = verify_editor_conflicts(base, data, cookie, csrf)
             verify_newsroom_drafts(base, data, cookie, csrf)
+            verify_comment_moderation(base, data, cookie, csrf)
             verify_cache_invalidation(base, data, cookie, csrf)
             verify_albums(base, data, cookie, csrf, fixtures)
             verify_media_conflicts(base, data, cookie, csrf)
@@ -1226,7 +1263,7 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
-                 'gates': ['patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'newsroom-draft-endpoint', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
+                 'gates': ['patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'newsroom-draft-endpoint', 'comment-moderation-and-restoration', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
                  'schema_migrations': migration_summary, 'runtime_versions': runtime, 'os_security': os_scan,
                  'source_hashes': expected}
         audit_path = root / 'data/security-audit.json'

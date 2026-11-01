@@ -15,7 +15,11 @@ export const settingGroups=[
   {key:'admin_page_size',label:'Liste başına kayıt',type:'select',default:'20',options:['10','20','50','100']},
   {key:'archive_page_size',label:'Arşiv sayfası başına haber',type:'select',default:'10',options:['5','10','20','30'],help:'Haber, kategori, etiket, yazar ve arama listeleri için geçerlidir. Anasayfa düzeni değişmez.'}
  ]},
- {id:'comments',section:'tartisma',title:'Yorum tercihleri',description:'Yeni yorumlar yönetici onayı gerektirir. Mevcut yorumlar korunur.',fields:[
+ {id:'comments',section:'tartisma',title:'Yorum tercihleri',description:'Şüpheli yorumlar incelemeye, spam karantinaya alınır. Otomatik onay varsayılan olarak kapalıdır.',fields:[
+  {key:'comment_auto_approve',label:'Güvenilir üyeleri otomatik onayla',type:'select',default:'0',options:[['0','Kapalı'],['1','Açık']]},
+  {key:'comment_trust_count',label:'Güven için gereken onaylı yorum',type:'number',default:'5',min:1,max:100},
+  {key:'comment_blocked_words',label:'İncelemeye alınacak kelime ve ifadeler',type:'textarea',default:'',max:4000,help:'Her satıra bir ifade. Eşleşen yorumlar silinmez.'},
+  {key:'comment_blocked_domains',label:'Karantinaya alınacak alan adları',type:'textarea',default:'',max:4000,help:'Her satıra protokol olmadan bir alan adı.'},
   {key:'comments_enabled',label:'Yeni yorum kabulü',type:'select',default:'1',options:[['1','Açık'],['0','Kapalı']]},
   {key:'guest_comments_enabled',label:'Ziyaretçi yorumları',type:'select',default:'1',options:[['1','Açık'],['0','Yalnız giriş yapan üyeler']]},
   {key:'comment_max_length',label:'Yorum karakter sınırı',type:'number',default:'5000',min:100,max:5000},

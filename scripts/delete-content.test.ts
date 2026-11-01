@@ -23,9 +23,9 @@ beforeEach(()=>{
 });
 const n=(table:string)=>one('SELECT COUNT(*) n FROM '+table).n;
 const {contentVersion}=await import('../src/lib/content-history.mjs');
-const post=async(fields:Record<string,string>,admin:any={csrf:'valid'},accept='application/json')=>{const data=new FormData();for(const [k,v]of Object.entries({...((fields.action==='delete-post'&&fields.id)?{version:String(contentVersion('post',Number(fields.id)))}:{}),...fields}))data.set(k,v);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:data,headers:{Accept:accept}}),locals:{admin},redirect:(location:string,status:number)=>new Response(null,{status,headers:{location}})} as any);};
+const post=async(fields:Record<string,string>,admin:any={csrf:'valid',username:'test-admin'},accept='application/json')=>{const data=new FormData();for(const [k,v]of Object.entries({...((fields.action==='delete-post'&&fields.id)?{version:String(contentVersion('post',Number(fields.id)))}:{}),...fields}))data.set(k,v);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:data,headers:{Accept:accept}}),locals:{admin},redirect:(location:string,status:number)=>new Response(null,{status,headers:{location}})} as any);};
 test('Permanent deletions require authenticated CSRF, explicit consent and valid IDs',async()=>{
- for(const action of ['delete-post','delete-member','delete-comment']){
+ for(const action of ['delete-post','delete-member']){
   assert.equal((await post({action,id:'1',csrf:'valid',confirm:'yes'},null)).status,403);
   assert.equal((await post({action,id:'1',csrf:'wrong',confirm:'yes'})).status,403);
   assert.equal((await post({action,id:'1',csrf:'valid'})).status,400);
@@ -67,14 +67,16 @@ test('A database failure rolls back dependent deletions, author transfers and se
  try{assert.throws(()=>deleteMember(1,2),/blocked/);assert.equal(one('SELECT author_id FROM posts WHERE id=1').author_id,1);assert.equal(n('member_sessions'),1);assert.equal(n('google_accounts'),1);}finally{db.exec('DROP TRIGGER fail_member');}
 });
 
-test('Comment deletion targets only the declared origin even when IDs overlap',async()=>{
- // Both tables contain id=1; the guest view exposes it as -1.
- assert.equal(deleteComment(1,'other').status,400);assert.equal(deleteComment(1,'').status,400);assert.equal(deleteComment(-1,'source').status,400);assert.equal(deleteComment(1.5,'guest').status,400);
- const guest=await post({action:'delete-comment',id:'-1',origin:'guest',csrf:'valid',confirm:'yes'});
- assert.equal(guest.status,200);assert.deepEqual(await guest.json(),{ok:true,message:'Yorum kalıcı olarak silindi.',location:'/admin/yorumlar'});
- assert.equal(one('SELECT id FROM guest_comments WHERE id=1'),undefined);assert.equal(one('SELECT id FROM comments WHERE id=1').id,1);
- assert.equal(n('posts'),2);assert.equal(n('members'),3);assert.equal(n('comments'),2);assert.equal(n('guest_comments'),1);
- const source=await post({action:'delete-comment',id:'1',origin:'source',csrf:'valid',confirm:'yes'});assert.equal(source.status,200);
- assert.equal(one('SELECT id FROM comments WHERE id=1'),undefined);assert.equal(n('posts'),2);assert.equal(n('guest_comments'),1);
- assert.equal(deleteComment(1,'source').status,404);assert.equal(deleteComment(-1,'guest').status,404);assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
+test('Comment trash preserves both origins and content for review restoration',async()=>{
+ const version=(id:number)=>String(one('SELECT version FROM comment_moderation WHERE comment_id=?',id).version);
+ const guest=await post({action:'delete-comment',id:'-1',version:version(-1),csrf:'valid',confirm:'yes'});
+ assert.equal(guest.status,200);assert.equal(one('SELECT status FROM guest_comments WHERE id=1').status,'hidden');
+ assert.equal(one('SELECT state FROM comment_moderation WHERE comment_id=-1').state,'trash');
+ assert.equal(one('SELECT status FROM comments WHERE id=1').status,'approved');
+ const restored=await post({action:'moderate-comment',id:'-1',version:version(-1),status:'pending',csrf:'valid'});
+ assert.equal(restored.status,200);assert.equal(one('SELECT status FROM guest_comments WHERE id=1').status,'pending');
+ assert.equal(n('comments'),2);assert.equal(n('guest_comments'),2);
+ assert.equal((await post({action:'delete-comment',id:'1',version:version(1),csrf:'valid'})).status,400);
+ assert.equal((await post({action:'delete-comment',id:'1',csrf:'valid',confirm:'yes'})).status,409);
+ assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);
 });

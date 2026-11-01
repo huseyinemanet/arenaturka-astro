@@ -80,5 +80,4 @@ export async function contentAction({request,redirect,form,action,now,admin}:Man
   if(result.error)return contentErrorResponse(result);
   return redirect('/admin/haberler?durum='+(action==='archive-post'?'archived':'draft'),303);
  }
- if(action==='moderate-comment'){const status=String(form.get('status'));if(!['approved','hidden'].includes(status))return new Response('Geçersiz durum',{status:400});const table=form.get('origin')==='guest'?'guest_comments':'comments',id=Math.abs(Number(form.get('id')));if(!one('SELECT id FROM '+table+' WHERE id=?',id))return new Response('Yorum bulunamadı',{status:404});await writeDatabase(()=>run('UPDATE '+table+' SET status=? WHERE id=?',status,id));return redirect('/admin/yorumlar?kaydedildi=1',303);}
 }

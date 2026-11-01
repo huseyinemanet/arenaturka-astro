@@ -1,0 +1,53 @@
+---
+import Icon from '../../../components/Icon.astro';
+import AdminEmpty from '../../../components/AdminEmpty.astro';
+import {avatarURL} from '../../../lib/theme.mjs';
+import Admin from '../../../layouts/Admin.astro';
+import Control from '../../../components/controls/Control.astro';
+import RelativeTime from '../../../components/RelativeTime.astro';
+import CommentModeration from '../../../components/CommentModeration.astro';
+import {getComment,moderationSelect,stateLabels,normalizedComment} from '../../../lib/comment-moderation.mjs';
+import {all,one,date} from '../../../lib/db.mjs';
+import {richFragment} from '../../../lib/rich-fragment';
+import '../../../styles/comment-moderation.css';
+const comment=getComment(Number(Astro.params.id));
+if(!comment)return new Response('Yorum bulunamadı.',{status:404});
+const csrf=Astro.locals.admin.csrf,returnTo=Astro.url.pathname;
+const identityWhere=comment.author_id?'c.author_id=?':"c.author_id IS NULL AND g.author_email=?";
+const identityValue=comment.author_id||comment.private_email||'';
+const history=all(moderationSelect+' WHERE '+identityWhere+' ORDER BY c.created_at DESC LIMIT 50',identityValue);
+const summary=one('SELECT COUNT(*) total,SUM(moderation_state=\'approved\') approved,SUM(moderation_state=\'spam\') spam FROM ('+moderationSelect+' WHERE '+identityWhere+')',identityValue);
+const duplicateCandidates=all('SELECT c.id,c.post_id,c.content,p.title FROM comment_entries c LEFT JOIN guest_comments g ON c.origin=\'guest\' AND g.id=-c.id JOIN posts p ON p.id=c.post_id WHERE '+identityWhere+' AND c.id!=? ORDER BY c.created_at DESC LIMIT 500',identityValue,comment.id);
+const duplicates=duplicateCandidates.filter(c=>normalizedComment(c.content)===normalizedComment(comment.content));
+const audit=all('SELECT * FROM comment_audit WHERE comment_id=? ORDER BY id DESC LIMIT 100',comment.id);
+const reports=all('SELECT r.*,m.display_name FROM comment_reports r LEFT JOIN members m ON m.id=r.member_id WHERE comment_id=? ORDER BY r.id DESC LIMIT 100',comment.id);
+const actorHistory=comment.author_id?'?uye='+comment.author_id:'?eposta='+encodeURIComponent(comment.private_email||'');
+const operationLabels={'rules':'Otomatik kontrol','comment-note':'Yönetici notu','resolve-comment-reports':'Şikayetler incelendi',...stateLabels};
+
+const badge=state=>state==='approved'?'status-ok':state==='pending'?'status-warning':state==='spam'?'status-error':'';
+---
+
+<Admin title="Yorum detayı" active="comments">
+ <div class="page-heading"><div><h1>Yorum detayı<span class="accent">.</span></h1><p class="muted">Yorum #{comment.id} · İçerik, kullanıcı ve işlem geçmişi.</p></div><Control tag="a" parentClass="page-heading" class="button secondary" href="/admin/yorumlar"><Icon name="left" size={16}/>Yorumlara dön</Control></div>
+ <div class="comment-detail-grid"><div class="comment-detail-main">
+ <article class="panel comment-card">
+ <header class="comment-card-head"><Control tag="img" class="avatar comment-avatar" src={avatarURL(comment.author_id,true)} width="36" height="36" alt=""/><div class="comment-identity"><div class="comment-author-line"><strong>{comment.author_name}</strong><span class="comment-date"><RelativeTime value={comment.created_at}/></span></div></div><span class={'admin-badge comment-status '+badge(comment.moderation_state)}>{stateLabels[comment.moderation_state]}</span></header>
+ <div class="comment-content prose" set:html={richFragment(comment.content)}/>
+ {JSON.parse(comment.reasons).length>0&&<div class="comment-signals">{JSON.parse(comment.reasons).map(reason=><span class="admin-badge"><Icon name="shield" size={12}/>{reason}</span>)}</div>}
+ <footer class="comment-card-foot"><Control tag="a" class="comment-article-link" href={'/'+comment.slug}><Icon name="news" size={16}/><span>{comment.title}</span><Icon name="arrow" size={12}/></Control><div class="comment-moderation"><CommentModeration comment={comment} csrf={csrf} returnTo={returnTo}/></div></footer>
+ {comment.moderation_state==='trash'&&<p class="comment-widget-body small muted">İçerik korunuyor. Geri alınan yorum incelemeye taşınır.</p>}
+ </article>
+ <section class="panel"><div class="panel-header"><div><h2 class="admin-section-title">Moderasyon geçmişi</h2><p class="admin-section-description">İşlemi yapan yönetici ve durum değişiklikleri.</p></div><Icon name="clock" size={20}/></div>
+ {audit.length?<div class="table-scroll"><table class="admin-table comment-audit-table"><thead><tr><th>ZAMAN</th><th>YÖNETİCİ</th><th>İŞLEM</th></tr></thead><tbody>{audit.map(event=><tr><td><RelativeTime value={event.created_at}/></td><td>{event.actor==='system'?'Sistem':event.actor}</td><td><span>{operationLabels[String(event.operation)]||event.operation}</span><small class="muted">{stateLabels[String(event.before_state)]||event.before_state} → {stateLabels[String(event.after_state)]||event.after_state}</small>{event.note&&<p>{event.note}</p>}</td></tr>)}</tbody></table></div>:<AdminEmpty title="Henüz işlem kaydı yok" description="Yeni moderasyon işlemleri burada görünecek." icon="clock"/>}
+ <div class="comment-widget-footer small muted">Son 100 kayıt gösterilir. Geçmiş, bu özelliğin devreye alınmasıyla başlar.</div>
+ </section>
+ <section class="panel"><div class="panel-header"><div><h2 class="admin-section-title">Yönetici notları</h2><p class="admin-section-description">Yalnızca yönetim ekibine görünür.</p></div><Icon name="write" size={20}/></div><form class="comment-widget-body comment-note" action="/api/manage" method="post"><input type="hidden" name="action" value="comment-note"/><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="id" value={comment.id}/><input type="hidden" name="version" value={comment.version}/><input type="hidden" name="return_to" value={returnTo}/><label for="moderation-note">Yeni not<Control tag="textarea" management id="moderation-note" name="note" placeholder="İnceleme notunu yaz..." maxlength="2000" rows="3" required/></label><Control tag="button" type="submit" class="button secondary"><Icon name="plus" size={14}/>Not ekle</Control></form></section>
+ <section class="panel"><div class="panel-header"><div><h2 class="admin-section-title">Şikayetler</h2><p class="admin-section-description">Üyelerin bu yorum hakkındaki bildirimleri.</p></div><span class="admin-badge admin-count">{comment.reports} açık</span></div>
+ {reports.length?<div class="table-scroll"><table class="admin-table"><thead><tr><th>BİLDİREN</th><th>GEREKÇE</th><th>DURUM</th></tr></thead><tbody>{reports.map(report=><tr><td>{report.display_name||'Silinmiş üye'}<br/><span class="muted"><RelativeTime value={report.created_at}/></span></td><td>{report.reason}</td><td><span class={'admin-badge '+(report.resolved_at?'':'status-warning')}>{report.resolved_at?'İncelendi':'Açık'}</span></td></tr>)}</tbody></table></div>:<AdminEmpty title="Şikayet bulunmuyor" description="Bu yorum için henüz bildirim yapılmadı." icon="shield"/>}
+ {comment.reports>0&&<form class="comment-widget-footer" method="post" action="/api/manage"><input type="hidden" name="action" value="resolve-comment-reports"/><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="id" value={comment.id}/><input type="hidden" name="version" value={comment.version}/><input type="hidden" name="return_to" value={returnTo}/><Control tag="button" type="submit" class="button secondary"><Icon name="check" size={14}/>İncelendi olarak işaretle</Control></form>}</section>
+ </div><aside class="comment-detail-aside">
+ <section class="panel"><div class="panel-header"><h2 class="admin-section-title">Kullanıcı</h2><Icon name="users" size={20}/></div><div class="comment-widget-body"><div class="comment-user"><Control tag="img" class="avatar" src={avatarURL(comment.author_id,true)} width="36" height="36" alt=""/><div><strong>{comment.author_name}</strong><span class="small muted">{comment.author_id?'Üye #'+comment.author_id:'Ziyaretçi'}</span></div></div><dl class="comment-context"><div><dt><Icon name="clock" size={14}/><span>Hesap tarihi</span></dt><dd>{comment.registered_at?date(comment.registered_at,true):'Ziyaretçi hesabı yok'}</dd></div>{comment.private_email&&<div><dt><Icon name="mail" size={14}/><span>E-posta · özel</span></dt><dd>{comment.private_email}</dd></div>}<div><dt><Icon name="chat" size={14}/><span>Toplam yorum</span></dt><dd>{summary.total}</dd></div><div><dt><Icon name="check" size={14}/><span>Onaylı</span></dt><dd>{summary.approved||0}</dd></div><div><dt><Icon name="shield" size={14}/><span>Spam</span></dt><dd>{summary.spam||0}</dd></div></dl>{!comment.author_id&&<p class="small muted">Geçmiş, ziyaretçinin doğrulanmamış e-posta beyanına göre eşleştirilir.</p>}</div><Control tag="a" class="panel-bottom-link" href={'/admin/yorumlar'+actorHistory}>Tüm yorumları<Icon name="arrow" size={14}/></Control></section>
+ <section class="panel"><div class="panel-header"><h2 class="admin-section-title">Tekrarlanan metin</h2><Icon name="refresh" size={20}/></div>{duplicates.length?<div class="comment-related-list">{duplicates.map(c=><Control tag="a" class="comment-related-row" href={'/admin/yorumlar/'+c.id}><Icon name="news" size={16}/><span>{c.title}<small>{c.post_id===comment.post_id?'Aynı haber':'Farklı haber'}</small></span><Icon name="chevron" size={12}/></Control>)}</div>:<div class="comment-widget-body small muted">Aynı metinle başka yorum bulunmadı.</div>}<div class="comment-widget-footer small muted">Kullanıcının son 500 yorumu kontrol edilir.</div></section>
+ <section class="panel"><div class="panel-header"><h2 class="admin-section-title">Son yorumlar</h2><Icon name="chat" size={20}/></div><div class="comment-related-list">{history.map(c=><Control tag="a" class="comment-related-row" href={'/admin/yorumlar/'+c.id}><Icon name="chat" size={16}/><span>{c.title}<small>{stateLabels[String(c.moderation_state)]} · <RelativeTime value={c.created_at}/></small></span><Icon name="chevron" size={12}/></Control>)}</div></section>
+ </aside></div>
+</Admin>

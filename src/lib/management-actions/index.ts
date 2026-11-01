@@ -1,3 +1,4 @@
+import {commentsAction} from './comments';
 import {revisionsAction} from './revisions';
 import {membersAction} from './members';
 import {taxonomyAction} from './taxonomy';
@@ -43,7 +44,7 @@ export const managementActions = {
  'upload-media': mediaAction,
  'delete-category': deletionsAction,
  'delete-media': deletionsAction,
- 'delete-comment': deletionsAction,
+ 'delete-comment': commentsAction,
  'delete-post': deletionsAction,
  'delete-member': deletionsAction,
  'delete-errors': deletionsAction,
@@ -52,7 +53,10 @@ export const managementActions = {
  'publish-post': contentAction,
  'archive-post': contentAction,
  'restore-post': contentAction,
- 'moderate-comment': contentAction,
+ 'moderate-comment': commentsAction,
+ 'bulk-comments': commentsAction,
+ 'comment-note': commentsAction,
+ 'resolve-comment-reports': commentsAction,
  'logout': sessionAction,
  'retry-member-mail': sessionAction,
  'retry-contact-mail': sessionAction,

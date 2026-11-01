@@ -2,7 +2,7 @@ import {writeDatabase} from '../db-write.mjs';
 import {retryDatabaseWrite} from '../database-admission.mjs';
 import {withMemberWrite} from '../member-identity.mjs';
 import {withContentWrite,contentErrorResponse} from '../content-history.mjs';
-import {deletePost,deleteMember,deleteComment,deleteCategory} from '../delete-content.mjs';
+import {deletePost,deleteMember,deleteCategory} from '../delete-content.mjs';
 import {deleteMedia} from '../delete-media.mjs';
 import {deleteErrors} from '../error-log.mjs';
 import type {ManagementActionInput} from './types';
@@ -13,12 +13,6 @@ export async function deletionsAction({redirect,form,action,admin}:ManagementAct
   const result=action==='delete-category'?await retryDatabaseWrite(()=>deleteCategory(Number(form.get('id')),Number(form.get('transfer_category_id')||0))):await retryDatabaseWrite(()=>deleteMedia(Number(form.get('id'))));
   if(result.error)return contentErrorResponse(result);
   return redirect(action==='delete-category'?'/admin/kategoriler':'/admin/medya',303);
- }
- if(action==='delete-comment'){
-  if(form.get('confirm')!=='yes')return new Response('Silme işlemini onaylayın.',{status:400});
-  const result=await writeDatabase(()=>deleteComment(Number(form.get('id')),String(form.get('origin')||'')));
-  if(result.error)return contentErrorResponse(result);
-  return redirect('/admin/yorumlar',303);
  }
  if(['delete-post','delete-member'].includes(action)){
   if(form.get('confirm')!=='yes')return new Response('Silme işlemini onaylayın.',{status:400});

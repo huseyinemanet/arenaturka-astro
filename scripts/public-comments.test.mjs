@@ -30,8 +30,8 @@ test('Public comments validate origin and token, escape content and require mode
  const spam=await send({website:'bot.example'});assert.equal(spam.status,202);assert.equal((await spam.json()).accepted,false);
  assert.equal((await send({comment:'Farklı bir yorum'})).status,429);
  assert.equal((await send({comment:'Başka IP ile aynı e-posta'},'127.0.0.99')).status,429);
- const form=new FormData();for(const [k,v] of Object.entries({action:'moderate-comment',origin:'guest',id:String(-row.id),status:'approved',csrf:'valid'}))form.set(k,v);
- await moderate({request:new Request(origin+'/api/manage',{method:'POST',body:form}),locals:{admin:{csrf:'valid'}},redirect:(path,status)=>new Response(null,{status,headers:{Location:path}})});
+ const form=new FormData();for(const [k,v] of Object.entries({action:'moderate-comment',origin:'guest',id:String(-row.id),status:'approved',version:String(one('SELECT version FROM comment_moderation WHERE comment_id=?',-row.id).version),csrf:'valid'}))form.set(k,v);
+ await moderate({request:new Request(origin+'/api/manage',{method:'POST',body:form}),locals:{admin:{csrf:'valid',username:'test-admin'}},redirect:(path,status)=>new Response(null,{status,headers:{Location:path}})});
  assert.equal(one(postSelect+' WHERE p.id=1').comment_count,1);assert.equal(one('SELECT COUNT(*) n FROM comments').n,0);assert.equal(one('SELECT COUNT(*) n FROM members').n,1);
 });
 test('Signed-in comments keep the verified source identity and moderation despite forged form fields',async()=>{
@@ -65,8 +65,8 @@ test('Submitted smileys persist through moderation and render the original SVG f
  assert.equal(accepted.status,202);assert.equal((await accepted.json()).accepted,true);
  const row=one('SELECT * FROM guest_comments ORDER BY id DESC LIMIT 1');
  assert.equal(row.status,'pending');assert.ok(!row.content.includes('<img'));
- const form=new FormData();for(const [key,value] of Object.entries({action:'moderate-comment',origin:'guest',id:String(-row.id),status:'approved',csrf:'valid'}))form.set(key,value);
- await moderate({request:new Request(origin+'/api/manage',{method:'POST',body:form}),locals:{admin:{csrf:'valid'}},redirect:(path,status)=>new Response(null,{status,headers:{Location:path}})});
+ const form=new FormData();for(const [key,value] of Object.entries({action:'moderate-comment',origin:'guest',id:String(-row.id),status:'approved',version:String(one('SELECT version FROM comment_moderation WHERE comment_id=?',-row.id).version),csrf:'valid'}))form.set(key,value);
+ await moderate({request:new Request(origin+'/api/manage',{method:'POST',body:form}),locals:{admin:{csrf:'valid',username:'test-admin'}},redirect:(path,status)=>new Response(null,{status,headers:{Location:path}})});
  const comment=one("SELECT * FROM comment_entries WHERE id=? AND status='approved'",-row.id);
  assert.ok(comment);
  const post=one(postSelect+' WHERE p.id=1'),html=nativeComments(post,[comment]);

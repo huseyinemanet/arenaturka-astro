@@ -1,3 +1,4 @@
+import {classifyComment,recordClassification} from '../lib/comment-moderation.mjs';
 import {retryDatabaseWrite} from '../lib/database-admission.mjs';
 import {siteSetting,commentAvailability} from '../lib/site-settings.mjs';
 import {db,one,run} from '../lib/db.mjs';
@@ -28,13 +29,16 @@ export const POST=async({request,url,locals={}}:CommentContext)=>{
  const result=await retryDatabaseWrite(()=>{
  db.exec('BEGIN IMMEDIATE');
  try{
+  if(member&&!one('SELECT 1 FROM member_sessions s JOIN members m ON m.id=s.member_id JOIN member_identity_versions v ON v.member_id=m.id WHERE s.token_hash=? AND m.source_active=1 AND (s.expires_at=0 OR s.expires_at>?) AND v.version=?',member.token_hash,Math.floor(Date.now()/1000),member.identity_version)){db.exec('ROLLBACK');return reply('Oturumun değişti. Sayfayı yenileyip yeniden giriş yap.',401,post.slug);}
   if(one('SELECT id FROM guest_comments WHERE request_hash=?',hash)){db.exec('ROLLBACK');return reply('Bu yorum zaten alındı. İncelendikten sonra yayımlanacak.',202,post.slug);}
   for(const fingerprint of fingerprints){const rate=one<{fingerprint:string,window_start:number,last_at:number,count:number}>('SELECT * FROM comment_limits WHERE fingerprint=?',fingerprint);
   if(rate&&(now-rate.last_at<Number(siteSetting('comment_interval'))||now-rate.window_start<3600&&rate.count>=Number(siteSetting('comment_hourly_limit')))){db.exec('ROLLBACK');return reply('Kısa sürede çok sayıda yorum gönderdin. Biraz bekleyip yeniden deneyebilirsin.',429,post.slug);}}
-  run('INSERT INTO guest_comments(post_id,author_name,author_email,content,created_at,request_hash,member_id) VALUES(?,?,?,?,?,?,?)',id,name,email,content,now,hash,member?.member_id??null);
+  const classification=classifyComment({text,content,memberId:member?.member_id,email,now});
+  const inserted=run('INSERT INTO guest_comments(post_id,author_name,author_email,content,created_at,request_hash,member_id) VALUES(?,?,?,?,?,?,?)',id,name,email,content,now,hash,member?.member_id??null);
+  recordClassification(-Number(inserted.lastInsertRowid),classification,now);
   for(const fingerprint of fingerprints)run('INSERT INTO comment_limits VALUES(?,?,?,1) ON CONFLICT(fingerprint) DO UPDATE SET window_start=CASE WHEN window_start<? THEN ? ELSE window_start END,count=CASE WHEN window_start<? THEN 1 ELSE count+1 END,last_at=?',fingerprint,now,now,now-3600,now,now-3600,now);
   run('DELETE FROM comment_limits WHERE last_at<?',now-86400);db.exec('COMMIT');
  }catch(error){db.exec('ROLLBACK');throw error;}
  },{signal:request.signal});if(result)return result;
- return reply('Yorumun alındı. İncelendikten sonra burada yayımlanacak.',202,post.slug,true);
+ return reply('Yorumun alındı. Moderasyon kurallarına göre yayımlanır veya incelemeye alınır.',202,post.slug,true);
 };
