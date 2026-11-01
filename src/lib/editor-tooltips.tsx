@@ -3,7 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {Tooltip,TooltipContent,TooltipProvider} from '../components/ui/tooltip';
 function EditorTooltip({button}:{button:HTMLButtonElement}){
  const [open,setOpen]=useState(false),id=useId();
- const label=button.getAttribute('aria-label')||button.title;
+ const [label]=useState(()=>button.title||button.getAttribute('aria-label')||'');
  useEffect(()=>{
   button.removeAttribute('title');
   const show=()=>{if(!button.disabled)setOpen(true);},hide=()=>setOpen(false);
@@ -16,8 +16,8 @@ function EditorTooltip({button}:{button:HTMLButtonElement}){
  useEffect(()=>{if(open)button.setAttribute('aria-describedby',id);else button.removeAttribute('aria-describedby');return ()=>button.removeAttribute('aria-describedby');},[button,id,open]);
  return <Tooltip open={open} onOpenChange={setOpen}><TooltipContent id={id} anchor={button}>{label}</TooltipContent></Tooltip>;
 }
-export function initEditorTooltips(toolbar:HTMLElement){
+export function initEditorTooltips(toolbar:HTMLElement,selector='button'){
  const mount=document.createElement('span');toolbar.after(mount);
  const root=createRoot(mount);
- root.render(<TooltipProvider>{Array.from(toolbar.querySelectorAll<HTMLButtonElement>('button')).map((button,index)=><EditorTooltip key={index} button={button}/>)}</TooltipProvider>);
+ root.render(<TooltipProvider>{Array.from(toolbar.querySelectorAll<HTMLButtonElement>(selector)).map((button,index)=><EditorTooltip key={index} button={button}/>)}</TooltipProvider>);
 }
