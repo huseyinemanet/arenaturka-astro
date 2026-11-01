@@ -21,7 +21,7 @@ test('Unicode boundaries, Turkish suffixes and ignored rich-text regions',()=>{
 });
 test('Provider evidence passes through conservative shared acceptance',()=>{
  const detect=(title,content='',category='')=>validateDetection(ruleDetector.detect({title,content,category},aliases()));
- assert.equal(detect('GTA VI yeni haber').gameId,game);assert.equal(detect('Rockstar haberi','GTA 6 yeni GTA 6 bilgisi','GTA 6').gameId,game);assert.equal(detect('Yeni bilgisayar','GTA 6 bir örnek').gameId,null);assert.equal(detect('Oyun haberi','','GTA 6').gameId,null);
+ assert.equal(detect('GTA VI yeni haber','GTA VI yeni bilgiler','GTA 6').gameId,game);assert.equal(detect('Rockstar haberi','GTA 6 yeni GTA 6 bilgisi','GTA 6').gameId,null);assert.equal(detect('Yeni bilgisayar','GTA 6 bir örnek').gameId,null);assert.equal(detect('Oyun haberi','','GTA 6').gameId,null);
  const two=[...aliases(),{game_id:99,normalized:'minecraft'}];assert.equal(validateDetection(ruleDetector.detect({title:'GTA 6 ve Minecraft karşılaştırması'},two)).status,'ambiguous');
  assert.equal(validateDetection(ruleDetector.detect({title:'Control sistemleri'},[{game_id:9,normalized:'control'}])).gameId,null);
 });
@@ -49,7 +49,7 @@ test('Expired owner cannot commit results; work resumes',async()=>{
  post();const row=jobs.enqueue('maintenance','game-cycle'),old=jobs.claim('old');await runGameChunk(old,{queue:jobs,beforeWrite(){run('UPDATE background_jobs SET lease_until=0 WHERE id=?',row.id);jobs.claim('new');}});assert.equal(jobs.get(row.id).status,'running');const replacement=jobs.claim('new');await runGameChunk(replacement,{queue:jobs});assert.equal(jobs.get(row.id).status,'succeeded');
 });
 test('Discovery retries not-found candidates and reprocesses linked articles on resolution',async()=>{
- const p=post('Future Quest: ilk bilgiler','<p>Future Quest yeni bir oyun.</p>');await cycle();
+ const p=post('Future Quest: ilk bilgiler','<p>Future Quest yeni bir oyun.</p>');run("INSERT INTO categories VALUES(2,'Future Quest','','future-quest')");run('UPDATE posts SET category_id=2 WHERE id=?',p);await cycle();
  // Finish catalogue invalidation before isolating the due discovery candidate.
  run('UPDATE game_runtime SET engine=?,applied_epoch=catalog_epoch,backfill_after=backfill_max,next_api_at=0',ENGINE_VERSION);run("UPDATE game_candidates SET next_at=?",Date.now()+86400000);
  const candidate=one("SELECT * FROM game_candidates WHERE normalized='future quest'");assert(candidate);run('UPDATE game_candidates SET next_at=0 WHERE id=?',candidate.id);
@@ -77,4 +77,37 @@ test('Authentication failure pauses discovery, does not mark an unknown game abs
 });
 test('An unknown second game in comparisons cannot yield a known-game card',()=>{
  for(const title of ['GTA 6 vs Unknown Quest','GTA 6 ve Unknown Quest karşılaştırması'])assert.equal(validateDetection(ruleDetector.detect({title,content:'GTA 6 yeni haber'},aliases())).status,'ambiguous');
+});
+
+test('Context is required even for a unique provider name; identity aliases share support',()=>{
+ const a=[{game_id:1,normalized:'nebula quest'},{game_id:1,normalized:'nq'},{game_id:2,normalized:'studio nova'}];
+ const decide=article=>validateDetection(ruleDetector.detect(article,a));
+ assert.equal(decide({title:'NQ yeni harita',content:'NQ yeni haritasi yayinda.',category:'Nebula Quest'}).gameId,1);
+ for(const article of [
+ {title:'Studio Nova yeni oyununu anlatti',content:'Studio Nova Nebula Quest uzerinde calisiyor.',category:'Nebula Quest'},
+ {title:'Nebula Quest yeni bolum',content:'Nebula Quest yeni bolumu yayinlandi.',category:'Dizi & film yorumları',tags:['Nebula Quest']},
+ {title:'Other World platformda buyuyor',content:'Nebula Quest yeni bir platform haberi.',category:'Nebula Quest'},
+ {title:'Nebula Quest and Unknown World duyuruldu',content:'Nebula Quest yeni haber.',category:'Nebula Quest'},
+ {title:'Studio Collection: Nebula Quest, Unknown World',content:'Nebula Quest ilk oyun.',category:'Nebula Quest'},
+ {title:'Nebula Quest yeni harita',content:'Diger haberler',category:'Nebula Quest'},
+ {title:'Nebula Quest yeni harita',content:'Nebula Quest yeni haber.',category:'Genel'},
+ ])assert.equal(decide(article).gameId,null,article.title);
+});
+test('Discovery does not admit a namesake without article context',async()=>{
+ const p=post('Studio Nova yeni oyun haberi','Studio Nova yeni oyun haberi.');await cycle();
+ run('UPDATE game_runtime SET engine=?,applied_epoch=catalog_epoch,backfill_after=backfill_max,next_api_at=0',ENGINE_VERSION);
+ run('UPDATE game_candidates SET next_at=?',Date.now()+86400000);
+ const c=one("SELECT * FROM game_candidates WHERE normalized='studio nova'");assert(c);run('UPDATE game_candidates SET next_at=0 WHERE id=?',c.id);
+ await cycle({client:{configured:true,games:async()=>[{id:9876,name:'Studio Nova',url:'https://www.igdb.com/games/studio-nova'}]}});
+ assert.equal(one('SELECT id FROM games WHERE igdb_id=9876'),undefined);
+ assert.equal(one('SELECT error FROM game_candidates WHERE id=?',c.id).error,'context-unverified');
+ assert.equal(primaryGame(db,p,{preview:true}),null);
+});
+test('Discovery rechecks article context after network work and before catalogue admission',async()=>{
+ run("INSERT INTO categories VALUES(3,'Orbit Quest','','orbit-quest')");
+ const p=post('Orbit Quest yeni harita','Orbit Quest yeni harita haberi.');run('UPDATE posts SET category_id=3 WHERE id=?',p);await cycle();
+ run('UPDATE game_runtime SET engine=?,applied_epoch=catalog_epoch,backfill_after=backfill_max,next_api_at=0',ENGINE_VERSION);run('UPDATE game_candidates SET next_at=?',Date.now()+86400000);
+ const c=one("SELECT * FROM game_candidates WHERE normalized='orbit quest'");assert(c);run('UPDATE game_candidates SET next_at=0 WHERE id=?',c.id);
+ await cycle({client:{configured:true,games:async()=>[{id:9877,name:'Orbit Quest',url:'https://www.igdb.com/games/orbit-quest'}]},beforeWrite(){run("UPDATE posts SET title='Farkli haber' WHERE id=?",p);}});
+ assert.equal(one('SELECT id FROM games WHERE igdb_id=9877'),undefined);assert.equal(one('SELECT status FROM game_candidates WHERE id=?',c.id).status,'pending');
 });

@@ -41,3 +41,11 @@ The catalog select currently displays at most 1,000 games. The status list shows
 - Previous-reader validation covers schema v20 reading and writing the upgraded v21 SQLite copy. The actual previous production container gate remains required before any separately authorized release.
 
 See `docs/verification/game-cards-2026-11-01.md` for measured results and limitations. Production deployment is explicitly outside this delivery.
+
+## Rules 2: context before discovery admission
+
+An exact IGDB result is only a candidate. New catalog entries now require at least one linked automatic article to pass the same conservative primary-game validation used for cards. Admission checks the latest 20 linked automatic articles, outside a write transaction; the lease commit rechecks content version, generation, manual-control version and candidate linkage. If all supporting articles changed, no stale catalog entry is accepted. The bound can miss evidence present only in older linked articles; it deliberately favors safety and bounded worker time.
+
+Automatic cards require a name at the start of the title, that name in the lead, and unambiguous category/tag support for the same game identity. Canonical names and alternative names share category/tag support. Software, hardware, film and television categories veto automatic acceptance. Collection/compound-topic markers also abstain. Missing support is a deliberate no-card decision, even for a real game. A generic category without a verified matching tag is insufficient; this reduces coverage. Explicit manual decisions remain unchanged.
+
+A provider result rejected for context uses the existing candidate retry state with `error=context-unverified`; it is not an API error or proof the game is absent. No schema change is needed. Existing catalogs are not purged; stricter rules also apply when those records are matched. The detector version is `rules-2`, invoking the existing catalog invalidation/rescan mechanism. No runtime flag is enabled by this change.

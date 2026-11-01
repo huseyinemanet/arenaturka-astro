@@ -64,9 +64,19 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  const response=await api.games(candidate?candidate.query:refresh.igdb_id);
  if(response.tokenReady)return commit(()=>{});
  const game=candidate?selectExact(response,candidate.query):response.length===1?decodeGame(response[0]):null;
+ // A real provider record alone is not proof of the article's subject.
+ // Analyse outside the write transaction, then recheck versions/ownership at commit.
+ const supporting=game&&candidate?db.prepare("SELECT cp.post_id FROM game_candidate_posts cp JOIN game_match_state s ON s.post_id=cp.post_id WHERE cp.candidate_id=? AND s.mode='auto' ORDER BY cp.post_id DESC LIMIT 20").all(candidate.id).flatMap(({post_id})=>{
+ const article=loadArticle(db,post_id),state=db.prepare('SELECT mode,generation,control_version FROM game_match_state WHERE post_id=?').get(post_id);if(!article||state?.mode!=='auto')return [];
+ const aliases=[game.name,...game.aliases].map(name=>({game_id:game.id,normalized:normalize(name)}));
+ const decision=validateDetection(detector.detect(article,aliases));
+ return decision.gameId===game.id?[{id:post_id,version:article.version,generation:state.generation,controlVersion:state.control_version}]:[];
+ }):[];
+
  return commit(()=>{
- if(game){const id=putGame(db,game,now);if(candidate){db.prepare("UPDATE game_candidates SET status='resolved',game_id=?,error='',failures=0 WHERE id=?").run(id,candidate.id);db.prepare("UPDATE game_match_state SET generation=generation+1,status='pending',priority=1 WHERE mode='auto' AND post_id IN (SELECT post_id FROM game_candidate_posts WHERE candidate_id=?)").run(candidate.id);}}
- else if(candidate){const delay=[7,30,90][Math.min(candidate.attempts,2)]*DAY;db.prepare("UPDATE game_candidates SET status='not_found',attempts=attempts+1,next_at=?,error='',failures=0 WHERE id=?").run(now+delay,candidate.id);}
+ if(game&&candidate&&supporting.length&&!supporting.some(a=>db.prepare("SELECT 1 FROM content_versions v JOIN game_match_state s ON s.post_id=v.entity_id JOIN game_candidate_posts cp ON cp.post_id=s.post_id WHERE v.kind='post' AND v.entity_id=? AND v.version=? AND v.deleted=0 AND s.mode='auto' AND s.generation=? AND s.control_version=? AND cp.candidate_id=?").get(a.id,a.version,a.generation,a.controlVersion,candidate.id)))return;
+ if(game&&(!candidate||supporting.length)){const id=putGame(db,game,now);if(candidate){db.prepare("UPDATE game_candidates SET status='resolved',game_id=?,error='',failures=0 WHERE id=?").run(id,candidate.id);db.prepare("UPDATE game_match_state SET generation=generation+1,status='pending',priority=1 WHERE mode='auto' AND post_id IN (SELECT post_id FROM game_candidate_posts WHERE candidate_id=?)").run(candidate.id);}}
+ else if(candidate){const delay=[7,30,90][Math.min(candidate.attempts,2)]*DAY;db.prepare("UPDATE game_candidates SET status='not_found',attempts=attempts+1,next_at=?,error=?,failures=0 WHERE id=?").run(now+delay,game?'context-unverified':'',candidate.id);}
  else db.prepare('UPDATE games SET next_at=? WHERE id=?').run(now+7*DAY,refresh.id);
  });
  }catch(error){return commit(()=>{
