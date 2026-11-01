@@ -15,7 +15,7 @@ const state=emojiState();
  <div class="emoji-preview"><img src={e.src} width={28} height={28} alt=""/></div><div class="emoji-name"><strong>{e.label}</strong><code>{e.code}</code></div><span class:list={['emoji-status',{'is-hidden':!e.enabled}]}>{e.enabled?'Görünür':'Gizli'}</span><EmojiDialog client:load csrf={csrf} revision={state.revision} item={e}/>
  </div>)}
  {!state.items.length&&<p class="emoji-empty">Henüz emoji yok. İlk görselini ekleyerek başla.</p>}
- </div><p class="emoji-footnote">Sıralama otomatik kaydedilir. Tutamaçları klavyeyle de kullanabilirsin.</p>
+ </div><p class="emoji-footnote">Sıralama otomatik kaydedilir.</p>
 </div>
 <script>
  import {initSortableOrder} from '../lib/sortable-order';
