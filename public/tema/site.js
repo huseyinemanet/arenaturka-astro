@@ -69,9 +69,9 @@ document.querySelectorAll('.inline-search').forEach(form=>{
  const open=()=>{panel.hidden=false;input.setAttribute('aria-expanded','true');};
  const select=index=>{const options=[...list.querySelectorAll('a')];active=index;options.forEach((a,i)=>a.setAttribute('aria-selected',String(i===index)));if(options[index])input.setAttribute('aria-activedescendant',options[index].id);else input.removeAttribute('aria-activedescendant');};
  input.addEventListener('input',()=>{
-  clearTimeout(timer);controller?.abort();const request=++version,q=input.value.trim();close();loadingFeedback(list,'search',false);list.replaceChildren();status.textContent='';status.classList.remove('sr-only');input.removeAttribute('aria-busy');
+  clearTimeout(timer);controller?.abort();const request=++version,q=input.value.trim();close();loadingFeedback(list,'search',false);list.replaceChildren();status.textContent='';status.classList.remove('sr-only');delete status.dataset.loading;input.removeAttribute('aria-busy');
   if(q.length<2)return;
-  all.href='/arama/'+cleanSegment(q);open();status.textContent='Aranıyor…';loadingFeedback(list,'search',true);
+  all.href='/arama/'+cleanSegment(q);open();status.textContent='Aranıyor…';status.dataset.loading='true';loadingFeedback(list,'search',true);
   timer=setTimeout(async()=>{
    controller=new AbortController();const currentController=controller,timeout=setTimeout(()=>currentController.abort(),15000);input.setAttribute('aria-busy','true');
    try{const response=await fetch('/tema-servis/search?q='+encodeURIComponent(q),{signal:controller.signal});if(!response.ok)throw Error();const rows=await response.json();if(request!==version)return;
@@ -79,7 +79,7 @@ document.querySelectorAll('.inline-search').forEach(form=>{
     if(rows.length){status.textContent=rows.length+' öneri bulundu.';status.classList.add('sr-only');}
     else status.replaceChildren(form.querySelector('.inline-search-empty').content.cloneNode(true));
    }catch{if(request===version)status.textContent='Öneriler yüklenemedi. Enter ile arayabilirsin.';}
-   finally{clearTimeout(timeout);if(request===version){input.removeAttribute('aria-busy');loadingFeedback(list,'search',false);}}
+   finally{clearTimeout(timeout);if(request===version){delete status.dataset.loading;input.removeAttribute('aria-busy');loadingFeedback(list,'search',false);}}
   },180);
  });
  input.addEventListener('focus',()=>{if(input.value.trim().length>=2&&(list.children.length||status.textContent))open();});
