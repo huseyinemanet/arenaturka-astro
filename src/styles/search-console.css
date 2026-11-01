@@ -4,18 +4,47 @@
 .search-summary-groups{grid-template-columns:repeat(4,minmax(0,1fr))}
 #search-dashboard .analytics-summary-main{margin-bottom:0}
 #search-dashboard .analytics-summary-main small{min-height:36px}
-#search-dashboard .admin-table th:first-child{width:40%}
 #search-dashboard .admin-table :is(th,td):not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+#search-dashboard .admin-table th:first-child{width:30%}
 #search-dashboard .analytics-chart-data .analytics-panel{border:0;margin:0}
 [data-seo-cell]{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .seo-table-note{padding:0 20px;font-size:12px;color:var(--muted-foreground)}
 @media(max-width:1100px){.search-summary-groups{grid-template-columns:repeat(2,minmax(0,1fr))}.search-summary-groups>.analytics-summary-group:nth-child(3){border-left:0}.search-summary-groups>.analytics-summary-group:nth-child(n+3){border-top:1px solid var(--border)}#search-dashboard .analytics-two-col{grid-template-columns:1fr}}
-@media(max-width:600px){.search-summary-groups{grid-template-columns:1fr}.search-summary-groups>.analytics-summary-group+.analytics-summary-group{border-left:0}#search-dashboard .analytics-summary-main{display:grid;grid-template-columns:1fr}#search-dashboard .analytics-summary-main strong{grid-column:1;grid-row:auto}#search-dashboard .analytics-summary-main small{min-height:0}#search-dashboard .admin-table :is(th,td){padding:10px 6px;font-size:11px}}
-#search-dashboard .admin-table th:first-child{width:30%}
 #search-dashboard .admin-table :is(th,td):not(:first-child){white-space:nowrap;overflow-wrap:normal;padding-inline:8px}
 #search-dashboard .analytics-two-col{align-items:start}
 .search-country{display:flex;align-items:center;gap:8px}.search-country img,.search-country svg{flex:none;width:24px;height:24px;object-fit:contain}
-@media(max-width:600px){#search-dashboard .table-scroll{overflow-x:auto}#search-dashboard .admin-table{min-width:390px}#search-dashboard .admin-table :is(th,td):not(:first-child){padding-inline:6px}}
 
 #search-status[data-loading=true] .analytics-notice-spinner{display:inline-block;animation:analytics-spin .8s linear infinite}
 @media(prefers-reduced-motion:reduce){#search-status[data-loading=true] .analytics-notice-spinner{animation:none}}
+
+/* Keep Search Console's five-column reports readable as labelled phone cards. */
+@media(max-width:700px){
+ #search-dashboard .page-heading{align-items:stretch}
+ #search-dashboard .analytics-filters{grid-template-columns:minmax(0,1fr) auto;width:100%}
+ #search-dashboard #search-retry{width:auto;min-height:44px;padding-inline:16px}
+ #search-dashboard .search-summary-groups{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #search-dashboard .analytics-summary-group{min-width:0;padding:14px 12px}
+ #search-dashboard .analytics-summary-group:nth-child(odd){border-left:0}
+ #search-dashboard .analytics-summary-group:nth-child(even){border-left:1px solid var(--border)}
+ #search-dashboard .analytics-summary-main{display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+ #search-dashboard .analytics-summary-main strong{grid-column:1;grid-row:auto;font-size:28px}
+ #search-dashboard .analytics-summary-main small{min-height:0;overflow-wrap:anywhere}
+ #search-dashboard .table-scroll{overflow:visible;min-width:0}
+ #search-dashboard .admin-mobile-table{min-width:0;width:100%}
+ #search-dashboard .admin-mobile-table tbody tr{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding:16px;align-items:start}
+ #search-dashboard .admin-mobile-table tbody tr[hidden]{display:none}
+ #search-dashboard .admin-mobile-table tbody tr td{width:auto;padding:0;text-align:left;white-space:normal;overflow-wrap:anywhere}
+ #search-dashboard .admin-mobile-table tbody .mobile-table-primary{grid-column:1/-1;padding-bottom:12px;border-bottom:1px solid var(--border);font-weight:500}
+ #search-dashboard .admin-mobile-table .mobile-table-detail::before{content:attr(data-mobile-label);display:block;margin-bottom:4px;font-size:11px;font-weight:400;color:var(--muted-foreground)}
+ #search-dashboard .admin-mobile-table .mobile-table-detail:nth-child(4)::before{content:"CTR"}
+ #search-dashboard .admin-mobile-table .mobile-table-primary a{display:block;overflow-wrap:anywhere}
+ #search-dashboard .analytics-panel-foot [data-slot=button]{width:100%;min-height:40px}
+ .admin-surface .admin-mobile-table [data-seo-cell]{padding:10px 12px;background:var(--muted);border-radius:6px;white-space:normal}
+ .admin-surface .admin-mobile-table [data-seo-cell][data-metric=clicks]{grid-column:1}
+ .seo-table-note{padding-inline:16px;line-height:1.6;overflow-wrap:anywhere}
+}
+@media(max-width:359px){
+ #search-dashboard .search-summary-groups{grid-template-columns:minmax(0,1fr)}
+ #search-dashboard .analytics-summary-group:nth-child(n){border-left:0}
+ #search-dashboard .analytics-summary-group+.analytics-summary-group{border-top:1px solid var(--border)}
+}
