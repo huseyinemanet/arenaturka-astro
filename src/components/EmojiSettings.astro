@@ -1,0 +1,26 @@
+---
+import Control from './controls/Control.astro';
+import Icon from './Icon.astro';
+import EmojiDialog from './EmojiDialog';
+import {emojiState} from '../lib/emoji-settings.mjs';
+const {csrf}=Astro.props;
+const state=emojiState();
+---
+<div class="emoji-settings">
+ <header class="emoji-heading"><div><h2 class="admin-section-title">Emojiler <span class="emoji-count">{state.items.length}</span></h2><p class="admin-section-description">Yorum formundaki emojileri yönet ve sürükleyerek sırala.</p></div><EmojiDialog client:load csrf={csrf} revision={state.revision}/></header>
+ <p id="emoji-order-status" class="sr-only" role="status" aria-live="polite"></p><span id="emoji-order-keyboard" class="sr-only">Boşluk veya Enter ile tut, oklarla taşı, Enter ile kaydet, Escape ile iptal et.</span>
+ <div class="emoji-list" data-sortable-list data-sort-action="reorder-emojis" data-sort-status="emoji-order-status" data-csrf={csrf}>
+ {state.items.map(e=><div class="emoji-row" data-sortable-row data-sort-id={e.id}>
+ <Control tag="button" type="button" class="category-order-handle" data-sort-handle="" data-ui-variant="ghost" data-ui-size="icon-sm" aria-label={e.label+' emojisini sırala'} aria-describedby="emoji-order-keyboard" aria-pressed="false"><Icon name="grip" size={16}/></Control>
+ <div class="emoji-preview"><img src={e.src} width={28} height={28} alt=""/></div><div class="emoji-name"><strong>{e.label}</strong><code>{e.code}</code></div><span class:list={['emoji-status',{'is-hidden':!e.enabled}]}>{e.enabled?'Görünür':'Gizli'}</span><EmojiDialog client:load csrf={csrf} revision={state.revision} item={e}/>
+ </div>)}
+ {!state.items.length&&<p class="emoji-empty">Henüz emoji yok. İlk görselini ekleyerek başla.</p>}
+ </div><p class="emoji-footnote">Sıralama otomatik kaydedilir. Tutamaçları klavyeyle de kullanabilirsin.</p>
+</div>
+<script>
+ import {initSortableOrder} from '../lib/sortable-order';
+ initSortableOrder(()=>location.reload());
+</script>
+<style>
+.emoji-settings{padding:var(--admin-card-padding)}.emoji-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:20px}.emoji-heading h2{display:flex;align-items:center;gap:8px}.emoji-heading .admin-section-description{margin-top:5px;font-size:13px}.emoji-count{border-radius:5px;background:var(--muted);padding:2px 6px;font:500 11px/1.4 Inter,sans-serif;color:var(--muted-foreground)}.emoji-list{border:1px solid var(--border);border-radius:8px;overflow:hidden}.emoji-row{display:flex;align-items:center;gap:14px;padding:10px 14px;background:var(--background);border-bottom:1px solid var(--border);min-height:64px}.emoji-row:last-child{border-bottom:0}.emoji-preview{width:40px;height:40px;display:flex;align-items:center;justify-content:center;background:var(--muted);border-radius:7px;flex:none}.emoji-preview img{object-fit:contain;width:28px;height:28px}.emoji-name{min-width:0;flex:1;display:grid;gap:3px}.emoji-name strong{font-size:13px;font-weight:500}.emoji-name code{font:12px/1.5 ui-monospace,monospace;color:var(--muted-foreground);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.emoji-status{font-size:11px;color:var(--muted-foreground);min-width:48px}.emoji-status.is-hidden{opacity:.6}.emoji-footnote,.emoji-empty{font-size:12px;color:var(--muted-foreground);margin:14px 0 0}.emoji-empty{padding:24px;margin:0;text-align:center}@media(max-width:600px){.emoji-row{gap:8px;padding:10px 8px}.emoji-status{display:none}.emoji-heading{align-items:flex-start}.emoji-heading .admin-section-description{max-width:220px}.emoji-preview{width:32px;height:32px}}
+</style>

@@ -1,0 +1,44 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const directory=mkdtempSync(join(tmpdir(),'emoji-settings-'));process.env.DATA_DIR=directory;
+const {db}=await import('../src/lib/db.mjs');
+const {emojiState,saveEmojiState,validateEmoji,emojiUpload}=await import('../src/lib/emoji-settings.mjs');
+const {renderCommentEmojis}=await import('../src/lib/comment-emojis.mjs');
+test('catalog preserves defaults and renders custom shortcuts and aliases safely',()=>{
+ const state=emojiState();assert.ok(state.items.length>0);
+ state.items=[{id:100,file:'custom-100',label:'Özel',tooltip:'A < B',code:':custom:',aliases:[':alias:'],src:'/emoji-images/example.png',enabled:false,size:24}];saveEmojiState(state);
+ assert.equal(emojiState().revision,1);
+ const rendered=renderCommentEmojis('<p>:custom: :alias:</p>');assert.equal((rendered.match(/comment-emoji/g)||[]).length,2);assert.ok(rendered.includes('A &lt; B'));
+ assert.throws(()=>validateEmoji(new FormData(),[]));
+ const form=new FormData();for(const [k,v] of Object.entries({label:'Test',tooltip:'',code:':custom:',size:'22',id:'0'}))form.set(k,v);
+ assert.throws(()=>validateEmoji(form,state.items),/başka/);
+ state.items=[];saveEmojiState(state);assert.equal(renderCommentEmojis('<p>plain text</p>'),'<p>plain text</p>');
+});
+test('uploads strip active SVG and reject disguised or oversized files',async()=>{
+ const uploaded=await emojiUpload(new File(['<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" onload="alert(1)"><script>alert(1)</script><path d="M0 0"/></svg>'],'icon.svg'));
+ const svg=Buffer.from(uploaded.image,'base64').toString();assert.ok(!svg.includes('script'));assert.ok(!svg.includes('onload'));assert.ok(svg.includes('viewBox'));
+ await assert.rejects(emojiUpload(new File(['fake'],'icon.png')));
+ await assert.rejects(emojiUpload(new File([new Uint8Array(262145)],'icon.gif')));
+});
+test('management saves, rejects stale editors, reorders and confirms deletion',async()=>{
+ const {POST}=await import('../src/pages/api/manage.ts');
+ const submit=async(values)=>{const form=new FormData();form.set('csrf','valid');for(const [key,value] of Object.entries(values))form.set(key,value);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form}),locals:{admin:{csrf:'valid'}},redirect:(location,status)=>new Response(null,{status,headers:{location}})});};
+ let state=emojiState();
+ const values={action:'save-emoji',revision:String(state.revision),id:'0',label:'Test',tooltip:'Tooltip',code:':test:',aliases:':t:',size:'24',enabled:'1',image:new File(['<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>'],'test.svg')};
+ assert.equal((await submit(values)).status,303);
+ assert.equal((await submit(values)).status,409);
+ state=emojiState();assert.equal(state.items.length,1);
+ const {GET}=await import('../src/pages/emoji-images/[file].ts');
+ const file=state.items[0].src.split('/').pop();
+ const response=GET({params:{file}});assert.equal(response.status,200);assert.equal(response.headers.get('content-type'),'image/svg+xml');
+ assert.equal((await submit({action:'reorder-emojis',previous:'[]',order:'[]'})).status,409);
+ assert.equal((await submit({action:'reorder-emojis',previous:JSON.stringify(state.items.map(e=>e.id)),order:JSON.stringify(state.items.map(e=>e.id))})).status,200);
+ state=emojiState();const deletion={action:'delete-emoji',id:String(state.items[0].id),revision:String(state.revision)};
+ assert.equal((await submit(deletion)).status,400);
+ assert.equal((await submit({...deletion,confirm:'yes'})).status,303);
+ assert.equal(emojiState().items.length,0);assert.equal(GET({params:{file}}).status,404);
+});
+test.after(()=>{db.close();rmSync(directory,{recursive:true,force:true});});

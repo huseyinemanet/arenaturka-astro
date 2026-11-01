@@ -36,7 +36,7 @@ settingGroups.push({id:'media',section:'medya',title:'Medya tercihleri',descript
  {key:'admin_media_page_size',label:'Sayfa başına medya',type:'select',default:'48',options:['24','48','96']},
  {key:'upload_max_mb',label:'Dosya başına yükleme sınırı (MB)',type:'number',default:'15',min:1,max:15,help:'PNG, JPG, WebP, GIF ve AVIF için en fazla 15 MB.'}
 ]});
-export const settingsSections=[['genel','Genel'],['yazma','Yazma'],['okuma','Okuma'],['tartisma','Tartışma'],['medya','Medya']].map(([id,title])=>({id,title,path:'/admin/ayarlar'+(id==='genel'?'':'/'+id)}));
+export const settingsSections=[['genel','Genel'],['yazma','Yazma'],['okuma','Okuma'],['tartisma','Tartışma'],['medya','Medya'],['emojiler','Emojiler']].map(([id,title])=>({id,title,path:'/admin/ayarlar'+(id==='genel'?'':'/'+id)}));
 export const settingsSection=id=>settingsSections.find(section=>section.id===id);
 export const sectionFields=id=>settingGroups.filter(group=>group.section===id).flatMap(group=>group.fields);
 export const settingFields=settingGroups.flatMap(g=>g.fields);

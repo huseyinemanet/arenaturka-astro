@@ -1,3 +1,4 @@
+import {emojisAction} from './emojis';
 import {commentsAction} from './comments';
 import {revisionsAction} from './revisions';
 import {membersAction} from './members';
@@ -14,6 +15,9 @@ import type {ManagementActionInput} from './types';
 
 // Explicit ownership keeps unknown actions on the existing 400 response path.
 export const managementActions = {
+ 'save-emoji': emojisAction,
+ 'delete-emoji': emojisAction,
+ 'reorder-emojis': emojisAction,
  'update-member': membersAction,
  'create-member': membersAction,
  'save-member-group': membersAction,

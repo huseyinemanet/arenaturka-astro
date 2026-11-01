@@ -5,10 +5,11 @@ import {Tooltip,TooltipContent,TooltipProvider,TooltipTrigger} from './ui/toolti
 import emojis from '../lib/comment-emojis.json';
 import '../styles/comment-composer.css';
 
-type Emoji=typeof emojis[number];
+type Emoji=typeof emojis[number]&{src?:string;tooltip?:string;enabled?:boolean;size?:number};
+const source=(e:Emoji)=>e.src||`/tema/smileys/${e.file}.svg`;
 const escape=(text:string)=>text.replace(/[&<>"']/g,char=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[char]!));
-const imageHTML=(emoji:Emoji)=>`<img data-comment-emoji="${emoji.file}" src="/tema/smileys/${emoji.file}.svg" alt="${escape(emoji.code)}" title="${escape(emoji.label)}" width="18" height="18" contenteditable="false" draggable="false" style="display:inline-block;width:1.2em;height:1.2em;vertical-align:-.2em;margin:0 .2em"/>`;
-const known=new Map(emojis.map(emoji=>[emoji.file,emoji]));
+const imageHTML=(emoji:Emoji)=>`<img data-comment-emoji="${emoji.file}" src="${escape(source(emoji))}" alt="${escape(emoji.code)}" title="${escape(emoji.tooltip||emoji.label)}" width="18" height="18" contenteditable="false" draggable="false" style="display:inline-block;width:1.2em;height:1.2em;vertical-align:-.2em;margin:0 .2em"/>`;
+const known=new Map<string,Emoji>(emojis.map(emoji=>[emoji.file,emoji]));
 
 // Keep form submission plain text. Only our known image tokens become smiley codes.
 function textFrom(node:Node):string{
@@ -22,6 +23,7 @@ function textFrom(node:Node):string{
 function valueFrom(editor:HTMLElement){if(editor.childNodes.length===1&&editor.firstChild instanceof HTMLBRElement)return '';return Array.from(editor.childNodes).map(textFrom).join('').replace(/\u00a0/g,' ');}
 
 function Composer({host}:{host:HTMLElement}){
+ const [catalog]=useState<Emoji[]>(()=>{try{const items=JSON.parse(host.dataset.emojiCatalog||'null')||emojis;items.forEach((e:Emoji)=>known.set(e.file,e));return items;}catch{return emojis;}});
  const editorRef=useRef<HTMLDivElement>(null),selection=useRef<Range|null>(null);
  const area=host.closest('form')?.querySelector<HTMLTextAreaElement>('textarea[name="comment"]');
  const [ready,setReady]=useState(false),[count,setCount]=useState(area?.value.length||0);
@@ -89,11 +91,11 @@ function Composer({host}:{host:HTMLElement}){
  };
  return <>
   <div role="group" aria-label="Yorumuna emoji ekle" tabIndex={0} className="comment-emoji-strip flex gap-0 py-2" hidden={!ready}>
-   {emojis.map(emoji=><Tooltip key={emoji.file}>
-    <TooltipTrigger type="button" aria-label={`${emoji.label} ekle`} data-slot="button" data-variant="ghost" data-size="icon-sm" className={buttonVariants({variant:"ghost",size:"icon-sm"})} onMouseDown={event=>event.preventDefault()} onClick={()=>insert(emoji)}>
-     <img src={`/tema/smileys/${emoji.file}.svg`} alt="" width={22} height={22} className="size-[22px]"/>
+   {catalog.filter(e=>e.enabled!==false).map(emoji=><Tooltip key={emoji.file}>
+    <TooltipTrigger type="button" aria-label={`${emoji.label} ekle`} data-slot="button" data-variant="ghost" data-size="icon-sm" className={buttonVariants({variant:"ghost",size:"icon-sm"})} style={{minWidth:(emoji.size||22)+10,minHeight:(emoji.size||22)+10}} onMouseDown={event=>event.preventDefault()} onClick={()=>insert(emoji)}>
+     <img src={source(emoji)} alt="" width={22} height={22} style={{width:emoji.size||22,height:emoji.size||22}}/>
     </TooltipTrigger>
-    <TooltipContent><img src={`/tema/smileys/${emoji.file}.svg`} alt="" width={18} height={18}/>{emoji.label}</TooltipContent>
+    <TooltipContent><img src={source(emoji)} alt="" width={18} height={18}/>{emoji.tooltip||emoji.label}</TooltipContent>
    </Tooltip>)}
   </div>
   <div ref={editorRef} contentEditable role="textbox" aria-label="Yorumun" aria-multiline="true" aria-placeholder={area?.placeholder} data-placeholder={area?.placeholder} data-empty={count===0?'true':undefined} aria-describedby={countId} spellCheck suppressContentEditableWarning onPaste={plainPaste} onDrop={event=>event.preventDefault()} onBeforeInput={event=>{
