@@ -5,9 +5,10 @@ import Management from './Management.astro';
 import Icon from '../components/Icon.astro';
 const {title='Genel bakış',active='dashboard'}=Astro.props;
 const groups=[
- {label:'Genel',items:[['dashboard','/admin','grid','Genel bakış'],['analytics','/admin/analytics','chart-column','Analytics'],['search-console','/admin/search-console','search','Search Console']]},
- {label:'İçerik',items:[['opportunities','/admin/icerik-firsatlari','activity','İçerik fırsatları'],['posts','/admin/haberler','news','Haberler'],['pages','/admin/sayfalar','file','Sayfalar'],['media','/admin/medya','image','Medya kütüphanesi'],['categories','/admin/kategoriler','folder','Kategoriler'],['tags','/admin/etiketler','tag','Etiketler']]},
+ {label:'Genel',items:[['dashboard','/admin','grid','Genel bakış']]},
+ {label:'İçerik',items:[['posts','/admin/haberler','news','Haberler'],['pages','/admin/sayfalar','file','Sayfalar'],['media','/admin/medya','image','Medya kütüphanesi'],['categories','/admin/kategoriler','folder','Kategoriler'],['tags','/admin/etiketler','tag','Etiketler']]},
  {label:'Topluluk',items:[['comments','/admin/yorumlar','chat','Yorumlar'],['polls','/admin/anketler','poll','Anketler'],['members','/admin/uyeler','users','Üyeler']]},
+ {label:'Analiz ve büyüme',items:[['analytics','/admin/analytics','chart-column','Analytics'],['search-console','/admin/search-console','search','Search Console'],['opportunities','/admin/icerik-firsatlari','activity','İçerik fırsatları']]},
  {label:'Yönetim',items:[['partnerships','/admin/is-birlikleri','partnership','İş birlikleri'],['technical','/admin/teknik','heart','Site Sağlığı'],['settings','/admin/ayarlar','settings','Site ayarları']]},
 ];
 const activeIcon=groups.flatMap(group=>group.items).find(([key])=>key===active)?.[2]||'grid';
