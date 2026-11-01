@@ -114,6 +114,12 @@
       "name": "0019-comment-moderation.mjs",
       "checksum": "9e02fa51e388df3790d817c7e01a55031d444e1ba50194ea62554dcd71e971b9",
       "minimumReaderVersion": 15
+    },
+    {
+      "version": 20,
+      "name": "0020-content-opportunities.mjs",
+      "checksum": "476e9106f7b936c86368ca01080fbd2d87d525fa7d9448c258160010e6858113",
+      "minimumReaderVersion": 15
     }
   ]
 }

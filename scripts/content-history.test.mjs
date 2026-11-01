@@ -69,7 +69,7 @@ test('read-only revision preview escapes stored HTML and renders guarded draft r
  const {id,version}=await create('post');await submit({...postBase,id,version,title:'Second'});
  const {astroRenderer}=await import('./helpers/render-astro.mjs');const renderer=await astroRenderer();try{
   const html=await renderer.render('src/components/ContentHistory.astro',{kind:'post',id,version:contentVersion('post',id),csrf:'test'});
-  assert.match(html,/restore-content-revision/);assert.match(html,/target_version/);assert.match(html,/taslak olarak geri yükle/);assert.match(html,/güncel kayıtla karşılaştır/);assert.doesNotMatch(html,/<p>Original<\/p>/);
+  assert.match(html,/restore-content-revision/);assert.match(html,/target_version/);assert.match(html,/Taslak olarak geri yükle/);assert.match(html,/Güncel sürümle karşılaştır/);assert.doesNotMatch(html,/<p>Original<\/p>/);
  }finally{await renderer.close();}
 });
 test('editor conflict handling preserves the form, exposes current record and exports draft without CSRF',()=>{

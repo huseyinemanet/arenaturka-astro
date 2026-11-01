@@ -9,7 +9,8 @@ const smtpKeys=['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM']
 const mailEnv=Object.fromEntries([...Object.keys(workerEnv),...smtpKeys,'MEMBER_MAIL_QUEUE_KEY'].filter(key=>process.env[key]!==undefined).map(key=>[key,process.env[key]]));
 const configured=['SMTP_HOST','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'].every(key=>!!mailEnv[key])&&/^[a-f0-9]{64}$/.test(mailEnv.MEMBER_MAIL_QUEUE_KEY||'');
 const webEnv={...Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith('SMTP_'))),MEMBER_MAIL_AVAILABLE:configured?'1':'0',ARENA_PASSWORD_MANAGED:'1'};
-const children=[spawn(process.execPath,['scripts/background-worker.mjs'],{stdio:'inherit',env:workerEnv}),spawn(process.execPath,['scripts/mail-worker.mjs'],{stdio:'inherit',env:mailEnv}),spawn(process.execPath,['dist/server/entry.mjs'],{stdio:'inherit',env:webEnv})];
+const reportingEnv={...workerEnv,...Object.fromEntries(["GA4_SERVICE_ACCOUNT_JSON"].filter(key=>process.env[key]!==undefined).map(key=>[key,process.env[key]]))};
+const children=[spawn(process.execPath,["scripts/opportunity-worker.mjs"],{stdio:"inherit",env:reportingEnv}),spawn(process.execPath,['scripts/background-worker.mjs'],{stdio:'inherit',env:workerEnv}),spawn(process.execPath,['scripts/mail-worker.mjs'],{stdio:'inherit',env:mailEnv}),spawn(process.execPath,['dist/server/entry.mjs'],{stdio:'inherit',env:webEnv})];
 let stopping=false,exitCode=0,timer;
 function stop(code=0){if(stopping)return;stopping=true;exitCode=code;for(const child of children)child.kill('SIGTERM');timer=setTimeout(()=>{for(const child of children)child.kill('SIGKILL');},8000);timer.unref();}
 for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>stop());

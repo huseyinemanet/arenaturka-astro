@@ -29,6 +29,18 @@ export function createSearchConsoleService({client,now=Date.now}){
   finally{clearTimeout(timer);}
  }
  return {
+  opportunityReport(){const ranges=searchDates(28,new Date(now()));return cached('opportunities:'+JSON.stringify(ranges),async()=>{
+   const result={...ranges,updatedAt:new Date(now()).toISOString(),limit:5000};
+   for(const period of ['current','previous'])for(const dimension of ['page','query'])result[period+'_'+dimension]=await query({...ranges[period],dimensions:[dimension],rowLimit:5000});
+   return result;
+  });},
+  article(url){if(!url.startsWith('https://arenaturka.com/'))throw new SearchConsoleError('pages',400);const ranges=searchDates(28,new Date(now()));return cached('article:'+JSON.stringify([ranges,url]),async()=>{
+   const filter={dimensionFilterGroups:[{filters:[{dimension:'page',operator:'equals',expression:url}]}]};
+   const current=(await query({...ranges.current,...filter,rowLimit:1}))[0]||null;
+   const previous=(await query({...ranges.previous,...filter,rowLimit:1}))[0]||null;
+   const queries=await query({...ranges.current,...filter,dimensions:['query'],rowLimit:100});
+   return {...ranges,total:current,previousTotal:previous,queries:queries.sort((a,b)=>b.impressions-a.impressions).slice(0,5),queryLimit:100};
+  });},
   report(days){const ranges=searchDates(days,new Date(now()));return cached('report:'+JSON.stringify(ranges),async()=>{
    const result={days,...ranges,updatedAt:new Date(now()).toISOString()};
    result.total=(await query({...ranges.current,rowLimit:1}))[0]||null;

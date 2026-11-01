@@ -4,6 +4,8 @@ import {resolve} from 'node:path';
 import http from 'node:http';
 const db=new DatabaseSync(resolve(process.env.DATA_DIR||'./data','arena.sqlite'),{readOnly:true});
 try{
+ const reporting=db.prepare('SELECT worker_at FROM seo_opportunity_snapshot WHERE id=1').get();
+ if(!reporting||Date.now()-reporting.worker_at>180000)throw new Error('Reporting worker heartbeat is stale');
  const worker=db.prepare('SELECT pid,heartbeat FROM background_worker_state WHERE id=1').get();
  if(!worker||Date.now()-worker.heartbeat>20000)throw new Error('Worker heartbeat is stale');
  process.kill(Number(worker.pid),0);

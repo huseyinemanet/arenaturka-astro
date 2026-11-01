@@ -1,6 +1,8 @@
 ---
 
 
+import Opportunities from '../../../components/ContentOpportunities';
+import '../../../styles/content-opportunities.css';
 import ContentHistory from '../../../components/ContentHistory.astro';
 import FieldCaption from "../../../components/controls/FieldCaption.astro";
 import Required from "../../../components/controls/Required.astro";
@@ -49,6 +51,7 @@ const asideButtonClass='w-full min-w-0 max-w-full';
    <section class="panel editor-settings editor-metabox"><h2 class="admin-section-title">Kategori{true&&<Required/>}</h2><div class="editor-metabox-body">{((__field5)=><Control field={__field5} tag="label"><span class="sr-only">Kategori</span><Control field={__field5} tag="select" management name="category_id" required>{categories.map(c=><option value={c.id} selected={(post?.category_id??Number(siteSetting('default_category_id')))===c.id}>{c.name}</option>)}</Control></Control>)(adminField(Astro.locals,undefined,false,[]))}</div></section>
    <section class="panel editor-settings editor-metabox"><h2 class="admin-section-title">Etiketler</h2><div class="editor-metabox-body"><PostTagPicker client:load initialTags={postTags}/><Control tag="a" parentClass={"editor-metabox-body"} class="text-link" href="/admin/etiketler" target="_blank" rel="noopener">Etiketleri yönet</Control></div></section>
    <section class="panel editor-settings editor-metabox"><h2 class="admin-section-title">Yazar{true&&<Required/>}</h2><div class="editor-metabox-body">{((__field6)=><Control field={__field6} tag="label"><span class="sr-only">Yazar</span><Control field={__field6} tag="select" management name="author_id" required>{authors.map(a=><option value={a.id} selected={post?.author_id===a.id}>{a.display_name}</option>)}</Control></Control>)(adminField(Astro.locals,undefined,false,[]))}</div></section>
+   {post?.status==='published'&&<section class="panel editor-settings editor-metabox"><h2 class="admin-section-title">Arama performansı</h2><div class="editor-metabox-body"><Opportunities client:visible csrf={csrf} postId={post.id}/></div></section>}
   </aside>
  </form>
  {post&&<form id="archive-post-form" action="/api/manage" method="post" hidden><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="id" value={post.id}/><input type="hidden" name="version" value={post.version}/><Control tag="input" management type="hidden" name="action" value={post.status==='archived'?'restore-post':'archive-post'}/></form>}

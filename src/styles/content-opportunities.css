@@ -1,0 +1,42 @@
+/* Layout only. Surfaces, typography, tabs, badges, controls and tables are the
+   same admin primitives used by Haberler and Yorumlar. */
+.seo-opportunities{min-width:0}
+.seo-opportunities .seo-notice{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;line-height:1.6;margin:0 0 var(--admin-space);color:var(--muted-foreground)}
+.seo-opportunities .tab{cursor:pointer;background:transparent}
+.seo-data-caption{display:flex;justify-content:space-between;gap:12px;padding:0 var(--admin-card-padding) 10px;font-size:12px;color:var(--muted-foreground)}
+.seo-table .seo-title-cell{width:38%;min-width:220px}
+.seo-title{font-size:13px;line-height:1.5;color:var(--foreground);overflow-wrap:anywhere}
+.seo-title small,.seo-cell-note,.seo-performance small{display:block;margin-top:4px;font-size:11px;line-height:1.5;color:var(--muted-foreground)}
+.seo-table .seo-performance{min-width:140px;font-variant-numeric:tabular-nums}
+.seo-table td:last-child{width:1%;white-space:nowrap}
+.seo-table .seo-detail-row td{padding:var(--admin-card-padding);white-space:normal;background:var(--admin-state-hover,#fafafa)}
+.seo-evidence{font-size:12px;line-height:1.7;max-width:760px}
+.seo-evidence p{margin:10px 0}
+.seo-evidence-values{display:flex;flex-wrap:wrap;gap:16px 32px;margin:12px 0}
+.seo-evidence-values dt{font-size:11px;color:var(--muted-foreground)}
+.seo-evidence-values dd{margin:4px 0 0;font-size:14px;font-variant-numeric:tabular-nums}
+.seo-source-line,.seo-list-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.seo-source-line{margin-top:10px;margin-bottom:var(--admin-space)}
+.seo-list-footer{padding:12px var(--admin-card-padding);border-top:1px solid var(--border)}
+.seo-method{font-size:12px;line-height:1.8;color:var(--muted-foreground)}
+.seo-method>summary{display:flex;gap:8px;align-items:center;cursor:pointer}
+.seo-method>div{padding-top:8px}.seo-method p{margin:8px 0}
+.seo-editor{display:grid;gap:12px;min-width:0;font-size:12px}
+.seo-editor-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.seo-editor-metrics dt{color:var(--muted-foreground);font-size:11px}.seo-editor-metrics dd{margin:4px 0 0;font-size:16px}
+.seo-editor summary{cursor:pointer}.seo-editor ul{padding-left:16px;overflow-wrap:anywhere;line-height:1.8}
+.seo-editor-item{border-top:1px solid var(--border);padding-top:12px;display:grid;gap:8px}
+.seo-editor-actions{display:flex;align-items:center;justify-content:space-between;gap:8px}
+/* Shared admin-mobile-table decorates these rows just like Haberler. */
+@media(max-width:700px){
+ .seo-opportunities .table-scroll{overflow:visible}
+ .seo-opportunities .filterbar>[data-slot="native-select-wrapper"]{width:100%}
+ .seo-opportunities .seo-title{font-size:14px}
+ .seo-data-caption{flex-wrap:wrap;font-size:11px}
+ .seo-opportunities .seo-table .seo-detail-row td{padding:0}
+}
+@layer utilities{
+ @media(max-width:700px){
+  .arena-management .seo-opportunities .filterbar>[data-slot="native-select-wrapper"]{width:100%!important}
+ }
+}

@@ -44,7 +44,7 @@ export async function astroRenderer(){
    const source=statement.moduleSpecifier.text;
    // Node contract renders exercise markup; production Vite builds and browser
    // comparisons verify styles. Vite's virtual CSS imports cannot execute here.
-   if(/\?astro&type=style(?:&|$)/.test(source)){patches.push([statement.getStart(ast),statement.getEnd(),'']);continue;}
+   if(/\?astro&type=style(?:&|$)/.test(source)||source.endsWith('.css')){patches.push([statement.getStart(ast),statement.getEnd(),'']);continue;}
    let target;
    if(source.startsWith('.')){
     const local=resolve(dirname(filename),source);
