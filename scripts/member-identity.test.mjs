@@ -89,7 +89,7 @@ test('Guarded deletion keeps audit and version tombstone; reused IDs reject old 
 });
 test('Separate writers serialize version checks: exactly one succeeds',async()=>{
  const a=fixture(),input=a.edit();
- const source=name=>`import {updateMember} from ${JSON.stringify(new URL('../src/lib/create-member.mjs',import.meta.url).href)};import {db} from ${JSON.stringify(new URL('../src/lib/db.mjs',import.meta.url).href)};try{console.log(JSON.stringify(updateMember({...${JSON.stringify(input)},display_name:${JSON.stringify(name)}})))}finally{db.close()}`;
+ const source=name=>`import {updateMember} from ${JSON.stringify(new URL('../src/lib/create-member.mjs',import.meta.url).href)};import {db} from ${JSON.stringify(new URL('../src/lib/db.mjs',import.meta.url).href)};import {retryDatabaseWrite} from ${JSON.stringify(new URL('../src/lib/database-admission.mjs',import.meta.url).href)};try{console.log(JSON.stringify(await retryDatabaseWrite(()=>updateMember({...${JSON.stringify(input)},display_name:${JSON.stringify(name)}}))))}finally{db.close()}`;
  const write=name=>new Promise((resolve,reject)=>{const child=spawn(process.execPath,['--input-type=module','-e',source(name)],{env:process.env,stdio:['ignore','pipe','pipe']});let out='',err='';child.stdout.on('data',v=>out+=v);child.stderr.on('data',v=>err+=v);child.on('error',reject);child.on('exit',code=>code===0?resolve(JSON.parse(out)):reject(new Error(err)));});
  const results=await Promise.all([write('Writer One'),write('Writer Two')]);assert.equal(results.filter(r=>r.saved).length,1);assert.equal(results.filter(r=>r.status===409).length,1);
 });
