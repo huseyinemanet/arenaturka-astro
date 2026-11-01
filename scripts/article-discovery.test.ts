@@ -64,3 +64,21 @@ test('Per-render shuffle varies the cards within relevance tiers, keeps unique p
   assert.ok(cards.every(p=>p.id!==1&&p.id!==5));
  }
 });
+
+test('Reading settings bound recommendation count, hide the section and configure its rendered carousel',async()=>{
+ const {saveSettings}=await import('../src/lib/site-settings.mjs');
+ const {astroRenderer}=await import('./helpers/render-astro.mjs');
+ const renderer=await astroRenderer();
+ try{
+  saveSettings({related_count:'18',related_title:'Benzer <haberler>',related_columns:'4',related_step:'1',related_loop:'1',related_speed:'15',related_arrows:'0',related_dots:'0'});
+  const post=loadArticlePost('fixture-1')!,posts=loadArticleRecommendations(post);
+  assert.equal(posts.length,18);assert.equal(new Set(posts.map(p=>p.id)).size,18);assert.ok(posts.every(p=>p.status==='published'&&p.id!==post.id));
+  const html=await renderer.render('src/components/native/ArticleDiscovery.astro',{mode:'related',posts});
+  assert.match(html,/Benzer &lt;haberler&gt;/);assert.match(html,/--related-columns:4/);assert.doesNotMatch(html,/class="[^"]*article-carousel-arrow/);assert.doesNotMatch(html,/class="article-carousel-dots"/);
+  saveSettings({related_enabled:'0'});assert.deepEqual(loadArticleRecommendations(post),[]);
+  const hidden=await renderer.render('src/components/native/ArticleDiscovery.astro',{mode:'related',posts});assert.doesNotMatch(hidden,/class="article-recommendations"/);
+ }finally{
+  saveSettings({related_enabled:'1',related_count:'9',related_title:'Okumaya devam et',related_columns:'3',related_step:'auto',related_loop:'0',related_speed:'25',related_arrows:'1',related_dots:'1'});
+  await renderer.close();
+ }
+});

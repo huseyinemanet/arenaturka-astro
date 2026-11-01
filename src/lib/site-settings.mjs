@@ -36,6 +36,17 @@ settingGroups.push({id:'media',section:'medya',title:'Medya tercihleri',descript
  {key:'admin_media_page_size',label:'Sayfa başına medya',type:'select',default:'48',options:['24','48','96']},
  {key:'upload_max_mb',label:'Dosya başına yükleme sınırı (MB)',type:'number',default:'15',min:1,max:15,help:'PNG, JPG, WebP, GIF ve AVIF için en fazla 15 MB.'}
 ]});
+settingGroups.push({id:'related',section:'okuma',title:'Benzer haberler',description:'Haberin altındaki öneri alanı ve carousel görünümü.',fields:[
+ {key:'related_enabled',label:'Benzer haberler',type:'select',default:'1',options:[['1','Göster'],['0','Gizle']]},
+ {key:'related_title',label:'Bölüm başlığı',type:'text',default:'Okumaya devam et',max:80,required:true},
+ {key:'related_count',label:'Toplam haber sayısı',type:'number',default:'9',min:1,max:24,help:'Önce ortak etiketler, sonra aynı kategori tercih edilir. Yeterli haber yoksa mevcut sayı gösterilir.'},
+ {key:'related_columns',label:'Masaüstünde görünen kart',type:'select',default:'3',options:['2','3','4'],help:'Mobilde tek kart gösterilir.'},
+ {key:'related_step',label:'Kaydırma adımı',type:'select',default:'auto',options:[['auto','Görünen kart grubu'],['1','Tek haber']]},
+ {key:'related_loop',label:'Sonsuz döngü',type:'select',default:'0',options:[['0','Kapalı'],['1','Açık']],help:'Yeterli kart varsa son gruptan ilk gruba devam eder.'},
+ {key:'related_speed',label:'Geçiş hızı',type:'select',default:'25',options:[['15','Hızlı'],['25','Normal'],['40','Yavaş']],help:'Hareket azaltma tercihinde animasyon uygulanmaz.'},
+ {key:'related_arrows',label:'Yön okları',type:'select',default:'1',options:[['1','Göster'],['0','Gizle']]},
+ {key:'related_dots',label:'Sayfa noktaları',type:'select',default:'1',options:[['1','Göster'],['0','Gizle']],help:'Oklar ve noktalar kapalı olsa da dokunarak, sürükleyerek veya klavyeyle gezinilebilir.'}
+]});
 export const settingsSections=[['genel','Genel'],['yazma','Yazma'],['okuma','Okuma'],['tartisma','Tartışma'],['medya','Medya'],['emojiler','Emojiler']].map(([id,title])=>({id,title,path:'/admin/ayarlar'+(id==='genel'?'':'/'+id)}));
 export const settingsSection=id=>settingsSections.find(section=>section.id===id);
 export const sectionFields=id=>settingGroups.filter(group=>group.section===id).flatMap(group=>group.fields);

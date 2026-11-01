@@ -1,3 +1,4 @@
+import {siteSetting} from './site-settings.mjs';
 import type {PostWithAuthor} from './db-types';
 import type {CommentEntry,PublicRoute} from './render-models';
 import {one,all,postSelect} from './db.mjs';
@@ -25,15 +26,17 @@ export function loadArticleDiscussion(post:PostWithAuthor,page:number){
 
 // Bound the recent candidate pool, then shuffle within relevance tiers on every render.
 export function loadArticleRecommendations(post:PostWithAuthor,random:()=>number=Math.random){
+ if(siteSetting('related_enabled')!=='1')return [];
+ const limit=Number(siteSetting('related_count'));
  const candidates=all<{id:number;category_id:number;shared_tags:number}>(`
   SELECT p.id,p.category_id,
    (SELECT COUNT(*) FROM post_tags candidate JOIN post_tags current ON current.tag_id=candidate.tag_id WHERE candidate.post_id=p.id AND current.post_id=?) shared_tags
   FROM posts p WHERE p.status='published' AND p.id!=?
   ORDER BY (shared_tags>0) DESC,shared_tags DESC,(p.category_id=?) DESC,p.created_at DESC,p.id DESC LIMIT 30`,post.id,post.id,post.category_id);
  for(let i=candidates.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
- const selected=candidates.sort((a,b)=>b.shared_tags-a.shared_tags||Number(b.category_id===post.category_id)-Number(a.category_id===post.category_id)).slice(0,9);
+ const selected=candidates.sort((a,b)=>b.shared_tags-a.shared_tags||Number(b.category_id===post.category_id)-Number(a.category_id===post.category_id)).slice(0,limit);
  if(!selected.length)return [];
- // Only hydrate full article bodies for the nine chosen cards.
+ // Only hydrate full article bodies for the configured selection.
  const posts=all<PostWithAuthor>(postSelect+` WHERE p.status='published' AND p.id IN (${selected.map(()=>'?').join(',')})`,...selected.map(p=>p.id));
  return selected.flatMap(candidate=>{
   const item=posts.find(p=>p.id===candidate.id);
