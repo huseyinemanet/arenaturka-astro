@@ -69,14 +69,14 @@ document.querySelectorAll('.inline-search').forEach(form=>{
  const open=()=>{panel.hidden=false;input.setAttribute('aria-expanded','true');};
  const select=index=>{const options=[...list.querySelectorAll('a')];active=index;options.forEach((a,i)=>a.setAttribute('aria-selected',String(i===index)));if(options[index])input.setAttribute('aria-activedescendant',options[index].id);else input.removeAttribute('aria-activedescendant');};
  input.addEventListener('input',()=>{
-  clearTimeout(timer);controller?.abort();const request=++version,q=input.value.trim();close();loadingFeedback(list,'search',false);list.replaceChildren();status.textContent='';input.removeAttribute('aria-busy');
+  clearTimeout(timer);controller?.abort();const request=++version,q=input.value.trim();close();loadingFeedback(list,'search',false);list.replaceChildren();status.textContent='';status.classList.remove('sr-only');input.removeAttribute('aria-busy');
   if(q.length<2)return;
   all.href='/arama/'+cleanSegment(q);open();status.textContent='Aranıyor…';loadingFeedback(list,'search',true);
   timer=setTimeout(async()=>{
    controller=new AbortController();const currentController=controller,timeout=setTimeout(()=>currentController.abort(),15000);input.setAttribute('aria-busy','true');
    try{const response=await fetch('/tema-servis/search?q='+encodeURIComponent(q),{signal:controller.signal});if(!response.ok)throw Error();const rows=await response.json();if(request!==version)return;
-    list.replaceChildren();for(const [i,row] of rows.entries()){const li=document.createElement('li'),a=document.createElement('a');a.href=row.url;a.textContent=row.title;a.id=input.id+'-option-'+i;a.role='option';a.tabIndex=-1;a.setAttribute('aria-selected','false');li.append(a);list.append(li);}
-    if(rows.length)status.textContent=rows.length+' öneri bulundu.';
+    list.replaceChildren();for(const [i,row] of rows.entries()){const li=document.createElement('li'),a=document.createElement('a');a.href=row.url;if(row.thumbnail){const image=document.createElement('img');image.src=row.thumbnail;image.alt='';image.width=44;image.height=33;image.loading='lazy';image.decoding='async';image.className='inline-search-thumb';image.addEventListener('error',()=>image.remove(),{once:true});a.append(image);}const title=document.createElement('span');title.className='inline-search-title';title.textContent=row.title;a.append(title);a.id=input.id+'-option-'+i;a.role='option';a.tabIndex=-1;a.setAttribute('aria-selected','false');li.append(a);list.append(li);}
+    if(rows.length){status.textContent=rows.length+' öneri bulundu.';status.classList.add('sr-only');}
     else status.replaceChildren(form.querySelector('.inline-search-empty').content.cloneNode(true));
    }catch{if(request===version)status.textContent='Öneriler yüklenemedi. Enter ile arayabilirsin.';}
    finally{clearTimeout(timeout);if(request===version){input.removeAttribute('aria-busy');loadingFeedback(list,'search',false);}}

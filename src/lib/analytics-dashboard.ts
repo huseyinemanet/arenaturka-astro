@@ -1,3 +1,4 @@
+import {mountSearchMetricHeading} from '../components/SearchMetricHeading';
 import {relativeTime} from './relative-time.mjs';
 import flagNames from './analytics-flags.json';
 import {mountTrafficChart,chartDate} from './analytics-chart';
@@ -14,9 +15,11 @@ if(root){
  const el=(tag:string,text='',cls='')=>{const node=document.createElement(tag);node.textContent=text;if(cls)node.className=cls;return node;};
  const icon=(name:string)=>(document.querySelector<HTMLTemplateElement>(`#analytics-icon-${name}`)||document.querySelector<HTMLTemplateElement>('#analytics-icon-grid'))!.content.cloneNode(true);
  const empty=(title='Henüz veri yok',description='Seçtiğin tarihler için henüz sonuç yok.')=>{const n=el('div','','analytics-empty');n.append(icon('chart-column'),el('strong',title),el('p',description));return n;};
+ const metricDisposers:(()=>void)[]=[];
+ const clearMetrics=()=>metricDisposers.splice(0).forEach(dispose=>dispose());
  const table=(headers:string[],rows:(string|HTMLElement)[][])=>{
   const wrap=el('div','','table-scroll'),t=el('table','','admin-table'),head=el('thead'),tr=el('tr');t.dataset.slot='table';wrap.dataset.slot='table-container';
-  headers.forEach(h=>{const th=el('th',h);th.setAttribute('scope','col');tr.append(th);});head.append(tr);t.append(head);
+  headers.forEach(h=>{const th=el('th');th.setAttribute('scope','col');const metricIcons:Record<string,string>={'Ziyaretçi':'users','Görüntüleme':'eye','Ziyaret':'activity'};if(metricIcons[h]){th.setAttribute('aria-label',h);metricDisposers.push(mountSearchMetricHeading(th,h,icon(metricIcons[h])));}else th.textContent=h;tr.append(th);});head.append(tr);t.append(head);
   const body=el('tbody');rows.forEach(cells=>{const row=el('tr');cells.forEach(cell=>{const td=el('td');td.append(cell);row.append(td);});body.append(row);});t.append(body);wrap.append(t);return wrap;
  };
  function panel(title:string,name:string,caption='',tag=''){
@@ -51,7 +54,7 @@ if(root){
  }
  let disposeChart:(()=>void)|undefined;
  function render(d:Report){
-  disposeChart?.();root!.replaceChildren();
+  disposeChart?.();clearMetrics();root!.replaceChildren();
   const meta=document.querySelector<HTMLElement>('#analytics-meta')!,updated=el('time',relativeTime(d.updatedAt)) as HTMLTimeElement;updated.dateTime=d.updatedAt;updated.dataset.relativeTime='';updated.title=new Intl.DateTimeFormat('tr-TR',{timeZone:d.timeZone||'UTC',dateStyle:'long',timeStyle:'medium'}).format(new Date(d.updatedAt))+' · '+(d.timeZone||'UTC');meta.replaceChildren(icon('clock'),document.createTextNode('Son güncelleme: '),updated);
   for(const [i,v] of [d.totals[0],d.totals[2],d.totals[1],d.returningUsers].entries()){document.querySelector(`[data-metric-value="${i}"]`)!.textContent=fmt(v);document.querySelector(`[data-metric-note="${i}"]`)!.textContent=`${labels[d.period]} · ${['aktif kullanıcı','toplam görüntüleme','ilk kez gelen','yeniden gelen'][i]}`;}
   document.querySelector('[data-metric-value="4"]')!.textContent=percent(d.engagement.rate,1);
@@ -103,7 +106,7 @@ if(root){
  let generation=0,controller:AbortController|undefined,liveBusy=false,stopped=false,timer:ReturnType<typeof setTimeout>;
  const message=(data:{state?:string;code?:string},status:number)=>status===401?'Yönetici doğrulaması sona erdi. /admin/dogrula sayfasından yeniden doğrula.':data.state==='setup'?'Google Analytics bağlantısı henüz kurulmamış. Bağlantı ayarları için site yöneticisine başvur.':data.code==='access'?'Google Analytics verilerine erişilemiyor. Bağlantı iznini site yöneticisinin kontrol etmesi gerekiyor.':status===429?'Çok sık yenileme yapıldı. Bir dakika sonra tekrar dene.':'Rapor şu anda alınamıyor. Bir dakika sonra yeniden dene.';
  async function historical(){
-  const current=++generation;controller?.abort();controller=new AbortController();disposeChart?.();root!.replaceChildren(document.querySelector<HTMLTemplateElement>('#analytics-skeleton')!.content.cloneNode(true));root!.setAttribute('aria-busy','true');notice.hidden=false;notice.dataset.loading='true';state.textContent='Rapor yükleniyor…';retry.disabled=true;document.querySelector('.analytics-summary')?.setAttribute('aria-busy','true');document.querySelectorAll('[data-metric-value]').forEach(n=>{n.textContent='';n.classList.add('analytics-value-loading');});
+  const current=++generation;controller?.abort();controller=new AbortController();disposeChart?.();clearMetrics();root!.replaceChildren(document.querySelector<HTMLTemplateElement>('#analytics-skeleton')!.content.cloneNode(true));root!.setAttribute('aria-busy','true');notice.hidden=false;notice.dataset.loading='true';state.textContent='Rapor yükleniyor…';retry.disabled=true;document.querySelector('.analytics-summary')?.setAttribute('aria-busy','true');document.querySelectorAll('[data-metric-value]').forEach(n=>{n.textContent='';n.classList.add('analytics-value-loading');});
   try{const response=await fetch(`/api/analytics/historical?period=${select.value}`,{signal:controller.signal});const d=await response.json();if(current!==generation)return;if(!response.ok){root!.replaceChildren(empty(d.state==='setup'?'Analytics bağlantısını kur':'Rapor yüklenemedi',message(d,response.status)));state.textContent=message(d,response.status);return;}render(d);notice.hidden=!d.totals.every((v:number)=>v===0);state.textContent=d.totals.every((v:number)=>v===0)?'Bu dönem için henüz trafik verisi yok.':`${labels[d.period]} raporu hazır.`;}
   catch(e){if(current===generation&&(e as Error).name!=='AbortError'){state.textContent='Bağlantı kurulamadı. Yeniden dene.';root!.replaceChildren(empty('Bağlantı kurulamadı','Yenile düğmesiyle tekrar deneyebilirsin.'));}}
   finally{if(current===generation){root!.setAttribute('aria-busy','false');document.querySelector('.analytics-summary')?.setAttribute('aria-busy','false');document.querySelectorAll('[data-metric-value]').forEach(n=>{n.classList.remove('analytics-value-loading');if(!n.textContent)n.textContent='—';});delete notice.dataset.loading;retry.disabled=false;}}
@@ -116,7 +119,7 @@ if(root){
  }
  select.addEventListener('change',historical);retry.addEventListener('click',()=>{void historical();void realtime();});
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)void realtime();});
- window.addEventListener('pagehide',()=>{stopped=true;controller?.abort();disposeChart?.();clearTimeout(timer);});
+ window.addEventListener('pagehide',()=>{stopped=true;controller?.abort();disposeChart?.();clearMetrics();clearTimeout(timer);});
  window.addEventListener('pageshow',event=>{if(event.persisted){stopped=false;void realtime();void historical();}});
  void historical();void realtime();
 }
