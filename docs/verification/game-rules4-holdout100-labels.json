@@ -1,6 +1,6 @@
 {
-  "frozenAt": "2026-11-01T22:04:38.317Z",
-  "engineSourceHash": "f64146b11abe869e9e93972126a09ffa7eb3b05b1e01c38ea7e95e796964ab8c",
+  "frozenAt": "2026-11-01T22:06:52.058Z",
+  "engineSourceHash": "745972e6c9922c7076e160a364dff1fb4733991dca9a73733f557b536479f690",
   "sourceCommit": "539e4e2 plus reviewed rules-4 working tree, identified by hash",
   "seed": "e158da81f0b5b4e5eec6837b748caa82",
   "excludedIds": [
