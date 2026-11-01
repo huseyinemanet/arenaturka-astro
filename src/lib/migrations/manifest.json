@@ -120,6 +120,12 @@
       "name": "0020-content-opportunities.mjs",
       "checksum": "476e9106f7b936c86368ca01080fbd2d87d525fa7d9448c258160010e6858113",
       "minimumReaderVersion": 15
+    },
+    {
+      "version": 21,
+      "name": "0021-game-cards.mjs",
+      "checksum": "658498e927beb28507774435705b0ccdbf9e3b292a53c2003a46b318f8559e48",
+      "minimumReaderVersion": 15
     }
   ]
 }

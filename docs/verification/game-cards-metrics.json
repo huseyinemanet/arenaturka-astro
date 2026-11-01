@@ -1,0 +1,60 @@
+{
+  "date": "2026-11-01",
+  "deployment": false,
+  "igdbLiveVerified": false,
+  "recognition": {
+    "fixtureOnly": true,
+    "total": 100,
+    "shown": 41,
+    "wrong": 0,
+    "precision": 1,
+    "coverage": 0.41,
+    "p95Ms": 0.9790410000000023
+  },
+  "runtime": {
+    "httpChecks": 9,
+    "previousReaderVersion": 20,
+    "schemaVersion": 21,
+    "idle": {
+      "requests": 80,
+      "errors": 0,
+      "p50Ms": 11.58895799999982,
+      "p95Ms": 13.278791000000183
+    },
+    "backfill": {
+      "requests": 80,
+      "errors": 0,
+      "p50Ms": 12.225791999999728,
+      "p95Ms": 14.054791000000023
+    },
+    "idleWrites": {
+      "requests": 20,
+      "p50Ms": 2.446292000000085,
+      "p95Ms": 24.408582999999908
+    },
+    "backfillWrites": {
+      "requests": 20,
+      "p50Ms": 2.473541999999725,
+      "p95Ms": 23.755625000000236
+    },
+    "scannedDuringSample": 261,
+    "fixtureOnly": true
+  },
+  "visual": {
+    "widths": [
+      360,
+      393,
+      768,
+      1440
+    ],
+    "horizontalOverflow": false,
+    "longTitleCharacters": 176
+  },
+  "checks": {
+    "featureTests": 14,
+    "pythonTests": 42,
+    "fullSuite": 536,
+    "typecheck": "passed: 0 errors, 0 warnings",
+    "build": "passed: canonical production manifest"
+  }
+}

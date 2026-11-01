@@ -1,0 +1,82 @@
+import {ENGINE_VERSION,ruleDetector,validateDetection,normalize} from './detection.mjs';
+import {atomic,loadArticle,putGame} from './repository.mjs';
+import {createIGDB,selectExact,decodeGame} from './igdb.mjs';
+const DAY=86400000;
+let provider;
+export function scheduleGames(queue,now=Date.now()){
+ const db=queue.db;
+ return atomic(db,()=>{
+ if(db.prepare("SELECT 1 FROM background_jobs WHERE operation='game-cycle' AND status IN ('queued','running','failed')").get())return false;
+ if(db.prepare("SELECT COUNT(*) n FROM background_jobs WHERE status IN ('queued','running')").get().n>=90)return false;
+ db.prepare("DELETE FROM background_jobs WHERE id IN (SELECT id FROM background_jobs WHERE operation='game-cycle' AND status='succeeded' ORDER BY id DESC LIMIT 20 OFFSET 100)").run();
+ const runtime=db.prepare('SELECT * FROM game_runtime WHERE id=1').get();
+ const due=db.prepare("SELECT 1 FROM game_match_state WHERE status='pending' AND next_at<=? LIMIT 1").get(now);
+ const network=!runtime.auth_error&&runtime.next_api_at<=now&&(process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET)&& (db.prepare("SELECT 1 FROM game_candidates WHERE status IN ('pending','not_found','error') AND next_at<=? LIMIT 1").get(now)||db.prepare('SELECT 1 FROM games WHERE next_at<=? LIMIT 1').get(now));
+ if(!due&&!network&&runtime.backfill_after>=runtime.backfill_max&&runtime.catalog_epoch===runtime.applied_epoch&&runtime.engine===ENGINE_VERSION)return false;
+ queue.enqueue('maintenance','game-cycle');return true;
+ });
+}
+export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector,client,now=Date.now(),beforeWrite=()=>{}}){
+ const db=queue.db;
+ const commit=write=>{beforeWrite(job);return queue.commit(job,{done:true,phase:'Oyun kartları işlendi',processed:1},write);};
+ // One bounded job completes each time, allowing normal FIFO work to proceed.
+ const rows=db.prepare("SELECT * FROM game_match_state WHERE status='pending' AND next_at<=? ORDER BY priority DESC,post_id DESC LIMIT ?").all(now,Math.min(20,batchSize));
+ if(rows.length){
+ const epoch=db.prepare('SELECT catalog_epoch FROM game_runtime WHERE id=1').get().catalog_epoch;
+ const aliases=db.prepare('SELECT game_id,normalized FROM game_aliases').all();
+ const results=rows.map(state=>{const article=loadArticle(db,state.post_id);const evidence=article&&state.mode==='auto'?detector.detect(article,aliases):null;return {state,article,evidence,decision:evidence?validateDetection(evidence):null};});
+ return commit(()=>{if(db.prepare('SELECT catalog_epoch FROM game_runtime WHERE id=1').get().catalog_epoch!==epoch)return;for(const {state,article,evidence,decision} of results){
+ const fresh=db.prepare('SELECT * FROM game_match_state WHERE post_id=?').get(state.post_id);
+ const version=db.prepare("SELECT version FROM content_versions WHERE kind='post' AND entity_id=? AND deleted=0").get(state.post_id)?.version;
+ if(!fresh||!article||fresh.generation!==state.generation||fresh.control_version!==state.control_version||version!==article.version)continue;
+ db.prepare("UPDATE game_match_state SET processed_generation=generation,content_version=?,engine=?,status=?,reason=?,scanned_at=?,priority=0 WHERE post_id=?").run(article.version,detector.version,decision?.status||state.mode,decision?.reason||'Yönetici tercihi',now,state.post_id);
+ if(!decision)continue;
+ db.prepare("DELETE FROM post_games WHERE post_id=? AND source='auto'").run(state.post_id);
+ if(decision.gameId)db.prepare("INSERT INTO post_games VALUES(?,?,'auto',?,?) ON CONFLICT(post_id) DO UPDATE SET game_id=excluded.game_id,source='auto',content_version=excluded.content_version,generation=excluded.generation").run(state.post_id,decision.gameId,article.version,state.generation);
+ const previousCandidates=new Set(db.prepare('SELECT candidate_id FROM game_candidate_posts WHERE post_id=?').all(state.post_id).map(row=>row.candidate_id));
+ db.prepare('DELETE FROM game_candidate_posts WHERE post_id=?').run(state.post_id);
+ if(!decision.gameId)for(const query of evidence.queries){
+ const normalized=normalize(query);
+ db.prepare('INSERT OR IGNORE INTO game_candidates(query,normalized) VALUES(?,?)').run(query,normalized);
+ const candidate=db.prepare('SELECT * FROM game_candidates WHERE normalized=?').get(normalized);
+ const previous=previousCandidates.has(candidate.id);
+ db.prepare('INSERT OR IGNORE INTO game_candidate_posts VALUES(?,?)').run(candidate.id,state.post_id);
+ if(state.priority&&candidate.status!=='resolved'&&!previous)db.prepare("UPDATE game_candidates SET next_at=0 WHERE id=?").run(candidate.id);
+ }
+ }});
+ }
+ const runtime=db.prepare('SELECT * FROM game_runtime WHERE id=1').get();
+ if(runtime.engine!==ENGINE_VERSION)return commit(()=>db.prepare('UPDATE game_runtime SET engine=?,catalog_epoch=catalog_epoch+1,catalog_after=0 WHERE id=1').run(ENGINE_VERSION));
+ if(runtime.catalog_epoch!==runtime.applied_epoch){
+ const ids=db.prepare('SELECT post_id FROM game_match_state WHERE post_id>? ORDER BY post_id LIMIT 20').all(runtime.catalog_after);
+ return commit(()=>{for(const {post_id} of ids)db.prepare("UPDATE game_match_state SET generation=generation+1,status='pending' WHERE post_id=? AND mode='auto'").run(post_id);
+ if(ids.length)db.prepare('UPDATE game_runtime SET catalog_after=? WHERE id=1').run(ids.at(-1).post_id);else db.prepare('UPDATE game_runtime SET applied_epoch=catalog_epoch,catalog_after=0 WHERE id=1').run();});
+ }
+ // Network work is one bounded request, outside all transactions and below the lease deadline.
+ const api=client||(provider??=createIGDB({onRequest:status=>{const day=new Date().toISOString().slice(0,10);db.prepare('INSERT INTO game_api_usage(day,requests,errors,limited) VALUES(?,1,?,?) ON CONFLICT(day) DO UPDATE SET requests=requests+1,errors=errors+excluded.errors,limited=limited+excluded.limited').run(day,Number(status<200||status>=300),Number(status===429));db.prepare("DELETE FROM game_api_usage WHERE day<date('now','-30 days')").run();}}));
+ const candidate=db.prepare("SELECT * FROM game_candidates WHERE status IN ('pending','not_found','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) ORDER BY next_at,id LIMIT 1").get(now);
+ const refresh=db.prepare('SELECT * FROM games WHERE next_at<=? ORDER BY next_at,id LIMIT 1').get(now);
+ if(api.configured&&!runtime.auth_error&&runtime.next_api_at<=now&&(candidate||refresh)){
+ // Reserve a persistent global API slot under the current job's lease.
+ let reserved=false;queue.commit(job,{},()=>{const r=db.prepare('SELECT next_api_at FROM game_runtime WHERE id=1').get();if(r.next_api_at<=now){db.prepare('UPDATE game_runtime SET next_api_at=? WHERE id=1').run(now+1000);reserved=true;}});
+ if(!reserved)return commit(()=>{});
+ try{
+ const response=await api.games(candidate?candidate.query:refresh.igdb_id);
+ if(response.tokenReady)return commit(()=>{});
+ const game=candidate?selectExact(response,candidate.query):response.length===1?decodeGame(response[0]):null;
+ return commit(()=>{
+ if(game){const id=putGame(db,game,now);if(candidate){db.prepare("UPDATE game_candidates SET status='resolved',game_id=?,error='',failures=0 WHERE id=?").run(id,candidate.id);db.prepare("UPDATE game_match_state SET generation=generation+1,status='pending',priority=1 WHERE mode='auto' AND post_id IN (SELECT post_id FROM game_candidate_posts WHERE candidate_id=?)").run(candidate.id);}}
+ else if(candidate){const delay=[7,30,90][Math.min(candidate.attempts,2)]*DAY;db.prepare("UPDATE game_candidates SET status='not_found',attempts=attempts+1,next_at=?,error='',failures=0 WHERE id=?").run(now+delay,candidate.id);}
+ else db.prepare('UPDATE games SET next_at=? WHERE id=?').run(now+7*DAY,refresh.id);
+ });
+ }catch(error){return commit(()=>{
+ const auth=error.status===401||error.status===403;const delay=Math.max(60000,Math.min(86400000,Number(error.retryAfter||0)*1000||60000*2**Math.min(candidate?.failures||0,10)));
+ db.prepare('UPDATE game_runtime SET next_api_at=?,auth_error=? WHERE id=1').run(now+delay,auth?'IGDB erişimini kontrol et':'');
+ if(candidate)db.prepare("UPDATE game_candidates SET status='error',error=?,next_at=?,failures=failures+1 WHERE id=?").run(auth?'igdb-auth':'igdb-temporary',now+delay,candidate.id);
+ else db.prepare('UPDATE games SET next_at=? WHERE id=?').run(now+delay,refresh.id);
+ const day=new Date(now).toISOString().slice(0,10);db.prepare('INSERT INTO game_api_usage(day,retries) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET retries=retries+1').run(day);
+ });}
+ }
+ if(runtime.backfill_after<runtime.backfill_max){const ids=db.prepare('SELECT id FROM posts WHERE id>? AND id<=? ORDER BY id LIMIT 20').all(runtime.backfill_after,runtime.backfill_max);return commit(()=>{for(const {id} of ids)db.prepare('INSERT OR IGNORE INTO game_match_state(post_id) VALUES(?)').run(id);db.prepare('UPDATE game_runtime SET backfill_after=? WHERE id=1').run(ids.at(-1)?.id||runtime.backfill_max);});}
+ return commit(()=>{});
+}

@@ -24,7 +24,7 @@ test('Empty public archives and search render one shared Empty while retaining f
   assert.match(textContent(empty(result.html)[0]),/Henüz haber yok|Sonuç bulunamadı/);
  }
  const search=publicArchive(resolvePublicRoute('/arama/zzempty')).html;
- assert.match(search,/name="q" value="zzempty"/);assert.match(search,/Tüm haberleri gör/);
+ assert.match(search,/name="q"[^>]*value="zzempty"/);assert.match(search,/Tüm haberleri gör/);
  run("INSERT INTO posts(id,title,slug,content,category_id,author_id,status,created_at,updated_at) VALUES(1,'Visible story','visible-story','<p>Body</p>',1,1,'published',1,1)");
  assert.equal(empty(publicArchive(resolvePublicRoute('/haberler')).html).length,0);
  assert.equal(empty(publicArchive(resolvePublicRoute('/kategori/empty-category')).html).length,0);

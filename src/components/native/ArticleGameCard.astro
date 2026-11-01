@@ -1,0 +1,11 @@
+---
+import '../../styles/game-cards.css';
+interface Props { game: {name:string;url:string;cover_id:string;metadata:{developers?:string[];genres?:string[];platforms?:string[];ratings?:{organization:string;rating:string}[]}} | null }
+const {game}=Astro.props;
+---
+{game&&<aside class="article-game-card" aria-label="Haberdeki oyun">
+ <div class="article-game-cover">{game.cover_id?<img src={'https://images.igdb.com/igdb/image/upload/t_cover_big/'+game.cover_id+'.jpg'} alt={game.name+' kapak görseli'} width="264" height="352" loading="lazy" decoding="async"/>:<span aria-label="Kapak görseli bulunmuyor">AT</span>}</div>
+ <div class="article-game-info"><p class="article-game-eyebrow">Haberdeki oyun</p><h2>{game.name}</h2>{game.metadata.developers?.length>0&&<p class="article-game-developer">{game.metadata.developers.join(', ')}</p>}
+ <dl>{game.metadata.genres?.length>0&&<div><dt>Tür</dt><dd>{game.metadata.genres.join(', ')}</dd></div>}{game.metadata.platforms?.length>0&&<div><dt>Platform</dt><dd>{game.metadata.platforms.join(' · ')}</dd></div>}{game.metadata.ratings?.length>0&&<div><dt>Yaş sınıflandırması</dt><dd>{game.metadata.ratings.map(r=>r.organization+' '+r.rating).join(' · ')}</dd></div>}</dl>
+ <a class="article-game-source" href={game.url} target="_blank" rel="noopener noreferrer">Oyun bilgileri: IGDB ↗</a></div>
+</aside>}

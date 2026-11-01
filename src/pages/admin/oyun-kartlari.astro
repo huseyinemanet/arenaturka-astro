@@ -1,0 +1,33 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Control from '../../components/controls/Control.astro';
+import ArticleGameCard from '../../components/native/ArticleGameCard.astro';
+import BackgroundJobs from '../../components/BackgroundJobs.astro';
+import {db} from '../../lib/db.mjs';
+import {gameStats,loadArticle,primaryGame} from '../../lib/games/repository.mjs';
+import '../../styles/game-cards.css';
+const stats=gameStats(db),csrf=Astro.locals.admin.csrf;
+const games=db.prepare('SELECT id,name FROM games ORDER BY name LIMIT 1000').all().map(r=>({id:Number(r.id),name:String(r.name)}));
+const postId=Number(Astro.url.searchParams.get('post')),post=postId?loadArticle(db,postId):null;
+const state=post?db.prepare('SELECT * FROM game_match_state WHERE post_id=?').get(post.id):null;
+const assignment=post?db.prepare('SELECT game_id FROM post_games WHERE post_id=?').get(post.id):null;
+const preview=post?primaryGame(db,post.id,{preview:true}):null;
+const visible=db.prepare("SELECT value FROM settings WHERE key='game_cards_visible'").get()?.value==='1';
+const labels={matched:'Eşleşen',ambiguous:'Belirsiz',unmatched:'Eşleşmeyen',pending:'Bekleyen',manual:'Manüel',hidden:'Gizlenen'};
+const counts=[{name:'Taranan haber',n:stats.scanned},...Object.entries(labels).map(([status,name])=>({name,n:stats.states.find(s=>s.status===status)?.n||0})),{name:'Manüel düzeltme işlemi',n:stats.manual},{name:'Başarısız iş',n:stats.failed}];
+const recent=db.prepare('SELECT s.*,p.title FROM game_match_state s JOIN posts p ON p.id=s.post_id ORDER BY s.scanned_at DESC,s.post_id DESC LIMIT 30').all();
+---
+<Admin title="Oyun kartları" active="technical">
+ <div class="page-heading"><div><h1>Oyun kartları</h1><p class="muted">Tek ana oyun doğrulandığında kart gösterilir. Kararsız haberler boş bırakılır.</p></div><Control tag="a" href="/admin/bakim" class="button secondary">Site Sağlığı</Control></div>
+ <section class="panel p-5"><div class="game-admin-grid">{counts.map(c=><div><span>{c.name}</span><strong>{c.n}</strong></div>)}</div><p class="small muted">Taranan haber sayısı benzersizdir. Manüel düzeltme sayısı işlem toplamıdır. Arşiv ilerlemesi: {stats.runtime.backfill_after} / {stats.runtime.backfill_max} kayıt kimliği.</p>
+ {stats.runtime.auth_error&&<p role="alert">{stats.runtime.auth_error}</p>}
+ <form method="post" action="/api/game-cards" class="game-admin-form"><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="operation" value="visibility"/><input type="hidden" name="controlVersion" value={stats.runtime.control_version}/><label><span>Kart görünürlüğü</span><Control tag="select" management name="visible"><option value="0" selected={!visible}>Kapalı: yalnız yönetici önizlemesi</option><option value="1" selected={visible}>Açık</option></Control></label><Control tag="button" type="submit" class="button primary">Görünürlüğü kaydet</Control></form>
+ </section>
+ <section class="panel p-5"><h2>Haber kartını yönet</h2><form method="get" class="game-admin-form"><label>Haber numarası<Control tag="input" management type="number" name="post" min="1" value={post?.id||''}/></label><Control tag="button" type="submit" class="button secondary">Haberi aç</Control></form>
+ {post&&<><h3>{post.title}</h3><p>{state?.reason||'İşlenmeyi bekliyor'}</p><Control tag="a" href={'/admin/duzenle/'+post.id} class="text-link">Haber editörüne dön</Control><ArticleGameCard game={preview}/><form method="post" action="/api/game-cards" class="game-admin-form"><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="operation" value="assignment"/><input type="hidden" name="postId" value={post.id}/><input type="hidden" name="contentVersion" value={post.version}/><input type="hidden" name="controlVersion" value={Number(state?.control_version||1)}/><label>Seçim<Control tag="select" management name="mode"><option value="auto" selected={!state||state.mode==='auto'}>Otomatik</option><option value="manual" selected={state?.mode==='manual'}>Seçili oyuna sabitle</option><option value="hidden" selected={state?.mode==='hidden'}>Bu haberde kartı gizle</option></Control></label><label>Oyun<Control tag="select" management name="gameId"><option value="">Oyun seç</option>{games.map(g=><option value={g.id} selected={assignment?.game_id===g.id}>{g.name}</option>)}</Control></label><Control tag="button" type="submit" class="button primary">Kart tercihini kaydet</Control></form></>}
+ </section>
+ <section class="panel p-5"><h2>Doğrulanmış yerel alias</h2><p class="small muted">Yalnız aynı oyunu kesin olarak ifade eden alternatif adları ekle. Çakışan adlar otomatik eşleşmeyi engeller.</p><form method="post" action="/api/game-cards" class="game-admin-form"><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="operation" value="alias"/><input type="hidden" name="controlVersion" value={stats.runtime.control_version}/><label>Oyun<Control tag="select" management name="gameId" required>{games.map(g=><option value={g.id}>{g.name}</option>)}</Control></label><label>Alternatif ad<Control tag="input" management name="alias" required minlength="2" maxlength="120"/></label><Control tag="button" type="submit" class="button secondary">Doğruladım, alias ekle</Control></form></section>
+ <section class="panel p-5"><h2>Son işlenen haberler</h2><ul>{recent.map(r=><li><a href={'/admin/oyun-kartlari?post='+r.post_id}>{r.title}</a> · {labels[String(r.status)]||String(r.status)}</li>)}</ul></section>
+ <section class="panel p-5"><h2>API kullanımı</h2><p class="small muted">Son 30 günün yerel istek sayaçlarıdır; IGDB hesap kotasını göstermez. Kimlik bilgileri yalnız worker ortamında yapılandırılır.</p><div style="overflow:auto"><table class="game-admin-table"><thead><tr><th>Gün (UTC)</th><th>İstek</th><th>Hata</th><th>429</th><th>Planlanan tekrar</th></tr></thead><tbody>{stats.api.map(r=><tr><td>{r.day}</td><td>{r.requests}</td><td>{r.errors}</td><td>{r.limited}</td><td>{r.retries}</td></tr>)}</tbody></table></div><p>{stats.candidates.map(c=>c.status+': '+c.n).join(' · ')||'Araştırma adayı yok.'}</p><form method="post" action="/api/game-cards"><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="operation" value="retry"/><input type="hidden" name="controlVersion" value={stats.runtime.control_version}/><Control tag="button" type="submit" class="button secondary">Erişimi ve bulunamayan adayları yeniden dene</Control></form></section>
+ <BackgroundJobs kind="maintenance"/>
+</Admin>

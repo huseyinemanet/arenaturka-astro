@@ -1,3 +1,4 @@
+import {runGameChunk} from './games/worker.mjs';
 import {runContentTransferChunk} from './content-transfer-worker.mjs';
 import {cleanExpiredTransfers} from './content-transfers.mjs';
 import {recordMediaChange,mediaSnapshot} from './media-history.mjs';
@@ -17,6 +18,7 @@ const countRules=[['Haberler',"SELECT COUNT(*) n FROM posts WHERE status='publis
 // One bounded chunk per invocation. Parsing happens outside write transactions;
 // compare-and-swap protects edits made by the web process during that work.
 export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=(_job)=>{}}={}){
+ if(job.kind==='maintenance'&&job.operation==='game-cycle')return runGameChunk(job,{queue,batchSize,beforeWrite});
  if(job.kind==='maintenance'&&job.operation.startsWith('content-'))return runContentTransferChunk(job,{queue,batchSize,beforeWrite});
  const db=queue.db,c={...job.checkpoint};
  const commit=(changes,write=()=>{})=>{
