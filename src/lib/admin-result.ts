@@ -55,16 +55,19 @@ export async function withAdminResult(context: Context, handler: () => Promise<R
  if (!json) return handler();
  const data = await context.request.clone().formData();
  const response = await handler();
- const payload = response.headers.get('content-type')?.includes('application/json') ? await response.json() : {};
+ const isJson = response.headers.get('content-type')?.includes('application/json');
+ const decoded = isJson ? await response.json().catch(() => null) : {};
+ const invalidPayload = !decoded || typeof decoded !== 'object' || Array.isArray(decoded);
+ const payload = invalidPayload ? {} : decoded;
  const location = response.headers.get('location') || (data.get('action') === 'upload-media' && response.ok && payload.item ? '/admin/medya' : null);
- const ok = (response.ok || (response.status === 303 && !!location)) && payload.ok !== false;
- let message = payload.message || payload.error;
+ const ok = (response.ok || (response.status === 303 && !!location)) && !invalidPayload && payload.ok !== false && !payload.error;
+ let message = typeof payload.message === 'string' ? payload.message : typeof payload.error === 'string' ? payload.error : '';
  if (!message && !ok) {
-  const text = Object.keys(payload).length ? '' : await response.text();
+  const text = isJson ? '' : await response.text();
   message = text && text.length < 500 && !/<(?:html|!doctype)/i.test(text) ? text : 'İşlem tamamlanamadı. Lütfen tekrar deneyin.';
  }
  if (!message && data.get('action') === 'delete-errors' && location) message = `${Number(new URL(location, context.request.url).searchParams.get('silindi')) || 0} hata kaydı silindi.`;
  const headers = new Headers(response.headers); headers.delete('location'); headers.delete('content-length'); headers.delete('content-type');
  headers.set('Cache-Control', 'private, no-store');
- return Response.json({...payload, ok, message:message || actionMessage(data), ...(location ? {location} : {})}, {status:response.status === 303 ? 200 : response.status, headers});
+ return Response.json({...payload, ok, message:message || actionMessage(data), ...(location ? {location} : {})}, {status:invalidPayload && response.ok ? 502 : response.status === 303 ? 200 : response.status, headers});
 }

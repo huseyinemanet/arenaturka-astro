@@ -6,14 +6,14 @@ export function initSettingsForm(){
  const tabs=document.querySelector<HTMLElement>('.settings-tabs'),activeTab=tabs?.querySelector<HTMLElement>('[aria-current=page]');
  const revealActiveTab=()=>{if(!tabs||!activeTab)return;const parent=tabs.getBoundingClientRect(),active=activeTab.getBoundingClientRect();if(active.right>parent.right)tabs.scrollLeft+=active.right-parent.right;else if(active.left<parent.left)tabs.scrollLeft-=parent.left-active.left;};
  revealActiveTab();window.addEventListener('resize',revealActiveTab);
- let submitting=false;
+ let leaving=false;
  const dirty=()=>fields.some(field=>field.value!==field.dataset.saved);
- const sync=()=>{feedback.textContent=dirty()?'Kaydedilmemiş değişiklikler var.':'Değişiklik yok.';};
+ const sync=()=>{leaving=false;feedback.textContent=dirty()?'Kaydedilmemiş değişiklikler var.':'Değişiklik yok.';};
  form.addEventListener('input',sync);form.addEventListener('change',sync);
  form.addEventListener('reset',event=>{event.preventDefault();const wasDirty=dirty();for(const field of fields){field.value=field.dataset.saved||'';field.removeAttribute('aria-invalid');}document.querySelector('#settings-error-summary')?.remove();form.querySelectorAll('.settings-field-error,[data-admin-field-error]').forEach(e=>e.remove());sync();feedback.textContent='Değişiklikler geri alındı.';if(wasDirty)notifyAdmin('Kaydedilmemiş değişiklikler geri alındı.');});
- form.addEventListener('submit',()=>{submitting=true;});
- form.addEventListener('admin:result',event=>{submitting=!!(event as CustomEvent).detail.ok;});
- initUnsavedNavigation({isDirty:dirty,isLeaving:()=>submitting});
+ form.addEventListener('admin:result',event=>{const result=(event as CustomEvent).detail;leaving=!!result.ok&&!!result.location;});
+ window.addEventListener('pageshow',()=>{leaving=false;});
+ initUnsavedNavigation({isDirty:dirty,isLeaving:()=>leaving});
  sync();document.querySelector<HTMLElement>('#settings-error-summary')?.focus();
  // Old links to the previous single-page form keep their destination section.
  const oldSection=({'#settings-lists':'okuma','#settings-comments':'tartisma'} as Record<string,string>)[location.hash];
