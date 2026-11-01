@@ -1,7 +1,6 @@
 ---
 
 
-import pellIcons from '../../../lib/pell-icons.json';
 import Opportunities from '../../../components/ContentOpportunities';
 import '../../../styles/content-opportunities.css';
 import ContentHistory from '../../../components/ContentHistory.astro';
@@ -14,6 +13,7 @@ import {siteSetting} from '../../../lib/site-settings.mjs';
 import AdminAlert from "../../../components/AdminAlert";
 import PostPermalinkDialog from '../../../components/PostPermalinkDialog';
 import PostTagPicker from '../../../components/PostTagPicker';
+import RichTextEditor from '../../../components/RichTextEditor.astro';
 import MediaPicker from '../../../components/MediaPicker.astro';
 import RelativeTime from '../../../components/RelativeTime.astro';
 import Admin from '../../../layouts/Admin.astro';
@@ -37,7 +37,7 @@ const asideButtonClass='w-full min-w-0 max-w-full';
    <section class="panel editor-main"><div class="editor-title-row">{((__field1)=><Control field={__field1} tag="label" class="admin-field-label" for="post-title"><FieldCaption id={__field1.captionId} caption={"Haber başlığı"} required={true}/></Control>)(adminField(Astro.locals,"post-title",true,[]))}<PostPermalinkDialog client:load existing={!!post}/></div><Input data-admin-field="" aria-labelledby={"arena-admin-caption-"+("post-title")} className="title-input" type="text" id="post-title" name="title" defaultValue={post?.title||''} placeholder="Başlığını buraya yaz..." required maxLength={300}/>
     <div class="editor-excerpt" style="margin:12px 0">{((__field3)=><Control field={__field3} tag="label"><span>Kısa açıklama</span><Control field={__field3} management tag="textarea" name="excerpt" rows="4" maxlength="500" placeholder="Boş bırakıldığında içerikten oluşturulur.">{post?.excerpt||''}</Control></Control>)(adminField(Astro.locals,undefined,false,[]))}</div>
     <input type="hidden" id="post-slug" name="slug" value={post?.slug||''}/>
-    <div id="pell-editor" class="pell"><div class="editor-modes editor-mode-icons" data-slot="button-group" role="group" aria-label="Düzenleme modu"><Control tag="button" parentClass={"editor-modes"} data-ui-variant="ghost" class="selected" aria-pressed="true" type="button" data-mode="visual" data-ui-size="icon-sm" title="Görsel düzenleyici" aria-label="Görsel düzenleyici"><Icon name="eye" size={16}/></Control><Control tag="button" parentClass={"editor-modes"} data-ui-variant="ghost" aria-pressed="false" type="button" data-mode="source" data-ui-size="icon-sm" title="HTML kaynak kodu" aria-label="HTML kaynak kodu"><Fragment set:html={pellIcons.code}/></Control></div></div><Control management tag="textarea" id="source-editor" class="source-editor" aria-label="HTML kaynak kodu" hidden>{post?.content||''}</Control><Control management tag="textarea" id="content-field" name="content" hidden>{post?.content||''}</Control><div class="editor-bottom"><span id="word-count"></span>{post&&<span>Son güncelleme: <RelativeTime value={post.updated_at||post.created_at}/></span>}</div>
+    <RichTextEditor content={post?.content||''} updatedAt={post?.updated_at||post?.created_at}/>
    </section>
   </div>
   <aside class="editor-aside">

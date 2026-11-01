@@ -94,7 +94,7 @@ export function initPostEditor(){
    saving=false;save.disabled=false;form!.inert=false;form!.removeAttribute('aria-busy');setAdminFeedback(state,'Kaydedilemedi. Değişikliklerin bu sayfada duruyor.','error');actionLabel();
   }
  });
- document.querySelectorAll('#archive-post-form,#delete-post-form,#trash-page-form,[data-content-history-restore]').forEach(actionForm=>actionForm.addEventListener('admin:result',event=>{if((event as CustomEvent).detail.ok)leaving=true;}));
+ document.querySelectorAll('#archive-post-form,#delete-post-form,#trash-page-form,#delete-page-form,[data-content-history-restore]').forEach(actionForm=>actionForm.addEventListener('admin:result',event=>{if((event as CustomEvent).detail.ok)leaving=true;}));
  document.querySelector('[data-download-editor-draft]')?.addEventListener('click',()=>{syncContent();const payload=JSON.stringify({format:'arenaturka-editor-draft-v1',fields:[...new FormData(form).entries()].filter(([key])=>key!=='csrf')},null,2);const url=URL.createObjectURL(new Blob([payload],{type:'application/json'}));const link=document.createElement('a');link.href=url;link.download='arenaturka-duzenleme.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),10000);});
  count();actionLabel();
 }

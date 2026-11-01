@@ -4,7 +4,7 @@ import {Button} from './ui/button';
 import {Input} from './ui/input';
 import {Label} from './ui/label';
 
-export default function PostPermalinkDialog({existing}:{existing:boolean}){
+export default function PostPermalinkDialog({existing,kind='post'}:{existing:boolean;kind?:'post'|'page'}){
  const [open,setOpen]=useState(false),[draft,setDraft]=useState('');
  const changeOpen=(next:boolean)=>{
   if(next)setDraft(document.querySelector<HTMLInputElement>('#post-slug')?.value||'');
@@ -28,7 +28,7 @@ export default function PostPermalinkDialog({existing}:{existing:boolean}){
    <div className="grid gap-2 px-4 pb-4">
     <Label htmlFor="permalink-draft">Bağlantı adresi</Label>
     <Input id="permalink-draft" value={draft} onChange={event=>setDraft(event.target.value)} placeholder="Başlıktan oluşturulur" aria-describedby="permalink-help" onKeyDown={event=>{if(event.key==='Enter'){event.preventDefault();event.stopPropagation();apply();}}}/>
-    <p id="permalink-help" className="text-sm text-muted-foreground">Değişiklik, haberi kaydettiğinde geçerli olur.</p>
+    <p id="permalink-help" className="text-sm text-muted-foreground">Değişiklik, {kind==='page'?'sayfayı':'haberi'} kaydettiğinde geçerli olur.</p>
    </div>
    <DialogFooter className="mx-0 mb-0"><DialogClose render={<Button variant="outline" type="button"/>}>Vazgeç</DialogClose><Button type="button" onClick={apply}>Uygula</Button></DialogFooter>
   </DialogContent>

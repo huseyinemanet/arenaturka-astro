@@ -1,0 +1,9 @@
+---
+import Control from './controls/Control.astro';
+import Icon from './Icon.astro';
+import RelativeTime from './RelativeTime.astro';
+import pellIcons from '../lib/pell-icons.json';
+interface Props { content?: string; updatedAt?: string | number | null; }
+const {content='',updatedAt}=Astro.props;
+---
+<div id="pell-editor" class="pell"><div class="editor-modes editor-mode-icons" data-slot="button-group" role="group" aria-label="Düzenleme modu"><Control tag="button" parentClass={"editor-modes"} data-ui-variant="ghost" class="selected" aria-pressed="true" type="button" data-mode="visual" data-ui-size="icon-sm" title="Görsel düzenleyici" aria-label="Görsel düzenleyici"><Icon name="eye" size={16}/></Control><Control tag="button" parentClass={"editor-modes"} data-ui-variant="ghost" aria-pressed="false" type="button" data-mode="source" data-ui-size="icon-sm" title="HTML kaynak kodu" aria-label="HTML kaynak kodu"><Fragment set:html={pellIcons.code}/></Control></div></div><Control management tag="textarea" id="source-editor" class="source-editor" aria-label="HTML kaynak kodu" hidden>{content}</Control><Control management tag="textarea" id="content-field" name="content" hidden>{content}</Control><div class="editor-bottom"><span id="word-count"></span>{updatedAt&&<span>Son güncelleme: <RelativeTime value={updatedAt}/></span>}</div>
