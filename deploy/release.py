@@ -193,7 +193,7 @@ def ready(base):
     raise RuntimeError('Application did not become ready: ' + base)
 
 
-def content_fingerprint(path, projection=None):
+def content_fingerprint(path, projection=None, *, omit_new_game_flag=False):
     """Hash rows without retaining their private contents in release reports."""
     with closing(sqlite3.connect('file:' + str(path) + '?mode=ro', uri=True)) as db, db:
         if projection is None:
@@ -203,6 +203,8 @@ def content_fingerprint(path, projection=None):
         result = {}
         for table, columns in projection.items():
             sql = 'SELECT ' + ','.join(map(quote_identifier, columns)) + ' FROM ' + quote_identifier(table)
+            if omit_new_game_flag and table == 'settings':
+                sql += " WHERE key != 'game_cards_visible'"
             rows = []
             for row in db.execute(sql):
                 encoded = json.dumps(list(row), default=lambda value: {'blob': value.hex()}, separators=(',', ':')).encode()
@@ -217,11 +219,22 @@ def quote_identifier(value):
 
 def verify_upgrade(image, data):
     before_columns, before = content_fingerprint(data / 'arena.sqlite')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        prior_version = db.execute('PRAGMA user_version').fetchone()[0]
+        flag_absent = ('settings' in before_columns and
+                       not db.execute("SELECT 1 FROM settings WHERE key='game_cards_visible'").fetchone())
     # Run the migration entrypoint alone, before either web or worker can write.
     output = command('docker', 'run', '--rm', '--memory', '384m', '-v', str(data) + ':/data',
                      image, 'node', 'scripts/migrate.mjs')
     summary = json.loads(output.splitlines()[-1])
-    if content_fingerprint(data / 'arena.sqlite', before_columns)[1] != before:
+    # Migration 21 inserts one default-off setting. Existing settings, including
+    # a pre-existing game flag, and every other table must remain byte-identical.
+    added_flag = flag_absent and prior_version < 21 <= summary.get('version', 0)
+    if added_flag:
+        with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+            if db.execute("SELECT value FROM settings WHERE key='game_cards_visible'").fetchall() != [('0',)]:
+                raise RuntimeError('Game-card migration must add exactly the default-off flag')
+    if content_fingerprint(data / 'arena.sqlite', before_columns, omit_new_game_flag=added_flag)[1] != before:
         raise RuntimeError('Upgrade modified existing records; production not replaced')
     command('docker', 'run', '--rm', '-v', str(data) + ':/data', image,
             'node', 'scripts/migrate.mjs', '--check')

@@ -212,6 +212,35 @@ class ReleaseSafetyTests(unittest.TestCase):
                 self.assertEqual(command.call_count, 2)
                 self.assertIn('--check', command.call_args.args)
 
+    def test_game_flag_addition_preserves_all_existing_settings(self):
+        for existing, change, allowed in [
+            (None, 'default', True), (None, 'enabled', False),
+            (None, 'other-setting', False), (None, 'extra-row', False),
+            ('1', 'default', False), ('1', 'unchanged', True),
+        ]:
+            with self.subTest(existing=existing, change=change), tempfile.TemporaryDirectory() as temporary:
+                data = Path(temporary)
+                with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                    db.executescript("CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT); PRAGMA user_version=20; INSERT INTO settings VALUES('site_name','ArenaTurka');")
+                    if existing is not None:
+                        db.execute("INSERT INTO settings VALUES('game_cards_visible',?)", (existing,))
+                def migrate(*args, **kwargs):
+                    if '--check' not in args:
+                        with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                            if change != 'unchanged':
+                                db.execute("INSERT OR REPLACE INTO settings VALUES('game_cards_visible',?)", ('1' if change == 'enabled' else '0',))
+                            if change == 'other-setting':
+                                db.execute("UPDATE settings SET value='changed' WHERE key='site_name'")
+                            if change == 'extra-row':
+                                db.execute("INSERT INTO settings VALUES('unexpected','1')")
+                    return '{"version":21,"applied":1}'
+                with patch.object(release, 'command', side_effect=migrate):
+                    if allowed:
+                        self.assertEqual(release.verify_upgrade('candidate', data)['version'], 21)
+                    else:
+                        with self.assertRaises(RuntimeError):
+                            release.verify_upgrade('candidate', data)
+
     def test_previous_image_uses_the_same_upgraded_copy_and_must_pass(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
