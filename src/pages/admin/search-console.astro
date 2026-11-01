@@ -1,0 +1,18 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Control from '../../components/controls/Control.astro';
+import Icon from '../../components/Icon.astro';
+import '../../styles/analytics.css';
+import '../../styles/search-console.css';
+---
+<Admin title="Search Console" active="search-console">
+ <div id="search-dashboard" class="analytics-dashboard">
+  <div class="page-heading"><div><h1>Search Console</h1><p class="muted">Okurlar ArenaTurka’yı Google’da nasıl buluyor?</p></div><div class="analytics-filters"><label for="search-period" class="sr-only">Tarih aralığı</label><Control tag="select" id="search-period"><option value="7">Son 7 gün</option><option value="28" selected>Son 28 gün</option><option value="90">Son 90 gün</option></Control><Control tag="button" id="search-retry" class="button secondary"><Icon name="refresh" size={16}/><span>Yenile</span></Control></div></div>
+  <div class="analytics-toolbar"><span class="analytics-provider"><Icon name="google" size={14}/> Google Search Console</span><span id="search-updated"><Icon name="clock" size={14}/><span>Veriler hazırlanıyor</span></span></div>
+  <p id="search-status" role="status" aria-live="polite" data-loading="true"><span class="analytics-notice-spinner" aria-hidden="true"></span><span id="search-state">Veriler yükleniyor…</span></p>
+  <div id="search-report" aria-busy="true"></div>
+  <p class="analytics-footnote">Google verileri gecikmeli sunar. Dönem, Pasifik saatine göre üç gün önce biter; yalnız kesinleşmiş veriler sorgulanır. Önbellek 15 dakikadır. Tablolar en fazla 50 satır gösterir; gizlenen sorgular ve Google’ın satır sınırları nedeniyle tablo toplamları genel toplamla eşleşmeyebilir.</p>
+ </div>
+ {['search','eye','activity','chart-column','news','globe','clock','laptop','mobile','tablet','grid','warning'].map(name=><template id={'search-icon-'+name}><Icon name={name} size={16}/></template>)}
+</Admin>
+<script>import '../../lib/search-console-dashboard';</script>

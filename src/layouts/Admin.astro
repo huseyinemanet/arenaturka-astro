@@ -5,7 +5,7 @@ import Management from './Management.astro';
 import Icon from '../components/Icon.astro';
 const {title='Genel bakış',active='dashboard'}=Astro.props;
 const groups=[
- {label:'Genel',items:[['dashboard','/admin','grid','Genel bakış'],['analytics','/admin/analytics','chart-column','Analytics']]},
+ {label:'Genel',items:[['dashboard','/admin','grid','Genel bakış'],['analytics','/admin/analytics','chart-column','Analytics'],['search-console','/admin/search-console','search','Search Console']]},
  {label:'İçerik',items:[['posts','/admin/haberler','news','Haberler'],['pages','/admin/sayfalar','file','Sayfalar'],['media','/admin/medya','image','Medya kütüphanesi'],['categories','/admin/kategoriler','folder','Kategoriler'],['tags','/admin/etiketler','tag','Etiketler']]},
  {label:'Topluluk',items:[['comments','/admin/yorumlar','chat','Yorumlar'],['polls','/admin/anketler','poll','Anketler'],['members','/admin/uyeler','users','Üyeler']]},
  {label:'Yönetim',items:[['partnerships','/admin/is-birlikleri','partnership','İş birlikleri'],['technical','/admin/teknik','activity','Site Sağlığı'],['settings','/admin/ayarlar','settings','Site ayarları']]},
