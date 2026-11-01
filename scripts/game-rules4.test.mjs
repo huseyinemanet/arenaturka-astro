@@ -55,3 +55,16 @@ test('rules4: existing short numeric hashtag support is preserved',()=>{
  const r=row(1,'Grand Theft Auto VI',{alternative_names:[{name:'GTA 6'}]});
  assert.equal(decide({title:'GTA 6 yeni haber',content:'Grand Theft Auto VI yeni haber.',tags:['#GTA6']},[r]).gameId,1);
 });
+
+test('Short canonical names need independent long identity evidence, not a repeated acronym',()=>{
+ const unrelated=row(124474,'LOL',{alternative_names:[{name:'Arukime DS'}]});
+ for(const title of ['LoL en iyi performans ayarları','LoL 26.17 yama önizlemesi'])assert.equal(decide({title,content:'LoL yeni yama ve League of Legends oyuncuları.',category:'League of Legends',tags:['#LoL']},[unrelated]).gameId,null);
+ const generic=row(9,'ABC',{alternative_names:[{name:'Another Board Challenge'}]});
+ assert.equal(decide({title:'ABC yeni haber',content:'ABC yeni haber.',tags:['ABC']},[generic]).gameId,null);
+ assert.equal(decide({title:'ABC yeni haber',content:'Another Board Challenge yeni haber.',tags:['ABC']},[generic]).gameId,9);
+});
+
+test('Failed holdout A: all three real LoL articles reject the unrelated LOL catalog record',async()=>{
+ const {readFileSync}=await import('node:fs');const f=JSON.parse(readFileSync(new URL('./fixtures/game-rules4-short-names.json',import.meta.url)));
+ for(const c of f.cases)assert.equal(decide(c.article,[f.row]).gameId,null,'article '+c.id);
+});

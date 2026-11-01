@@ -1,0 +1,87 @@
+{
+  "source": "Failed holdout A; now regression data, never an independent final result",
+  "row": {
+    "id": 124474,
+    "name": "LOL",
+    "url": "https://www.igdb.com/games/lol",
+    "alternative_names": [
+      {
+        "id": 57145,
+        "name": "LOL: Never Party Alone!"
+      },
+      {
+        "id": 57147,
+        "name": "Bakushow: Challenge Tes Potes"
+      },
+      {
+        "id": 57148,
+        "name": "Bakushow: Sfida I Tuoi Amici"
+      },
+      {
+        "id": 57149,
+        "name": "Archime DS"
+      },
+      {
+        "id": 57151,
+        "name": "Arukime DS"
+      },
+      {
+        "id": 57152,
+        "name": "LOL: Never Party Alone! (Multiplayer Only)"
+      }
+    ],
+    "game_type": {
+      "id": 0,
+      "type": "Main Game"
+    }
+  },
+  "cases": [
+    {
+      "id": 2761,
+      "expectedGame": 115,
+      "article": {
+        "title": "LoL en iyi performans ayarları",
+        "content": "Lig of Legends'te rekabetçi oyunun temel taşlarından biri de akıcı bir oyun deneyimi. Düşük FPS, input lag ve ani takılmalar (stutter) oyununuzu mahvedebilir. 2026 yılı itibarıyla Riot Games'in oyun motoru ve grafik ayarları üzerinde yaptığı güncellemelerle birlikte, en iyi performans ayarlarını belirlemek her zamankinden daha önemli. Bu rehberde, LoL'de maksimum FPS ve minimum gecikme için adım adım ayarları, oyun dosyası ince ayarlarını, Windows ve donanım optimizasyonlarını, sık yapılan hataları ve merak edilen soruları kapsamlı şekilde ele alacağız.Oyun İçi Grafik AyarlarıLoL'ün grafik men",
+        "category": "FPS artırma ayarları (2026)",
+        "tags": [
+          "#fps",
+          "#Performans",
+          "#OyunAyarları",
+          "#rekabetci",
+          "#LoL"
+        ]
+      }
+    },
+    {
+      "id": 3750,
+      "expectedGame": 115,
+      "article": {
+        "title": "LoL 26.17 yama önizlemesi: Yasuo güçlendiriliyor, Thresh zayıflatılıyor",
+        "content": "Riot Games, #LoL için 26.17 yama önizlemesini paylaştı. Bu yama, özellikle Thresh zayıflatmaları ve Yasuo, Yone ile LeBlanc güçlendirmeleriyle oyuncu kitlesini ikiye bölmüş durumda. #Yama26.17 etiketiyle tartışılan değişiklikler, #Yasuo ve #Thresh gibi ikonik şampiyonları doğrudan etkiliyor. Özellikle Thresh'in destek rolündeki baskınlığını kırmak isteyen Riot, bu şampiyona ciddi nerfler uygulamayı planlıyor. Buna karşılık Yasuo ve Yone gibi popüler ve mekanik olarak zorlu şampiyonların güçlendirilmesi, birçok oyuncu tarafından memnuniyetle karşılanırken, bazıları bu değişikliklerin metayı boz",
+        "category": "League of Legends",
+        "tags": [
+          "#LoL",
+          "#Yama26.17",
+          "#Yasuo",
+          "#Thresh"
+        ]
+      }
+    },
+    {
+      "id": 2760,
+      "expectedGame": 115,
+      "article": {
+        "title": "LoL düşük FPS sorunu nasıl çözülür?",
+        "content": "GirişLeague of Legends oynarken düşük FPS yaşamak, özellikle takım savaşlarında ve geç oyunlarda can sıkıcı olabiliyor. 2026 itibarıyla oyunun sistem gereksinimleri artsa da, çoğu düşük FPS sorunu aslında yanlış ayarlar veya sistem optimizasyonu ile çözülebiliyor. Bu rehberde, LoL'de FPS düşüklüğünün başlıca sebeplerini ve adım adım uygulayabileceğin çözümleri bulacaksın. #LoL #FPSsorunu1. Donanım Kaynaklı SorunlarLoL, eski bir oyun olmasına rağmen güncellemelerle birlikte daha fazla kaynak tüketmeye başladı. Özellikle 2025 sonrası yeni şampiyon modelleri ve harita güncellemeleri, işlemci ve e",
+        "category": "FPS artırma ayarları (2026)",
+        "tags": [
+          "#Rehber",
+          "#FPSSorunu",
+          "#LeagueOfLegends",
+          "#LoL",
+          "#performansarttırma"
+        ]
+      }
+    }
+  ]
+}

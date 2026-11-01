@@ -73,7 +73,10 @@ export const ruleDetector={version:ENGINE_VERSION,detect(article,aliases){
  const unknownExtension=!!extension&&!knownLongerTitle;
  const otherEdition=['mobile','remastered','remaster','enhanced','definitive edition'].some(suffix=>normalizedMentions(normalizedIntro,n+' '+suffix));
  const namedExpansion=alias.type==='Main Game'&&/\bdlc\b|genişleme|ek paket/i.test(intro.split(/[.!?](?:\s|$)/)[0]);
- const edition=(editionNumber&&!dated&&!patch&&!knownLongerTitle)||unknownExtension||namedExpansion||otherEdition||specificLeadIdentity(intro,alias);
+ const canonical=alias.canonical||aliases.find(other=>other.game_id===alias.game_id&&other.normalized.includes(' '))?.normalized||n;
+ const shortIdentity=canonical.length<=3&&!canonical.includes(' ');
+ const longIdentityEvidence=aliases.some(other=>other.game_id===alias.game_id&&other.normalized.includes(' ')&&other.normalized.length>=8&&(normalizedMentions(normalizedTitle,other.normalized)||normalizedMentions(normalizedIntro,other.normalized)));
+ const edition=(shortIdentity&&!longIdentityEvidence)||(editionNumber&&!dated&&!patch&&!knownLongerTitle)||unknownExtension||namedExpansion||otherEdition||specificLeadIdentity(intro,alias);
  const evidence={gameId:alias.game_id,alias:n,title:!!title,lead:!!lead,count,category,tags,subject,collision,contextSupported,identityBlocked:edition,eligible:!collision&&!edition&&contextSupported&&title&&subject&&!!lead};
  const prior=candidates.get(alias.game_id);
  // Union evidence across provider/local-verified aliases of one identity, never across games.
