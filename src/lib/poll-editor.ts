@@ -8,7 +8,7 @@ export function initPollEditor(){
  const initialEnd=form.querySelector<HTMLInputElement>('#poll-end-date')?.value;
  const initialEndsAt=(form.elements.namedItem('ends_at') as HTMLInputElement).value;
  let dirty=false;
- const mark=()=>{dirty=true;state.textContent='Kaydedilmemiş değişiklikler';document.querySelector('#poll-question-count')!.textContent=String(question.value.length);};
+ const mark=()=>{dirty=true;setAdminFeedback(state,'Kaydedilmemiş değişiklikler var.');document.querySelector('#poll-question-count')!.textContent=String(question.value.length);};
  const sync=()=>{
   const rows=[...list.querySelectorAll<HTMLElement>('.poll-option-row')];
   rows.forEach((row,index)=>{
@@ -56,7 +56,7 @@ export function initPollEditor(){
  // The shared action adapter preserves the form on failure and dispatches before navigation.
  document.querySelectorAll('form').forEach(actionForm=>actionForm.addEventListener('admin:result',event=>{
   const result=(event as CustomEvent).detail;
-  if(result.ok){dirty=false;state.textContent='Tüm değişiklikler kaydedildi.';}
+  if(result.ok){dirty=false;setAdminFeedback(state,'Tüm değişiklikler kaydedildi.','success');}
   else if(event.target===form&&result.message){setAdminFeedback(error,result.message,'error');error.focus();}
  }));
  initUnsavedNavigation({isDirty:()=>dirty});
