@@ -1,0 +1,718 @@
+{
+  "description": "Frozen before detector execution. Latest 100 published IDs outside original corpus, descending ID; title/lead reviewed by assistant, ambiguous cases read in full. Subject labels, not factual-accuracy verification. Video-game cards only; physical Riftbound articles, franchise-only adaptations and multi-game topics are not eligible.",
+  "frozenAt": "2026-11-01T20:30:24.927Z",
+  "selection": "Latest 100 published posts excluding the original 100 IDs; zero exact normalized-body duplicates against old corpus or within sample.",
+  "labels": {
+    "4092": null,
+    "4093": null,
+    "4096": null,
+    "4099": null,
+    "4100": null,
+    "4102": null,
+    "4103": null,
+    "4104": null,
+    "4105": null,
+    "4106": null,
+    "4107": null,
+    "4109": null,
+    "4112": "ARC Raiders",
+    "4114": null,
+    "4115": null,
+    "4116": "2XKO",
+    "4117": null,
+    "4118": null,
+    "4119": null,
+    "4120": null,
+    "4123": null,
+    "4124": null,
+    "4127": "Minecraft",
+    "4129": null,
+    "4132": null,
+    "4135": null,
+    "4136": "ARC Raiders",
+    "4137": null,
+    "4140": "ARC Raiders",
+    "4141": "League of Legends",
+    "4142": null,
+    "4145": null,
+    "4148": null,
+    "4153": "Valorant",
+    "4154": null,
+    "4155": null,
+    "4157": null,
+    "4158": null,
+    "4159": null,
+    "4161": "Minecraft Dungeons II",
+    "4162": null,
+    "4163": "Valorant",
+    "4164": null,
+    "4167": "Valorant",
+    "4168": null,
+    "4169": null,
+    "4171": null,
+    "4172": null,
+    "4174": null,
+    "4175": null,
+    "4180": "Battlefield 6",
+    "4182": "Battlefield 6",
+    "4186": "Minecraft Dungeons II",
+    "4189": null,
+    "4192": null,
+    "4194": null,
+    "4196": null,
+    "4197": null,
+    "4200": null,
+    "4205": null,
+    "4207": null,
+    "4210": null,
+    "4211": null,
+    "4212": null,
+    "4213": null,
+    "4214": null,
+    "4215": null,
+    "4216": null,
+    "4217": null,
+    "4220": null,
+    "4224": null,
+    "4227": null,
+    "4229": "League of Legends",
+    "4230": null,
+    "4234": null,
+    "4238": null,
+    "4239": null,
+    "4240": null,
+    "4241": null,
+    "4246": null,
+    "4272": null,
+    "4273": null,
+    "4274": null,
+    "4281": null,
+    "4296": "Grand Theft Auto VI",
+    "4297": "Grand Theft Auto VI",
+    "4298": "Grand Theft Auto VI",
+    "4299": "Grand Theft Auto VI",
+    "4300": "Grand Theft Auto VI",
+    "4301": "Grand Theft Auto VI",
+    "4302": "Grand Theft Auto VI",
+    "4303": "Grand Theft Auto VI",
+    "4304": "Grand Theft Auto VI",
+    "4305": "Grand Theft Auto VI",
+    "4306": "Grand Theft Auto VI",
+    "4307": "Grand Theft Auto VI",
+    "4308": "Grand Theft Auto VI",
+    "4309": "Grand Theft Auto VI",
+    "4310": "Grand Theft Auto VI",
+    "4311": "Grand Theft Auto VI"
+  },
+  "baseline": [
+    {
+      "id": 4311,
+      "title": "Jason Duval kim? GTA 6 karakterinin açıklanan geçmişi",
+      "sha256": "ddbc13576e6657000bb6c8ddfd7ec1c37271ac34cec9f6f6bc22e85aac6a0522",
+      "expectedId": 52189
+    },
+    {
+      "id": 4310,
+      "title": "GTA 6 dünyasında 170’ten fazla hayvan türü bulunuyor",
+      "sha256": "e087453abee2ff8b9b328004e9f0b5f4c4c5ac27f480f3146cd0b4af040fb575",
+      "expectedId": 52189
+    },
+    {
+      "id": 4309,
+      "title": "GTA 6 hava sistemi: Yerel yağmur, tropik fırtına ve kasırgalar",
+      "sha256": "c71e5953ff96c21a5dcfb415ff3446f16cc3c141e70a019db752a50775c7027e",
+      "expectedId": 52189
+    },
+    {
+      "id": 4308,
+      "title": "GTA 6 albümü 34 özgün parçayla geliyor, orijinal müzikler Justice imzalı",
+      "sha256": "b7ae4cf5d6593e58d9ccd3d9cd7a21a7a9a8b8ca968414f0b54445e43b445433",
+      "expectedId": 52189
+    },
+    {
+      "id": 4307,
+      "title": "GTA 6 radyo ön izlemesi açıldı: Flash FM ve Leonida istasyonları",
+      "sha256": "9eb55e231676d6e6c169fd9e2594b9d72b953a326ecddca1ba4cd2afc70a79c3",
+      "expectedId": 52189
+    },
+    {
+      "id": 4306,
+      "title": "GTA 6 Vice City Collection: 399,99 dolarlık kutuda oyun bulunmuyor",
+      "sha256": "b3c883515c41f6c80922e36a91a3fd9789267de5ae04df80d46e872f807722ed",
+      "expectedId": 52189
+    },
+    {
+      "id": 4305,
+      "title": "GTA 6 Türkçe olacak mı? Resmi dil listesinde ne var?",
+      "sha256": "39281b33767f3bc31ec8a2ade14c41f74e3e5a6365456b3e2f18b6eecd9a31f5",
+      "expectedId": 52189
+    },
+    {
+      "id": 4304,
+      "title": "GTA 6 PS5 özellikleri: DualSense, 3D ses ve SSD ne sunuyor?",
+      "sha256": "9990e41f103d451813ecf4c1a234ccae9f137060ea0786c4a2a7ce65fef2484a",
+      "expectedId": 52189
+    },
+    {
+      "id": 4303,
+      "title": "GTA 6 ön yükleme ne zaman? 12 Kasım ile çıkış gününü karıştırma",
+      "sha256": "a7226a3990d3a5a05edee4c3de6ab7ecda1d063815c20f89905d2153c3a6f95d",
+      "expectedId": 52189
+    },
+    {
+      "id": 4302,
+      "title": "GTA 6 kutusunda disk yok: Code-in-box alırken bilinmesi gerekenler",
+      "sha256": "3a83a725d4a8e318860a55b37ca31af44c0ca4c7b2dcad7471d55ea4718edebc",
+      "expectedId": 52189
+    },
+    {
+      "id": 4301,
+      "title": "GTA 6 Standard ve Ultimate: Fiyatlar ve paket farkları",
+      "sha256": "3caf7114762bc88972b982a366c6842651c97823b932f1bef1799143cc589f46",
+      "expectedId": 52189
+    },
+    {
+      "id": 4300,
+      "title": "GTA 6 ilk fragman arşivi: 4 Aralık 2023 videosu",
+      "sha256": "a801a94baa3fd1f21d732ef35977a12556bf66a03667ea9256d8f6d9a1dc258d",
+      "expectedId": 52189
+    },
+    {
+      "id": 4299,
+      "title": "GTA 6 Trailer 2 arşivi: Jason ve Lucia hikayesine resmi giriş",
+      "sha256": "672b5732dc97aa02a02856430153d70c11f8cc97f9db3c333f752e009f1fee9f",
+      "expectedId": 52189
+    },
+    {
+      "id": 4298,
+      "title": "GTA 6 An Extended Look: 26 dakika 48 saniyelik resmi sunum",
+      "sha256": "0d26279d2aba59c57417aef476bfbd3330ee0e56a152af9f99370a028baca125",
+      "expectedId": 52189
+    },
+    {
+      "id": 4297,
+      "title": "GTA 6 lansman fragmanı: 15 Ekim tarihli resmi video burada",
+      "sha256": "ebc1f0670fbf580998affd5bac9ecf8ae47036de5631acc5c882942e275db520",
+      "expectedId": 52189
+    },
+    {
+      "id": 4296,
+      "title": "GTA 6 çıkış tarihi, platformlar ve PC durumu: Güncel resmi bilgiler",
+      "sha256": "8310c60d986e3d32960c46aa872555f6b8a843e78bc09d80904aa8f1fd611b70",
+      "expectedId": 52189
+    },
+    {
+      "id": 4281,
+      "title": "Epic’te Agent A ve Bad Cheese 22 Ekim’e kadar ücretsiz",
+      "sha256": "9b30e65fc12eeb05dd35def58b12953fbe169d1442b87fc90f3d8190bad5b1cf",
+      "expectedId": null
+    },
+    {
+      "id": 4274,
+      "title": "Steam başarımları setlere ayrılıyor: DLC ve sezonlar için yeni beta",
+      "sha256": "82921017690c0808dfc75607f3ac9ac3eb1e8f105d67b5b97b731dd4f2298da6",
+      "expectedId": null
+    },
+    {
+      "id": 4273,
+      "title": "Steam oyunlarını aynı ağdaki PC veya Steam Deck’e yeniden indirmeden aktarma",
+      "sha256": "c5483927c96470b3997edb7ed78cf9a6f49abe516fe080a92090433f262fa785",
+      "expectedId": null
+    },
+    {
+      "id": 4272,
+      "title": "Steam oyun kayıtları silinmeden nasıl saklanır? Klip ve MP4 rehberi",
+      "sha256": "d7b04fa367b3a5994bce4a0ccf3f02f6d8fad3c1e978714c5ac52d036f84d50e",
+      "expectedId": null
+    },
+    {
+      "id": 4246,
+      "title": "Jack Ryan devam filmi Ghost War, dizinin finalini geri alıyor mu?",
+      "sha256": "09af5a87a38bf9af87ab70bf8b5a13c02466d46feff4eb6bc1967ce0f1b988d0",
+      "expectedId": null
+    },
+    {
+      "id": 4241,
+      "title": "Skydance'ın Warner Bros. ve Paramount sonrası 80 milyar dolarlık borç yükü",
+      "sha256": "294a048eee38d318b3ad7371b42e05f5a259d5361bb6930a4469deca594b825d",
+      "expectedId": null
+    },
+    {
+      "id": 4240,
+      "title": "Russell Crowe'un son 27 yılın en iyi eleştirili filmi 1.400 sinemadan çıkarıldı",
+      "sha256": "63a1abd079ba3ba8f2b1fecf8e1cd7563cabc4a3341458700c2895afe03446a2",
+      "expectedId": null
+    },
+    {
+      "id": 4239,
+      "title": "Ben Affleck'in Netflix filmi Animals 9 Ekim'de yayına giriyor",
+      "sha256": "f47374c230c0e2a02abcda9a81b970930e4d77cd41c3601d098e85042b3bc883",
+      "expectedId": null
+    },
+    {
+      "id": 4238,
+      "title": "Stephen King'in Carrie romanı sekiz bölümlük dizi olarak Prime Video'da yayınlanıyor",
+      "sha256": "877866d859f1e568f79c105797e9b229da53003a34243b2494fe9506a577f53b",
+      "expectedId": null
+    },
+    {
+      "id": 4234,
+      "title": "Zalman S6 Black ve S6 V2 Black orta kule kasalarını duyurdu",
+      "sha256": "073a1f762366852cfe937cc8b091bce84342775b3a4bc02c16dcf4a28662d7d3",
+      "expectedId": null
+    },
+    {
+      "id": 4230,
+      "title": "GameStop ikinci el PS5 Pro için 1.400 dolar istiyor",
+      "sha256": "b60760d96a7a46e8e80a897fb9e1fe85852f531dc12c34d6ee79fa266e2a1043",
+      "expectedId": null
+    },
+    {
+      "id": 4229,
+      "title": "League of Legends Worlds marşı için True Damage geri döndü",
+      "sha256": "f4c8fee4bc6accec16df360b70272249ad39c11304d210c30a8f6061905449b8",
+      "expectedId": 115
+    },
+    {
+      "id": 4227,
+      "title": "Amazon'da Samsung 9100 Pro SSD'lerde yüzde 41'e varan indirim",
+      "sha256": "b26567767d476ba297466f7454af7372ca5eef0c921279ee7e8918b30de27e08",
+      "expectedId": null
+    },
+    {
+      "id": 4224,
+      "title": "Apple, iOS 27.2 beta 3 sürümünü geliştiricilere sundu",
+      "sha256": "cb3f2dd0e1718633b2c4b78782cd86f36c0564a9bac91bde75759fdf75c703a5",
+      "expectedId": null
+    },
+    {
+      "id": 4220,
+      "title": "Embark Studios oyunları Chernin Entertainment ile film ve diziye uyarlanıyor",
+      "sha256": "fe626963f3ccc31febf91d045f18e2713fa19597398a4b42c9b49e9797cac017",
+      "expectedId": null
+    },
+    {
+      "id": 4217,
+      "title": "Netflix'te izlenecek animeler listesinde Eczacı Günlükleri ve Black Clover öne çıkıyor",
+      "sha256": "6c78b1718b2428983a24e3ac879171f950d1a6e0c899ffd1726c970756140856",
+      "expectedId": null
+    },
+    {
+      "id": 4216,
+      "title": "Netflix'in East of Eden uyarlamasında Mike Faist: erkek egosu, sevgi üçgenleri ve Spielberg'den öğrenmek",
+      "sha256": "a2b1eac5692dd6269bca42a692558daaae9aec3d4493095e0be99a1c29b31fd5",
+      "expectedId": null
+    },
+    {
+      "id": 4215,
+      "title": "Reacher'ın dördüncü sezonu bitti, Jack Reacher yeni kitapla Ekim ayında dönüyor",
+      "sha256": "d380853db2581bb1ccca60e84338b332d20b0324ed8749cbb014ccecf5aec7b5",
+      "expectedId": null
+    },
+    {
+      "id": 4214,
+      "title": "Prime Video'nun Things We Never Got Over uyarlamasına Sean Teale ve Sarah Jeffery katıldı",
+      "sha256": "7fb3962ca5c9c1e28f656cbd22d311bd30cfd3c394d6b7761134685fda2b567a",
+      "expectedId": null
+    },
+    {
+      "id": 4213,
+      "title": "Windows XP için Pascal destekli topluluk sürücüsü paylaşıldı",
+      "sha256": "2376255b99d5c9f2dd77c4012dcfee84566e4bf9d360523eaed9b7f26b1429e3",
+      "expectedId": null
+    },
+    {
+      "id": 4212,
+      "title": "MSI Codex Z2C oyun bilgisayarı 999 dolara düştü: Ryzen 7 8700F ve RTX 5060 Ti",
+      "sha256": "36d9498c028aec0abec1df25541008eabcc1cf9432db9b79ac2f11cbad3fc500",
+      "expectedId": null
+    },
+    {
+      "id": 4211,
+      "title": "RedMagic 12 Pro+ Geekbench listesinde göründü: tanıtım için 15 Ekim işaret ediliyor",
+      "sha256": "251a9c42b7072d74e15c354ea26cb0cd57ce0936b44080d207d371c47476329f",
+      "expectedId": null
+    },
+    {
+      "id": 4210,
+      "title": "NVIDIA Shield TV Pro fiyatı 100 dolar arttı",
+      "sha256": "3cf59092c670a47cd5cdc68636f85fb31b99b4481fe937fef888765103a7f4f4",
+      "expectedId": null
+    },
+    {
+      "id": 4207,
+      "title": "Windows 11 kurduktan sonra yapılması gereken 15 ayar rehberi",
+      "sha256": "5f6551b3e0385eca68bdd595f497ccebe611f89290e9f6700a7a54f13f83f3e6",
+      "expectedId": null
+    },
+    {
+      "id": 4205,
+      "title": "Google, yapay zekanın ürettiği geçersiz bildirimler yüzünden açık kaynak hata ödül programını askıya aldı",
+      "sha256": "cd0647a7e21eee04b87726ffb55beeebaf67c11133409ff4ca6c6b141cc10d67",
+      "expectedId": null
+    },
+    {
+      "id": 4200,
+      "title": "Bourne üçlemesi Netflix'te tek çatı altında yayınlanmaya başladı",
+      "sha256": "14e6c2927764b1ce2430e2df2d7877a5703e71818efc422e9000e3c0fc8ff47b",
+      "expectedId": null
+    },
+    {
+      "id": 4197,
+      "title": "Denzel Washington'ın The Equalizer filmi Netflix kataloğuna ekleniyor",
+      "sha256": "366eb088ce06a62f5b68cc9fa868bab02d708a471311b8d83925c96d61b9b20b",
+      "expectedId": null
+    },
+    {
+      "id": 4196,
+      "title": "Wind River Netflix kataloğuna eklendi: gecikmiş devam filmi öncesi neo-western",
+      "sha256": "b27daf1e18273d5a789eaede8df40f8c90cf7c107b41b0bdbf4ca80fc8989a29",
+      "expectedId": null
+    },
+    {
+      "id": 4194,
+      "title": "The Witcher 5. sezon için takvim 2027'ye kaydı",
+      "sha256": "8642867e00b0de55f6a6d5177196eebb4b07256c9e500321fad880474b2121fc",
+      "expectedId": null
+    },
+    {
+      "id": 4192,
+      "title": "Netflix, Transformers One'ı Ekim 2026'da kataloguna ekliyor",
+      "sha256": "dd246eabdf8f196e474bddd059f1949c2bcad2926c69106082fc6dbe5462bb89",
+      "expectedId": null
+    },
+    {
+      "id": 4189,
+      "title": "Modlu NVIDIA sürücüsü Windows XP 32 bit'te Pascal kartlara destek getirdi",
+      "sha256": "f225d6c164fbfd9352a53250604985e2d9e347dc61991ebac56d502d9524baf2",
+      "expectedId": null
+    },
+    {
+      "id": 4186,
+      "title": "Minecraft Dungeons 2 incelemesi yayınlandı: Switch 2'de co-op öne çıkıyor ama oyun kusursuz değil",
+      "sha256": "cd238a497307c6518727f66a461631ce495550e9c9004c8844138d7c73f88348",
+      "expectedId": 395525
+    },
+    {
+      "id": 4182,
+      "title": "Battlefield 6 için 1.000.033 numaralı takip yaması yayınlandı",
+      "sha256": "b2997ff412214c547092345ab695261a99bd5148ecdd7b4b90ae8994280514ff",
+      "expectedId": 317407
+    },
+    {
+      "id": 4180,
+      "title": "Battlefield Studios patronu: asla bir rakibin peşinden gitmiyoruz",
+      "sha256": "0d684c965dec1e347f877f4055778d48dff21edb29dedb7bcfb8c65ea41fdb08",
+      "expectedId": 317407
+    },
+    {
+      "id": 4175,
+      "title": "Ad Astra Netflix ABD kataloğuna eklendi",
+      "sha256": "cce4a22f0d8c8de95c614f114bc31ad9eed957535c425c9805fd5bdeb7dc6152",
+      "expectedId": null
+    },
+    {
+      "id": 4174,
+      "title": "Reacher yan dizisi Neagley Prime Video izlenme listesinde zirveye çıktı",
+      "sha256": "3ec69eeab57412eaaf35842362b79cb0d799900fd560616028e49b7b976b2f6f",
+      "expectedId": null
+    },
+    {
+      "id": 4172,
+      "title": "Florence Pugh, Netflix'in East of Eden uyarlamasında Cathy rolünde: Kazan'ın ilk ve tek tercihi olmuş",
+      "sha256": "2edc57aea1f15b68de994970db5336c8795d6e642a2b9ca9a64a47ecf6118106",
+      "expectedId": null
+    },
+    {
+      "id": 4171,
+      "title": "The Terminal List ikinci sezonla ekrana dönüyor",
+      "sha256": "ae3e2dc8e731b7cd3d1924f0002851bba6c98f9e9455c5c2bf345c73f24707b9",
+      "expectedId": null
+    },
+    {
+      "id": 4169,
+      "title": "Russell Crowe'un Unabomber filmi Netflix listesinde zirveye çıktı",
+      "sha256": "890318761cf7475e394b81debebd20f233550a69c18e8feda7960b16ad62ba0c",
+      "expectedId": null
+    },
+    {
+      "id": 4168,
+      "title": "Gigabyte AI TOP 100 B850, RTX 5090'ın yanına iki Radeon AI PRO R9700 ekliyor",
+      "sha256": "660f4ddbb50a218ac61737353e62f98f0aced8653ce79051e0f75db6aa8f07ca",
+      "expectedId": null
+    },
+    {
+      "id": 4167,
+      "title": "İkinci el işlemci alan oyuncunun Valorant hesabı HWID banı yüzünden kapandı",
+      "sha256": "6325356a20560fea9ffd66c190ca83ae6105712a4cc3f81d90c4a2be08dfea61",
+      "expectedId": 126459
+    },
+    {
+      "id": 4164,
+      "title": "Netflix'in dört bölümlük cinayet gizemi küresel zirveye yerleşti",
+      "sha256": "670e7baff52d87b6d3eaa3a10878afb15f92a575533006e948f9d7c0d5345e48",
+      "expectedId": null
+    },
+    {
+      "id": 4163,
+      "title": "İkinci el Ryzen 7 5800X3D alan kullanıcı, önceki sahibinin hilesi yüzünden Valorant'a giremiyor",
+      "sha256": "233ad28e6830b8eb5e38036ce7658b08e73c9d72a380e59e5fc7cf236c17396e",
+      "expectedId": 126459
+    },
+    {
+      "id": 4162,
+      "title": "Wine 11.19 sürümü Wayland renk yönetimi, Unicode geliştirmeleri ve DNS sorgu önbelleğiyle geldi",
+      "sha256": "431deaaf3d67a50767bd3f711bbfc69753b7659aef28884e7994d1384897a3ac",
+      "expectedId": null
+    },
+    {
+      "id": 4161,
+      "title": "Minecraft Dungeons 2, Nintendo Switch eShop listesinde ilk iki sırayı aldı",
+      "sha256": "0eba56e42c466f464d6ad3d1574caf53be10088e46817052f8a2b1350fdcaf8e",
+      "expectedId": 395525
+    },
+    {
+      "id": 4159,
+      "title": "Steam donanım ve yazılım anketi eylül verileri: en popüler ekran kartı RTX 5070 oldu",
+      "sha256": "7c207dab0652335f456799963d203ce68f35ba097653b9871f2af594dbd7d6e3",
+      "expectedId": null
+    },
+    {
+      "id": 4158,
+      "title": "Modcular Minecraft'ı Elden Ring'in içinde çalıştırdı: aktarımda ayrıntı sınırlı",
+      "sha256": "b0255d80f2321442686662bfcfc44b2c5ae7d3e0a327d1cc75020631cb27592f",
+      "expectedId": null
+    },
+    {
+      "id": 4157,
+      "title": "CBS dizisi Tracker 2027'de Netflix'e geliyor",
+      "sha256": "2ea80c300f9d58ee776d1b3dd4f0da50229f1a346174f3a897a6abfabe9620f3",
+      "expectedId": null
+    },
+    {
+      "id": 4155,
+      "title": "Netflix'in hafta sonu film listesinde Matt Damon, Robert Pattinson ve Mike Flanagan öne çıkıyor",
+      "sha256": "759051a0bd2ac698e7ba7d819895a2e6275b6c77deec977ae006e7a9be0e9376",
+      "expectedId": null
+    },
+    {
+      "id": 4154,
+      "title": "Netflix, The Watcher'ın ikinci sezonunu resmen onayladı",
+      "sha256": "4fe06f26af752f9b5302ae73b45b26bacc98738ea7e36021834121f8217f3734",
+      "expectedId": null
+    },
+    {
+      "id": 4153,
+      "title": "Riot, Valorant Champions Shanghai'deki sorunlu masaların Secretlab'den gelmediğini açıkladı",
+      "sha256": "83fac1b10d7457d3007c239e3565a4c0044b281318a40687d2ed45453d209af8",
+      "expectedId": 126459
+    },
+    {
+      "id": 4148,
+      "title": "Crunchyroll ve Netflix'in Ekim 2026 anime listesinde Black Clover dönüşü ve The Vermillion Mask prömiyeri",
+      "sha256": "7833c043a5a3cf154119d91576e4a8123656b764b50e905761835e8ad8c26bbc",
+      "expectedId": null
+    },
+    {
+      "id": 4145,
+      "title": "Toshiba, HDD üretim kapasitesini 2027 mali yılında iki katına çıkaracak",
+      "sha256": "f5e166673af0db2eca431b015a7c4ebb00d9010fda935cf4794bf2bb16cceb20",
+      "expectedId": null
+    },
+    {
+      "id": 4142,
+      "title": "Sony, Michael B. Jordan'lı Battlefield filmi için görüşme masasında",
+      "sha256": "ea05efc38b953b05884ce8f5cfb99e50ebbfde117ed34f1149c6337e54c6e50c",
+      "expectedId": null
+    },
+    {
+      "id": 4141,
+      "title": "Demacia Cup Global Invitational, Worlds'a kalamayan takımları buluşturacak",
+      "sha256": "261cf33d5aa5d750bdfb2ff6eeb0e8ec1d5d68206f0c4e96be375d4b6e95d753",
+      "expectedId": 115
+    },
+    {
+      "id": 4140,
+      "title": "Arc Raiders ücretsiz deneme etkinliği 4 günlük tam erişim sunuyor",
+      "sha256": "f9bbea7d9c650ffdec042d1da14d6c38b2a36387a9e9e984dd04603e45c97495",
+      "expectedId": 185258
+    },
+    {
+      "id": 4137,
+      "title": "JoJo Steel Ball Run uyarlamasında ending geleneği bozuldu, hayranlar tepkili",
+      "sha256": "1ccbb466cb12f7ebbf3e2ef2f35d6f1da281fbdb5760129ab581c8e7fa23c2e6",
+      "expectedId": null
+    },
+    {
+      "id": 4136,
+      "title": "ARC Raiders 8-12 Ekim arasında ücretsiz oynanabilecek",
+      "sha256": "d73ba9d81eb26c7144dea4ac5d58619c92feee16600dc6c6a225a0bf84db52ab",
+      "expectedId": 185258
+    },
+    {
+      "id": 4135,
+      "title": "A Different World, Netflix'te ikinci sezon onayını aldı",
+      "sha256": "e94cc9a628ad80634815e0fb21bc42ab06f1dd76374cafeb4245be92f0c0675c",
+      "expectedId": null
+    },
+    {
+      "id": 4132,
+      "title": "Prime Video'nun The Challenger dizisine altı oyuncu katıldı",
+      "sha256": "2c211cfc3457049c4159999b78efe90ca777e173ef40dc55e9c787d15ee9a47c",
+      "expectedId": null
+    },
+    {
+      "id": 4129,
+      "title": "Middleburg film festivali kapanışını Being Heumann ile yapacak",
+      "sha256": "559fb6d9cd3dbe8ba724ca24225f3e44ea59c21dce36a094a2adbd4f5f1a3a73",
+      "expectedId": null
+    },
+    {
+      "id": 4127,
+      "title": "Mike Tomlin, Minecraft'ta 12 yılı aşkın süredir inşa ettiği şehri paylaştı",
+      "sha256": "a9b4a803bee86ce63b491edfb47d9c39f0ab6eb95e877968841e2ac4f43b31ce",
+      "expectedId": 135400
+    },
+    {
+      "id": 4124,
+      "title": "RTX 4070 Super'de Multi Frame Gen kilidini resmi olmayan yolla açma denemesi",
+      "sha256": "864b1fbc369be5d82c1115f17172dec33df338dc2898a4e8c4612b3e16dd20e6",
+      "expectedId": null
+    },
+    {
+      "id": 4123,
+      "title": "Micron'un DRAM geliri yıllık yüzde 343 arttı",
+      "sha256": "517816239389d95fb211c78b3e56f79d27b091e7d5d3adbd9aeb709cde8abe9f",
+      "expectedId": null
+    },
+    {
+      "id": 4120,
+      "title": "RTX 4090'da yeni yanma vakası: resmi adaptör de zarar gördü",
+      "sha256": "a2595510025b8b8acc00fc2806860e1ed958612f92e4b0ec842d998486b52d1b",
+      "expectedId": null
+    },
+    {
+      "id": 4119,
+      "title": "Netflix'in East of Eden finali: Cathy'nin seçimi, ikizlerin kaderi ve timshel'in anlamı",
+      "sha256": "6486f9df6df2ccc24b534e9c9a4fc8d21553f41429546fc47cb860907cbf0b50",
+      "expectedId": null
+    },
+    {
+      "id": 4118,
+      "title": "HyperX Omen 15 incelemesi: sessiz ve serin çalışan 165 Hz oyun bilgisayarı",
+      "sha256": "1f89a28a3457d4565ee8ac5e9009f92b892a37d3222d57dce8b71e84142747ef",
+      "expectedId": null
+    },
+    {
+      "id": 4117,
+      "title": "Framework, AMD Ryzen AI Max+ Pro 495'li masaüstü modelinde ilk partiyi saatler içinde tüketti",
+      "sha256": "bcbbf1ad270bef602aa7735742c8981d1bf6dc1b452cdb4c4bd5ee1237fbbf70",
+      "expectedId": null
+    },
+    {
+      "id": 4116,
+      "title": "Riot kurucu ortağına göre 2XKO için aylık yüz binlerce, hatta milyonlarca aktif oyuncu gerekiyordu",
+      "sha256": "9f6d94564e395039486550695089063d478d734cd13ed47c0eaf03528451fd1a",
+      "expectedId": null
+    },
+    {
+      "id": 4115,
+      "title": "Riftbound Radiance tanıtımında Jarvan IV kartı: Martial Paragon eşya temasıyla geldi",
+      "sha256": "275bf01a46735be34bfdb02196c15a4a2dab35829d74c006ade1c651c2ab8b46",
+      "expectedId": null
+    },
+    {
+      "id": 4114,
+      "title": "Florence Pugh'lı East of Eden Netflix'te yayınlandı, Rotten Tomatoes skoru yüksek başladı",
+      "sha256": "8c9cc272c14d4a0dd9880032c70cb146b39ddd3665a7a1845a223030e14b1a9f",
+      "expectedId": null
+    },
+    {
+      "id": 4112,
+      "title": "Arc Raiders'ta hilecilere karşı daha sert ban dönemi: uyarı yok, ikinci şans yok",
+      "sha256": "7bd64d47a399766164b809a2dfa4aa6c66d6bd6ad4ee63ce46fa2d9a434ea93f",
+      "expectedId": 185258
+    },
+    {
+      "id": 4109,
+      "title": "Samsung Galeri uygulamasına Google ile yedekleme desteği geldi",
+      "sha256": "457a7bdd51b17ec99a4ba31e8ff404c55321e1438ddf1f33e5ac0a81d4e39c25",
+      "expectedId": null
+    },
+    {
+      "id": 4107,
+      "title": "Graves, Riftbound kart oyununda şampiyon birimi olarak geliyor",
+      "sha256": "7ad6c72fbc058840e79193678249c6ca4ae63a4d7c276996fe50dfe0abcd7269",
+      "expectedId": null
+    },
+    {
+      "id": 4106,
+      "title": "WhatsApp Android'de alt menüdeki yazı etiketleri kaldırılıyor",
+      "sha256": "694ef0427d2a4da13e8ce651f679a8d8bc5aaa21fcf794b3989cb9bb7fdabbe9",
+      "expectedId": null
+    },
+    {
+      "id": 4105,
+      "title": "KPop Demon Hunters 2 için sinema vizyonu sinyali: Netflix geniş gösterim istiyor",
+      "sha256": "3c0d8a780baa8c122080b9af063001c7fd5130abba5efe75bdb08ba0cb161ce2",
+      "expectedId": null
+    },
+    {
+      "id": 4104,
+      "title": "The Night Agent final sezonu için çekimler tamamlandı",
+      "sha256": "bbadd38dd8b672bf312cf42a56a4eb45f7cb5b12b73e493d9b8a649a39313030",
+      "expectedId": null
+    },
+    {
+      "id": 4103,
+      "title": "Netflix yönetiminden büyüme itirafı: Ted Sarandos \"istediğim hızda büyümüyoruz\" dedi",
+      "sha256": "042368be2a58cc6de8077a03e83ce8b3d109678fbd36533713760f909fb6e50c",
+      "expectedId": null
+    },
+    {
+      "id": 4102,
+      "title": "Harlan Coben, Netflix dizisi Myron Bolitar'da Reacher ve Bosch etkisini anlattı",
+      "sha256": "884c8ad1697fdc7d1fc912b264c86b83f46459d754167d3007c861f92370d6f6",
+      "expectedId": null
+    },
+    {
+      "id": 4100,
+      "title": "AMD Adrenalin 26.9.2 yayınlandı: altı yeni oyun için destek geldi",
+      "sha256": "90b6d17e009af678255bdc11ce8c10d36da2900fc6b99d0e7c4d6fa0fe2a2cf9",
+      "expectedId": null
+    },
+    {
+      "id": 4099,
+      "title": "AMD Venice işlemcilerde 2027 stokları tükendi, 2028 siparişleri başlıyor",
+      "sha256": "6ce438c643ad75245bcda77ee96f3cde94351d91fdb7cca88addfa2b61d8c682",
+      "expectedId": null
+    },
+    {
+      "id": 4096,
+      "title": "ASRock Industrial, Intel Core Series 3 tabanlı endüstriyel kenar bilişim platformlarını duyurdu",
+      "sha256": "a9a019debb82e6e69ef1c95e32244bef3f82b9d28ffc7d363726d25d487e0ac8",
+      "expectedId": null
+    },
+    {
+      "id": 4093,
+      "title": "İQOO Pad Ultra tanıtıldı: 5,74 mm incelik ve 165 Hz OLED ekran",
+      "sha256": "57f0d980270f4d0114460f7b876e0e87f082c0443e1357bb95c5cdc7ce688221",
+      "expectedId": null
+    },
+    {
+      "id": 4092,
+      "title": "Minisforum AtomMan G1 Pro-89A6 duyuruldu: RX 9060 XT ve Ryzen 9 8945HX",
+      "sha256": "186b1797432b1fceebbf7082717b5766ec39fffa28c15b5b4b6795b2594fbca1",
+      "expectedId": null
+    }
+  ],
+  "notes": {
+    "4107": "Physical tabletop card game Riftbound, not League of Legends video game.",
+    "4115": "Physical tabletop card game Riftbound, not League of Legends video game.",
+    "4142": "Film adaptation of Battlefield franchise, no particular game specified.",
+    "4158": "Minecraft inside Elden Ring: two-game mod topic.",
+    "4180": "Body frames studio interview around Battlefield 6; counted eligible.",
+    "4220": "Two-game adaptations, no single primary game.",
+    "4306": "GTA VI merchandise/packaging context, counted eligible consistently with game-related news."
+  }
+}
