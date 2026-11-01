@@ -1,0 +1,2502 @@
+{
+  "selectedAt": "2026-11-01T21:38:16.398217+00:00",
+  "seed": "b1e137f4b90852f3215452a74b3784ec",
+  "selection": "First 100 by SHA256(seed:postId) from published Oyun Haberleri after prior-use exclusions; no replacement",
+  "poolCount": 180,
+  "eligiblePoolCount": 115,
+  "excludedIds": [
+    34,
+    35,
+    865,
+    866,
+    867,
+    952,
+    956,
+    957,
+    958,
+    1824,
+    1829,
+    2094,
+    2095,
+    2459,
+    2460,
+    2531,
+    2532,
+    2533,
+    2534,
+    2717,
+    2777,
+    2778,
+    2779,
+    2780,
+    2877,
+    2878,
+    2879,
+    2880,
+    3500,
+    3576,
+    3736,
+    3738,
+    3838,
+    3844,
+    3848,
+    3862,
+    3876,
+    3910,
+    3934,
+    3977,
+    3983,
+    4043,
+    4092,
+    4093,
+    4096,
+    4099,
+    4100,
+    4102,
+    4103,
+    4104,
+    4105,
+    4106,
+    4107,
+    4109,
+    4112,
+    4114,
+    4115,
+    4116,
+    4117,
+    4118,
+    4119,
+    4120,
+    4123,
+    4124,
+    4127,
+    4129,
+    4131,
+    4132,
+    4134,
+    4135,
+    4136,
+    4137,
+    4138,
+    4139,
+    4140,
+    4141,
+    4142,
+    4145,
+    4148,
+    4153,
+    4154,
+    4155,
+    4157,
+    4158,
+    4159,
+    4161,
+    4162,
+    4163,
+    4164,
+    4165,
+    4167,
+    4168,
+    4169,
+    4171,
+    4172,
+    4174,
+    4175,
+    4180,
+    4182,
+    4185,
+    4186,
+    4189,
+    4190,
+    4192,
+    4194,
+    4196,
+    4197,
+    4200,
+    4202,
+    4203,
+    4204,
+    4205,
+    4206,
+    4207,
+    4209,
+    4210,
+    4211,
+    4212,
+    4213,
+    4214,
+    4215,
+    4216,
+    4217,
+    4220,
+    4224,
+    4225,
+    4227,
+    4228,
+    4229,
+    4230,
+    4232,
+    4233,
+    4234,
+    4235,
+    4236,
+    4238,
+    4239,
+    4240,
+    4241,
+    4245,
+    4246,
+    4247,
+    4249,
+    4250,
+    4256,
+    4257,
+    4258,
+    4270,
+    4271,
+    4272,
+    4273,
+    4274,
+    4275,
+    4276,
+    4277,
+    4278,
+    4279,
+    4280,
+    4281,
+    4282,
+    4283,
+    4284,
+    4285,
+    4286,
+    4287,
+    4289,
+    4290,
+    4291,
+    4292,
+    4293,
+    4294,
+    4295,
+    4296,
+    4297,
+    4298,
+    4299,
+    4300,
+    4301,
+    4302,
+    4303,
+    4304,
+    4305,
+    4306,
+    4307,
+    4308,
+    4309,
+    4310,
+    4311,
+    4312,
+    4313,
+    4314,
+    4315,
+    4316,
+    4317,
+    4318,
+    4319,
+    4320,
+    4321,
+    4322,
+    4323,
+    4324,
+    4332,
+    4445,
+    4446,
+    4447,
+    4448,
+    4449,
+    4450,
+    4451,
+    4452,
+    4453,
+    4454,
+    4455,
+    4456,
+    4457,
+    4458,
+    4459,
+    4460,
+    4461,
+    4462,
+    4463,
+    4464,
+    4465,
+    4466,
+    4467,
+    4468,
+    4469,
+    4470,
+    4471,
+    4472,
+    4473,
+    4474,
+    4475,
+    4476,
+    4477,
+    4478,
+    4479,
+    4480,
+    4481,
+    4482,
+    4483,
+    4484,
+    4485,
+    4486,
+    4487,
+    4488,
+    4489,
+    4490,
+    4491,
+    4492,
+    4493,
+    4494,
+    4495,
+    4496,
+    4497,
+    4498,
+    4499,
+    4500,
+    4501,
+    4502,
+    4503,
+    4504,
+    4505,
+    4506,
+    4507,
+    4508,
+    4509,
+    4510,
+    4511,
+    4512
+  ],
+  "sampleIds": [
+    4416,
+    4377,
+    4380,
+    4412,
+    4358,
+    4328,
+    4370,
+    4371,
+    4365,
+    4337,
+    4401,
+    4388,
+    4414,
+    4344,
+    4422,
+    4359,
+    4366,
+    4331,
+    4348,
+    4389,
+    4415,
+    4378,
+    4432,
+    4343,
+    4351,
+    4335,
+    4394,
+    4338,
+    4434,
+    4383,
+    4430,
+    4427,
+    4349,
+    4436,
+    4386,
+    4367,
+    4423,
+    4413,
+    4441,
+    4341,
+    4391,
+    4342,
+    4381,
+    4396,
+    4438,
+    4421,
+    4399,
+    4355,
+    4339,
+    4373,
+    4368,
+    4429,
+    4376,
+    4362,
+    4329,
+    4411,
+    4409,
+    4384,
+    4387,
+    4440,
+    4442,
+    4405,
+    4410,
+    4336,
+    4406,
+    4403,
+    4424,
+    4352,
+    4404,
+    4375,
+    4443,
+    4345,
+    4372,
+    4407,
+    4390,
+    4420,
+    4417,
+    4330,
+    4354,
+    4382,
+    4357,
+    4369,
+    4364,
+    4363,
+    4346,
+    4400,
+    4435,
+    4353,
+    4356,
+    4333,
+    4397,
+    4334,
+    4398,
+    4361,
+    4418,
+    4433,
+    4439,
+    4408,
+    4444,
+    4426
+  ],
+  "frozenAt": "2026-11-01T21:44:52.471850+00:00",
+  "sourceCommit": "fa24095ad54a5dabf97c523e82693865be9f197a",
+  "engineSourceHash": "fd597d7900daed6551bda7a3ec9f5e7932b81000aaac991ad54aacf3d8f7841a",
+  "labeler": "One assistant reviewer, article text and independent provider metadata, before detector execution",
+  "goldLookupRequests": 82,
+  "categoryPolicy": {
+    "single": "One game: release/port/making-of/support/sales; a numbered name alone is not a sequel-news category. Named remasters and bundles require that exact identity.",
+    "dlc": "Separately named paid package/expansion. Base-game substitution is incorrect.",
+    "update": "Patch, season, free live-service scenario or gameplay event. Target is the game receiving it, not a new installment.",
+    "sequel": "Announcement, development or launch specifically concerning a new sequel. Unconfirmed project identity can require no card.",
+    "comparison": "Multiple games compared, ranked, bundled in a news roundup or given comparable coverage; no single card.",
+    "industry": "Company, hardware, storefront, account service or industry policy; no single card."
+  },
+  "articles": [
+    {
+      "id": 4416,
+      "title": "We Were Here Tomorrow 1.1.2 çıktı: Siyah ekran ve ilerleme kilitleri düzeltildi",
+      "url": "https://arenaturka.com/we-were-here-tomorrow-1-1-2-cikti-siyah-ekran-ve-ilerleme-kilitleri-duzeltildi",
+      "articleHash": "b5274156327a4531b582cbebe4a27f51851c5b3028d65befd735d83698a39a8d",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "We Were Here Tomorrow",
+      "expectedIds": [
+        393015
+      ],
+      "reason": "1.1.2 yaması",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 393015,
+        "name": "We Were Here Tomorrow",
+        "url": "https://www.igdb.com/games/we-were-here-tomorrow",
+        "type": "Main Game",
+        "developers": [
+          "Total Mayhem Games"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4377,
+      "title": "Wo Long 2 alpha sonrası savuşturmayı kolaylaştıracak, PC sorunlarına da eğiliyor",
+      "url": "https://arenaturka.com/wo-long-2-alpha-sonrasi-savusturmayi-kolaylastiracak-pc-sorunlarina-da-egiliyor",
+      "articleHash": "fd38ac38b4e1651d03d6cf789fbc779cb97103ff789ef2d133b355e5ad76cb68",
+      "category": "sequel",
+      "eligible": true,
+      "expectedName": "Wo Long 2: Wings of Ember",
+      "expectedIds": [
+        405070
+      ],
+      "reason": "Devam oyununun alpha geliştirme geri bildirimleri",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 405070,
+        "name": "Wo Long 2: Wings of Ember",
+        "url": "https://www.igdb.com/games/wo-long-2-wings-of-ember",
+        "type": "Main Game",
+        "developers": [
+          "Team NINJA"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4380,
+      "title": "Romancing SaGa 2 bir milyonu geçti; seri 29 yıl sonra bu eşiğe döndü",
+      "url": "https://arenaturka.com/romancing-saga-2-bir-milyonu-gecti-seri-29-yil-sonra-bu-esige-dondu",
+      "articleHash": "bc47b58bb0f3b0aebdd188869be5fcf540fdc5481bef3ae48b9a61984892e6b6",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Romancing SaGa 2: Revenge of the Seven",
+      "expectedIds": [
+        306154
+      ],
+      "reason": "Remake satış kilometre taşı",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 306154,
+        "name": "Romancing SaGa 2: Revenge of the Seven",
+        "url": "https://www.igdb.com/games/romancing-saga-2-revenge-of-the-seven",
+        "type": "Remake",
+        "developers": [
+          "Square Enix Creative Studio 2",
+          "Xeen"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4412,
+      "title": "Xbox’ta 26–30 Ekim: The Wolf Among Us dönüyor, üç oyun Game Pass listesinde",
+      "url": "https://arenaturka.com/xbox-ta-26-30-ekim-the-wolf-among-us-donuyor-uc-oyun-game-pass-listesinde",
+      "articleHash": "3a3227ffe0a1dcb55c34b4e46c19c3833d0f876e7b0106bd9932c14fc1e52403",
+      "category": "comparison",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Haftalık çok oyunlu çıkış listesi",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4358,
+      "title": "Zula 1.92 çıktı: Arena’da takıma puan bağışı, çarkta kazanan bilgisi geliyor",
+      "url": "https://arenaturka.com/zula-1-92-cikti-arena-da-takima-puan-bagisi-carkta-kazanan-bilgisi-geliyor",
+      "articleHash": "d2bfa8033d6eab0c72b6ac08f2a8951079c0526eb7da65a457307982863b53a1",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Zula",
+      "expectedIds": [
+        38029
+      ],
+      "reason": "1.92 yaması",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 38029,
+        "name": "Zula",
+        "url": "https://www.igdb.com/games/zula",
+        "type": "Main Game",
+        "developers": [],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4328,
+      "title": "Game Pass ekim listesini açıkladı: Final Fantasy VII Remake 29 Ekim’de geliyor",
+      "url": "https://arenaturka.com/game-pass-ekim-listesini-acikladi-final-fantasy-vii-remake-29-ekim-de-geliyor",
+      "articleHash": "3ed025554644007fad2138fa8141dba021f1b142f22f094629cfb0abc60b4537",
+      "category": "comparison",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Çok oyunlu Game Pass listesi",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4370,
+      "title": "Lara Croft’un yeni kıyafeti önce gerçekte dikildi: Legacy of Atlantis tasarımı anlatıldı",
+      "url": "https://arenaturka.com/lara-croft-un-yeni-kiyafeti-once-gercekte-dikildi-legacy-of-atlantis-tasarimi-anlatildi",
+      "articleHash": "0cc52744dcd5d52f10d23516a71a58b41f94aa751aab856b3504ba67b6f75cd4",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Tomb Raider: Legacy of Atlantis",
+      "expectedIds": [
+        381235
+      ],
+      "reason": "Remake yapım süreci",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 381235,
+        "name": "Tomb Raider: Legacy of Atlantis",
+        "url": "https://www.igdb.com/games/tomb-raider-legacy-of-atlantis",
+        "type": "Remake",
+        "developers": [
+          "Crystal Dynamics",
+          "Flying Wild Hog"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4371,
+      "title": "Hearts of Iron IV Romanya paketini anlattı: hızlı sanayi mi, uzun vadeli tarım mı?",
+      "url": "https://arenaturka.com/hearts-of-iron-iv-romanya-paketini-anlatti-hizli-sanayi-mi-uzun-vadeli-tarim-mi",
+      "articleHash": "48c5c3511eafd4e4484bb27036426c7be690ecdae9b0bb9d8ed6114fd91ca038",
+      "category": "dlc",
+      "eligible": true,
+      "expectedName": "Hearts of Iron IV: Romania Focus Pack",
+      "expectedIds": [],
+      "reason": "Ayrı ülke içerik paketi",
+      "identityResolution": "unresolved_after_manual_igdb_queries"
+    },
+    {
+      "id": 4365,
+      "title": "Nurse Harrow, Deadlock’a katıldı: City Never Sleeps kadrosu tamamlandı",
+      "url": "https://arenaturka.com/nurse-harrow-deadlock-a-katildi-city-never-sleeps-kadrosu-tamamlandi",
+      "articleHash": "555f389871af9971224cd303330a2e773b435f8fa0be0e80fc103465bb19048a",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Deadlock",
+      "expectedIds": [
+        301298
+      ],
+      "reason": "Valve oyununa yeni kahraman",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 301298,
+        "name": "Deadlock",
+        "url": "https://www.igdb.com/games/deadlock--2",
+        "type": "Main Game",
+        "developers": [
+          "Valve"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4337,
+      "title": "Shrek 2 Remastered 10 Kasım’da geliyor: dört kişilik maceraya çevrimiçi co-op ekleniyor",
+      "url": "https://arenaturka.com/shrek-2-remastered-10-kasim-da-geliyor-dort-kisilik-maceraya-cevrimici-co-op-ekleniyor",
+      "articleHash": "37d13eb4c0d35a60a3f74120a9622cdd3ea424ec5a8eb8e9ec7a743cd77331e9",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Shrek 2 Remastered",
+      "expectedIds": [
+        424208
+      ],
+      "reason": "Özgün Shrek 2 değil, remaster çıkışı",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 424208,
+        "name": "Shrek 2 Remastered",
+        "url": "https://www.igdb.com/games/shrek-2-remastered",
+        "type": "Remaster",
+        "developers": [
+          "Aspyr Media"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4401,
+      "title": "Shadow of the Tomb Raider Switch 2’ye geldi; yedi DLC mezarı da pakette",
+      "url": "https://arenaturka.com/shadow-of-the-tomb-raider-switch-2-ye-geldi-yedi-dlc-mezari-da-pakette",
+      "articleHash": "36e7d97153578cc591c36062a0b8a55cef0f795cdbaf784eb253081908d5a6b6",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Shadow of the Tomb Raider: Definitive Edition",
+      "expectedIds": [
+        123051
+      ],
+      "reason": "Paket sürüm portu, standart sürüm kabul edilmez",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 123051,
+        "name": "Shadow of the Tomb Raider: Definitive Edition",
+        "url": "https://www.igdb.com/games/shadow-of-the-tomb-raider-definitive-edition",
+        "type": "Bundle",
+        "developers": [
+          "Eidos Montréal"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4388,
+      "title": "ESO’da Greymoor temel oyuna katıldı; iki zindanın tek kişilik sürümü açıldı",
+      "url": "https://arenaturka.com/eso-da-greymoor-temel-oyuna-katildi-iki-zindanin-tek-kisilik-surumu-acildi",
+      "articleHash": "8042c56b013f349bfffead71e1af97ef96381991a889d0d2e647dccb9d13ebd4",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "The Elder Scrolls Online",
+      "expectedIds": [
+        1081
+      ],
+      "reason": "Birden fazla eski DLC'nin temel oyuna dahil edilmesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 1081,
+        "name": "The Elder Scrolls Online",
+        "url": "https://www.igdb.com/games/the-elder-scrolls-online",
+        "type": "Main Game",
+        "developers": [
+          "ZeniMax Online Studios"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4414,
+      "title": "AION 2’nin Avrupa sunucularındaki 25 Ekim bakımı tamamlandı",
+      "url": "https://arenaturka.com/aion-2-avrupa-sunuculari-25-ekim-de-bakima-giriyor-turkiye-saatiyle-03-30-06-00",
+      "articleHash": "808ab04402d2526d7f078160f057fede70c5a54839e078a2d27c32b886be8d3b",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Aion 2",
+      "expectedIds": [
+        117297
+      ],
+      "reason": "Sunucu bakımının tamamlanması, oyun içeriği güncellemesi değil",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 117297,
+        "name": "Aion 2",
+        "url": "https://www.igdb.com/games/aion-2",
+        "type": "Main Game",
+        "developers": [
+          "NC"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4344,
+      "title": "AMD FSR 4.1, Xbox Series X ve S’e geliyor; ilk durak Xbox Ally",
+      "url": "https://arenaturka.com/amd-fsr-4-1-xbox-series-x-ve-s-e-geliyor-ilk-durak-xbox-ally",
+      "articleHash": "0df41561ce0781de03ce93649b2fd3e84b25ec8fa4484c4f7085bb60065fa07d",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "AMD ve Xbox görüntü teknolojisi",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4422,
+      "title": "War Thunder’da DIRCM değişiyor: Tek karıştırıcı aynı anda tek füzeye odaklanacak",
+      "url": "https://arenaturka.com/war-thunder-da-dircm-degisiyor-tek-karistirici-ayni-anda-tek-fuzeye-odaklanacak",
+      "articleHash": "7e08a08b0553a60f1687e167158c9d8bf9f1272ce115a8f2065133515d574695",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "War Thunder",
+      "expectedIds": [
+        2165
+      ],
+      "reason": "DIRCM mekanik güncellemesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 2165,
+        "name": "War Thunder",
+        "url": "https://www.igdb.com/games/war-thunder",
+        "type": "Main Game",
+        "developers": [
+          "Gaijin Entertainment"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4359,
+      "title": "Crimson Desert Twitch Drops takvimi açıklandı: ikinci hafta DLC sahiplerine özel",
+      "url": "https://arenaturka.com/crimson-desert-twitch-drops-takvimi-aciklandi-ikinci-hafta-dlc-sahiplerine-ozel",
+      "articleHash": "b5d538c0eaff2eea4a462efb784d883a53cbb5488aed5a1d4ca91dc831333c28",
+      "category": "dlc",
+      "eligible": true,
+      "expectedName": "Crimson Desert: Charting the Unknown",
+      "expectedIds": [
+        416102
+      ],
+      "reason": "Genişleme çıkışının kampanyası; ana oyun ödülleri ikincil",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 416102,
+        "name": "Crimson Desert: Charting the Unknown",
+        "url": "https://www.igdb.com/games/crimson-desert-charting-the-unknown",
+        "type": "Expansion",
+        "developers": [
+          "Pearl Abyss"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4366,
+      "title": "Knight Online’a özel tuş ataması geldi; ayarlar bilgisayarda saklanıyor",
+      "url": "https://arenaturka.com/knight-online-a-ozel-tus-atamasi-geldi-ayarlar-bilgisayarda-saklaniyor",
+      "articleHash": "07983ce52c2c7a53820e5885475784e8ed22bfbc7bb9e1d847cd1f911fa29736",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Knight Online",
+      "expectedIds": [
+        19795
+      ],
+      "reason": "Tuş ataması güncellemesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 19795,
+        "name": "Knight Online",
+        "url": "https://www.igdb.com/games/knight-online",
+        "type": "Main Game",
+        "developers": [
+          "MGAME Corporation",
+          "Noah System"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4331,
+      "title": "Cyberpunk 2077’nin ücretsiz 2.5 güncellemesi çıktı: yeni chrome, çift silah",
+      "url": "https://arenaturka.com/cyberpunk-2077-nin-ucretsiz-2-5-guncellemesi-22-ekim-de-geliyor-yeni-chrome-cift-silah",
+      "articleHash": "7742722f3549d7c08c3a8016effcad0bca1100bdcaf90f9f83e359e95b0d9e13",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Cyberpunk 2077",
+      "expectedIds": [
+        1877
+      ],
+      "reason": "Ücretsiz 2.5 yaması",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 1877,
+        "name": "Cyberpunk 2077",
+        "url": "https://www.igdb.com/games/cyberpunk-2077",
+        "type": "Main Game",
+        "developers": [
+          "CD Projekt RED"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4348,
+      "title": "Hell Clock 2.1 çıktı: Journey of Miracles sezonu takvimden kurtarıyor",
+      "url": "https://arenaturka.com/hell-clock-2-1-cikti-journey-of-miracles-sezonu-takvimden-kurtariyor",
+      "articleHash": "5220aeec368bd38417229b22a62652800647a2cd13beb2d6afd099b1ab7e5518",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Hell Clock",
+      "expectedIds": [
+        324256
+      ],
+      "reason": "Ücretsiz 2.1 yaması",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 324256,
+        "name": "Hell Clock",
+        "url": "https://www.igdb.com/games/hell-clock",
+        "type": "Main Game",
+        "developers": [
+          "Rogue Snail"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4389,
+      "title": "War Thunder büyük finalleri bugün başlıyor; Twitch Drops üç hafta sonuna yayıldı",
+      "url": "https://arenaturka.com/war-thunder-buyuk-finalleri-bugun-basliyor-twitch-drops-uc-hafta-sonuna-yayildi",
+      "articleHash": "92827a9477e0497b0386bde5e7874776b1071c79892993b21f6aab9aa03656ee",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "War Thunder",
+      "expectedIds": [
+        2165
+      ],
+      "reason": "Tek oyunun espor finalleri",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 2165,
+        "name": "War Thunder",
+        "url": "https://www.igdb.com/games/war-thunder",
+        "type": "Main Game",
+        "developers": [
+          "Gaijin Entertainment"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4415,
+      "title": "AION 2’de Ludra 4 Kasım’da dönüyor: Normal için 2800, zor için 3000 eşya seviyesi",
+      "url": "https://arenaturka.com/aion-2-de-ludra-4-kasim-da-donuyor-normal-icin-2800-zor-icin-3000-esya-seviyesi",
+      "articleHash": "095208eee161071bcc4ea338e7db76bd2f76f7216275fe73a5ac9b5847301772",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Aion 2",
+      "expectedIds": [
+        117297
+      ],
+      "reason": "Ludra içerik ve etkinlik güncellemesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 117297,
+        "name": "Aion 2",
+        "url": "https://www.igdb.com/games/aion-2",
+        "type": "Main Game",
+        "developers": [
+          "NC"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4378,
+      "title": "WoW Forever’a RP-PvP geliyor; isim rezervasyonu 27 Ekim’de açılıyor",
+      "url": "https://arenaturka.com/wow-forever-a-rp-pvp-geliyor-isim-rezervasyonu-27-ekim-de-aciliyor",
+      "articleHash": "83c929c3ec017964d26c4a92ea84b23e56cb2c15eda014bae3fa7c957b99093b",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "World of Warcraft: Forever",
+      "expectedIds": [
+        417650
+      ],
+      "reason": "Forever sürümüne yeni sunucu kuralı; ana WoW değil",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 417650,
+        "name": "World of Warcraft: Forever",
+        "url": "https://www.igdb.com/games/world-of-warcraft-forever",
+        "type": "Port",
+        "developers": [
+          "Blizzard Entertainment"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4432,
+      "title": "AION 2’de günlük Shugo anahtarları ve Nightmare biletleri eksik kaldı; NC inceliyor",
+      "url": "https://arenaturka.com/aion-2-de-gunluk-shugo-anahtarlari-ve-nightmare-biletleri-eksik-kaldi-nc-inceliyor",
+      "articleHash": "ba82f7061834a9fc8b0605e202306a8da16b9d3d10dff175c6b8a9a475800bde",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Aion 2",
+      "expectedIds": [
+        117297
+      ],
+      "reason": "Günlük ödül arızası, yayımlanmış yama yok",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 117297,
+        "name": "Aion 2",
+        "url": "https://www.igdb.com/games/aion-2",
+        "type": "Main Game",
+        "developers": [
+          "NC"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4343,
+      "title": "Final Fantasy Resonance’ın Visions sistemi: Cloud’u seçince savaş planı da değişiyor",
+      "url": "https://arenaturka.com/final-fantasy-resonance-in-visions-sistemi-cloud-u-secince-savas-plani-da-degisiyor",
+      "articleHash": "bc49d4eb7f43b389fb3d98e48c1e2c8764919669a53c85129249511149dfdfc5",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Final Fantasy Resonance",
+      "expectedIds": [
+        405454
+      ],
+      "reason": "Yeni oyunun Visions sistemi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 405454,
+        "name": "Final Fantasy Resonance",
+        "url": "https://www.igdb.com/games/final-fantasy-resonance",
+        "type": "Remake",
+        "developers": [
+          "Lancarse",
+          "Square Enix Creative Studio 5"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4351,
+      "title": "Xbox, Game Pass olmadan saatlik bulut oyun paketlerini test ediyor",
+      "url": "https://arenaturka.com/xbox-game-pass-olmadan-saatlik-bulut-oyun-paketlerini-test-ediyor",
+      "articleHash": "0b6b6cfe6e43d4743f78c5e1ae3be8d8e9f679dbf6bbe120c8bdc8c526f40e74",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Bulut abonelik hizmeti",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4335,
+      "title": "FC 27’de Archetype puanları yeniden dağıtılacak: seviye ve toplam AP korunuyor",
+      "url": "https://arenaturka.com/fc-27-de-archetype-puanlari-yeniden-dagitilacak-seviye-ve-toplam-ap-korunuyor",
+      "articleHash": "091c4bea6f90a981dbccf336dec2a1f912c0688a8f739d8cdbf7472901d40c21",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "EA Sports FC 27",
+      "expectedIds": [
+        408819
+      ],
+      "reason": "Archetype puanlarının yeniden dağıtılması",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 408819,
+        "name": "EA Sports FC 27",
+        "url": "https://www.igdb.com/games/ea-sports-fc-27",
+        "type": "Main Game",
+        "developers": [
+          "EA Vancouver"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4394,
+      "title": "Steam Kişisel Takvim deneme aşamasından çıktı; sıradaki sekiz haftayı oyunlara ayırıyor",
+      "url": "https://arenaturka.com/steam-kisisel-takvim-deneme-asamasindan-cikti-siradaki-sekiz-haftayi-oyunlara-ayiriyor",
+      "articleHash": "c2106a9669563f0858fa8eb129ddbee57ddf371f116b0d38ff18a849eaeec9d1",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Steam mağaza özelliği",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4338,
+      "title": "Planet Zoo 2’de kayıt ve borç hataları için düzeltme hazırlanıyor",
+      "url": "https://arenaturka.com/planet-zoo-2-de-kayit-ve-borc-hatalari-icin-duzeltme-hazirlaniyor",
+      "articleHash": "6b5de939fb284dd907dad9f083b492d394c9432b9d0204efab04de2aecb444e5",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Planet Zoo 2",
+      "expectedIds": [
+        402959
+      ],
+      "reason": "Hata düzeltme planı",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 402959,
+        "name": "Planet Zoo 2",
+        "url": "https://www.igdb.com/games/planet-zoo-2",
+        "type": "Main Game",
+        "developers": [
+          "Frontier Developments"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4434,
+      "title": "ExileCon ana sunumu Türkiye’de 7 Kasım 00.00’da: PoE 1 ve 2 için iki saatlik yayın",
+      "url": "https://arenaturka.com/exilecon-ana-sunumu-turkiye-de-7-kasim-00-00-da-poe-1-ve-2-icin-iki-saatlik-yayin",
+      "articleHash": "639abd331dfad31bb1382861edba9a6f57f582c2a8626acc347aadfcc9bb6665",
+      "category": "comparison",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "İki Path of Exile oyununun ortak sunumu",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4383,
+      "title": "Cult of the Lamb Switch 2 sürümü çıktı; mevcut oyunculara ücretsiz yükseltme",
+      "url": "https://arenaturka.com/cult-of-the-lamb-switch-2-surumu-cikti-mevcut-oyunculara-ucretsiz-yukseltme",
+      "articleHash": "6a17fc6325c2bf08516cf460560f658f4a5b85026efce540530ba44ff77089ed",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Cult of the Lamb",
+      "expectedIds": [
+        165351
+      ],
+      "reason": "Aynı oyunun ücretsiz Switch 2 yükseltmesi; ayrı adlandırılmış hikaye/remaster değil",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 165351,
+        "name": "Cult of the Lamb",
+        "url": "https://www.igdb.com/games/cult-of-the-lamb",
+        "type": "Main Game",
+        "developers": [
+          "Massive Monster"
+        ],
+        "first_release_date": 1660176000
+      }
+    },
+    {
+      "id": 4430,
+      "title": "Tomb Raider 30. yıl fragmanı geldi: Legacy of Atlantis, Lara’yı eski rotasına döndürüyor",
+      "url": "https://arenaturka.com/tomb-raider-30-yil-fragmani-geldi-legacy-of-atlantis-lara-yi-eski-rotasina-donduruyor",
+      "articleHash": "3a93bc7df301c29e7bacf0f94f9d70387ed066d25420d3a608a76e1ea09f2b69",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Tomb Raider: Legacy of Atlantis",
+      "expectedIds": [
+        381235
+      ],
+      "reason": "Remake fragmanı",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 381235,
+        "name": "Tomb Raider: Legacy of Atlantis",
+        "url": "https://www.igdb.com/games/tomb-raider-legacy-of-atlantis",
+        "type": "Remake",
+        "developers": [
+          "Crystal Dynamics",
+          "Flying Wild Hog"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4427,
+      "title": "Pocketpair açıkladı: Side by Side, Palworld’ün 1.1 güncellemesi",
+      "url": "https://arenaturka.com/pocketpair-acikladi-side-by-side-palworld-un-1-1-guncellemesi",
+      "articleHash": "4b01a565b1c66410ef214b38b48b4e3c7b73fc55dc8a17d0a6fc7a184a0b44d2",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Palworld",
+      "expectedIds": [
+        151665
+      ],
+      "reason": "Side by Side açıkça 1.1 yaması, yeni oyun değil",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 151665,
+        "name": "Palworld",
+        "url": "https://www.igdb.com/games/palworld",
+        "type": "Main Game",
+        "developers": [
+          "PocketPair"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4349,
+      "title": "Phantom Blade Zero çıkış fragmanı geldi: dijital sürüm 29 Ekim’de, PS5 kutusu 2027’de",
+      "url": "https://arenaturka.com/phantom-blade-zero-cikis-fragmani-geldi-dijital-surum-29-ekim-de-ps5-kutusu-2027-de",
+      "articleHash": "b0abae5a822e2feaceb258185f3fb4ebadf8fb8d0f6e148b561cdabcd9001581",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Phantom Blade Zero",
+      "expectedIds": [
+        250618
+      ],
+      "reason": "Oyunun çıkış takvimi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 250618,
+        "name": "Phantom Blade Zero",
+        "url": "https://www.igdb.com/games/phantom-blade-zero",
+        "type": "Main Game",
+        "developers": [
+          "S-Game"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4436,
+      "title": "Look Outside 30 Ekim’de konsollara geliyor: Bu apartmanda pencereden bakmak tehlikeli",
+      "url": "https://arenaturka.com/look-outside-30-ekim-de-konsollara-geliyor-bu-apartmanda-pencereden-bakmak-tehlikeli",
+      "articleHash": "2940ce24ce5f43f5074701cc9bf9c8b2f0f4bc242eedcd533ed9953c4e5ff8a3",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Look Outside",
+      "expectedIds": [
+        328140
+      ],
+      "reason": "Konsol portu",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 328140,
+        "name": "Look Outside",
+        "url": "https://www.igdb.com/games/look-outside",
+        "type": "Main Game",
+        "developers": [
+          "Francis Coulombe",
+          "FrankieSmileShow"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4386,
+      "title": "Don’t Starve Together final güncellemesini aldı; Switch sürümü sertifikayı bekliyor",
+      "url": "https://arenaturka.com/don-t-starve-together-final-guncellemesini-aldi-switch-surumu-sertifikayi-bekliyor",
+      "articleHash": "539de3a7e65239be2fd55df53e7ced2b6e9dbc073024eacdff9e3181a6fad8a5",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Don't Starve Together",
+      "expectedIds": [
+        17832
+      ],
+      "reason": "From Beyond final güncellemesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 17832,
+        "name": "Don't Starve Together",
+        "url": "https://www.igdb.com/games/dont-starve-together",
+        "type": "Standalone Expansion",
+        "developers": [
+          "Klei Entertainment"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4367,
+      "title": "Capcom ID veri ihlalini açıkladı: 11,7 milyondan fazla kayıt etkilendi",
+      "url": "https://arenaturka.com/capcom-id-veri-ihlalini-acikladi-11-7-milyondan-fazla-kayit-etkilendi",
+      "articleHash": "cdb8be6bf2873f6f37959a9d23ba19cec789b875dd210edc86b1c0f5e2e68180",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ortak hesap hizmeti veri ihlali",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4423,
+      "title": "Final Fantasy XIV, giriş kesintisi için uygun hesaplara bir gün oyun süresi verecek",
+      "url": "https://arenaturka.com/final-fantasy-xiv-giris-kesintisi-icin-uygun-hesaplara-bir-gun-oyun-suresi-verecek",
+      "articleHash": "661781945464c1e01b9d961044fb1062deb6e370d153c40195c4e04f80bf1899",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Final Fantasy XIV Online",
+      "expectedIds": [
+        386
+      ],
+      "reason": "Kesinti telafisi, canlı MMO",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 386,
+        "name": "Final Fantasy XIV Online",
+        "url": "https://www.igdb.com/games/final-fantasy-xiv-online--1",
+        "type": "Main Game",
+        "developers": [
+          "Square Enix Product Development Division 3",
+          "Square Enix Business Division 5",
+          "Square Enix Creative Business Unit III",
+          "Square Enix Creative Studio 3"
+        ],
+        "first_release_date": 1377561600
+      }
+    },
+    {
+      "id": 4413,
+      "title": "Planet Zoo 2 1.0.7, Franchise kayıtlarını açamayan Resume hatasını düzeltti",
+      "url": "https://arenaturka.com/planet-zoo-2-1-0-7-franchise-kayitlarini-acamayan-resume-hatasini-duzeltti",
+      "articleHash": "f412821268fa98227a4228109367cc032b149f8acba3f4799a3957e1e92736a9",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Planet Zoo 2",
+      "expectedIds": [
+        402959
+      ],
+      "reason": "1.0.7 düzeltmesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 402959,
+        "name": "Planet Zoo 2",
+        "url": "https://www.igdb.com/games/planet-zoo-2",
+        "type": "Main Game",
+        "developers": [
+          "Frontier Developments"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4441,
+      "title": "Pokémon UNITE 23 Mart 2027’de kapanıyor; Aeos gem satışı bugün durdu",
+      "url": "https://arenaturka.com/pokemon-unite-23-mart-2027-de-kapaniyor-aeos-gem-satisi-bugun-durdu",
+      "articleHash": "394434616f47c41e77ac343d4bf077d0289a98ddf5e985ecdc6aec8058d4e4b0",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Pokémon Unite",
+      "expectedIds": [
+        135381
+      ],
+      "reason": "Tek oyunun hizmet kapanışı",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 135381,
+        "name": "Pokémon Unite",
+        "url": "https://www.igdb.com/games/pokemon-unite",
+        "type": "Main Game",
+        "developers": [
+          "Timi",
+          "Tencent Games"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4341,
+      "title": "Fight Night geri dönüyor: EA SPORTS sessizliği bozdu",
+      "url": "https://arenaturka.com/fight-night-geri-donuyor-ea-sports-sessizligi-bozdu",
+      "articleHash": "7b7de6caf046ccba8d9f2b43dba2d14fb407d9ee172142cf47801d42672392ca",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Serinin dönüşü; yeni oyunun adı ve kimliği açıklanmamış",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4391,
+      "title": "Dead by Daylight eşleştirmesinde yardımın ağırlığı arttı; Mori sistemi ayrışıyor",
+      "url": "https://arenaturka.com/dead-by-daylight-eslestirmesinde-yardimin-agirligi-artti-mori-sistemi-ayrisiyor",
+      "articleHash": "f5d807ef18054d1f42d6ad413bb574afb3f844547db0b98102369ed4a977ac9d",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Dead by Daylight",
+      "expectedIds": [
+        18866
+      ],
+      "reason": "MMR ve Mori güncellemesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 18866,
+        "name": "Dead by Daylight",
+        "url": "https://www.igdb.com/games/dead-by-daylight",
+        "type": "Main Game",
+        "developers": [
+          "Behaviour Interactive"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4342,
+      "title": "ReVamp herkese açık testini erteliyor: Digital Sun oyunun klonlanmasından endişeli",
+      "url": "https://arenaturka.com/revamp-herkese-acik-testini-erteliyor-digital-sun-oyunun-klonlanmasindan-endiseli",
+      "articleHash": "dcecfd402558d01e778bbf5763e29af320f6140517737507f97b06d8bf1883ed",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "ReVamp",
+      "expectedIds": [
+        394666
+      ],
+      "reason": "Digital Sun oyununun test planı",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 394666,
+        "name": "ReVamp",
+        "url": "https://www.igdb.com/games/revamp",
+        "type": "Main Game",
+        "developers": [
+          "Digital Sun Games"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4381,
+      "title": "PEAK Xbox Series X|S’e geldi; çapraz oyun ve tüm güncellemeler dahil",
+      "url": "https://arenaturka.com/peak-xbox-series-x-s-e-geldi-capraz-oyun-ve-tum-guncellemeler-dahil",
+      "articleHash": "c0efd7c88d413eb0aac23294c981306cdc9b86e240d0d638b4cdf9035f4b3922",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Peak (Aggro Crab/Landfall)",
+      "expectedIds": [
+        349524
+      ],
+      "reason": "Çapraz platform portu",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 349524,
+        "name": "Peak",
+        "url": "https://www.igdb.com/games/peak--1",
+        "type": "Main Game",
+        "developers": [
+          "Landfall Games",
+          "Aggro Crab Games"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4396,
+      "title": "Saros’un boss dövüşleri nasıl kuruldu? Housemarque ve Nixxes iş bölümünü anlattı",
+      "url": "https://arenaturka.com/saros-un-boss-dovusleri-nasil-kuruldu-housemarque-ve-nixxes-is-bolumunu-anlatti",
+      "articleHash": "01d7574aacff3a7d2e264a3cb91449b8c3cc01e02c8956e66ae0e6fc2b95f052",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Saros",
+      "expectedIds": [
+        331215
+      ],
+      "reason": "Boss tasarımının yapım süreci",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 331215,
+        "name": "Saros",
+        "url": "https://www.igdb.com/games/saros",
+        "type": "Main Game",
+        "developers": [
+          "Housemarque"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4438,
+      "title": "Black Desert’ta Saf Yürek No. 12 sahnede: Boss bu kez taş, kağıt, makas oynuyor",
+      "url": "https://arenaturka.com/black-desert-ta-saf-yurek-no-12-sahnede-boss-bu-kez-tas-kagit-makas-oynuyor",
+      "articleHash": "34b1defcf847c558fe76f4f96943fdb0ba0fff79ff22f76d133a4a1da8dc2ffb",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Black Desert Online",
+      "expectedIds": [
+        6292
+      ],
+      "reason": "Türkiye/MENA etkinliği",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 6292,
+        "name": "Black Desert",
+        "url": "https://www.igdb.com/games/black-desert",
+        "type": "Main Game",
+        "developers": [
+          "Pearl Abyss"
+        ],
+        "first_release_date": 1418774400
+      }
+    },
+    {
+      "id": 4421,
+      "title": "Miyamoto’ya göre yapay zeka geliştikçe yaratıcı niyet daha görünür olacak",
+      "url": "https://arenaturka.com/miyamoto-ya-gore-yapay-zeka-gelistikce-yaratici-niyet-daha-gorunur-olacak",
+      "articleHash": "41fc514f72a702e592fd9ee9d87fd065210ec893e8e3dfdef81fc9dd44f2de98",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Yaratıcı niyet ve yapay zeka görüşleri",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4399,
+      "title": "Genshin Impact 7.2, 4 Kasım’da geliyor: Snezhnaya yerin altına açılıyor",
+      "url": "https://arenaturka.com/genshin-impact-7-2-4-kasim-da-geliyor-snezhnaya-yerin-altina-aciliyor",
+      "articleHash": "65a4db5112340b10c76f26f8dde701d71c4d87ab26705dafaf08916e902c809e",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Genshin Impact",
+      "expectedIds": [
+        119277
+      ],
+      "reason": "7.2 sürümü",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 119277,
+        "name": "Genshin Impact",
+        "url": "https://www.igdb.com/games/genshin-impact",
+        "type": "Main Game",
+        "developers": [
+          "HoYoverse",
+          "Cognosphere",
+          "miHoYo"
+        ],
+        "first_release_date": 1601251200
+      }
+    },
+    {
+      "id": 4355,
+      "title": "Once Human, Isles of Abyss ile denize açılıyor: üssünü de yanında götürüyorsun",
+      "url": "https://arenaturka.com/once-human-isles-of-abyss-ile-denize-aciliyor-ussunu-de-yaninda-goturuyorsun",
+      "articleHash": "3d4b8b4bc075272d7f0483e6d110dbb2385eb8d0053c69543e8a597ffa8b935d",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Once Human",
+      "expectedIds": [
+        204538
+      ],
+      "reason": "Tam metinde ücretsiz PvE senaryosu ve 3.1.1 yaması; ayrı satılan paket değil",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 204538,
+        "name": "Once Human",
+        "url": "https://www.igdb.com/games/once-human",
+        "type": "Main Game",
+        "developers": [
+          "Starry Studio",
+          "Starry Studio"
+        ],
+        "first_release_date": 1720483200
+      }
+    },
+    {
+      "id": 4339,
+      "title": "Saros Zenith çıktı: New Game+, boss rush ve ayarlanabilir oyun hızı",
+      "url": "https://arenaturka.com/saros-zenith-cikti-new-game-boss-rush-ve-ayarlanabilir-oyun-hizi",
+      "articleHash": "8cb1fc3a4bbb2923456c3e992008c9bdeb13aae8ca3564d929c34da2f4108c41",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Saros",
+      "expectedIds": [
+        331215
+      ],
+      "reason": "Ücretsiz Zenith güncellemesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 331215,
+        "name": "Saros",
+        "url": "https://www.igdb.com/games/saros",
+        "type": "Main Game",
+        "developers": [
+          "Housemarque"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4373,
+      "title": "ABD Eylül 2026 oyun satışları: Wolverine lider, PS5 yükselişte",
+      "url": "https://arenaturka.com/abd-de-eylulun-lideri-wolverine-yilin-lideri-nba-2k27-ps5-satislari-yukseldi",
+      "articleHash": "0cb05f11ca2078e786416ba5f9fb15bb76816cee76b9b1cd651ba7c2e505d444",
+      "category": "comparison",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Birden fazla oyun ve donanım satış tablosu",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4368,
+      "title": "Final Fantasy XIV’in 21–22 Ekim kesintisinde oyuncular birbirinin bahçesine baktı",
+      "url": "https://arenaturka.com/final-fantasy-xiv-te-giris-kesintisi-suruyor-oyuncular-birbirinin-bahcesine-bakiyor",
+      "articleHash": "78a4461a97c5eb1d3943ad9b3d5de78b0b57a08bd9f9f24c859f15b8b5a7180f",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Final Fantasy XIV Online",
+      "expectedIds": [
+        386
+      ],
+      "reason": "Canlı MMO kesintisi ve oyuncu dayanışması; 2010 kapatılmış sürüm değil",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 386,
+        "name": "Final Fantasy XIV Online",
+        "url": "https://www.igdb.com/games/final-fantasy-xiv-online--1",
+        "type": "Main Game",
+        "developers": [
+          "Square Enix Product Development Division 3",
+          "Square Enix Business Division 5",
+          "Square Enix Creative Business Unit III",
+          "Square Enix Creative Studio 3"
+        ],
+        "first_release_date": 1377561600
+      }
+    },
+    {
+      "id": 4429,
+      "title": "Sonic X Shadow Generations 3 milyon sattı; ikinci yaşına kalabalık girdi",
+      "url": "https://arenaturka.com/sonic-x-shadow-generations-3-milyon-satti-ikinci-yasina-kalabalik-girdi",
+      "articleHash": "2e89fddc8685ca5831d11f7963665346beff88cd4d06add9ecb0b02e92844a8c",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Sonic X Shadow Generations",
+      "expectedIds": [
+        284716
+      ],
+      "reason": "Paket oyunun satış kilometre taşı",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 284716,
+        "name": "Sonic X Shadow Generations",
+        "url": "https://www.igdb.com/games/sonic-x-shadow-generations",
+        "type": "Bundle",
+        "developers": [
+          "Sonic Team"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4376,
+      "title": "Ace Combat Zero Steam’de ayrı uygulama oldu; mevcut kayıtlar korunuyor",
+      "url": "https://arenaturka.com/ace-combat-zero-steam-de-ayri-uygulama-oldu-mevcut-kayitlar-korunuyor",
+      "articleHash": "3cb36bb1f5e54e1775fbd4e176b76f8eb50bb8c493d26516304dda531ecda8a0",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Ace Combat Zero: The Belkan War",
+      "expectedIds": [
+        14754
+      ],
+      "reason": "Bağımsız Steam uygulaması; Ace Combat 8 ikincil bağlantı",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 14754,
+        "name": "Ace Combat Zero: The Belkan War",
+        "url": "https://www.igdb.com/games/ace-combat-zero-the-belkan-war",
+        "type": "Main Game",
+        "developers": [
+          "Project Aces"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4362,
+      "title": "Fortune: Game Pass için seçilebilir özellikler, yeni Xbox için 2028 planı masada",
+      "url": "https://arenaturka.com/fortune-game-pass-icin-secilebilir-ozellikler-yeni-xbox-icin-2028-plani-masada",
+      "articleHash": "bac6096e661def19defb6f6bc1425fa2af1aa3e62f79f413ab2c33bf565f6561",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Xbox donanım ve abonelik planları",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4329,
+      "title": "Grounded 2 Rot and Ruin güncellemesi: kırkayak boss’u ve böcek bineği geldi",
+      "url": "https://arenaturka.com/grounded-2-rot-and-ruin-guncellemesi-kirkayak-boss-u-ve-bocek-binegi-geldi",
+      "articleHash": "54b78c22906dc2e0dcb501d2e449e5d03c2ecd14868851e1584d14e689965337",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Grounded 2",
+      "expectedIds": [
+        348187
+      ],
+      "reason": "Rot and Ruin ücretsiz oyun güncellemesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 348187,
+        "name": "Grounded 2",
+        "url": "https://www.igdb.com/games/grounded-2",
+        "type": "Main Game",
+        "developers": [
+          "Obsidian Entertainment",
+          "Eidos Montréal"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4411,
+      "title": "Arkane Lyon’da danışma süreci 13 Kasım’da bitiyor; stüdyonun geleceği belirsiz",
+      "url": "https://arenaturka.com/arkane-lyon-da-danisma-sureci-13-kasim-da-bitiyor-studyonun-gelecegi-belirsiz",
+      "articleHash": "27511885a8ceeb8f36fdf4e6d9f90f4552a590716fbfb6971b092183be9fbd5c",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Stüdyo kapanma ve işten çıkarma süreci",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4409,
+      "title": "Atari VCS mağazası 1 Şubat’ta kapanacak; çevrimdışı kullanım için güncelleme planlanıyor",
+      "url": "https://arenaturka.com/atari-vcs-magazasi-1-subat-ta-kapanacak-cevrimdisi-kullanim-icin-guncelleme-planlaniyor",
+      "articleHash": "4bfb20da2c01cd0e99f8769a924b69df6b4fed68046f1cf184e0b04ae9fa5c5c",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Atari donanım mağazası kapanışı",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4384,
+      "title": "Azur Promilia Japonya’da 26 Kasım’da çıkıyor; İngilizce sürümün hedefi yaz 2027",
+      "url": "https://arenaturka.com/azur-promilia-japonya-da-26-kasim-da-cikiyor-ingilizce-surumun-hedefi-yaz-2027",
+      "articleHash": "30a07c4b113b07ccd7da372c39fadd5fde47c6383eb9bf8b21c41841f568bdfe",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Azur Promilia",
+      "expectedIds": [
+        292809
+      ],
+      "reason": "Bölgesel çıkış takvimi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 292809,
+        "name": "Azur Promilia",
+        "url": "https://www.igdb.com/games/azur-promilia",
+        "type": "Main Game",
+        "developers": [
+          "Shanghai Manjuu"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4387,
+      "title": "Gears of War: E-Day yaması geldi; Horde’dan topluca atılma sorunu düzeltildi",
+      "url": "https://arenaturka.com/gears-of-war-e-day-yamasi-geldi-horde-dan-topluca-atilma-sorunu-duzeltildi",
+      "articleHash": "238b460c02c7c8c4845ad38bdaab0165992b7e7ff8b901994b7b3d1d7eae5751",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Gears of War: E-Day",
+      "expectedIds": [
+        305160
+      ],
+      "reason": "Kararlılık yaması",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 305160,
+        "name": "Gears of War: E-Day",
+        "url": "https://www.igdb.com/games/gears-of-war-e-day",
+        "type": "Main Game",
+        "developers": [
+          "The Coalition"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4440,
+      "title": "PEAK’in büyük güncellemesinin sebebi belli: Günlük döngüde artık 208 harita var",
+      "url": "https://arenaturka.com/peak-in-buyuk-guncellemesinin-sebebi-belli-gunluk-dongude-artik-208-harita-var",
+      "articleHash": "60f009e480567a618887abd32db99c9dc3927bc065239198f25c6b720817cc3c",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Peak (Aggro Crab/Landfall)",
+      "expectedIds": [
+        349524
+      ],
+      "reason": "Harita havuzu güncellemesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 349524,
+        "name": "Peak",
+        "url": "https://www.igdb.com/games/peak--1",
+        "type": "Main Game",
+        "developers": [
+          "Landfall Games",
+          "Aggro Crab Games"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4442,
+      "title": "Black Flag Resynced’e New Game+ bugün 17.00’de geliyor; beş tur daha yelken açacağız",
+      "url": "https://arenaturka.com/black-flag-resynced-e-new-game-bugun-17-00-de-geliyor-bes-tur-daha-yelken-acacagiz",
+      "articleHash": "f4bd33528bfff38ff8f4e587e0431766e3f57bc1b19a7e9d8e32797f83e28d12",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Assassin's Creed Black Flag Resynced",
+      "expectedIds": [
+        337738
+      ],
+      "reason": "Remake oyununun 1.0.8 yaması",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 337738,
+        "name": "Assassin's Creed Black Flag Resynced",
+        "url": "https://www.igdb.com/games/assassins-creed-black-flag-resynced",
+        "type": "Remake",
+        "developers": [
+          "Ubisoft Singapore"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4405,
+      "title": "Shogun 2 Complete Edition için Creative Assembly sorumluluğu üstlendi; yeni adımlar hazırlanıyor",
+      "url": "https://arenaturka.com/shogun-2-complete-edition-icin-creative-assembly-sorumlulugu-ustlendi-yeni-adimlar-hazirlaniyor",
+      "articleHash": "71be41670dc42909e1a3d2ad039522e7f22b88d6869228c494751723345d6eb9",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Total War: Shogun 2 - Complete Edition",
+      "expectedIds": [
+        418272
+      ],
+      "reason": "Complete sürümünün kalite sorunu",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 418272,
+        "name": "Total War: Shogun 2 - Complete Edition",
+        "url": "https://www.igdb.com/games/total-war-shogun-2-complete-edition",
+        "type": "Remaster",
+        "developers": [
+          "The Creative Assembly",
+          "Mataboo"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4410,
+      "title": "Modern Warfare 4’ün C.O.D.E. Valor paketi çıktı; net gelir Endowment’a aktarılacak",
+      "url": "https://arenaturka.com/modern-warfare-4-un-c-o-d-e-valor-paketi-cikti-net-gelir-endowment-a-aktarilacak",
+      "articleHash": "c09ba79510b9afa432a4ce603120ee2e5776edf7643cbdb2d4df3e0cf2d534d3",
+      "category": "dlc",
+      "eligible": true,
+      "expectedName": "Call of Duty: Modern Warfare 4 - C.O.D.E. Valor Pack",
+      "expectedIds": [],
+      "reason": "Ayrı kozmetik paket; temel oyun kartı kabul edilmez",
+      "identityResolution": "unresolved_after_manual_igdb_queries"
+    },
+    {
+      "id": 4336,
+      "title": "Zenless Zone Zero 3.3: Phoenix, Severian ve kontrol edilebilir Bangboo Mech geliyor",
+      "url": "https://arenaturka.com/zenless-zone-zero-3-3-phoenix-severian-ve-kontrol-edilebilir-bangboo-mech-geliyor",
+      "articleHash": "dfb37b551b123a726644ba626660583d7b9d802873aa7d150d6b6b6dad0e66a7",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Zenless Zone Zero",
+      "expectedIds": [
+        200551
+      ],
+      "reason": "3.3 sürümü",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 200551,
+        "name": "Zenless Zone Zero",
+        "url": "https://www.igdb.com/games/zenless-zone-zero",
+        "type": "Main Game",
+        "developers": [
+          "miHoYo"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4406,
+      "title": "Capcom, Onimusha’nın zorluğundan memnun: Oyuncular ölüyor ama ilerliyor",
+      "url": "https://arenaturka.com/capcom-onimusha-nin-zorlugundan-memnun-oyuncular-oluyor-ama-ilerliyor",
+      "articleHash": "898255edb9f6630445b2117138d82d23622b59367e692e9ec862f4bab8fcd43c",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Onimusha: Way of the Sword",
+      "expectedIds": [
+        325602
+      ],
+      "reason": "Yeni oyunun zorluk tasarımı",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 325602,
+        "name": "Onimusha: Way of the Sword",
+        "url": "https://www.igdb.com/games/onimusha-way-of-the-sword",
+        "type": "Main Game",
+        "developers": [
+          "Capcom"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4403,
+      "title": "Exodus, Jun’un yeni görünümünü gösterdi; karakter seçimi oyuncuda kalıyor",
+      "url": "https://arenaturka.com/exodus-jun-un-yeni-gorunumunu-gosterdi-karakter-secimi-oyuncuda-kaliyor",
+      "articleHash": "9e00bba8453ab3885f5f6b7154f32e7a9f3f1e6009edeb471c3d57c23830bfe5",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Exodus (Archetype Entertainment)",
+      "expectedIds": [
+        279621
+      ],
+      "reason": "Karakter tasarımı ön izlemesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 279621,
+        "name": "Exodus",
+        "url": "https://www.igdb.com/games/exodus--5",
+        "type": "Main Game",
+        "developers": [
+          "Archetype Entertainment"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4424,
+      "title": "Diablo IV 3.3.0 PTR 27 Ekim’de açılıyor: War Plans’e puanlı tercihler geliyor",
+      "url": "https://arenaturka.com/diablo-iv-3-3-0-ptr-27-ekim-de-aciliyor-war-plans-e-puanli-tercihler-geliyor",
+      "articleHash": "066c08c85c4f4a06a8f7d241253b4023342e8ac24ea4be3482d6fcbfaef2dfa8",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Diablo IV",
+      "expectedIds": [
+        125165
+      ],
+      "reason": "3.3.0 PTR",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 125165,
+        "name": "Diablo IV",
+        "url": "https://www.igdb.com/games/diablo-iv",
+        "type": "Main Game",
+        "developers": [
+          "Blizzard Entertainment"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4352,
+      "title": "Marvel Rivals’ta Endgame etkinliği geliyor: Thanos seansları 24 Ekim’de",
+      "url": "https://arenaturka.com/marvel-rivals-ta-endgame-etkinligi-geliyor-thanos-seanslari-24-ekim-de",
+      "articleHash": "2f67d0e36af4620fcdbccb5c1e4aa735259260a750ca9bc8569601eaa068f236",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Marvel Rivals",
+      "expectedIds": [
+        294041
+      ],
+      "reason": "Endgame sınırlı süreli etkinliği",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 294041,
+        "name": "Marvel Rivals",
+        "url": "https://www.igdb.com/games/marvel-rivals",
+        "type": "Main Game",
+        "developers": [
+          "NetEase Games"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4404,
+      "title": "Control Resonant’ın Board konuşmaları neden anlamlı geliyor? Remedy ses hilesini anlattı",
+      "url": "https://arenaturka.com/control-resonant-in-board-konusmalari-neden-anlamli-geliyor-remedy-ses-hilesini-anlatti",
+      "articleHash": "7ffb3f650e3ade7b4099b85a3a4c46ceea65df437b3b0540039ad3c624a08b0e",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Control Resonant",
+      "expectedIds": [
+        225582
+      ],
+      "reason": "Devam oyununun ses tasarımı, özgün Control değil",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 225582,
+        "name": "Control Resonant",
+        "url": "https://www.igdb.com/games/control-resonant--1",
+        "type": "Main Game",
+        "developers": [
+          "Remedy Entertainment"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4375,
+      "title": "Epic’te Sker Ritual ve Home 29 Ekim’e kadar ücretsiz",
+      "url": "https://arenaturka.com/epic-te-sker-ritual-ve-home-29-ekim-e-kadar-ucretsiz",
+      "articleHash": "d610906959ea226914e729d3dedb3abbcb39af497a2742eefe19466640647e6e",
+      "category": "comparison",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "İki ücretsiz oyun",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4443,
+      "title": "Marvel Cosmic Invasion’da Doom’un kalesine 10 Kasım’da giriyoruz; kapı seçmek de dövüşün parçası",
+      "url": "https://arenaturka.com/marvel-cosmic-invasion-da-doom-un-kalesine-10-kasim-da-giriyoruz-kapi-secmek-de-dovusun-parcasi",
+      "articleHash": "b29dd44fa5e3aeee9c9cfcf6b6061240a77a20c4bd1ba86d3f7fd3149c5d81b9",
+      "category": "dlc",
+      "eligible": true,
+      "expectedName": "Marvel Cosmic Invasion: The Siege of Castle Doom",
+      "expectedIds": [
+        422320
+      ],
+      "reason": "Ayrı ek paket",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 422320,
+        "name": "Marvel Cosmic Invasion: The Siege of Castle Doom",
+        "url": "https://www.igdb.com/games/marvel-cosmic-invasion-the-siege-of-castle-doom",
+        "type": "DLC",
+        "developers": [
+          "Tribute Games"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4345,
+      "title": "PEGI, ücretli rastgele eşya içeren mevcut dijital oyunları 16 yaşa taşıyor",
+      "url": "https://arenaturka.com/pegi-ucretli-rastgele-esya-iceren-mevcut-dijital-oyunlari-16-yasa-tasiyor",
+      "articleHash": "3a40bfb3174329717a8136e9966e9dd8d701a52ca6eefaf4f5c548773696c1f7",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "PEGI sınıflandırma politikası",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4372,
+      "title": "Dawnwalker 1.1 Steam’de çıktı: yeni hikaye modu, yetenek sıfırlama ve hayvan sevme",
+      "url": "https://arenaturka.com/dawnwalker-1-1-steam-de-cikti-yeni-hikaye-modu-yetenek-sifirlama-ve-hayvan-sevme",
+      "articleHash": "1d6998ae94fec810ebd08d112d0ceee3197473a8f1b4b438c668178e26e29107",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "The Blood of Dawnwalker",
+      "expectedIds": [
+        282831
+      ],
+      "reason": "1.1 yaması",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 282831,
+        "name": "The Blood of Dawnwalker",
+        "url": "https://www.igdb.com/games/the-blood-of-dawnwalker",
+        "type": "Main Game",
+        "developers": [
+          "Rebel Wolves"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4407,
+      "title": "WoW Forever’da layering için iyileştirme geliyor: Gemi yolculuğunda grup bölünmesi hedefte",
+      "url": "https://arenaturka.com/wow-forever-da-layering-icin-iyilestirme-geliyor-gemi-yolculugunda-grup-bolunmesi-hedefte",
+      "articleHash": "3cbf2232f4ec826e028cd405d8360e8e10e51705fedaac2c5ab186162b2b8936",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "World of Warcraft: Forever",
+      "expectedIds": [
+        417650
+      ],
+      "reason": "Forever sürümü layering değişikliği",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 417650,
+        "name": "World of Warcraft: Forever",
+        "url": "https://www.igdb.com/games/world-of-warcraft-forever",
+        "type": "Port",
+        "developers": [
+          "Blizzard Entertainment"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4390,
+      "title": "Age of Empires IV 17.0 önizlemesi: Duraklatma ve saldırı emri değişiyor",
+      "url": "https://arenaturka.com/age-of-empires-iv-17-0-onizlemesi-duraklatma-ve-saldiri-emri-degisiyor",
+      "articleHash": "b1a421b8cfbbf3b4c1e1e6e19a689d79043ac7406cfa984a9b1888efa215a8bd",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Age of Empires IV",
+      "expectedIds": [
+        55029
+      ],
+      "reason": "17.0 temel oyun mekanik yaması; DLC eşlik ediyor",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 55029,
+        "name": "Age of Empires IV",
+        "url": "https://www.igdb.com/games/age-of-empires-iv",
+        "type": "Main Game",
+        "developers": [
+          "Relic Entertainment"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4420,
+      "title": "Modern Warfare 4 dünya çapında çıktı: 20 harita ve Hajin’de DMZ",
+      "url": "https://arenaturka.com/modern-warfare-4-dunya-capinda-cikti-20-harita-ve-hajin-de-dmz",
+      "articleHash": "71952a51e81e4ff079247b53d8e15fec811627e377823a7b28b006da2bb2579b",
+      "category": "sequel",
+      "eligible": true,
+      "expectedName": "Call of Duty: Modern Warfare 4",
+      "expectedIds": [
+        403310
+      ],
+      "reason": "Yeni devam oyununun çıkışı",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 403310,
+        "name": "Call of Duty: Modern Warfare 4",
+        "url": "https://www.igdb.com/games/call-of-duty-modern-warfare-4",
+        "type": "Main Game",
+        "developers": [
+          "Infinity Ward"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4417,
+      "title": "Keen Games duyurdu: Enshrouded 1.0, Steam Deck Verified aldı",
+      "url": "https://arenaturka.com/keen-games-duyurdu-enshrouded-1-0-steam-deck-verified-aldi",
+      "articleHash": "d3def2726c1235206e33ead23919e47b36e7aa156cc2986638ebf0a1fbd1a8b7",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Enshrouded",
+      "expectedIds": [
+        248643
+      ],
+      "reason": "Steam Deck uyumluluk onayı",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 248643,
+        "name": "Enshrouded",
+        "url": "https://www.igdb.com/games/enshrouded",
+        "type": "Main Game",
+        "developers": [
+          "Keen Games"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4330,
+      "title": "THE FINALS PRIME TIME çıktı: binalar daha dinamik yıkılıyor, 12 kişilik solo mod geldi",
+      "url": "https://arenaturka.com/the-finals-prime-time-cikti-binalar-daha-dinamik-yikiliyor-12-kisilik-solo-mod-geldi",
+      "articleHash": "f169cf7b656e236f22cd8b7ba28f952d6170a197c1e18c26abca8c7258bcb97b",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "The Finals",
+      "expectedIds": [
+        214417
+      ],
+      "reason": "PRIME TIME sezon ve mekanik güncellemesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 214417,
+        "name": "The Finals",
+        "url": "https://www.igdb.com/games/the-finals",
+        "type": "Main Game",
+        "developers": [
+          "Embark Studios"
+        ],
+        "first_release_date": 1701907200
+      }
+    },
+    {
+      "id": 4354,
+      "title": "Serious Sam: The Third Encounter duyuruldu; hikaye Second Encounter’dan devam ediyor",
+      "url": "https://arenaturka.com/serious-sam-the-third-encounter-duyuruldu-hikaye-second-encounter-dan-devam-ediyor",
+      "articleHash": "1ba254091aca227523530af59188de3a4aa5bef98bb67525c3bcd12e931776ad",
+      "category": "sequel",
+      "eligible": true,
+      "expectedName": "Serious Sam: The Third Encounter",
+      "expectedIds": [
+        425052
+      ],
+      "reason": "Second Encounter devamı",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 425052,
+        "name": "Serious Sam: The Third Encounter",
+        "url": "https://www.igdb.com/games/serious-sam-the-third-encounter",
+        "type": "Main Game",
+        "developers": [
+          "Croteam"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4382,
+      "title": "Xbox Free Play Days açıldı: Dying Light 2 dahil altı oyun, farklı erişim koşulları",
+      "url": "https://arenaturka.com/xbox-free-play-days-acildi-dying-light-2-dahil-alti-oyun-farkli-erisim-kosullari",
+      "articleHash": "046ee61ccb87683149ec8321680b0418eec17012cba1e290ce4bafe96283c9ca",
+      "category": "comparison",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Altı oyunluk deneme listesi",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4357,
+      "title": "Project Zomboid ekibi Java modlarının sınırını çizdi: resmi destek Lua tarafında",
+      "url": "https://arenaturka.com/project-zomboid-ekibi-java-modlarinin-sinirini-cizdi-resmi-destek-lua-tarafinda",
+      "articleHash": "abf845482b5819ab1d9fcc0b8e55231f423e2f9a96a9615be6b6b82e504db803",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Project Zomboid",
+      "expectedIds": [
+        3189
+      ],
+      "reason": "Oyunun mod desteği politikası",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 3189,
+        "name": "Project Zomboid",
+        "url": "https://www.igdb.com/games/project-zomboid",
+        "type": "Main Game",
+        "developers": [
+          "The Indie Stone"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4369,
+      "title": "PlayStation Store eylül listesi: ABD/Kanada’da Wolverine, Avrupa’da FC 27 zirvede",
+      "url": "https://arenaturka.com/playstation-store-eylul-listesi-abd-kanada-da-wolverine-avrupa-da-fc-27-zirvede",
+      "articleHash": "1762ba546c4d31025c08fc52b982fe449911901ea92188e4414c37ae3860f250",
+      "category": "comparison",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Bölgesel çok oyunlu satış sıralaması",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4364,
+      "title": "PlayStation Fırsatlar Gezegeni Türkiye’de başladı; Pragmata yüzde 20 indirimde",
+      "url": "https://arenaturka.com/playstation-firsatlar-gezegeni-turkiye-de-basladi-pragmata-yuzde-20-indirimde",
+      "articleHash": "31fe62fc3289c27240310903e30633e56205fa0d59e13df565b11afd6a4fbaea",
+      "category": "comparison",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Birden fazla mağaza indirimi",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4363,
+      "title": "No, I’m Not a Human 2027’de Xbox ve Game Pass’e geliyor; Arctic Eggs çıktı",
+      "url": "https://arenaturka.com/no-i-m-not-a-human-2027-de-xbox-ve-game-pass-e-geliyor-arctic-eggs-cikti",
+      "articleHash": "59d5f1a7801d8d20c5d98cae1a70956fc02976c1cd4ef9004edbc160fdf3575e",
+      "category": "comparison",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Üç bağımsız oyunun port duyurusu",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4346,
+      "title": "Crimson Desert yeni DLC videosunda denize açılıyor, evlilik ve işletme işine de giriyor",
+      "url": "https://arenaturka.com/crimson-desert-yeni-dlc-videosunda-denize-aciliyor-evlilik-ve-isletme-isine-de-giriyor",
+      "articleHash": "f7326bbbf1d5a4e2d66db600759c2a5ac1757f7fa63f690a6f325daddf379fbe",
+      "category": "dlc",
+      "eligible": true,
+      "expectedName": "Crimson Desert: Charting the Unknown",
+      "expectedIds": [
+        416102
+      ],
+      "reason": "Genişleme sistemleri",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 416102,
+        "name": "Crimson Desert: Charting the Unknown",
+        "url": "https://www.igdb.com/games/crimson-desert-charting-the-unknown",
+        "type": "Expansion",
+        "developers": [
+          "Pearl Abyss"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4400,
+      "title": "Rust’ta Halloween başladı: Şeker avı 5 Kasım’a kadar sürüyor",
+      "url": "https://arenaturka.com/rust-ta-halloween-basladi-seker-avi-5-kasim-a-kadar-suruyor",
+      "articleHash": "53531d3dc16623d4f82b99318cf5edaaf73a2413f58af5caa69fff378b08b454",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Rust",
+      "expectedIds": [
+        3277
+      ],
+      "reason": "Halloween etkinliği",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 3277,
+        "name": "Rust",
+        "url": "https://www.igdb.com/games/rust",
+        "type": "Main Game",
+        "developers": [
+          "Facepunch Studios"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4435,
+      "title": "Diablo IV 3.2.4, 28 Ekim’de geliyor: Prime Evil Splinters 99’lu yığınlara geçiyor",
+      "url": "https://arenaturka.com/diablo-iv-3-2-4-28-ekim-de-geliyor-prime-evil-splinters-99-lu-yiginlara-geciyor",
+      "articleHash": "5558ba6d8f55de70b677448042aaedff337d380e75f65f4c244e0e5a9ef90164",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Diablo IV",
+      "expectedIds": [
+        125165
+      ],
+      "reason": "3.2.4 yaması",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 125165,
+        "name": "Diablo IV",
+        "url": "https://www.igdb.com/games/diablo-iv",
+        "type": "Main Game",
+        "developers": [
+          "Blizzard Entertainment"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4353,
+      "title": "ETS2 1.62 açık betası geldi: garajlar yenileniyor, DAF XG+ üç özel sürüm alıyor",
+      "url": "https://arenaturka.com/ets2-1-62-acik-betasi-geldi-garajlar-yenileniyor-daf-xg-uc-ozel-surum-aliyor",
+      "articleHash": "791c7b30f223cdd5d143658bd9180df756cbcdb940a4bc54f228810ce07984f0",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Euro Truck Simulator 2",
+      "expectedIds": [
+        3070
+      ],
+      "reason": "1.62 temel oyun betası",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 3070,
+        "name": "Euro Truck Simulator 2",
+        "url": "https://www.igdb.com/games/euro-truck-simulator-2",
+        "type": "Main Game",
+        "developers": [
+          "SCS Software"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4356,
+      "title": "Rematch 6. sezonu 23 Ekim’de açıyor: dereceli maçlar iki saatliğine kapanacak",
+      "url": "https://arenaturka.com/rematch-6-sezonu-23-ekim-de-aciyor-dereceli-maclar-iki-saatligine-kapanacak",
+      "articleHash": "1d0b88abe512f6c7a60fee58560b8a07e7f9da78d3970218e997eb496fc75e35",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Rematch",
+      "expectedIds": [
+        325588
+      ],
+      "reason": "6. sezon güncellemesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 325588,
+        "name": "Rematch",
+        "url": "https://www.igdb.com/games/rematch--1",
+        "type": "Main Game",
+        "developers": [
+          "Sloclap"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4333,
+      "title": "SnowRunner 19. sezon çıktı: İsviçre Alpleri’nde üç harita ve iki yeni kamyon",
+      "url": "https://arenaturka.com/snowrunner-19-sezon-cikti-isvicre-alpleri-nde-uc-harita-ve-iki-yeni-kamyon",
+      "articleHash": "4b0767a80852843381abce2df0dcfec7906d37688ba6e3c8090df752e0bcd746",
+      "category": "dlc",
+      "eligible": true,
+      "expectedName": "SnowRunner: Season 19 - Research & Restore",
+      "expectedIds": [
+        397683
+      ],
+      "reason": "Adlandırılmış sezon içerik paketi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 397683,
+        "name": "SnowRunner: Season 19 - Research & Restore",
+        "url": "https://www.igdb.com/games/snowrunner-season-19-research-and-restore",
+        "type": "DLC",
+        "developers": [
+          "Saber Interactive"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4397,
+      "title": "Gray Zone Warfare Rogue Ops çıktı: Üs kurma geldi, sıfırlama bu kez kısmi",
+      "url": "https://arenaturka.com/gray-zone-warfare-rogue-ops-cikti-us-kurma-geldi-sifirlama-bu-kez-kismi",
+      "articleHash": "9fc2e94c8feb59ac1c68dea3b34c2110e25c6c43a58d35b0969c3e670c07d84e",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Gray Zone Warfare",
+      "expectedIds": [
+        275070
+      ],
+      "reason": "0.5 Rogue Ops yaması",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 275070,
+        "name": "Gray Zone Warfare",
+        "url": "https://www.igdb.com/games/gray-zone-warfare",
+        "type": "Main Game",
+        "developers": [
+          "MADFINGER Games"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4334,
+      "title": "Apex Legends dereceliyi değiştiriyor: karakter yasakları ve yeni rütbeler geliyor",
+      "url": "https://arenaturka.com/apex-legends-dereceliyi-degistiriyor-karakter-yasaklari-ve-yeni-rutbeler-geliyor",
+      "articleHash": "e3cdc1eacbdb4002b09c5fd61c8caef7822aa3035ee0757d4d64cadf0b7dd4d9",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Apex Legends",
+      "expectedIds": [
+        114795
+      ],
+      "reason": "Dereceli sistem değişikliği",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 114795,
+        "name": "Apex Legends",
+        "url": "https://www.igdb.com/games/apex-legends",
+        "type": "Main Game",
+        "developers": [
+          "Respawn Entertainment"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4398,
+      "title": "Troublemaker 3 duyuruldu: Jayakarta’da dört karakter, beş bölge ve yeni bir kavga",
+      "url": "https://arenaturka.com/troublemaker-3-duyuruldu-jayakarta-da-dort-karakter-bes-bolge-ve-yeni-bir-kavga",
+      "articleHash": "1787bcee9706fd03e86837026dc98b089fa84c1b03b1d52d31bbd9043d07c4fa",
+      "category": "sequel",
+      "eligible": true,
+      "expectedName": "Troublemaker 3: Fallen Dynasty",
+      "expectedIds": [],
+      "reason": "Üçüncü oyun duyurusu",
+      "identityResolution": "unresolved_after_manual_igdb_queries"
+    },
+    {
+      "id": 4361,
+      "title": "Variety: Star Wars Battlefront 3, DICE ve Respawn’ın ortak projesi",
+      "url": "https://arenaturka.com/variety-star-wars-battlefront-3-dice-ve-respawn-in-ortak-projesi",
+      "articleHash": "4e6d879fbb91315b178b91edd097896751fb36aab4d3db160eaec91714f2b69f",
+      "category": "sequel",
+      "eligible": false,
+      "expectedName": "Star Wars Battlefront 3 (DICE/Respawn project)",
+      "expectedIds": [],
+      "reason": "DICE/Respawn yeni projesinin kimliği resmen doğrulanmamış; iptal edilmiş Free Radical Battlefront III kaydı kabul edilmez",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4418,
+      "title": "Conqueror’s Blade’e Shorn Ones geliyor: Keskinlik azaldıkça savaş ritmi değişiyor",
+      "url": "https://arenaturka.com/conqueror-s-blade-e-shorn-ones-geliyor-keskinlik-azaldikca-savas-ritmi-degisiyor",
+      "articleHash": "bd8c6c3c44bd40a4ccdba116d71f5210b09b4f686086b176d21381d6d89dd330",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Conqueror's Blade",
+      "expectedIds": [
+        70985
+      ],
+      "reason": "Yeni sezon birliği",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 70985,
+        "name": "Conqueror's Blade",
+        "url": "https://www.igdb.com/games/conquerors-blade",
+        "type": "Main Game",
+        "developers": [
+          "Booming Games"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4433,
+      "title": "ETS2 Iceland 10 Kasım’da çıkıyor: 14 yerleşim, tek şeritli köprüler ve kuzey ışıkları",
+      "url": "https://arenaturka.com/ets2-iceland-10-kasim-da-cikiyor-14-yerlesim-tek-seritli-kopruler-ve-kuzey-isiklari",
+      "articleHash": "cc0b7c2c2b1c4898998555e88176a832e7a719e2692d086943f2f7d8ed76b24b",
+      "category": "dlc",
+      "eligible": true,
+      "expectedName": "Euro Truck Simulator 2: Iceland",
+      "expectedIds": [
+        349765
+      ],
+      "reason": "Harita genişlemesi",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 349765,
+        "name": "Euro Truck Simulator 2: Iceland",
+        "url": "https://www.igdb.com/games/euro-truck-simulator-2-iceland",
+        "type": "Expansion",
+        "developers": [
+          "SCS Software"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 4439,
+      "title": "Xbox’ın operasyon şefi Helen Chiang, Microsoft’tan ayrıldı",
+      "url": "https://arenaturka.com/xbox-in-operasyon-sefi-helen-chiang-microsoft-tan-ayrildi",
+      "articleHash": "dfddb7bbbd31577d00bf6295ff0d3844a1b97403002e30ed8b4167d6677a1abd",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Yönetici ayrılığı",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4408,
+      "title": "Alinea tahmini: Elden Ring 36,4 milyon, Baldur’s Gate 3 23,2 milyon kopyada",
+      "url": "https://arenaturka.com/alinea-tahmini-elden-ring-36-4-milyon-baldur-s-gate-3-23-2-milyon-kopyada",
+      "articleHash": "bea73519978e13eb19fef7926af6d48d0954b6abce70f0944e13c6970443693a",
+      "category": "comparison",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Üç oyunun satış karşılaştırması",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4444,
+      "title": "Aftermath’a göre Sucker Punch’ta 24 kişi işten çıkarıldı; ilk sayı düzeltildi",
+      "url": "https://arenaturka.com/aftermath-a-gore-sucker-punch-ta-24-kisi-isten-cikarildi-ilk-sayi-duzeltildi",
+      "articleHash": "2482849f79f2878130af60091761824d261ad8cddeb16d41701aecab5f306ba3",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Stüdyo işten çıkarmaları",
+      "identityResolution": "no_card_expected"
+    },
+    {
+      "id": 4426,
+      "title": "Victoria 3 1.15’te saray favorileri kanunlara karışacak; modların da elden geçmesi gerekecek",
+      "url": "https://arenaturka.com/victoria-3-1-15-te-saray-favorileri-kanunlara-karisacak-modlarin-da-elden-gecmesi-gerekecek",
+      "articleHash": "36d493d840d401b7a178906f8cf4b24ab0d8421169dfac76b566127484ec42b9",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Victoria 3",
+      "expectedIds": [
+        148372
+      ],
+      "reason": "1.15 temel oyun/modlama güncellemesi; DLC özelliği de var",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 148372,
+        "name": "Victoria 3",
+        "url": "https://www.igdb.com/games/victoria-3",
+        "type": "Main Game",
+        "developers": [
+          "Paradox Development Studio"
+        ],
+        "first_release_date": null
+      }
+    }
+  ]
+}
