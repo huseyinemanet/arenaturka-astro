@@ -65,7 +65,9 @@ export function initSortableOrder(onSaved?:(result:AdminResult&{links?:{slug:str
   try{
    const result=await readAdminResult(await fetch('/api/manage',{method:'POST',body:data,headers:{Accept:'application/json'},signal:AbortSignal.timeout(30000)})) as Awaited<ReturnType<typeof readAdminResult>>&{links?:{slug:string;title:string}[]};
    if(!result.ok)throw new Error(result.message);
-   onSaved?.(result);status.textContent=result.message;notifyAdmin(result.message);
+   // The write is complete before a callback navigates to refreshed rows.
+   saving=false;status.textContent=result.message;
+   if(onSaved)onSaved(result);else notifyAdmin(result.message);
   }catch(error){restore();status.textContent=adminFailure(error);notifyAdmin(status.textContent,'error');}
   finally{saving=false;body.removeAttribute('aria-busy');handles.forEach(button=>button.disabled=false);handle?.focus();}
  }

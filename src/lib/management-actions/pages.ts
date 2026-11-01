@@ -1,14 +1,14 @@
 import {one,run} from '../db.mjs';
 import {retryDatabaseWrite} from '../database-admission.mjs';
 import {withContentWrite,contentErrorResponse} from '../content-history.mjs';
-import {savePage,changePageState,reorderPages,publishedPages} from '../pages.mjs';
+import {savePage,changePageState,reorderPages,publicFooterPages} from '../pages.mjs';
 import type {ManagementActionInput} from './types';
 
 export async function pagesAction({request,redirect,form,action,admin}:ManagementActionInput):Promise<Response | undefined>{
  if(action==='reorder-pages'){
   let order:unknown,previous:unknown;try{order=JSON.parse(String(form.get('order')));previous=JSON.parse(String(form.get('previous')));}catch{return new Response('Geçersiz sayfa sıralaması.',{status:400});}
   const result=await retryDatabaseWrite(()=>reorderPages(order,previous));if(result.error)return contentErrorResponse(result);
-  return Response.json({ok:true,message:'Sayfa sırası kaydedildi. Footer güncellendi.',links:publishedPages().filter(p=>p.footer_visible).map(p=>({slug:p.slug,title:p.title}))});
+  return Response.json({ok:true,message:'Sayfa sırası kaydedildi. Footer güncellendi.',links:publicFooterPages()});
  }
  if(action==='set-page-footer'){
   const id=Number(form.get('id')),visible=form.get('footer_visible');

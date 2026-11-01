@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {withAdminResult} from '../src/lib/admin-result';
-import {readAdminResult,adminFailure} from '../src/lib/admin-actions';
+import {readAdminResult,adminFailure,navigateAdminResult} from '../src/lib/admin-actions';
 import {notifyAdmin, subscribeAdminNotices, rememberAdminNotice, consumeAdminNotice} from '../src/lib/admin-toast';
 
 function request(action:string, json=true) {
@@ -13,6 +13,11 @@ test('Client rejects expired sessions and malformed responses, and explains time
  Object.defineProperty(expired,'redirected',{value:true});Object.defineProperty(expired,'url',{value:'https://example.test/admin/giris'});
  await assert.rejects(readAdminResult(expired),/Oturumun sona erdi/);
  await assert.rejects(readAdminResult(Response.json({saved:true})),/doğrulanamadı/);
+ await assert.rejects(readAdminResult(new Response('{',{headers:{'content-type':'application/json'}})),/doğrulanamadı/);
+ for(const payload of [null,[],42,'invalid'])await assert.rejects(readAdminResult(Response.json(payload)),/doğrulanamadı/);
+ const elevation=new Response('verify',{headers:{'content-type':'text/html'}});
+ Object.defineProperty(elevation,'redirected',{value:true});Object.defineProperty(elevation,'url',{value:'https://example.test/admin/dogrula'});
+ await assert.rejects(readAdminResult(elevation),/Oturumun sona erdi/);
  await assert.rejects(readAdminResult(new Response('<!doctype html><html>error</html>',{status:500})),/geçerli bir işlem sonucu/);
  const failed=await readAdminResult(Response.json({ok:false,message:'Geçersiz alan',errors:{title:'Gerekli'}},{status:400}));
  assert.equal(failed.ok,false);assert.equal(failed.errors?.title,'Gerekli');
@@ -63,5 +68,25 @@ test('Notices queue before hydration, consume once, reject expired or unrelated 
   unsubscribe();
   if(previousStorage)Object.defineProperty(globalThis,'sessionStorage',previousStorage);else delete (globalThis as any).sessionStorage;
   if(previousWindow)Object.defineProperty(globalThis,'window',previousWindow);else delete (globalThis as any).window;
+ }
+});
+
+test('A successful same-page operation reloads stale row actions and retains its notice',()=>{
+ const keys=['window','location','history','sessionStorage'] as const;
+ const descriptors=keys.map(key=>Object.getOwnPropertyDescriptor(globalThis,key));
+ const values=new Map<string,string>(),messages:string[]=[];
+ const location={origin:'https://example.test',pathname:'/admin/sayfalar',search:'?sirala=order',reload:()=>{reloads++;},assign:()=>{throw new Error('Unexpected navigation');}};
+ let reloads=0,replaced='';
+ const unsubscribe=subscribeAdminNotices(notice=>messages.push(notice.message));
+ try{
+  Object.defineProperty(globalThis,'location',{configurable:true,value:location});
+  Object.defineProperty(globalThis,'window',{configurable:true,value:{location}});
+  Object.defineProperty(globalThis,'history',{configurable:true,value:{state:null,replaceState:(_state:unknown,_title:string,url:string)=>{replaced=url;}}});
+  Object.defineProperty(globalThis,'sessionStorage',{configurable:true,value:{setItem:(k:string,v:string)=>values.set(k,v),getItem:(k:string)=>values.get(k),removeItem:(k:string)=>values.delete(k)}});
+  navigateAdminResult({ok:true,message:'Sıralama kaydedildi.',location:'https://example.test/admin/sayfalar?sirala=order#main'});
+  assert.equal(reloads,1);assert.equal(replaced,'https://example.test/admin/sayfalar?sirala=order#main');
+  assert.deepEqual(messages,[]);consumeAdminNotice();consumeAdminNotice();assert.deepEqual(messages,['Sıralama kaydedildi.']);
+ }finally{
+  unsubscribe();keys.forEach((key,index)=>{const descriptor=descriptors[index];if(descriptor)Object.defineProperty(globalThis,key,descriptor);else delete (globalThis as any)[key];});
  }
 });

@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'arena-page-order-'));process.env.DATA_DIR=dir;
-const {reorderPages,savePage,publishedPages,changePageState}=await import('../src/lib/pages.mjs');
+const {reorderPages,savePage,publishedPages,changePageState,publicFooterPages}=await import('../src/lib/pages.mjs');
 const {all,one,db}=await import('../src/lib/db.mjs');
 const {POST}=await import('../src/pages/api/manage.ts');
 const order=()=>all("SELECT id FROM pages WHERE status!='trash' ORDER BY menu_order,title,id").map(p=>p.id);
@@ -16,7 +16,7 @@ async function submit(fields,csrf='test'){
 test('reordering persists a complete order and public footer links follow it',async()=>{
  const previous=order(),next=[previous.at(-1),...previous.slice(0,-1)];assert.equal(reorderPages(next,previous).ok,true);assert.deepEqual(order(),next);
  const response=await submit({order:previous,previous:next}),result=await response.json();assert.equal(response.status,200);assert.equal(result.ok,true);
- assert.deepEqual(result.links.map(p=>p.slug),publishedPages().filter(p=>p.footer_visible).map(p=>p.slug));
+ assert.deepEqual(result.links,publicFooterPages());assert.ok(result.links.some(p=>p.slug==='is-birligi'));
  const {nativePage}=await import('../src/lib/theme.mjs');
  const reverse=[...previous].reverse();assert.equal(reorderPages(reverse,previous).ok,true);
  const html=nativePage('about',[],{content:'test'});let offset=html.indexOf('data-footer-pages');for(const page of publishedPages().filter(p=>p.footer_visible)){const index=html.indexOf('/'+page.slug+'"',offset);assert.ok(index>offset);offset=index;}
