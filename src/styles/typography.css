@@ -39,3 +39,5 @@ body.arena-native-site :is(.about-section,.static-section) h2 { --at-font-open-t
 }
 .native-comments .comment-author-details>strong { overflow-wrap:anywhere; }
 .native-comments .comment-author-details>.comment-metadata { flex-basis:100%; }
+
+.native-comments .comment-actions{margin-left:auto;flex:none;align-self:flex-start}.native-comments .comment-author-details{min-width:0}.native-comments .comment-actions button{color:var(--muted-foreground)}

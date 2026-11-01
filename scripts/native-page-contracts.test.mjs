@@ -27,6 +27,8 @@ const normalize=(html,discovery=false)=>{
   if((n.attribs?.class||'').split(' ').includes('header-search-shell'))return visit(n.children.find(child=>child.name==='form'),true);
   // Discovery areas have a new design; compare the unchanged article shell below.
   if(discovery&&(n.attribs?.class||'').split(' ').some(c=>['at-htyw','at-18g74zb','article-recommendations','article-next','article-share'].includes(c)))return null;
+  // Reporting moved from the legacy inline form into a separately verified menu/dialog.
+  if(discovery&&(n.attribs?.class||'').split(' ').some(c=>['comment-report','comment-actions'].includes(c)))return null;
   if(n.type==='text')return n.data.trim()?['text',n.data]:null;
   if(n.type==='comment')return n.data.trim()?['comment',n.data]:null;
   const attributes=Object.fromEntries(Object.entries(n.attribs||{}).sort(([a],[b])=>a.localeCompare(b)));
@@ -43,9 +45,11 @@ async function compare(page,rows,options={},member=null){
  assert.equal(createHash('sha256').update(JSON.stringify(normalize(actual,page==='detail'))).digest('hex'),createHash('sha256').update(JSON.stringify(normalize(expected,page==='detail'))).digest('hex'),page+' '+JSON.stringify({featured:options.featured?.length,rows:rows.length,member:!!member}));
  const islands=[...actual.matchAll(/<astro-island\b[^>]*>/g)].map(match=>match[0]);
  if(page==='detail'){
-  assert.equal(islands.length,1,'Only the related carousel hydrates');
-  assert.match(islands[0],/RelatedCarousel/);
-  assert.match(islands[0],/client="visible"/);
+  assert.equal(islands.length,1+(member?(options.comments||[]).length:0),'Only the related carousel and signed-in comment menus hydrate');
+  if(member){assert.equal((actual.match(/aria-label="Yorum işlemleri"/g)||[]).length,(options.comments||[]).length);assert(!actual.includes('class="comment-report"'));}
+  const carousel=islands.find(island=>island.includes('RelatedCarousel'));assert(carousel);
+  assert.match(carousel,/client="visible"/);
+  assert(islands.filter(island=>island!==carousel).every(island=>island.includes('CommentReport')&&island.includes('client="load"')));
  }else assert.equal(islands.length,0,'Presentation components are server rendered');
 }
 
