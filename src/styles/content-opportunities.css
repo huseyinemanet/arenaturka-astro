@@ -19,8 +19,7 @@
 .seo-source-line{margin-top:10px;margin-bottom:var(--admin-space)}
 .seo-list-footer{padding:12px var(--admin-card-padding);border-top:1px solid var(--border)}
 .seo-method{font-size:12px;line-height:1.8;color:var(--muted-foreground)}
-.seo-method>summary{display:flex;gap:8px;align-items:center;cursor:pointer}
-.seo-method>div{padding-top:8px}.seo-method p{margin:8px 0}
+.seo-method p{margin:0}.seo-method [data-slot="accordion-content"]{line-height:1.8;color:var(--muted-foreground)}
 .seo-editor{display:grid;gap:12px;min-width:0;font-size:12px}
 .seo-editor-metrics{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .seo-editor-metrics dt{color:var(--muted-foreground);font-size:11px}.seo-editor-metrics dd{margin:4px 0 0;font-size:16px}
