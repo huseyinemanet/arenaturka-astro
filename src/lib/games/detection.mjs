@@ -1,20 +1,44 @@
 import {parseDocument} from 'htmlparser2';
 import {textContent,removeElement} from 'domutils';
-export const ENGINE_VERSION='rules-4';
+export const ENGINE_VERSION='rules-5';
 export function normalize(value){return String(value||'').normalize('NFKC').replace(/[İIı]/g,'i').toLowerCase().replace(/[’']/g,"'").replace(/[^\p{L}\p{N}']/gu,' ').replace(/\s+/g,' ').trim();}
 export function articleText(html){const doc=parseDocument(String(html||''));const walk=node=>{for(const child of [...(node.children||[])]){if(['script','style','iframe','aside','nav','figcaption','blockquote'].includes(child.name))removeElement(child);else walk(child);}};walk(doc);return textContent(doc).replace(/\s+/g,' ').trim();}
 export function mentions(text,alias){return normalizedMentions(normalize(text),alias);}
 function normalizedMentions(text,alias){const escaped=alias.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');return [...text.matchAll(new RegExp(`(?:^| )${escaped}(?=$| |'[a-zçğıöşü]+(?: |$))`,'gu'))].length;}
 const generic=new Set(['oyun haberleri','genel','oyun','oyunlar','off topic','yazilim','donanim','tanisma','yönetim duyurulari','oyun hileleri']);
-export function discoveryQueries(article){
- const title=String(article.title||'');
- const quoted=[...title.matchAll(/[“"]([^”"]{3,100})[”"]/g)].map(m=>m[1]);
- const leading=title.split(/\s[–—]\s/)[0].replace(/[’'][a-zçğıöşü]+\b/gi,'');
- const names=[...(article.tags||[]),article.category,...quoted];
- // Search bounded prefixes of a proper-name span, preserving subtitle punctuation.
+// Operation phrases may delimit an editorial title, never a provider identity.
+const operationTail=/^(?:hileleri(?: |$)|nasil (?:yapilir|oynanir|kurulur)(?: |$)|sistem gereksinimleri(?: |$)|helikopter kullanma rehberi(?: |$)|ses ve görüntü ayarlari(?: |$))/u;
+function operationStart(text){return operationTail.test(normalize(text));}
+function editorialName(text){
+ const words=String(text||'').trim().split(/\s+/);
+ for(let i=1;i<words.length;i++)if(operationStart(words.slice(i).join(' ')))return words.slice(0,i).join(' ').replace(/:\s*$/,'');
+ return words.join(' ');
+}
+function comparisonHeading(text){
+ const words=String(text||'').trim().split(/\s+/);
+ for(let i=1;i<words.length;i++){
+  const operation=normalize(words.slice(i).join(' ')).match(operationTail)?.[0];
+  if(operation)return [...words.slice(0,i),...words.slice(i+operation.trim().split(' ').length)].join(' ');
+ }
+ return String(text||'');
+}
+function properNames(text){
+ const leading=editorialName(String(text||'').split(/\s[–—]\s/)[0].replace(/[’'][a-zçğıöşü]+\b/gi,''));
  const proper=leading.match(/^(?:[A-ZÇĞİÖŞÜ0-9][\p{L}\p{N}.:'’+\-]*)(?:\s+(?:[A-ZÇĞİÖŞÜ0-9][\p{L}\p{N}.:'’+\-]*|of|the|and)){0,7}/u)?.[0];
- if(proper){const words=proper.split(' ');for(let trim=0;trim<3&&trim<words.length;trim++)names.push(words.slice(0,words.length-trim).join(' ').replace(/:$/,''));}
-
+ if(!proper)return [];
+ const words=proper.split(' ');return Array.from({length:Math.min(3,words.length)},(_,trim)=>words.slice(0,words.length-trim).join(' ').replace(/:$/,''));
+}
+export function discoveryQueries(article){
+ const title=String(article.title||''),intro=articleText(String(article.content||'').replace(/<br\s*\/?\s*>|<\/(?:p|h[1-6]|div|li)>/gi,' ')).slice(0,600);
+ const quoted=[...title.matchAll(/[“"]([^”"]{3,100})[”"]/g)].map(m=>m[1]);
+ const titleNames=properNames(title);
+ // Leading prose is only a query hint; it cannot publish a card or bypass validation.
+ const leadNames=[...intro.matchAll(/(?:[A-ZÇĞİÖŞÜ0-9][\p{L}\p{N}:'’+\-]*)(?:\s+(?:[A-ZÇĞİÖŞÜ0-9][\p{L}\p{N}:'’+\-]*|of|the|and)){0,7}/gu)].slice(0,12).flatMap(m=>properNames(m[0])).filter(n=>mentions(title,normalize(n)));
+ const tags=(article.tags||[]).map(t=>String(t).replace(/^#/,'').replace(/([a-zçğıöşü])([A-ZÇĞİÖŞÜ])/g,'$1 $2').replace(/([A-ZÇĞİÖŞÜ])([A-ZÇĞİÖŞÜ][a-zçğıöşü])/g,'$1 $2').replace(/([\p{L}])([0-9])/gu,'$1 $2'));
+ const supportedTags=tags.filter(t=>mentions(title,normalize(t))||mentions(intro,normalize(t)));
+ const corroborated=leadNames.filter(n=>n.includes(' ')&&(normalize(title).startsWith(normalize(n)+' ')||normalize(title).startsWith(normalize(n)+"'")));
+ const delimited=titleNames.filter(n=>n.includes(' ')&&new RegExp('(?:^|\\s)'+n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+"(?=[,’',:])",'iu').test(intro));
+ const names=[...delimited,...corroborated,...quoted,...titleNames.slice(0,1),...leadNames,...titleNames.slice(1),...supportedTags,article.category];
  return [...new Map(names.filter(Boolean).map(name=>[normalize(name),String(name).trim()])).entries()].filter(([n])=>n.length>=3&&!generic.has(n)).slice(0,4).map(([,name])=>name);
 }
 // A proper-name suffix may identify an unknown sequel/edition, not the base game.
@@ -23,6 +47,7 @@ function titleExtension(text,alias){
  for(let i=1;i<=Math.min(raw.length,180);i++){
   if(/[\p{L}\p{N}]/u.test(raw[i]||'')||normalize(raw.slice(0,i))!==alias)continue;
   const tail=raw.slice(i).replace(/^[\s:]+/,'');
+  if(operationStart(tail))return '';
   const word=tail.match(/^([A-ZÇĞİÖŞÜ][\p{L}\p{N}]+)/u)?.[1];
   if(!word)return '';
   const n=normalize(word);return /^(?:pc|ps[1-9]|xbox|switch|steam|android|ios)$/.test(n)?'':n;
@@ -35,7 +60,7 @@ function specificLeadIdentity(intro,alias){
  // Unknown colon-qualified identities also fail closed without provider relationship metadata.
  const escaped=alias.normalized.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
  const pattern=new RegExp(escaped.replace(/ /g,'\\s+')+'\\s*:\\s*','giu');
- for(const match of intro.matchAll(pattern))if(/^[A-ZÇĞİÖŞÜ][\p{L}\p{N}]+/u.test(intro.slice(match.index+match[0].length)))return true;
+ for(const match of intro.matchAll(pattern))if(!operationStart(intro.slice(match.index+match[0].length))&&/^[A-ZÇĞİÖŞÜ][\p{L}\p{N}]+/u.test(intro.slice(match.index+match[0].length)))return true;
  return false;
 }
 // Providers emit evidence only. Acceptance is owned by validateDetection.
@@ -84,7 +109,8 @@ export const ruleDetector={version:ENGINE_VERSION,detect(article,aliases){
  merged.eligible=!merged.collision&&!merged.identityBlocked&&merged.contextSupported&&merged.title&&merged.subject&&merged.lead;
  candidates.set(alias.game_id,merged);
  }
- const comparison=/\bvs\b|\band\b|collection|koleksiyon|bir arada|versus|karşılaştır|oyun listesi|satış listesi|[0-9]+ oyun|sekiz oyun|dokuz oyun/i.test(String(article.title||''))||/\s(?:ve|ile)\s+[A-ZÇĞİÖŞÜ][\p{L}\p{N}]+/u.test(String(article.title||''));
+ const comparisonTitle=comparisonHeading(article.title);
+ const comparison=/\bvs\b|\band\b|collection|koleksiyon|bir arada|versus|karşılaştır|oyun listesi|satış listesi|[0-9]+ oyun|sekiz oyun|dokuz oyun/i.test(comparisonTitle)||/\s(?:ve|ile)\s+[A-ZÇĞİÖŞÜ][\p{L}\p{N}]+/u.test(comparisonTitle);
  return {engine:this.version,candidates:[...candidates.values()],queries:discoveryQueries(article),comparison};
 }};
 export function validateDetection(result){

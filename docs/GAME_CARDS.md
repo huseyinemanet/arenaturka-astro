@@ -77,3 +77,11 @@ Migration 23 adds `game_candidates.exact_search`. If a normal search has no exac
 See [rules-4 verification](verification/game-rules4.md) and the pre-registered cross-category labels. The previous independent100 is now development data; the new holdout was labelled before engine results. Production deployment and public visibility changes are outside this delivery.
 
 The first cross-category holdout exposed an additional short-name collision: IGDB's separate `LOL` game was admitted for League of Legends articles. That holdout is now regression data, not a final independent pass. Canonical names of at most three characters require a longer verified alias in the title or lead; repeating the same acronym in prose and tags is insufficient. This deliberately abstains on short-title games lacking that independent identity evidence. It does not block short aliases of a verified long canonical name. A fresh holdout B excludes all earlier tested article IDs and freezes labels before execution.
+
+## Rules-5 candidate extraction (local, not deployed)
+
+Rules-5 changes discovery candidate generation rather than acceptance thresholds. Title prefixes corroborated by the lead, including punctuation-delimited names, precede generic tags. Query extraction preserves HTML line boundaries, splits CamelCase/numeric hashtags, and only uses tag queries supported in the title/lead. Four candidates remain the per-article limit. These are query hints, not verified aliases and never independently authorize a card.
+
+A small normalized set of editorial operation phrases (cheats, how-to, system requirements, helicopter-use guide, sound/video settings) delimits a title without removing unknown subtitles or sequel numbers. The same operation boundary can remove a misleading conjunction from the comparison check. Related identities, short canonical names, conflicting aliases, manual decisions and provider identity checks remain intact.
+
+The non-game early-pruning strategy exists only in `scripts/lib/game-discovery-experiments.mjs`; production workers do not import it. The measurement runner supports explicit recorded-response replay and a supplied training-derived warm seed. Cold and warm outcomes, seed provenance, simulated operations and actual HTTP usage must be reported separately. No AI, dependency, migration or worker scheduling change is introduced.
