@@ -117,4 +117,21 @@ test('Password change cannot finish after its initiating session was revoked',as
  assert.equal((await attempt).status,403);
  const {checkMemberPassword}=await import('../src/lib/member-credentials.mjs');assert(await checkMemberPassword('before race password',one('SELECT password_hash FROM member_credentials WHERE member_id=?',a.id).password_hash));
 });
+test('Queued session revocation cannot act after the initiating session is revoked',async()=>{
+ const a=fixture(),other=createMemberSession(a.id);
+ const pending=submitMemberAccount(a.ctx,a.form('revoke-others'));
+ run('DELETE FROM member_sessions WHERE token_hash=?',a.member.token_hash);
+ assert.equal((await pending).status,403);
+ assert(readMemberSession(other));
+});
+test('Queued cancellation cannot erase approvals after the initiating session is revoked',async()=>{
+ const a=fixture(),other=createMemberSession(a.id),owner=readMemberSession(other);
+ const pending=submitMemberAccount(a.ctx,a.form('cancel-actions'));
+ run('DELETE FROM member_sessions WHERE token_hash=?',a.member.token_hash);
+ const ownerContext={...a.ctx,locals:{member:owner}},ownerForm=a.form('request-username',{csrf:owner.csrf,login:'safe-new-name'});
+ assert.equal(requestAccountAction(ownerContext,ownerForm,a.options).status,303);
+ const capability=a.sent.at(-1)[2];assert(accountAction(capability,owner));
+ assert.equal((await pending).status,403);
+ assert(accountAction(capability,owner));
+});
 test.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});

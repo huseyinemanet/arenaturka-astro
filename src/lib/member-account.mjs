@@ -18,7 +18,11 @@ async function handleMemberAccount({request,url,locals},form){
  if(!liveAccountSession(member))return {status:403,error:'Hesabına erişilemiyor.'};
  const action=String(form.get('action')||'');
  if(action.startsWith('request-'))return writeDatabase(()=>requestAccountAction({request,url,locals},form,{transaction:false}),{signal:request.signal});
- if(action==='cancel-actions'){await writeDatabase(()=>run('DELETE FROM member_account_actions WHERE member_id=?',member.member_id),{signal:request.signal});return {status:303,saved:'iptal'};}
+ if(action==='cancel-actions')return writeDatabase(()=>{
+  if(!liveAccountSession(member))return {status:403,error:'Oturumun sonlandırıldı. Yeniden giriş yap.'};
+  run('DELETE FROM member_account_actions WHERE member_id=?',member.member_id);
+  return {status:303,saved:'iptal'};
+ },{signal:request.signal});
  if(action==='avatar'){
   const key=String(form.get('avatar')??'');
   if(!avatarPreset(key))return {status:400,error:'Listeden geçerli bir avatar seç.'};
@@ -37,8 +41,11 @@ async function handleMemberAccount({request,url,locals},form){
   }),{signal:request.signal});
  }
  if(action==='revoke-others'){
-  await writeDatabase(()=>run('DELETE FROM member_sessions WHERE member_id=? AND token_hash<>?',member.member_id,member.token_hash),{signal:request.signal});
-  return {status:303,saved:'oturumlar'};
+  return writeDatabase(()=>{
+   if(!liveAccountSession(member))return {status:403,error:'Oturumun sonlandırıldı. Yeniden giriş yap.'};
+   run('DELETE FROM member_sessions WHERE member_id=? AND token_hash<>?',member.member_id,member.token_hash);
+   return {status:303,saved:'oturumlar'};
+  },{signal:request.signal});
  }
  if(action==='password'){
   const passwordOptions={signal:request.signal,deadline:Date.now()+3000};
