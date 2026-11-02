@@ -237,12 +237,17 @@ def brief(found, plan):
     from newsroom_workflow import compact_plan
     plan = compact_plan(plan)
     work = plan['resume'] + plan['reconcile'] + plan['new_in_progress']
-    attention = [x for x in found['sources'] if x['status'] in ('transient', 'needs_rendered_discovery')]
+    attention = [x for x in found['sources'] if x['status'] in
+                 ('discovery_only', 'transient', 'needs_rendered_discovery', 'cooldown')]
+    blocked = [x for x in found['sources'] if x['status'] in ('policy_blocked', 'access_denied')]
     return {'ok': True, 'idle': not found['candidates'] and not work,
             'candidates': found['candidates'], 'queued_total': found['queued_total'],
             'resume': plan['resume'], 'reconcile': plan['reconcile'], 'new_in_progress': plan['new_in_progress'],
             'remaining': plan['remaining'], 'waiting_counts': plan['waiting_counts'],
-            'sources_needing_attention': [{'source': x['source'], 'status': x['status']} for x in attention],
+            'sources_needing_attention': [
+                {k: x[k] for k in ('source', 'status', 'error', 'retry_after') if k in x}
+                for x in attention],
+            'blocked_sources': [{'source': x['source'], 'status': x['status']} for x in blocked],
             'source_status_counts': dict(Counter(x['status'] for x in found['sources']))}
 
 

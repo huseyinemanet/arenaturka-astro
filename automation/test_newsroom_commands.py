@@ -157,6 +157,18 @@ class HelpersTests(unittest.TestCase):
         self.room.run('plan'); self.room.run('status')
         self.assertEqual(path.stat().st_mtime_ns, before)
 
+    def test_brief_keeps_unverified_feed_coverage_and_denials_visible(self):
+        found = {'candidates': [], 'queued_total': 0, 'sources': [
+            {'source':'feed', 'status':'discovery_only'},
+            {'source':'retry', 'status':'cooldown', 'retry_after':NOW.isoformat()},
+            {'source':'denied', 'status':'access_denied'},
+            {'source':'policy', 'status':'policy_blocked'}]}
+        result = brief(found, self.room.run('plan'))
+        self.assertTrue(result['idle'])  # Preserve quiet, work-free runs.
+        self.assertEqual([x['source'] for x in result['sources_needing_attention']], ['feed', 'retry'])
+        self.assertEqual(result['sources_needing_attention'][1]['retry_after'], NOW.isoformat())
+        self.assertEqual([x['source'] for x in result['blocked_sources']], ['denied', 'policy'])
+
     def test_report_lists_only_issues_touched_today(self):
         summary = self.room.root/'summary.md'
         summary.write_text('Draft summary')

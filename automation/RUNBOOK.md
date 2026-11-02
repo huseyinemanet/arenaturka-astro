@@ -46,6 +46,8 @@ Taslak kaydında önce `save-draft --token TOKEN --event DRAFT.json` kullanılı
 
 ## Bitir
 
+İş bulunan koşuda `sources_needing_attention` listesini atlayıp yalnız keşif özetine dayanarak fail ile bitirme. `discovery_only` RSS adayları bulunduğunu söyler; tarihli kaynak listesi ve örtüşmeli pencere ayrıca okunur. İzinli tarayıcı yedeği gereken kaynakları sırayla incele, gerçek sonucu `source` ile kaydet. `blocked_sources` erişim/politika engellerini adlarıyla ayırır; bunları alternatif araçla aşma. Bir kaynağın engelli olması bağımsız kaynak okumasını ve haber üretimini durdurmaz. İki adayın elenmesi iki yeni haber üretim slotunun tüketildiği anlamına gelmez; uygun bağımsız adayları değerlendirmeye devam et.
+
 Kaynak kapsamı tamamlandıysa ve bu koşuda işlenen adayların kararları kaydedildiyse `complete --token TOKEN`. Koşu limiti yüzünden kuyrukta kalan adaylar ve devam işleri normal durumdur; `complete`'i engellemez, hata sayılmaz ve bildirim üretmez. Yalnız teknik kesinti veya eksik kaynak kapsamında kanıtları koruyup `fail --token TOKEN`; mevcut taslaklar kaybolmaz. Aynı saat failed kaydı yeni bir model döngüsü başlatma gerekçesi değildir; sıradaki zamanlanmış tetiklemeyi bekle. Rapor teslimi başarısızsa yalnız aynı teslimi uzlaştır, içerikleri yeniden üretme. İlk tarama günü kapatmaz.
 
 Anlamlı yeni sonuç, hata veya gereken kullanıcı müdahalesini kısa bildir. Değişmeyen bekleyenler için sessiz kal. Model seçimi bu tek görevin yürütücüsüne bağlıdır; tarama/elemenin mekanik kısmı Python'dadır, editoryal karar ve yazım modeldedir. İkinci model/servis/otomasyon kendiliğinden oluşturulmaz.
