@@ -138,6 +138,12 @@
       "name": "0023-game-exact-search.mjs",
       "checksum": "4b106067a4a434bd62c59d355cdeb1bdc678948b6d1b6370b62b0a561b96dbb2",
       "minimumReaderVersion": 15
+    },
+    {
+      "version": 24,
+      "name": "0024-game-ai.mjs",
+      "checksum": "9313196ae7abc3b1c50078c616967264ec128c26d9db02e354341791f9ce7f7f",
+      "minimumReaderVersion": 15
     }
   ]
 }

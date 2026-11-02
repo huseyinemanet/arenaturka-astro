@@ -85,3 +85,52 @@ Rules-5 changes discovery candidate generation rather than acceptance thresholds
 A small normalized set of editorial operation phrases (cheats, how-to, system requirements, helicopter-use guide, sound/video settings) delimits a title without removing unknown subtitles or sequel numbers. The same operation boundary can remove a misleading conjunction from the comparison check. Related identities, short canonical names, conflicting aliases, manual decisions and provider identity checks remain intact.
 
 The non-game early-pruning strategy exists only in `scripts/lib/game-discovery-experiments.mjs`; production workers do not import it. The measurement runner supports explicit recorded-response replay and a supplied training-derived warm seed. Cold and warm outcomes, seed provenance, simulated operations and actual HTTP usage must be reported separately. No AI, dependency, migration or worker scheduling change is introduced.
+
+## Optional OpenAI candidate extraction
+
+`game_ai_runtime` defaults off. GPT-6 Luna uses Responses structured output,
+`store:false`, a 12-second deadline and at most 700 output tokens. Only published
+unmatched/ambiguous automatic articles are eligible, newest first. No reader
+request calls OpenAI. Private `.openai.env` supplies `OPENAI_API_KEY` to the
+content worker only; web, reporting and mail children do not receive it.
+
+The model supplies at most one name with verbatim title/lead evidence. Its
+output cannot assign a provider ID, write a verified alias or publish a card.
+Names must exist in both quoted input spans. Shared IGDB exact-identity,
+relationship, collision, title, lead, subject and comparison guards still decide.
+AI evidence can supply missing category/tag context for a unique exact verified
+alias, but cannot override blocked film/hardware/software categories.
+
+Migration 24 is additive and readable by previous runtimes. A durable run key
+uses article ID, content version and extractor version. Fingerprints reuse an
+unchanged input after administrative-only changes; catalog scans do not call
+OpenAI again. Network calls happen outside transactions. Lease, version,
+generation and manual control are rechecked before requesting and applying.
+
+An atomic micro-dollar reservation precedes every request. Estimate uses the
+UTF-8 request byte count plus 2048 token overhead and max output, at standard
+$0.10 input/$0.50 output per million tokens (2026-11-02). Actual usage settles
+successful responses, including rejected/malformed output. Uncertain requests
+and lease loss retain the entire reservation and are NOT automatically retried,
+preventing duplicate billing. Such rows are visible in administration; they need
+operational investigation, not a blind retry. These are local estimates, not
+provider invoice totals; taxes, price changes and unrelated API usage are outside
+this ledger. No caching discount is assumed.
+
+Administrator/CSRF/version-protected modes in `/admin/oyun-kartlari`:
+- Off: no new paid work (existing cached evidence remains usable).
+- Pilot: cumulative $1 plus monthly $5 caps.
+- Monthly: pilot completed, monthly $5 cap only (UTC calendar month).
+
+Visibility stays independent. Manual assignments and hidden cards remain locked.
+The monthly mode is selected only after inspecting pilot correctness; enabling
+it processes already-unmatched published archive entries gradually as well as
+new articles. No additional queue, service or npm dependency is required.
+
+Local regression pilot: `node --env-file=.env.local --env-file=PRIVATE_IGDB_ENV
+scripts/check-game-ai-pilot.mjs PUBLIC_ARTICLE_SNAPSHOTS_JSON REPORT_JSON [ai|rules]`.
+It requires the existing 100 labeled Rules-5 article IDs, uses a disposable DB,
+starts with an empty catalog and never makes article writes to production.
+Labels are scoring-only, never model input. This is a reused development sample,
+not independent validation. The runner accelerates persisted due timestamps,
+while real IGDB HTTP calls remain separated by at least 550 ms.

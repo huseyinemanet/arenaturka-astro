@@ -29,6 +29,8 @@ services:
       - .member-mail.env
       - path: .ga4.env
         required: false
+      - path: .openai.env
+        required: false
       - path: .igdb.env
         required: false
     environment:

@@ -13,6 +13,7 @@ export const POST:APIRoute=async({locals,request,redirect})=>{
  const runtime=db.prepare('SELECT control_version FROM game_runtime WHERE id=1').get();
  if(runtime.control_version!==Number(form.get('controlVersion')))throw Object.assign(new Error('Ayarlar değişti. Sayfayı yenile.'),{status:409});
  if(op==='visibility')db.prepare("UPDATE settings SET value=? WHERE key='game_cards_visible'").run(form.get('visible')==='1'?'1':'0');
+ else if(op==='ai'){const mode=String(form.get('aiMode'));if(!['off','pilot','monthly'].includes(mode))throw Object.assign(new Error('Gecersiz AI modu'),{status:400});db.prepare("UPDATE game_ai_runtime SET enabled=?,pilot_limit_micros=?,monthly_limit_micros=5000000,next_at=0,error='' WHERE id=1").run(mode==='off'?0:1,mode==='monthly'?0:1000000);}
  else if(op==='alias')addVerifiedAlias(db,Number(form.get('gameId')),String(form.get('alias')||''),String(locals.admin.username));
  else if(op==='retry'){db.prepare("UPDATE game_runtime SET auth_error='',next_api_at=0 WHERE id=1").run();db.prepare("UPDATE game_candidates SET next_at=0 WHERE status IN ('error','not_found','ambiguous','context_rejected')").run();}
  else throw Object.assign(new Error('Geçersiz işlem'),{status:400});
