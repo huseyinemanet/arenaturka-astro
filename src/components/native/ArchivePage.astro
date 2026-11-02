@@ -18,7 +18,7 @@ const {model}=Astro.props;
 const {route:r,total,limit,posts=[],tags=[],level,profileCounts}=model;
 const firstOptimized=posts.find(p=>nativeImageAttributes({src:p.cover||'/tema/assets/6bdcba94dbe4f7df.png'})['data-optimized-image']);
 const title=r.kind==='author'?r.author.display_name+' · Profili':r.kind==='tag-directory'?'Haber Etiketleri':r.kind==='tag'?'#'+r.tag.name.replace(/^#+/,''):r.title;
-const sidebar=r.kind==='tag'?loadListingSidebar({tagId:r.tag.id}):r.kind==='author'?loadListingSidebar({authorId:r.author.id}):undefined;
+const sidebar=r.kind==='tag'?loadListingSidebar({tagId:r.tag.id}):r.kind==='author'?loadListingSidebar({authorId:r.author.id}):r.kind==='archive'&&(r.base==='/haberler'||r.base?.startsWith('/platform/'))?loadListingSidebar({excludeIds:posts.map(post=>post.id)}):undefined;
 const empty=!total?(r.kind==='author'?renderAuthorEmpty():renderEmptyState({icon:r.q?'search':'file',title:r.q?'Sonuç bulunamadı':'Henüz haber yok',description:r.q?'Aramanı değiştirerek tekrar dene.':'Bu alandaki haberler yayımlandığında burada görünecek.',href:r.q?'/haberler':undefined,action:'Tüm haberleri gör'})):undefined;
 ---
 <NativePage page="home" posts={posts} options={{sidebar,title,pagination:pagination(r,total,limit),...(empty!==undefined?{content:empty}:{})}}>
