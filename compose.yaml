@@ -23,13 +23,13 @@ services:
       - "127.0.0.1:14321:4321"
     volumes:
       - ./data:/data
+    secrets:
+      - openai_api_key
     env_file:
       - .google-oauth.env
       - .cloudinary.env
       - .member-mail.env
       - path: .ga4.env
-        required: false
-      - path: .openai.env
         required: false
       - path: .igdb.env
         required: false
@@ -44,5 +44,7 @@ services:
         max-size: "10m"
         max-file: "3"
 secrets:
+  openai_api_key:
+    file: .openai.env
   nucleo_license_key:
     environment: NUCLEO_LICENSE_KEY

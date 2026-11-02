@@ -1,3 +1,5 @@
+import {readFileSync,existsSync} from 'node:fs';
+import {parseEnv} from 'node:util';
 import {spawn,spawnSync} from 'node:child_process';
 const migration=spawnSync(process.execPath,['scripts/migrate.mjs'],{stdio:'inherit',env:process.env});
 if(migration.error||migration.status!==0)process.exit(migration.status||1);
@@ -10,7 +12,8 @@ const mailEnv=Object.fromEntries([...Object.keys(workerEnv),...smtpKeys,'MEMBER_
 const configured=['SMTP_HOST','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'].every(key=>!!mailEnv[key])&&/^[a-f0-9]{64}$/.test(mailEnv.MEMBER_MAIL_QUEUE_KEY||'');
 const webEnv={...Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith('SMTP_')&&!key.startsWith('IGDB_')&&!key.startsWith('OPENAI_'))),MEMBER_MAIL_AVAILABLE:configured?'1':'0',ARENA_PASSWORD_MANAGED:'1'};
 const reportingEnv={...workerEnv,...Object.fromEntries(["GA4_SERVICE_ACCOUNT_JSON"].filter(key=>process.env[key]!==undefined).map(key=>[key,process.env[key]]))};
-const gameWorkerEnv={...workerEnv,...Object.fromEntries(['IGDB_CLIENT_ID','IGDB_CLIENT_SECRET','OPENAI_API_KEY'].filter(key=>process.env[key]!==undefined).map(key=>[key,process.env[key]]))};
+const openAIKey=process.env.OPENAI_API_KEY||(existsSync('/run/secrets/openai_api_key')?parseEnv(readFileSync('/run/secrets/openai_api_key','utf8')).OPENAI_API_KEY:'');
+const gameWorkerEnv={...workerEnv,...(openAIKey?{OPENAI_API_KEY:openAIKey}:{}),...Object.fromEntries(['IGDB_CLIENT_ID','IGDB_CLIENT_SECRET'].filter(key=>process.env[key]!==undefined).map(key=>[key,process.env[key]]))};
 const children=[spawn(process.execPath,["scripts/opportunity-worker.mjs"],{stdio:"inherit",env:reportingEnv}),spawn(process.execPath,['scripts/background-worker.mjs'],{stdio:'inherit',env:gameWorkerEnv}),spawn(process.execPath,['scripts/mail-worker.mjs'],{stdio:'inherit',env:mailEnv}),spawn(process.execPath,['dist/server/entry.mjs'],{stdio:'inherit',env:webEnv})];
 let stopping=false,exitCode=0,timer;
 function stop(code=0){if(stopping)return;stopping=true;exitCode=code;for(const child of children)child.kill('SIGTERM');timer=setTimeout(()=>{for(const child of children)child.kill('SIGKILL');},8000);timer.unref();}

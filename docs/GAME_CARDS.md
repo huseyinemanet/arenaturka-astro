@@ -91,8 +91,8 @@ The non-game early-pruning strategy exists only in `scripts/lib/game-discovery-e
 `game_ai_runtime` defaults off. GPT-6 Luna uses Responses structured output,
 `store:false`, a 12-second deadline and at most 700 output tokens. Only published
 unmatched/ambiguous automatic articles are eligible, newest first. No reader
-request calls OpenAI. Private `.openai.env` supplies `OPENAI_API_KEY` to the
-content worker only; web, reporting and mail children do not receive it.
+request calls OpenAI. Private `.openai.env` is mounted as a read-only Compose secret and supplies `OPENAI_API_KEY` to the
+content worker only; web, reporting and mail children do not receive it. The key is not in the container environment, including after image rollback. Create this private file before the first release using this Compose configuration.
 
 The model supplies at most one name with verbatim title/lead evidence. Its
 output cannot assign a provider ID, write a verified alias or publish a card.
