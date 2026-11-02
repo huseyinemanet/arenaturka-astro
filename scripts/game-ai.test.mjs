@@ -19,7 +19,7 @@ const success={configured:true,extract:async()=>({result,cost:10,inputTokens:10,
 async function cycle(client=success){const j=jobs.enqueue('maintenance','game-cycle'),job=jobs.claim('ai-test');const used=await runAI(job,{queue:jobs,client});if(!used)jobs.commit(job,{done:true});return used;}
 function ready(){run('UPDATE game_ai_runtime SET enabled=1,next_at=0,error=\'\',pilot_limit_micros=1000000,monthly_limit_micros=5000000');}
 test('Strict, bounded non-stored extraction; fabricated quotes and multi-game outputs cannot supply candidates',()=>{
- assert.equal(aiRequest(article).store,false);assert.equal(aiRequest(article).text.format.strict,true);assert.deepEqual(validateAI(result,article),result);
+ assert.equal(aiRequest(article).store,false);assert.equal(aiRequest(article).service_tier,'default');assert.equal(aiRequest(article).text.format.strict,true);assert.deepEqual(validateAI(result,article),result);
  assert.equal(validateAI({...result,candidates:[{...result.candidates[0],lead_quote:'Invented evidence'}]},article).candidates.length,0);
  assert.equal(validateAI({...result,kind:'multiple'},article).candidates.length,0);
  assert.equal(aiFingerprint(article),aiFingerprint({...article,version:99}));assert(reservationMicros(article)>100);

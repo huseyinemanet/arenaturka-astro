@@ -9,7 +9,7 @@ const instructions=`Extract the main video game identity from this Turkish artic
 const schema={type:'object',additionalProperties:false,required:['kind','candidates'],properties:{kind:{type:'string',enum:['single','multiple','none','uncertain']},candidates:{type:'array',maxItems:1,items:{type:'object',additionalProperties:false,required:['name','title_quote','lead_quote'],properties:{name:{type:'string',maxLength:120},title_quote:{type:'string',maxLength:240},lead_quote:{type:'string',maxLength:350}}}}}};
 export function aiInput(article){return {title:String(article.title||'').slice(0,400),excerpt:articleText(article.excerpt||'').slice(0,500),lead:articleText(article.content||'').slice(0,2400),category:String(article.category||'').slice(0,120),tags:(article.tags||[]).slice(0,12).map(t=>String(t).slice(0,100))};}
 export function aiFingerprint(article){return createHash('sha256').update(JSON.stringify(aiInput(article))).digest('hex');}
-export function aiRequest(article){return {model:AI_MODEL,store:false,reasoning:{effort:'low'},max_output_tokens:MAX_OUTPUT,instructions,input:JSON.stringify(aiInput(article)),text:{format:{type:'json_schema',name:'game_candidates',strict:true,schema}}};}
+export function aiRequest(article){return {model:AI_MODEL,service_tier:'default',store:false,reasoning:{effort:'low'},max_output_tokens:MAX_OUTPUT,instructions,input:JSON.stringify(aiInput(article)),text:{format:{type:'json_schema',name:'game_candidates',strict:true,schema}}};}
 export function reservationMicros(article){return Math.ceil((Buffer.byteLength(JSON.stringify(aiRequest(article)))+2048)*INPUT_RATE+MAX_OUTPUT*OUTPUT_RATE);}
 export function validateAI(value,article){
  const input=aiInput(article);
