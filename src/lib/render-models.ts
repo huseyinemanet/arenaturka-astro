@@ -29,7 +29,7 @@ export type CommentEntry={
 };
 // Request-local session data is for the server render only, not an island's serialized props.
 export type ArticleRenderModel={
- post:PostWithAuthor;next?:PostWithAuthor;related:PostWithAuthor[];talking?:(PostWithAuthor & {recent_comments:number})[];comments:CommentEntry[];page?:number;member?:MemberSession|null;
+ sidebar?:import('./article-sidebar').ArticleSidebar;post:PostWithAuthor;next?:PostWithAuthor;related:PostWithAuthor[];talking?:(PostWithAuthor & {recent_comments:number})[];comments:CommentEntry[];page?:number;member?:MemberSession|null;
  availability?:ReturnType<typeof import('./site-settings.mjs').commentAvailability>;
 };
 export type HomeRenderModel={
@@ -60,6 +60,6 @@ export type PublicArchiveModel = {
 
 /** Native server composition. Rich HTML remains separate from raw text values. */
 export type NativeChromeData={latest:Pick<PostWithAuthor,'slug'|'title'>[];pages:{slug:string;title:string}[];values:Record<string,string>};
-export type NativeFrameProps={values:Record<string,string>;chrome:NativeChromeData;next?:PostTemplateSource;featured?:PostTemplateSource[];related?:(PostTemplateSource & {recommendation_reason?:string})[];talking?:(PostTemplateSource & {recent_comments:number})[];games?:Record<string,string>[];cheats?:PostTemplateSource[];management?:boolean;priorityPost?:PostTemplateSource};
+export type NativeFrameProps={sidebar?:import('./article-sidebar').ArticleSidebar;values:Record<string,string>;chrome:NativeChromeData;next?:PostTemplateSource;featured?:PostTemplateSource[];related?:(PostTemplateSource & {recommendation_reason?:string})[];talking?:(PostTemplateSource & {recent_comments:number})[];games?:Record<string,string>[];cheats?:PostTemplateSource[];management?:boolean;priorityPost?:PostTemplateSource};
 export type NativeCardKind='row'|'feature0'|'feature1'|'feature2'|'feature3'|'feature4'|'cheat'|'related0'|'related1'|'related2';
 export type NativeCardProps={post:PostTemplateSource;kind?:NativeCardKind;heading?:'h2'|'h3';priority?:boolean};

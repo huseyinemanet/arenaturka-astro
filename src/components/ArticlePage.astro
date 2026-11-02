@@ -2,6 +2,7 @@
 import type {ArticlePageProps as Props,ArticleRenderModel} from '../lib/render-models';
 import {videoInContent} from '../lib/page-capabilities';
 import {commentAvailability} from '../lib/site-settings.mjs';
+import {loadArticleSidebar} from '../lib/article-sidebar';
 import Site from '../layouts/Site.astro';
 import {loadLegacyArticle,loadArticlePost,loadArticleDiscussion} from '../lib/public-page-data';
 import NativePage from './native/NativePage.astro';
@@ -15,6 +16,8 @@ if(post.seo_modified)post.updated_at=Math.max(post.created_at,post.seo_modified)
 const page=requestedPage,{comments,related,talking,next}=loadArticleDiscussion(post,page);
 if(page>1&&(page-1)*30>=post.comment_count)return new Response('Yorum sayfası bulunamadı',{status:404});
 const availability=commentAvailability(post,Astro.locals.member);
-const model:ArticleRenderModel={post,related,talking,next,comments,page,member:Astro.locals.member,availability};
+const sidebar=loadArticleSidebar(post);
+const sidebarIds=new Set([...sidebar.related,...sidebar.latest].map(p=>p.id));
+const model:ArticleRenderModel={post,sidebar,related:related.filter(p=>!sidebarIds.has(p.id)),talking,next,comments,page,member:Astro.locals.member,availability};
 ---
 <Site seoPost={post} capabilities={{commentForm:availability.open,newsFeed:false,video:videoInContent(post.content,...comments.map(c=>c.content))}} pollSidebar analytics={{type:'post',post_id:post.id,category_id:post.category_id}} article={true} title={post.title} description={post.excerpt} ><NativePage page="detail" options={model}/></Site>
