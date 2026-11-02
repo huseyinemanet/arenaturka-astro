@@ -78,7 +78,7 @@ See [rules-4 verification](verification/game-rules4.md) and the pre-registered c
 
 The first cross-category holdout exposed an additional short-name collision: IGDB's separate `LOL` game was admitted for League of Legends articles. That holdout is now regression data, not a final independent pass. Canonical names of at most three characters require a longer verified alias in the title or lead; repeating the same acronym in prose and tags is insufficient. This deliberately abstains on short-title games lacking that independent identity evidence. It does not block short aliases of a verified long canonical name. A fresh holdout B excludes all earlier tested article IDs and freezes labels before execution.
 
-## Rules-5 candidate extraction (local, not deployed)
+## Rules-5 candidate extraction
 
 Rules-5 changes discovery candidate generation rather than acceptance thresholds. Title prefixes corroborated by the lead, including punctuation-delimited names, precede generic tags. Query extraction preserves HTML line boundaries, splits CamelCase/numeric hashtags, and only uses tag queries supported in the title/lead. Four candidates remain the per-article limit. These are query hints, not verified aliases and never independently authorize a card.
 
