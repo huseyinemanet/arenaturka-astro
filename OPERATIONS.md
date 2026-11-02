@@ -2,7 +2,7 @@
 
 Canonical origin: https://arenaturka.com. Host Nginx proxies to the sole application at 127.0.0.1:14321. Compose project: arenaturka-astro. Persistent data: /opt/arenaturka-astro/data. SMF, FAM, Nucleo and the old operations panel are retired.
 
-Use one compose.yaml. Both builds and runtime require SITE_ENV=production and PUBLIC_SITE_URL=https://arenaturka.com. Every release uses the two-stage Dockerfile and starts from node:24.22.1-bookworm-slim, runs npm ci and npm run verify:release (full tests, typecheck, production build). Dockerfile.release is the same independent build for compatibility. Never use a previous application image as FROM or package a prebuilt dist into a previous release. Build cache may reuse identical inputs; it must never extend a release image chain.
+Use one compose.yaml. Both builds and runtime require SITE_ENV=production and PUBLIC_SITE_URL=https://arenaturka.com. Every release uses the two-stage Dockerfile and starts from node:24.22.2-bookworm-slim, runs npm ci and npm run verify:release (full tests, typecheck, production build). Dockerfile.release is the same independent build for compatibility. Never use a previous application image as FROM or package a prebuilt dist into a previous release. Build cache may reuse identical inputs; it must never extend a release image chain.
 
 Before deployment, fetch canonical origin in both Git checkouts and compare main, the working trees and running image revision. Preserve concurrent edits in Git; never copy a source snapshot over production. Only fast-forward a clean production checkout to reviewed origin/main and verify source hashes. Build outside the active application directory, test with an isolated SQLite copy, then recreate only the web service. Keep the current and one previous Astro image. Remove temporary packages, build directories and obsolete overrides after verification. Do not accumulate per-change Compose override files.
 
@@ -114,7 +114,7 @@ Only the canonical Git release.py may publish. Its mandatory database-contention
 
 ## Security patch baseline
 
-Both independent stages use node:24.22.1-bookworm-slim. The release checks the candidate's actual Node version, then runs Trivy OS-package scanning separately from npm audit. A failed scan or fixable high/critical OS issue stops publication. The last verified report is ignored deploy/os-security-scan.json; summary counts and runtime versions are recorded in release-state.json. The scanner must be installed from its official release with archive SHA-256 verification. Preserve the established release gates.
+Both independent stages use node:24.22.2-bookworm-slim. The release checks the candidate's actual Node version, then runs Trivy OS-package scanning separately from npm audit. A failed scan or fixable high/critical OS issue stops publication. The last verified report is ignored deploy/os-security-scan.json; summary counts and runtime versions are recorded in release-state.json. The scanner must be installed from its official release with archive SHA-256 verification. Preserve the established release gates.
 
 ## Hardened administration
 

@@ -1,4 +1,4 @@
-FROM node:24.22.1-bookworm-slim AS build
+FROM node:24.22.2-bookworm-slim AS build
 WORKDIR /app
 ARG SITE_ENV=production
 ARG PUBLIC_SITE_URL=https://arenaturka.com
@@ -12,7 +12,7 @@ COPY src ./src
 COPY public ./public
 COPY scripts ./scripts
 RUN npm run verify:release
-FROM node:24.22.1-bookworm-slim
+FROM node:24.22.2-bookworm-slim
 LABEL ai.arenaturka.application="astro"
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321 DATA_DIR=/data ASTRO_TELEMETRY_DISABLED=1
