@@ -88,14 +88,22 @@ const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
    <p>E-posta, parola ve Google bağlantın kaldırılır. İçeriklerin “Kapatılmış hesap” adıyla kalır. Kapatma için e-posta onayı gerekir.</p>
    <form method="post" action="/hesabim" class="account-form">
     <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="version" value={version}/><Control tag="input" type="hidden" name="action" value="request-close"/>
-    <label><input type="checkbox" name="understood" value="1" required/> Hesap kapatmanın sonuçlarını okudum.</label>
-    <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center" data-ui-variant="destructive">Kapatma onayı gönder</Control>
+    <label><input type="checkbox" id="close-understood" name="understood" value="1" required/> Hesap kapatmanın sonuçlarını okudum.</label>
+    <Control tag="button" id="close-submit" type="submit" disabled data-ui-class="w-full whitespace-normal text-center disabled:bg-muted disabled:text-muted-foreground" data-ui-variant="destructive">Kapatma onayı gönder</Control>
    </form>
   </section>
   <p class="account-help">Hesabınla ilgili yardım için <a href="/iletisim">bize ulaş</a>.</p>
  </section>
 </div></NativePage></Site>
 <script>
+ const closeCheckbox=document.querySelector<HTMLInputElement>('#close-understood');
+ const closeButton=document.querySelector<HTMLButtonElement>('#close-submit');
+ if(closeCheckbox&&closeButton){
+  const syncClose=()=>{closeButton.disabled=!closeCheckbox.checked;};
+  closeCheckbox.addEventListener('change',syncClose);
+  window.addEventListener('pageshow',syncClose);
+  syncClose();
+ }
  const picker=document.querySelector<HTMLDetailsElement>('#avatar-picker');
  const trigger=document.querySelector<HTMLButtonElement>('[data-avatar-toggle]');
  const options=document.querySelector<HTMLElement>('.avatar-options');
