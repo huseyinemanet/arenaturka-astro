@@ -66,3 +66,17 @@ test('Deletion during request preserves cost ledger and never recreates article 
 test('Monthly cap still applies after pilot completion',async()=>{
  post();ready();run('UPDATE game_ai_runtime SET pilot_limit_micros=0,monthly_limit_micros=1');assert.equal(nextAI(db),null);assert.equal(await cycle(),false);
 });
+test('AI spending controls require administrator, CSRF and a fresh settings version',async()=>{
+ const {POST}=await import('../src/pages/api/game-cards.ts');
+ const request=(mode,version,csrf='valid',admin=true)=>{const form=new FormData();form.set('operation','ai');form.set('aiMode',mode);form.set('controlVersion',String(version));form.set('csrf',csrf);return POST({locals:admin?{admin:{csrf:'valid',username:'test'}}:{},request:new Request('https://arenaturka.com/api/game-cards',{method:'POST',body:form}),redirect:()=>new Response(null,{status:303})});};
+ const version=one('SELECT control_version FROM game_runtime').control_version;
+ assert.equal((await request('monthly',version,'valid',false)).status,403);
+ assert.equal((await request('monthly',version,'wrong')).status,403);
+ assert.equal((await request('invalid',version)).status,400);
+ assert.equal((await request('monthly',version)).status,303);
+ assert.equal(one('SELECT monthly_limit_micros FROM game_ai_runtime').monthly_limit_micros,5000000);
+ assert.equal((await request('off',version)).status,409);
+ assert.equal(one('SELECT enabled FROM game_ai_runtime').enabled,1);
+ assert.equal((await request('off',version+1)).status,303);
+ assert.equal(one('SELECT enabled FROM game_ai_runtime').enabled,0);
+});
