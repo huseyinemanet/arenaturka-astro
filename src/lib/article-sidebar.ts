@@ -4,6 +4,8 @@ import type {PostWithAuthor} from './db-types';
 
 export type ArticleSidebar={
  topic?:{name:string;url:string;count:number};
+ topics?:{heading:string;items:{name:string;url:string;count:number}[]};
+ latestHeading?:string;
  heading:string;
  related:PostWithAuthor[];
  latest:PostWithAuthor[];
@@ -11,7 +13,7 @@ export type ArticleSidebar={
 const broadTags=new Set(['pc','playstation','xbox','nintendo','mobil','oyun','oyunlar','oyun-haberleri','teknoloji','haber','haberler','dizi','film']);
 const normalizedTitle=(value:string)=>value.normalize('NFKC').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
-/** Metadata-only ranking; hydrate bodies only for the six displayed cards. */
+/** Metadata-only ranking; hydrate bodies only for the eight displayed cards. */
 export function loadArticleSidebar(post:PostWithAuthor):ArticleSidebar{
  const tags=all<{id:number;name:string;normalized:string;count:number}>(`SELECT t.id,t.name,t.normalized,
  (SELECT COUNT(*) FROM post_tags pt JOIN posts p ON p.id=pt.post_id WHERE pt.tag_id=t.id AND p.status='published' AND p.id!=?) count
@@ -38,10 +40,30 @@ export function loadArticleSidebar(post:PostWithAuthor):ArticleSidebar{
  };
  const related=hydrate(ranked.map(p=>p.id));
  const excluded=[post.id,...related.map(p=>p.id)];
- const latest=all<PostWithAuthor>(postSelect+` WHERE p.status='published' AND p.id NOT IN (${excluded.map(()=>'?').join(',')}) ORDER BY p.created_at DESC,p.id DESC LIMIT 3`,...excluded);
+ const latest=all<PostWithAuthor>(postSelect+` WHERE p.status='published' AND p.id NOT IN (${excluded.map(()=>'?').join(',')}) ORDER BY p.created_at DESC,p.id DESC LIMIT 5`,...excluded);
  const allTopic=usableTopic&&ranked.length>0&&ranked.every(p=>p.primary_match);
  const allShared=ranked.length>0&&ranked.every(p=>p.shared>0);
  const allCategory=ranked.length>0&&ranked.every(p=>p.category_match);
  return {topic:usableTopic?{name:usableTopic.name.replace(/^#+/,''),url:tagPath(usableTopic),count:usableTopic.count+Number(post.status==='published')}:undefined,
  heading:allTopic?`${usableTopic.name.replace(/^#+/,'')} gündemi`:allShared?'İlgili gelişmeler':allCategory?`${post.category} gündemi`:'Keşfetmeye devam et',related,latest};
+}
+
+/** Shared discovery for home, tag archives and author profiles. */
+export function loadListingSidebar(context:{tagId?:number;authorId?:number;excludeIds?:number[]}={}):ArticleSidebar{
+ const args:number[]=[];
+ const scope=context.tagId!==undefined
+  ?(args.push(context.tagId,context.tagId)," AND t.id!=? AND EXISTS(SELECT 1 FROM post_tags source WHERE source.post_id=p.id AND source.tag_id=?)")
+  :context.authorId!==undefined?(args.push(context.authorId)," AND p.author_id=?"):'';
+ const topics=all<{name:string;normalized:string;count:number}>(`SELECT t.name,t.normalized,COUNT(DISTINCT p.id) count,MAX(p.created_at) latest
+ FROM tags t JOIN post_tags pt ON pt.tag_id=t.id JOIN posts p ON p.id=pt.post_id
+ WHERE p.status='published'${scope} GROUP BY t.id ORDER BY count DESC,latest DESC,t.normalized LIMIT 6`,...args);
+ const excluded=context.excludeIds||[];
+ const latestArgs:number[]=[];
+ let latestWhere=" WHERE p.status='published'";
+ if(context.tagId!==undefined){latestWhere+=' AND NOT EXISTS(SELECT 1 FROM post_tags pt WHERE pt.post_id=p.id AND pt.tag_id=?)';latestArgs.push(context.tagId);}
+ if(context.authorId!==undefined){latestWhere+=' AND p.author_id!=?';latestArgs.push(context.authorId);}
+ if(excluded.length){latestWhere+=` AND p.id NOT IN (${excluded.map(()=>'?').join(',')})`;latestArgs.push(...excluded);}
+ const latest=all<PostWithAuthor>(postSelect+latestWhere+' ORDER BY p.created_at DESC,p.id DESC LIMIT 5',...latestArgs);
+ return {heading:'',related:[],latest,latestHeading:context.tagId!==undefined||context.authorId!==undefined?'Diğer haberler':'Gözden kaçırma',
+ topics:{heading:context.tagId!==undefined?'İlgili etiketler':context.authorId!==undefined?'Yazarın konuları':'Konuları keşfet',items:topics.map(t=>({name:t.name.replace(/^#+/,''),url:tagPath(t),count:t.count}))}};
 }

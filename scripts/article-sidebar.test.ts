@@ -33,3 +33,25 @@ test('Untagged articles prefer their category, then use honest general fallback 
  assert.equal(data.heading,'Teknoloji gündemi');
  assert.equal(loadArticleSidebar(loadArticlePost('sidebar-8')!).heading,'Keşfetmeye devam et');
 });
+test('Latest discovery shows five additional unique published stories when available',()=>{
+ db.exec('SAVEPOINT sidebar_latest');
+ try{
+  for(let id=20;id<25;id++)run("INSERT INTO posts(id,title,slug,content,category_id,author_id,status,created_at,updated_at) VALUES(?,?,?,'',2,1,'published',?,?)",id,'Yeni haber '+id,'sidebar-'+id,id,id);
+  const data=loadArticleSidebar(loadArticlePost('sidebar-1')!);
+  assert.equal(data.latest.length,5);
+  assert.deepEqual(data.latest.map(p=>p.id),[24,23,22,21,20]);
+  assert.equal(new Set([...data.related,...data.latest].map(p=>p.id)).size,8);
+ }finally{db.exec('ROLLBACK TO sidebar_latest; RELEASE sidebar_latest');}
+});
+test('Listing sidebars use scoped public topics and exclude the active archive from discovery',async()=>{
+ const {loadListingSidebar}=await import('../src/lib/article-sidebar');
+ const tag=loadListingSidebar({tagId:1});
+ assert.deepEqual(tag.topics?.items.map(t=>[t.name,t.count]),[['NVIDIA',1],['PC',1]]);
+ assert.ok(tag.latest.every(p=>![1,2,5,7].includes(p.id)));
+ const home=loadListingSidebar({excludeIds:[1,2,3]});
+ assert.ok(home.latest.every(p=>![1,2,3,5].includes(p.id)));
+ assert.equal(home.topics?.items.find(t=>t.name==='Windows')?.count,3);
+ const author=loadListingSidebar({authorId:1});
+ assert.equal(author.latest.length,0);assert.equal(author.topics?.heading,'Yazarın konuları');
+ const empty=loadListingSidebar({tagId:999});assert.deepEqual(empty.topics?.items,[]);
+});

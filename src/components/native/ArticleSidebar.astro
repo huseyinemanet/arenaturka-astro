@@ -1,17 +1,22 @@
 ---
 import type {ArticleSidebar} from '../../lib/article-sidebar';
 import {postValues} from '../../lib/native-page-data';
+import {icon} from '../../lib/icons.mjs';
 import PublicImage from './PublicImage.astro';
 interface Props {sidebar:ArticleSidebar}
 const {sidebar}=Astro.props;
 ---
 <div class="article-context-sidebar">
  {sidebar.topic&&<a class="sidebar-topic" href={sidebar.topic.url}>
-  <span class="sidebar-eyebrow">KONUYU KEŞFET</span>
+  <span class="sidebar-eyebrow"><Fragment set:html={icon('tag',{size:14})}/>KONUYU KEŞFET</span>
   <strong>{sidebar.topic.name}</strong>
-  <span class="sidebar-topic-count">{sidebar.topic.count} içerik</span>
-  <span class="sidebar-topic-link">Tüm içeriklere göz at <span aria-hidden="true">↗</span></span>
+  <span class="sidebar-topic-count"><Fragment set:html={icon('news',{size:12})}/>{sidebar.topic.count} haber</span>
+  <span class="sidebar-topic-link">Tüm haberlere göz at <Fragment set:html={icon('chevron',{size:12})}/></span>
  </a>}
+ {sidebar.topics&&sidebar.topics.items.length>0&&<section class="sidebar-topics" aria-labelledby="sidebar-topics-title">
+  <header><span class="sidebar-eyebrow"><Fragment set:html={icon('tag',{size:14})}/> KEŞFET</span><h2 id="sidebar-topics-title">{sidebar.topics.heading}</h2></header>
+  <ul>{sidebar.topics.items.map(topic=><li><a href={topic.url}><span>{topic.name}</span><small>{topic.count} haber</small><Fragment set:html={icon('chevron',{size:12})}/></a></li>)}</ul>
+ </section>}
  {sidebar.related.length>0&&<section aria-labelledby="sidebar-related-title" class="sidebar-section">
   <header><span class="sidebar-eyebrow">GÜNDEM</span><h2 id="sidebar-related-title">{sidebar.heading}</h2></header>
   <ol class="sidebar-story-list">{sidebar.related.map(post=>{const v=postValues(post);return <li><a href={v.url}>
@@ -20,10 +25,10 @@ const {sidebar}=Astro.props;
   </a></li>;})}</ol>
  </section>}
  {sidebar.latest.length>0&&<section aria-labelledby="sidebar-latest-title" class="sidebar-section sidebar-latest">
-  <header><span class="sidebar-eyebrow">ARENATURKA'DA</span><h2 id="sidebar-latest-title">Son haberler</h2></header>
+  <header><span class="sidebar-eyebrow">ARENATURKA'DA</span><h2 id="sidebar-latest-title">{sidebar.latestHeading||'Son haberler'}</h2></header>
   <ol class="sidebar-story-list">{sidebar.latest.map((post,index)=>{const v=postValues(post);return <li class:list={{'sidebar-featured':index===0}}><a href={v.url}>
    {index===0&&<PublicImage attributes={{src:v.cover,alt:'',width:'400',height:'225',loading:'lazy'}} priority={false}/>}
-   <span>{index===0&&<span class="sidebar-eyebrow">{v.category}</span>}<h3>{post.title}</h3><time datetime={v.date_iso} title={v.date_title} data-relative-time>{v.date}</time></span>
+   <span><h3>{post.title}</h3><time datetime={v.date_iso} title={v.date_title} data-relative-time>{v.date}</time></span>
   </a></li>;})}</ol>
  </section>}
 </div>

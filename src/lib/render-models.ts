@@ -33,6 +33,7 @@ export type ArticleRenderModel={
  availability?:ReturnType<typeof import('./site-settings.mjs').commentAvailability>;
 };
 export type HomeRenderModel={
+ sidebar?:import('./article-sidebar').ArticleSidebar;
  featured?:PostTemplateSource[];title?:string;prefix?:string;content?:string;more?:boolean;pagination?:string;
 };
 export type NativeRenderOptions=HomeRenderModel & Partial<ArticleRenderModel> & {contentOnlyOnce?:boolean};
