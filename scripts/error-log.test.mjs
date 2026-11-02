@@ -4,7 +4,7 @@ import {mkdtempSync,rmSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'arena-errors-'));process.env.DATA_DIR=dir;
-const {recordError,listErrors,deleteErrors,safeRequestUrl,safeErrorText,flushErrorLogs}=await import('../src/lib/error-log.mjs');
+const {recordError,listErrors,deleteErrors,safeRequestUrl,safeErrorText,flushErrorLogs,withErrorLogging,errorLogStatus}=await import('../src/lib/error-log.mjs');
 const {db,run,one}=await import('../src/lib/db.mjs');
 const request=new Request('https://example.com/test?token=private&email=hidden');
 test('error lifecycle: safe context, filters, pagination, bounded deletion and retention',async()=>{
@@ -36,5 +36,33 @@ test('error lifecycle: safe context, filters, pagination, bounded deletion and r
  const insert=db.prepare('INSERT INTO error_logs(created_at,status,method,url,actor,ip,message,request_id) VALUES(?,500,\'GET\',\'/\',\'Ziyaretçi\',\'\',\'test\',\'test\')');
  db.exec('BEGIN');for(let i=0;i<5010;i++)insert.run(Math.floor(Date.now()/1000));db.exec('COMMIT');
  recordError({request,message:'Bounded'});await flushErrorLogs();assert.equal(listErrors().total,5000);
+});
+test('Missing-page traffic does not compete with actionable error diagnostics',async()=>{
+ const before=errorLogStatus(),context={request,locals:{}};
+ for(let i=0;i<200;i++){
+  const response=await withErrorLogging(context,async()=>new Response('missing',{status:404}));
+  assert.equal(response.status,404);assert(response.headers.get('X-Request-ID'));
+ }
+ const after=errorLogStatus();
+ assert.equal(after.ignoredNotFound-before.ignoredNotFound,200);
+ assert.deepEqual(after.counts,before.counts);
+ for(const status of [403,429,500]){
+  const response=await withErrorLogging(context,async()=>new Response('failure',{status}));
+  await flushErrorLogs();
+  assert.equal(one('SELECT status FROM error_logs WHERE request_id=?',response.headers.get('X-Request-ID')).status,status);
+ }
+});
+test('Failed diagnostics expose a bounded reason without SQL, message or secrets',async()=>{
+ db.exec("CREATE TEMP TRIGGER reject_error BEFORE INSERT ON error_logs BEGIN SELECT RAISE(ABORT,'private-secret'); END");
+ const before=errorLogStatus().counts.failed;
+ try{
+  recordError({request,message:'password=private-secret'});await flushErrorLogs();
+  const status=errorLogStatus();
+  assert.equal(status.counts.failed,before+1);
+  assert.equal(status.lastFailure.reason,'write');assert.equal(status.lastFailure.sqliteCode,19);
+  assert(status.lastFailure.at>0);assert(!JSON.stringify(status).includes('private-secret'));
+ }finally{db.exec('DROP TRIGGER reject_error');}
+ recordError({request,message:'recovered diagnostic'});await flushErrorLogs();
+ assert(one("SELECT id FROM error_logs WHERE message='recovered diagnostic'"));
 });
 test.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});

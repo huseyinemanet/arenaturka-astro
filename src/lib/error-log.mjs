@@ -3,7 +3,15 @@ import {randomUUID} from 'node:crypto';
 import {db,all,one,run} from './db.mjs';
 import {createDatabaseAdmission,databaseFailure} from './database-admission.mjs';
 const errorWrites=createDatabaseAdmission({capacity:128,timeoutMs:1000,maxAttempts:12}),pending=new Set();
-export const errorLogStatus=()=>errorWrites.status();
+let ignoredNotFound=0,lastFailure=null;
+export const errorLogStatus=()=>({...errorWrites.status(),ignoredNotFound,lastFailure:lastFailure?{...lastFailure}:null});
+function recordWriteFailure(error){
+ const reason=error?.code==='DATABASE_BUSY'?'capacity':error?.code==='DATABASE_TIMEOUT'?'timeout':error?.code==='DATABASE_ABORTED'?'cancelled':'write';
+ // Numeric SQLite primary codes only: never retain SQL, messages or payloads.
+ const numeric=Number(error?.errcode);
+ const sqliteCode=Number.isInteger(numeric)&&numeric>0?numeric&255:null;
+ lastFailure={at:Math.floor(Date.now()/1000),reason,sqliteCode};
+}
 export const flushErrorLogs=async()=>{await Promise.all([...pending]);};
 
 // Never persist query values, request bodies, cookies, or session tokens.
@@ -27,7 +35,7 @@ export function recordError({request,admin,member,status=500,message,stack='',ip
    run('DELETE FROM error_logs WHERE created_at<? OR id NOT IN (SELECT id FROM error_logs ORDER BY id DESC LIMIT 5000)',now-30*86400);
    db.exec('COMMIT');
   }catch(error){db.exec('ROLLBACK');throw error;}
- },{signal:null,authorize:null}).catch(()=>{});
+ },{signal:null,authorize:null}).catch(recordWriteFailure);
  pending.add(saved);void saved.finally(()=>pending.delete(saved));
  return requestId;
 }
@@ -63,7 +71,10 @@ export async function withErrorLogging(context,operation){
   response.headers.set('X-Request-ID',requestId);
   return response;
  }
- if(response.status>=400)recordError({request:context.request,admin:context.locals.admin,member:context.locals.member,status:response.status,message:errorStatusMessage(response.status),ip:context.request.headers.get('x-real-ip')||'',requestId});
+ // Expected missing pages already appear in proxy access logs. Do not let
+ // crawlers consume the diagnostic queue reserved for actionable failures.
+ if(response.status===404)ignoredNotFound++;
+ else if(response.status>=400)recordError({request:context.request,admin:context.locals.admin,member:context.locals.member,status:response.status,message:errorStatusMessage(response.status),ip:context.request.headers.get('x-real-ip')||'',requestId});
  response.headers.set('X-Request-ID',requestId);
  return response;
 }

@@ -876,7 +876,11 @@ def verify_database_contention(base, data, cookie, csrf, container):
             try:
                 wait_state(lambda s:s['writes']['active']==1)
                 responsive('/giris',200)
+                diagnostics=database_capacity_status(base,cookie)['errors']
                 responsive('/database-missing-'+stamp,404)
+                after_missing=database_capacity_status(base,cookie)['errors']
+                if after_missing.get('ignoredNotFound',0)!=diagnostics.get('ignoredNotFound',0)+1 or after_missing['counts']['accepted']!=diagnostics['counts']['accepted']:
+                    raise RuntimeError('HTTP 404 traffic must not consume diagnostic write capacity')
                 db.execute('COMMIT')
             finally:
                 if db.in_transaction:db.execute('ROLLBACK')

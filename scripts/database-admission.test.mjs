@@ -85,7 +85,7 @@ test('Error logging never waits for SQLite in the HTTP response; bounded overflo
   assert(Date.now()-start<150);assert(errorLogStatus().counts.rejected>=72);assert(errorLogStatus().active+errorLogStatus().waiting<=128);
   const context={request,locals:{}};
   const response=await withErrorLogging(context,async()=>new Response('missing',{status:404}));assert.equal(response.status,404);assert(Date.now()-start<300);
-  let timer=false;setTimeout(()=>timer=true,20);await flushErrorLogs();assert(timer);assert(errorLogStatus().counts.timeouts>0);assert.equal(one('SELECT count(*) n FROM error_logs').n,0);
+  let timer=false;setTimeout(()=>timer=true,20);await flushErrorLogs();assert(timer);assert(errorLogStatus().counts.timeouts>0);assert.equal(errorLogStatus().lastFailure.reason,'timeout');assert.equal(errorLogStatus().lastFailure.sqliteCode,null);assert.equal(one('SELECT count(*) n FROM error_logs').n,0);
   await writer.release();recordError({request,message:'token=hidden recovery'});await flushErrorLogs();
   const row=one('SELECT * FROM error_logs');assert(row);assert(!JSON.stringify(row).includes('hidden'));
  }finally{writer.close();}
