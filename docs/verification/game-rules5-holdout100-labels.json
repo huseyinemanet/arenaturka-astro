@@ -1,0 +1,2876 @@
+{
+  "seed": "60796b5b26db54c8175be1a6aa592425",
+  "excludedIds": [
+    14,
+    16,
+    34,
+    35,
+    58,
+    83,
+    91,
+    124,
+    133,
+    145,
+    162,
+    173,
+    219,
+    230,
+    264,
+    317,
+    349,
+    416,
+    668,
+    719,
+    760,
+    781,
+    805,
+    820,
+    836,
+    862,
+    865,
+    866,
+    867,
+    952,
+    956,
+    957,
+    958,
+    1012,
+    1024,
+    1032,
+    1037,
+    1049,
+    1065,
+    1067,
+    1070,
+    1117,
+    1126,
+    1131,
+    1145,
+    1148,
+    1161,
+    1170,
+    1192,
+    1200,
+    1236,
+    1243,
+    1269,
+    1273,
+    1293,
+    1336,
+    1342,
+    1425,
+    1427,
+    1508,
+    1548,
+    1577,
+    1599,
+    1630,
+    1662,
+    1690,
+    1692,
+    1693,
+    1727,
+    1732,
+    1744,
+    1750,
+    1753,
+    1784,
+    1811,
+    1824,
+    1829,
+    1876,
+    1958,
+    1988,
+    2085,
+    2088,
+    2094,
+    2095,
+    2115,
+    2167,
+    2196,
+    2197,
+    2198,
+    2200,
+    2216,
+    2220,
+    2223,
+    2229,
+    2236,
+    2244,
+    2266,
+    2268,
+    2279,
+    2299,
+    2313,
+    2332,
+    2338,
+    2341,
+    2352,
+    2365,
+    2376,
+    2380,
+    2385,
+    2390,
+    2398,
+    2432,
+    2433,
+    2443,
+    2449,
+    2452,
+    2458,
+    2459,
+    2460,
+    2463,
+    2482,
+    2484,
+    2501,
+    2531,
+    2532,
+    2533,
+    2534,
+    2634,
+    2637,
+    2648,
+    2659,
+    2663,
+    2674,
+    2681,
+    2688,
+    2689,
+    2690,
+    2695,
+    2706,
+    2717,
+    2721,
+    2722,
+    2725,
+    2759,
+    2760,
+    2761,
+    2763,
+    2773,
+    2776,
+    2777,
+    2778,
+    2779,
+    2780,
+    2781,
+    2807,
+    2814,
+    2816,
+    2833,
+    2838,
+    2850,
+    2852,
+    2872,
+    2877,
+    2878,
+    2879,
+    2880,
+    2903,
+    2904,
+    2905,
+    2943,
+    2971,
+    2985,
+    2998,
+    2999,
+    3060,
+    3107,
+    3109,
+    3136,
+    3139,
+    3165,
+    3246,
+    3262,
+    3298,
+    3304,
+    3383,
+    3384,
+    3393,
+    3403,
+    3500,
+    3511,
+    3518,
+    3530,
+    3559,
+    3561,
+    3576,
+    3598,
+    3610,
+    3620,
+    3676,
+    3709,
+    3715,
+    3736,
+    3738,
+    3748,
+    3750,
+    3784,
+    3808,
+    3838,
+    3841,
+    3844,
+    3848,
+    3862,
+    3869,
+    3873,
+    3876,
+    3878,
+    3900,
+    3901,
+    3910,
+    3919,
+    3922,
+    3927,
+    3934,
+    3951,
+    3974,
+    3977,
+    3982,
+    3983,
+    3984,
+    3987,
+    4011,
+    4018,
+    4019,
+    4022,
+    4043,
+    4055,
+    4060,
+    4079,
+    4092,
+    4093,
+    4096,
+    4099,
+    4100,
+    4102,
+    4103,
+    4104,
+    4105,
+    4106,
+    4107,
+    4109,
+    4112,
+    4114,
+    4115,
+    4116,
+    4117,
+    4118,
+    4119,
+    4120,
+    4123,
+    4124,
+    4127,
+    4129,
+    4131,
+    4132,
+    4134,
+    4135,
+    4136,
+    4137,
+    4138,
+    4139,
+    4140,
+    4141,
+    4142,
+    4145,
+    4148,
+    4153,
+    4154,
+    4155,
+    4157,
+    4158,
+    4159,
+    4161,
+    4162,
+    4163,
+    4164,
+    4165,
+    4167,
+    4168,
+    4169,
+    4171,
+    4172,
+    4174,
+    4175,
+    4180,
+    4182,
+    4185,
+    4186,
+    4189,
+    4190,
+    4192,
+    4194,
+    4196,
+    4197,
+    4200,
+    4202,
+    4203,
+    4204,
+    4205,
+    4206,
+    4207,
+    4209,
+    4210,
+    4211,
+    4212,
+    4213,
+    4214,
+    4215,
+    4216,
+    4217,
+    4220,
+    4224,
+    4225,
+    4227,
+    4228,
+    4229,
+    4230,
+    4232,
+    4233,
+    4234,
+    4235,
+    4236,
+    4238,
+    4239,
+    4240,
+    4241,
+    4245,
+    4246,
+    4247,
+    4249,
+    4250,
+    4256,
+    4257,
+    4258,
+    4270,
+    4271,
+    4272,
+    4273,
+    4274,
+    4275,
+    4276,
+    4277,
+    4278,
+    4279,
+    4280,
+    4281,
+    4282,
+    4283,
+    4284,
+    4285,
+    4286,
+    4287,
+    4289,
+    4290,
+    4291,
+    4292,
+    4293,
+    4294,
+    4295,
+    4296,
+    4297,
+    4298,
+    4299,
+    4300,
+    4301,
+    4302,
+    4303,
+    4304,
+    4305,
+    4306,
+    4307,
+    4308,
+    4309,
+    4310,
+    4311,
+    4312,
+    4313,
+    4314,
+    4315,
+    4316,
+    4317,
+    4318,
+    4319,
+    4320,
+    4321,
+    4322,
+    4323,
+    4324,
+    4327,
+    4328,
+    4329,
+    4330,
+    4331,
+    4332,
+    4333,
+    4334,
+    4335,
+    4336,
+    4337,
+    4338,
+    4339,
+    4341,
+    4342,
+    4343,
+    4344,
+    4345,
+    4346,
+    4348,
+    4349,
+    4351,
+    4352,
+    4353,
+    4354,
+    4355,
+    4356,
+    4357,
+    4358,
+    4359,
+    4361,
+    4362,
+    4363,
+    4364,
+    4365,
+    4366,
+    4367,
+    4368,
+    4369,
+    4370,
+    4371,
+    4372,
+    4373,
+    4375,
+    4376,
+    4377,
+    4378,
+    4380,
+    4381,
+    4382,
+    4383,
+    4384,
+    4385,
+    4386,
+    4387,
+    4388,
+    4389,
+    4390,
+    4391,
+    4392,
+    4394,
+    4396,
+    4397,
+    4398,
+    4399,
+    4400,
+    4401,
+    4403,
+    4404,
+    4405,
+    4406,
+    4407,
+    4408,
+    4409,
+    4410,
+    4411,
+    4412,
+    4413,
+    4414,
+    4415,
+    4416,
+    4417,
+    4418,
+    4419,
+    4420,
+    4421,
+    4422,
+    4423,
+    4424,
+    4426,
+    4427,
+    4429,
+    4430,
+    4432,
+    4433,
+    4434,
+    4435,
+    4436,
+    4438,
+    4439,
+    4440,
+    4441,
+    4442,
+    4443,
+    4444,
+    4445,
+    4446,
+    4447,
+    4448,
+    4449,
+    4450,
+    4451,
+    4452,
+    4453,
+    4454,
+    4455,
+    4456,
+    4457,
+    4458,
+    4459,
+    4460,
+    4461,
+    4462,
+    4463,
+    4464,
+    4465,
+    4466,
+    4467,
+    4468,
+    4469,
+    4470,
+    4471,
+    4472,
+    4473,
+    4474,
+    4475,
+    4476,
+    4477,
+    4478,
+    4479,
+    4480,
+    4481,
+    4482,
+    4483,
+    4484,
+    4485,
+    4486,
+    4487,
+    4488,
+    4489,
+    4490,
+    4491,
+    4492,
+    4493,
+    4494,
+    4495,
+    4496,
+    4497,
+    4498,
+    4499,
+    4500,
+    4501,
+    4502,
+    4503,
+    4504,
+    4505,
+    4506,
+    4507,
+    4508,
+    4509,
+    4510,
+    4511,
+    4512
+  ],
+  "poolCounts": {
+    "game": 1186,
+    "tech": 641,
+    "screen": 849
+  },
+  "selection": "SHA256(seed:postId), game60/tech20/screen20; no replacements; all prior 570 IDs excluded",
+  "labeler": "Single assistant, expected identities before engine outcomes; no second human reviewer",
+  "articles": [
+    {
+      "id": 1045,
+      "title": "Roblox’ta Robux kazanma yolları: gerçek yöntemler",
+      "url": "https://arenaturka.com/roblox-ta-robux-kazanma-yollari-gercek-yontemler",
+      "sourceCategory": "Roblox",
+      "createdAt": 1776749961,
+      "articleHash": "ac2f82c80f67410e7a9cd62aeee024d82c6e8cfa3871407ec062f168e38f09b5",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Roblox",
+      "expectedIds": [
+        17269
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 17269,
+          "name": "Roblox",
+          "url": "https://www.igdb.com/games/roblox",
+          "type": "Main Game",
+          "developers": [
+            "Roblox Corporation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2336,
+      "title": "Minecraft End Rehberi",
+      "url": "https://arenaturka.com/minecraft-end-rehberi",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780596255,
+      "articleHash": "6f7d11cf87842be7a75f7c17c50d1e069b467270fbc455c6650d6c7f6776c550",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft",
+      "expectedIds": [
+        121,
+        135400
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        },
+        {
+          "id": 135400,
+          "name": "Minecraft",
+          "url": "https://www.igdb.com/games/minecraft--1",
+          "type": "Port",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2163,
+      "title": "Minecraft Launcher Failed to Download File Hatası",
+      "url": "https://arenaturka.com/minecraft-launcher-failed-to-download-file-hatasi",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780588326,
+      "articleHash": "32d62608f8b5c254cda7bd8ff1c33a049528dff1c8793cc7ec11972c01a2ca93",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft: Java Edition",
+      "expectedIds": [
+        121
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2489,
+      "title": "Strands Bugünkü Bulmaca Açılmıyor Sorunu",
+      "url": "https://arenaturka.com/strands-bugunku-bulmaca-acilmiyor-sorunu",
+      "sourceCategory": "Strands (NYT Bulmaca Oyunu)",
+      "createdAt": 1780731178,
+      "articleHash": "e3f2f3909bc46e845a830f1c6b72cf279cdede924532c34c03a0e8a058fe717b",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Strands",
+      "expectedIds": [
+        293711
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 293711,
+          "name": "Strands",
+          "url": "https://www.igdb.com/games/strands",
+          "type": "Main Game",
+          "developers": [
+            "The New York Times Company"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1055,
+      "title": "Pokémon Legends Z-A Boss Savaşları Nasıl Geçilir?",
+      "url": "https://arenaturka.com/pokemon-legends-z-a-boss-savaslari-nasil-gecilir",
+      "sourceCategory": "Pokémon Legends Z-A",
+      "createdAt": 1776772876,
+      "articleHash": "355f5144c1068a0b71d9a6fb4ee46ee6473eb484f98d0ed985189886f57d53ef",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Pokémon Legends: Z-A",
+      "expectedIds": [
+        288327
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 288327,
+          "name": "Pokémon Legends: Z-A",
+          "url": "https://www.igdb.com/games/pokemon-legends-z-a",
+          "type": "Main Game",
+          "developers": [
+            "Game Freak"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 386,
+      "title": "League of Legends'da Aim Gecikmesi Sorunu Çözümü",
+      "url": "https://arenaturka.com/league-of-legends-da-aim-gecikmesi-sorunu-cozumu",
+      "sourceCategory": "League of Legends",
+      "createdAt": 1776345339,
+      "articleHash": "19036859bc80475f17b269766eeafac9c69fcc77886d836abd9102f22740b8a7",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "League of Legends",
+      "expectedIds": [
+        115
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 115,
+          "name": "League of Legends",
+          "url": "https://www.igdb.com/games/league-of-legends",
+          "type": "Main Game",
+          "developers": [
+            "Riot Games"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2516,
+      "title": "Strands Safari’de Açılmıyor Sorunu",
+      "url": "https://arenaturka.com/strands-safari-de-acilmiyor-sorunu",
+      "sourceCategory": "Strands (NYT Bulmaca Oyunu)",
+      "createdAt": 1780731927,
+      "articleHash": "634ee1a1b19eaf84e2094d0921af93eebf17e4ad6525dd91806d1a05ad2f4da6",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Strands",
+      "expectedIds": [
+        293711
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 293711,
+          "name": "Strands",
+          "url": "https://www.igdb.com/games/strands",
+          "type": "Main Game",
+          "developers": [
+            "The New York Times Company"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1013,
+      "title": "Roblox Donma ve Takılma Sorunu (Freeze Fix Rehberi)",
+      "url": "https://arenaturka.com/roblox-donma-ve-takilma-sorunu-freeze-fix-rehberi",
+      "sourceCategory": "Roblox",
+      "createdAt": 1776717109,
+      "articleHash": "f90b630ebcba88cb7a355bb91d4010fe5d478e9d90accfc7d6ac374d7cb4135c",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Roblox",
+      "expectedIds": [
+        17269
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 17269,
+          "name": "Roblox",
+          "url": "https://www.igdb.com/games/roblox",
+          "type": "Main Game",
+          "developers": [
+            "Roblox Corporation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 100,
+      "title": "Valheim Hileleri",
+      "url": "https://arenaturka.com/valheim-hileleri",
+      "sourceCategory": "Oyun Hileleri",
+      "createdAt": 1776008104,
+      "articleHash": "5eb71a02455d9936b95b493045422c52374294d1770702c14fe65e40022a7c3c",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Valheim",
+      "expectedIds": [
+        104967
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 104967,
+          "name": "Valheim",
+          "url": "https://www.igdb.com/games/valheim",
+          "type": "Main Game",
+          "developers": [
+            "Iron Gate Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 158,
+      "title": "Battlefield 6 Conquest Modu Rehberi",
+      "url": "https://arenaturka.com/battlefield-6-conquest-modu-rehberi",
+      "sourceCategory": "Battlefield 6",
+      "createdAt": 1776329033,
+      "articleHash": "e184c6211604f1ec2fbc27ce9ef03288e736a282a3d4cb619bb97f167c5f3b08",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Battlefield 6",
+      "expectedIds": [
+        317407
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 317407,
+          "name": "Battlefield 6",
+          "url": "https://www.igdb.com/games/battlefield-6",
+          "type": "Main Game",
+          "developers": [
+            "EA Digital Illusions CE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2839,
+      "title": "Dota 2 takım savaşı walkthrough: pozisyon ve skill kullanımı",
+      "url": "https://arenaturka.com/dota-2-takim-savasi-walkthrough-pozisyon-ve-skill-kullanimi",
+      "sourceCategory": "En iyi build ve taktikler",
+      "createdAt": 1780865245,
+      "articleHash": "a31a32c6d1552cbb3257cf851bc26c3dd1d040dac9afbdf774e34f3d4fb95b96",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Dota 2",
+      "expectedIds": [
+        2963
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 2963,
+          "name": "Dota 2",
+          "url": "https://www.igdb.com/games/dota-2",
+          "type": "Main Game",
+          "developers": [
+            "Valve"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 809,
+      "title": "Far Cry 5 Hileleri",
+      "url": "https://arenaturka.com/far-cry-5-hileleri",
+      "sourceCategory": "Oyun Hileleri",
+      "createdAt": 1776361936,
+      "articleHash": "d18a884afa49767428b0d5aac1eb6c21efdb984ddb3e0d0a4f35d789dc3e79aa",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Far Cry 5",
+      "expectedIds": [
+        28552
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 28552,
+          "name": "Far Cry 5",
+          "url": "https://www.igdb.com/games/far-cry-5",
+          "type": "Main Game",
+          "developers": [
+            "Ubisoft Montreal"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2141,
+      "title": "Minecraft’ta havai fişekle uçma nasıl yapılır?",
+      "url": "https://arenaturka.com/minecraft-ta-havai-fisekle-ucma-nasil-yapilir",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780578646,
+      "articleHash": "d816b64a11d4b7809289bf60a63ec99c20e67e83d3fbad5eae92d9359e687667",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft",
+      "expectedIds": [
+        121,
+        135400
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        },
+        {
+          "id": 135400,
+          "name": "Minecraft",
+          "url": "https://www.igdb.com/games/minecraft--1",
+          "type": "Port",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2517,
+      "title": "Strands Firefox’ta Açılmıyor Sorunu",
+      "url": "https://arenaturka.com/strands-firefox-ta-acilmiyor-sorunu",
+      "sourceCategory": "Strands (NYT Bulmaca Oyunu)",
+      "createdAt": 1780731928,
+      "articleHash": "7d395f11fb61d0aa48c1af39c1f5d7811b8ea4a8ded83d95557b81fba9c43bc8",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Strands",
+      "expectedIds": [
+        293711
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 293711,
+          "name": "Strands",
+          "url": "https://www.igdb.com/games/strands",
+          "type": "Main Game",
+          "developers": [
+            "The New York Times Company"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2896,
+      "title": "Pokemon Legends Z-A Ana Görevler Rehberi",
+      "url": "https://arenaturka.com/pokemon-legends-z-a-ana-gorevler-rehberi",
+      "sourceCategory": "Pokémon Legends Z-A",
+      "createdAt": 1780951065,
+      "articleHash": "cabf71423158502eaf5657f765693bffb5fc017a9daddbfb118bc9d5f6821c2a",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Pokémon Legends: Z-A",
+      "expectedIds": [
+        288327
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 288327,
+          "name": "Pokémon Legends: Z-A",
+          "url": "https://www.igdb.com/games/pokemon-legends-z-a",
+          "type": "Main Game",
+          "developers": [
+            "Game Freak"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2339,
+      "title": "Minecraft Elytra Nasıl Bulunur?",
+      "url": "https://arenaturka.com/minecraft-elytra-nasil-bulunur",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780596258,
+      "articleHash": "0dc5b78f12ae46bc42189cfd6ee5c522d8d31b7aa225fa19d6d6ff7c920cfbfd",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft",
+      "expectedIds": [
+        121,
+        135400
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        },
+        {
+          "id": 135400,
+          "name": "Minecraft",
+          "url": "https://www.igdb.com/games/minecraft--1",
+          "type": "Port",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 294,
+      "title": "Path of Exile 2 Kayıt Dosyası ve İlerleme Sorunları",
+      "url": "https://arenaturka.com/path-of-exile-2-kayit-dosyasi-ve-ilerleme-sorunlari",
+      "sourceCategory": "Path of Exile 2",
+      "createdAt": 1776339311,
+      "articleHash": "79e7b253482dd2acfd609e8e35a6788df476fc2deb5f8b7acbb74f94177d86ea",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Path of Exile 2",
+      "expectedIds": [
+        125642
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 125642,
+          "name": "Path of Exile 2",
+          "url": "https://www.igdb.com/games/path-of-exile-2",
+          "type": "Main Game",
+          "developers": [
+            "Grinding Gear Games"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 137,
+      "title": "Battlefield 6: Her Sınıf için En İyi Başlangıç Build'leri",
+      "url": "https://arenaturka.com/battlefield-6-her-sinif-icin-en-iyi-baslangic-build-leri",
+      "sourceCategory": "Battlefield 6",
+      "createdAt": 1776328689,
+      "articleHash": "870c51ddfd26791391bf59e1582da85f916268ff24dfc145dc0bef14858bd789",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Battlefield 6",
+      "expectedIds": [
+        317407
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 317407,
+          "name": "Battlefield 6",
+          "url": "https://www.igdb.com/games/battlefield-6",
+          "type": "Main Game",
+          "developers": [
+            "EA Digital Illusions CE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2278,
+      "title": "Minecraft İlk Gün Ne Yapılır?",
+      "url": "https://arenaturka.com/minecraft-ilk-gun-ne-yapilir",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780593699,
+      "articleHash": "c0487875f0a5b33689d60fbfec6af3508b3e953f6cc0b9995d8933d36a429cdc",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft",
+      "expectedIds": [
+        121,
+        135400
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        },
+        {
+          "id": 135400,
+          "name": "Minecraft",
+          "url": "https://www.igdb.com/games/minecraft--1",
+          "type": "Port",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2193,
+      "title": "Minecraft Beyaz Ekran Sorunu",
+      "url": "https://arenaturka.com/minecraft-beyaz-ekran-sorunu",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780588902,
+      "articleHash": "177bae8d038bc20f25a2600f6c5d08a10fb98751981f47649ed57b69a06b87d3",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft: Java Edition",
+      "expectedIds": [
+        121
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2498,
+      "title": "Strands Skor Paylaşımı Çalışmıyor Sorunu",
+      "url": "https://arenaturka.com/strands-skor-paylasimi-calismiyor-sorunu",
+      "sourceCategory": "Strands (NYT Bulmaca Oyunu)",
+      "createdAt": 1780731190,
+      "articleHash": "213d70df2588d0d0921dd6409f92693f657cb67e60c586d18e6ceac7e7692b92",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Strands",
+      "expectedIds": [
+        293711
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 293711,
+          "name": "Strands",
+          "url": "https://www.igdb.com/games/strands",
+          "type": "Main Game",
+          "developers": [
+            "The New York Times Company"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 871,
+      "title": "Counter-Strike 2 Aim Geliştirme Rehberi",
+      "url": "https://arenaturka.com/counter-strike-2-aim-gelistirme-rehberi",
+      "sourceCategory": "Counter-Strike 2",
+      "createdAt": 1776373437,
+      "articleHash": "395c8fed69f2e2ee06f3de25983e11aca08cfc86348f5326c4ba83c6ff7be70f",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Counter-Strike 2",
+      "expectedIds": [
+        242408
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 242408,
+          "name": "Counter-Strike 2",
+          "url": "https://www.igdb.com/games/counter-strike-2",
+          "type": "Main Game",
+          "developers": [
+            "Valve"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2423,
+      "title": "Knight Online Steam Login Sorunu Nasıl Çözülür?",
+      "url": "https://arenaturka.com/knight-online-steam-login-sorunu-nasil-cozulur",
+      "sourceCategory": "Knight Online",
+      "createdAt": 1780729015,
+      "articleHash": "90d2c94d4688c1f188bbcd15a93a2e7cca93b406a1a97e1d0494cac7bfbb9ecf",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Knight Online",
+      "expectedIds": [
+        19795
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 19795,
+          "name": "Knight Online",
+          "url": "https://www.igdb.com/games/knight-online",
+          "type": "Main Game",
+          "developers": [
+            "MGAME Corporation",
+            "Noah System"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2847,
+      "title": "Path of Exile 2 pasif ağacı ve skill gem rehberi",
+      "url": "https://arenaturka.com/path-of-exile-2-pasif-agaci-ve-skill-gem-rehberi",
+      "sourceCategory": "En iyi build ve taktikler",
+      "createdAt": 1780865478,
+      "articleHash": "3206ada6844fa7b7785319df7ee97c76d18e5881693013322be77d3fec711ab8",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Path of Exile 2",
+      "expectedIds": [
+        125642
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 125642,
+          "name": "Path of Exile 2",
+          "url": "https://www.igdb.com/games/path-of-exile-2",
+          "type": "Main Game",
+          "developers": [
+            "Grinding Gear Games"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2233,
+      "title": "Minecraft Bedrock Nintendo Switch Giriş Sorunu",
+      "url": "https://arenaturka.com/minecraft-bedrock-nintendo-switch-giris-sorunu",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780590198,
+      "articleHash": "3e9cb5df35ef29dfec18249e2bce12f39d40428b443c16bca88b7b3072e49e52",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft: Bedrock Edition",
+      "expectedIds": [
+        135400
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 135400,
+          "name": "Minecraft",
+          "url": "https://www.igdb.com/games/minecraft--1",
+          "type": "Port",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2303,
+      "title": "Minecraft Çiftçi Köylü ile Zümrüt Kasma",
+      "url": "https://arenaturka.com/minecraft-ciftci-koylu-ile-zumrut-kasma",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780594473,
+      "articleHash": "c3c45c270d34700feb21a088fdd92b44c3cdd5318b27529d3192ec415185e72b",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft",
+      "expectedIds": [
+        121,
+        135400
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        },
+        {
+          "id": 135400,
+          "name": "Minecraft",
+          "url": "https://www.igdb.com/games/minecraft--1",
+          "type": "Port",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1999,
+      "title": "Clair Obscur Expedition 33 Fatal Error Çözümü",
+      "url": "https://arenaturka.com/clair-obscur-expedition-33-fatal-error-cozumu",
+      "sourceCategory": "Clair Obscur: Expedition 33",
+      "createdAt": 1780564201,
+      "articleHash": "559d2e05d41f4e657960c6f4ae3901fe9bf9ec6849f4b02c0ef9ce16a7688f81",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Clair Obscur: Expedition 33",
+      "expectedIds": [
+        305152
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 305152,
+          "name": "Clair Obscur: Expedition 33",
+          "url": "https://www.igdb.com/games/clair-obscur-expedition-33",
+          "type": "Main Game",
+          "developers": [
+            "Sandfall Interactive"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 320,
+      "title": "Path of Exile ile Arkadaşlarla Oyun Girememe Sorunu",
+      "url": "https://arenaturka.com/path-of-exile-ile-arkadaslarla-oyun-girememe-sorunu",
+      "sourceCategory": "Path of Exile 2",
+      "createdAt": 1776340177,
+      "articleHash": "0f6b38353dfc402656630603d6a8d6426e379aa30f8ba02bf9949bc98cb71f72",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Path of Exile 2",
+      "expectedIds": [
+        125642
+      ],
+      "reason": "Baslikta 2 eksik, giris acikca Path of Exile 2 diyor; eski oyun karti kabul edilmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 125642,
+          "name": "Path of Exile 2",
+          "url": "https://www.igdb.com/games/path-of-exile-2",
+          "type": "Main Game",
+          "developers": [
+            "Grinding Gear Games"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2102,
+      "title": "Potent Sulfur ve geyser nasıl çalışır? Nerede bulunur?",
+      "url": "https://arenaturka.com/potent-sulfur-ve-geyser-nasil-calisir-nerede-bulunur",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780577899,
+      "articleHash": "db83ab7eecfef22795afc1cb7af52e8f9c241e81344a871c36882fa4c5e31273",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft: Java Edition",
+      "expectedIds": [
+        121
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 775,
+      "title": "Factorio Hileleri",
+      "url": "https://arenaturka.com/factorio-hileleri",
+      "sourceCategory": "Oyun Hileleri",
+      "createdAt": 1776360910,
+      "articleHash": "6ee0ab32a2cb8a10ef1ec837cbdb1a1dc7f26c22847186f1e86685d6184a73d2",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Factorio",
+      "expectedIds": [
+        7046
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 7046,
+          "name": "Factorio",
+          "url": "https://www.igdb.com/games/factorio",
+          "type": "Main Game",
+          "developers": [
+            "Wube Software"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 26,
+      "title": "PUBG FPS artırma ayarları (2026)",
+      "url": "https://arenaturka.com/pubg-fps-artirma-ayarlari-2026",
+      "sourceCategory": "FPS artırma ayarları (2026)",
+      "createdAt": 1775420520,
+      "articleHash": "faa5fba3f8ffc820fd9f1946161718d0fe3f37b54962c3370fbe1a6f5d576973",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "PUBG: Battlegrounds",
+      "expectedIds": [
+        27789
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 27789,
+          "name": "PUBG: Battlegrounds",
+          "url": "https://www.igdb.com/games/pubg-battlegrounds",
+          "type": "Main Game",
+          "developers": [
+            "PUBG Corp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2125,
+      "title": "Minecraft Java sunucusu kurma: önce yerelde çalıştır, sonra erişimi aç",
+      "url": "https://arenaturka.com/minecraft-java-sunucusu-kurma-once-yerelde-calistir-sonra-erisimi-ac",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780578627,
+      "articleHash": "acfe7115fdd3591925a05348ddc808be26b4a980693c7f0e81bcb4fb4a268c5c",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft: Java Edition",
+      "expectedIds": [
+        121
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 81,
+      "title": "Zoo Tycoon Hileleri",
+      "url": "https://arenaturka.com/zoo-tycoon-hileleri",
+      "sourceCategory": "Oyun Hileleri",
+      "createdAt": 1776006727,
+      "articleHash": "3e5fbc02825465642f3c292142214a902a30f61e5eda7dcf50fb36f94af947a2",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Zoo Tycoon",
+      "expectedIds": [
+        334
+      ],
+      "reason": "Klasik ziyaretci isimli hileler 2001 Blue Fang Zoo Tycoon kimligini isaret ediyor; 2013 Frontier oyunu degil.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 334,
+          "name": "Zoo Tycoon",
+          "url": "https://www.igdb.com/games/zoo-tycoon",
+          "type": "Main Game",
+          "developers": [
+            "Blue Fang Games"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2360,
+      "title": "Minecraft Düşük Sistemler İçin Ayarlar",
+      "url": "https://arenaturka.com/minecraft-dusuk-sistemler-icin-ayarlar",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780597011,
+      "articleHash": "e1027d6341e911e8b5785e5e09254b7583a2edabfc06333b19126567e9c64873",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft: Java Edition",
+      "expectedIds": [
+        121
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 610,
+      "title": "Roblox Masaüstüne Atıyor: Problemleri Çözme Rehberi",
+      "url": "https://arenaturka.com/roblox-masaustune-atiyor-problemleri-cozme-rehberi",
+      "sourceCategory": "Oyun hataları ve çözüm rehberi",
+      "createdAt": 1776354130,
+      "articleHash": "4b565d63893a82eaba1df7fc48b7dcd38b14c6e689158dd312500d9bfc2704bf",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Roblox",
+      "expectedIds": [
+        17269
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 17269,
+          "name": "Roblox",
+          "url": "https://www.igdb.com/games/roblox",
+          "type": "Main Game",
+          "developers": [
+            "Roblox Corporation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 454,
+      "title": "PUBG: Battlegrounds Çökme, Donma ve Hata Rehberi",
+      "url": "https://arenaturka.com/pubg-battlegrounds-cokme-donma-ve-hata-rehberi",
+      "sourceCategory": "PUBG: Battlegrounds",
+      "createdAt": 1776347381,
+      "articleHash": "b1ff6641628f39306fa9e25df7fe8b370df2bf83621fc439a18bc4894a4b6819",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "PUBG: Battlegrounds",
+      "expectedIds": [
+        27789
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 27789,
+          "name": "PUBG: Battlegrounds",
+          "url": "https://www.igdb.com/games/pubg-battlegrounds",
+          "type": "Main Game",
+          "developers": [
+            "PUBG Corp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2713,
+      "title": "Battlefield 6 kasma ve takılma sorunu çözümü",
+      "url": "https://arenaturka.com/battlefield-6-kasma-ve-takilma-sorunu-cozumu",
+      "sourceCategory": "FPS artırma ayarları (2026)",
+      "createdAt": 1780759149,
+      "articleHash": "153dadd70dc10575e3bc2e099a2321541c27b4bb73eb8a6c362065caf2b219df",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Battlefield 6",
+      "expectedIds": [
+        317407
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 317407,
+          "name": "Battlefield 6",
+          "url": "https://www.igdb.com/games/battlefield-6",
+          "type": "Main Game",
+          "developers": [
+            "EA Digital Illusions CE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2325,
+      "title": "Minecraft Otomatik Tarla Nasıl Yapılır?",
+      "url": "https://arenaturka.com/minecraft-otomatik-tarla-nasil-yapilir",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780595283,
+      "articleHash": "087143e8462c3228b664602f5d1c327bf39f2dfc7729dcacaf7b11a0db8a5c73",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft",
+      "expectedIds": [
+        121,
+        135400
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        },
+        {
+          "id": 135400,
+          "name": "Minecraft",
+          "url": "https://www.igdb.com/games/minecraft--1",
+          "type": "Port",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2718,
+      "title": "Warframe düşük sistem PC ayarları",
+      "url": "https://arenaturka.com/warframe-dusuk-sistem-pc-ayarlari",
+      "sourceCategory": "FPS artırma ayarları (2026)",
+      "createdAt": 1780759350,
+      "articleHash": "50621324ee22b30cb55360bb6ab2ca5053ae7209f0a6cdaeaa6cda272b859173",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Warframe",
+      "expectedIds": [
+        2903
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 2903,
+          "name": "Warframe",
+          "url": "https://www.igdb.com/games/warframe",
+          "type": "Main Game",
+          "developers": [
+            "Digital Extremes"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 204,
+      "title": "Battlefield 6 Crossplay Kapatma ve Açma Rehberi",
+      "url": "https://arenaturka.com/battlefield-6-crossplay-kapatma-ve-acma-rehberi",
+      "sourceCategory": "Battlefield 6",
+      "createdAt": 1776331531,
+      "articleHash": "9f8dd7787f195d747f6bc5875a1d2c72f09c2a0137dabea13f9a047b895f2c49",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Battlefield 6",
+      "expectedIds": [
+        317407
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 317407,
+          "name": "Battlefield 6",
+          "url": "https://www.igdb.com/games/battlefield-6",
+          "type": "Main Game",
+          "developers": [
+            "EA Digital Illusions CE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2715,
+      "title": "Battlefield 2042 düşük sistem PC ayarları",
+      "url": "https://arenaturka.com/battlefield-2042-dusuk-sistem-pc-ayarlari",
+      "sourceCategory": "FPS artırma ayarları (2026)",
+      "createdAt": 1780759226,
+      "articleHash": "9192dd92f2283c8c4e751d35b4e2f576606cc779c52e920cfd824bed9c0d890d",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Battlefield 2042",
+      "expectedIds": [
+        125166
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 125166,
+          "name": "Battlefield 2042",
+          "url": "https://www.igdb.com/games/battlefield-2042",
+          "type": "Main Game",
+          "developers": [
+            "EA Digital Illusions CE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2239,
+      "title": "Minecraft Fabric Açılmıyor Sorunu",
+      "url": "https://arenaturka.com/minecraft-fabric-acilmiyor-sorunu",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780591292,
+      "articleHash": "bd46a211c0876cea7f55d30a8363861d41c1d5a559b6d1e34ccc35c804a467f1",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft: Java Edition",
+      "expectedIds": [
+        121
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2251,
+      "title": "Minecraft Eski Sürüm Mod Açılmıyor",
+      "url": "https://arenaturka.com/minecraft-eski-surum-mod-acilmiyor",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780591307,
+      "articleHash": "ba702d136835fc9a426141c66e79de8bed6f8f7923e862fa61b528e547d0ce8f",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft: Java Edition",
+      "expectedIds": [
+        121
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2103,
+      "title": "Happy Ghast nasıl bulunur, büyütülür ve sürülür?",
+      "url": "https://arenaturka.com/happy-ghast-nasil-bulunur-buyutulur-ve-surulur",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780577900,
+      "articleHash": "a0200424c157ad54bfa61ae8b4466ed6211f54f8c4ace56c5afd434fc4ddc4df",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft: Java Edition",
+      "expectedIds": [
+        121
+      ],
+      "reason": "Metin snapshot 25w14craftmine diyor; Java hedeflendi. Haberin gercek dunya iddialari bu testin konusu degil.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "title": "En iyi oyun ayarları nasıl yapılır?",
+      "url": "https://arenaturka.com/en-iyi-oyun-ayarlari-nasil-yapilir",
+      "sourceCategory": "En iyi build ve taktikler",
+      "createdAt": 1775420520,
+      "articleHash": "986b1965d9ab13234ca19a3a21c0913bb8902b4c0f0efe52502d7e2ff3a34b2b",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 2117,
+      "title": "Minecraft iron farm çalışmıyor, sebebi ne olabilir?",
+      "url": "https://arenaturka.com/minecraft-iron-farm-calismiyor-sebebi-ne-olabilir",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780577918,
+      "articleHash": "c94a92914b9c866604546fa574b5ef82709620915533afc9dd0b38bc65ec19d6",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft",
+      "expectedIds": [
+        121,
+        135400
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        },
+        {
+          "id": 135400,
+          "name": "Minecraft",
+          "url": "https://www.igdb.com/games/minecraft--1",
+          "type": "Port",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3623,
+      "title": "Rolling Stones robota geldi: Rock and roll simdi Roblox'ta",
+      "url": "https://arenaturka.com/rolling-stones-robota-geldi-rock-and-roll-simdi-roblox-ta",
+      "sourceCategory": "Roblox",
+      "createdAt": 1783652425,
+      "articleHash": "d462c55f5d4ca777f8986de7e2e26b74a1d448884dc05607b605d3d7a85abf04",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "Roblox",
+      "expectedIds": [
+        17269
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 17269,
+          "name": "Roblox",
+          "url": "https://www.igdb.com/games/roblox",
+          "type": "Main Game",
+          "developers": [
+            "Roblox Corporation"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1048,
+      "title": "Pokémon Legends Z-A Oynanış Mekanikleri: Bilmen Gereken Her Şey",
+      "url": "https://arenaturka.com/pokemon-legends-z-a-oynanis-mekanikleri-bilmen-gereken-her-sey",
+      "sourceCategory": "Pokémon Legends Z-A",
+      "createdAt": 1776772750,
+      "articleHash": "729e251365b74fe51c9682b04264d652bb2c8c8324905a6a2a803f1d95370717",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Pokémon Legends: Z-A",
+      "expectedIds": [
+        288327
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 288327,
+          "name": "Pokémon Legends: Z-A",
+          "url": "https://www.igdb.com/games/pokemon-legends-z-a",
+          "type": "Main Game",
+          "developers": [
+            "Game Freak"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2855,
+      "title": "Diablo 4 Rogue build rehberi",
+      "url": "https://arenaturka.com/diablo-4-rogue-build-rehberi",
+      "sourceCategory": "En iyi build ve taktikler",
+      "createdAt": 1780865764,
+      "articleHash": "63e14a284e9466fb7c04af53874dfd27fc97134b41f0a9ea12af528412060d5f",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Diablo IV",
+      "expectedIds": [
+        125165
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 125165,
+          "name": "Diablo IV",
+          "url": "https://www.igdb.com/games/diablo-iv",
+          "type": "Main Game",
+          "developers": [
+            "Blizzard Entertainment"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2307,
+      "title": "Minecraft En İyi Büyüler",
+      "url": "https://arenaturka.com/minecraft-en-iyi-buyuler",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780594844,
+      "articleHash": "67d464bf9b8bf732eaca0302fd2c3b915ee1c4c2caa8350e05351b49cf5a703f",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft",
+      "expectedIds": [
+        121,
+        135400
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        },
+        {
+          "id": 135400,
+          "name": "Minecraft",
+          "url": "https://www.igdb.com/games/minecraft--1",
+          "type": "Port",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2737,
+      "title": "Palworld FPS artırma ayarları (2026)",
+      "url": "https://arenaturka.com/palworld-fps-artirma-ayarlari-2026",
+      "sourceCategory": "FPS artırma ayarları (2026)",
+      "createdAt": 1780760202,
+      "articleHash": "842c87df5a34ffaff6d9af6f22d9231685fa50f6f0d2b11c0a423708ddd6911e",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Palworld",
+      "expectedIds": [
+        151665
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": {
+        "id": 151665,
+        "name": "Palworld",
+        "url": "https://www.igdb.com/games/palworld",
+        "type": "Main Game",
+        "developers": [
+          "PocketPair"
+        ],
+        "first_release_date": null
+      }
+    },
+    {
+      "id": 2712,
+      "title": "Battlefield 6 en iyi performans ayarları",
+      "url": "https://arenaturka.com/battlefield-6-en-iyi-performans-ayarlari",
+      "sourceCategory": "FPS artırma ayarları (2026)",
+      "createdAt": 1780759108,
+      "articleHash": "896ed0474e92cdf45a53ae074e511539e62931988af51c05207852c9f5bb394e",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Battlefield 6",
+      "expectedIds": [
+        317407
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 317407,
+          "name": "Battlefield 6",
+          "url": "https://www.igdb.com/games/battlefield-6",
+          "type": "Main Game",
+          "developers": [
+            "EA Digital Illusions CE"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 310,
+      "title": "Path of Exile 2 Görüntü Bulanıklığı Sorunu Çözümü",
+      "url": "https://arenaturka.com/path-of-exile-2-goruntu-bulanikligi-sorunu-cozumu",
+      "sourceCategory": "Path of Exile 2",
+      "createdAt": 1776339805,
+      "articleHash": "7df6e69091a8fff82df306b7afe002d21c62074d3c47dd29236f2f730c818b4d",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Path of Exile 2",
+      "expectedIds": [
+        125642
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 125642,
+          "name": "Path of Exile 2",
+          "url": "https://www.igdb.com/games/path-of-exile-2",
+          "type": "Main Game",
+          "developers": [
+            "Grinding Gear Games"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3745,
+      "title": "Eski PlayStation yöneticisi Clair Obscur: Expedition 33 için 'turn-based RPG' uyarısı yaptı",
+      "url": "https://arenaturka.com/eski-playstation-yoneticisi-clair-obscur-expedition-33-icin-turn-based-rpg-uyarisi-yapti",
+      "sourceCategory": "Clair Obscur: Expedition 33",
+      "createdAt": 1787027433,
+      "articleHash": "3b8ace444c9ba32c3d1efdac422126412ebff47ac7eae4b1f391af589558d7a4",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Clair Obscur: Expedition 33",
+      "expectedIds": [
+        305152
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 305152,
+          "name": "Clair Obscur: Expedition 33",
+          "url": "https://www.igdb.com/games/clair-obscur-expedition-33",
+          "type": "Main Game",
+          "developers": [
+            "Sandfall Interactive"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2185,
+      "title": "Minecraft Driver Does Not Appear to Support OpenGL Hatası",
+      "url": "https://arenaturka.com/minecraft-driver-does-not-appear-to-support-opengl-hatasi",
+      "sourceCategory": "Minecraft",
+      "createdAt": 1780588892,
+      "articleHash": "28cb88f65b0d648da2492ecc90be2055ae6984d683b86adadc7c42fa9c94de37",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Minecraft: Java Edition",
+      "expectedIds": [
+        121
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 121,
+          "name": "Minecraft: Java Edition",
+          "url": "https://www.igdb.com/games/minecraft-java-edition",
+          "type": "Main Game",
+          "developers": [
+            "Mojang Studios"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3770,
+      "title": "Team Spirit, Esports World Cup CS2 şampiyonu oldu",
+      "url": "https://arenaturka.com/team-spirit-esports-world-cup-cs2-sampiyonu-oldu",
+      "sourceCategory": "Counter-Strike 2",
+      "createdAt": 1787512837,
+      "articleHash": "c583e9654f06e273e7a57cf074ce3b4d4bd27ce24227826356b067d69487f13d",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Counter-Strike 2",
+      "expectedIds": [
+        242408
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 242408,
+          "name": "Counter-Strike 2",
+          "url": "https://www.igdb.com/games/counter-strike-2",
+          "type": "Main Game",
+          "developers": [
+            "Valve"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4325,
+      "title": "PUBG x Jujutsu Kaisen: konsolda biletler 22 Ekim’de bitiyor",
+      "url": "https://arenaturka.com/pubg-x-jujutsu-kaisen-konsolda-biletler-22-ekim-de-bitiyor",
+      "sourceCategory": "PUBG: Battlegrounds",
+      "createdAt": 1792530974,
+      "articleHash": "f3d700ff5fa9800f84b69c3b072e1e63256b89c5b8003506b1488aeb347fb9ea",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "PUBG: Battlegrounds",
+      "expectedIds": [
+        27789
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 27789,
+          "name": "PUBG: Battlegrounds",
+          "url": "https://www.igdb.com/games/pubg-battlegrounds",
+          "type": "Main Game",
+          "developers": [
+            "PUBG Corp"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 1083,
+      "title": "Pokémon Legends Z-A Dosya Doğrulama Rehberi",
+      "url": "https://arenaturka.com/pokemon-legends-z-a-dosya-dogrulama-rehberi",
+      "sourceCategory": "Pokémon Legends Z-A",
+      "createdAt": 1776773395,
+      "articleHash": "ba514511cb4e95d990fe8202d430071d77af552a7989d1bf013b23d84cb1e8a7",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Pokémon Legends: Z-A",
+      "expectedIds": [
+        288327
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 288327,
+          "name": "Pokémon Legends: Z-A",
+          "url": "https://www.igdb.com/games/pokemon-legends-z-a",
+          "type": "Main Game",
+          "developers": [
+            "Game Freak"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2859,
+      "title": "Diablo 4 endgame progression: nightmare dungeon ve boss rotası",
+      "url": "https://arenaturka.com/diablo-4-endgame-progression-nightmare-dungeon-ve-boss-rotasi",
+      "sourceCategory": "En iyi build ve taktikler",
+      "createdAt": 1780865876,
+      "articleHash": "4feca2df46125de84da62d3c3cc2960072d1b1ab988cd9363c9ccbf8e887512d",
+      "category": "single",
+      "eligible": true,
+      "expectedName": "Diablo IV",
+      "expectedIds": [
+        125165
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 125165,
+          "name": "Diablo IV",
+          "url": "https://www.igdb.com/games/diablo-iv",
+          "type": "Main Game",
+          "developers": [
+            "Blizzard Entertainment"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 4425,
+      "title": "over the hill yaması ses cızırtısı için yeni seçenek ve Linux DLSS 4 düzeltmesi getirdi",
+      "url": "https://arenaturka.com/over-the-hill-yamasi-ses-cizirtisi-icin-yeni-secenek-ve-linux-dlss-4-duzeltmesi-getirdi",
+      "sourceCategory": "Oyun Haberleri",
+      "createdAt": 1792844492,
+      "articleHash": "951bd721a47064e1242892b0c80e5fd0bceed46be5075edc5a61f74930472d8b",
+      "category": "update",
+      "eligible": true,
+      "expectedName": "over the hill",
+      "expectedIds": [
+        329124
+      ],
+      "reason": "Ana oyun metin ve basliktan degerlendirildi; rehberler tek oyun. Kimlik belirsizse ana oyuna dusulmez.",
+      "identityResolution": "verified",
+      "providerEvidence": [
+        {
+          "id": 329124,
+          "name": "Over the Hill",
+          "url": "https://www.igdb.com/games/over-the-hill",
+          "type": "Main Game",
+          "developers": [
+            "Funselektor Labs",
+            "Strelka Games"
+          ]
+        }
+      ]
+    },
+    {
+      "id": 3337,
+      "title": "RedMagic'ten Su Soğutmalı Oyun Tableti geliyor: çıkış tarihi ve Özellikler",
+      "url": "https://arenaturka.com/redmagic-ten-su-sogutmali-oyun-tableti-geliyor-cikis-tarihi-ve-ozellikler",
+      "sourceCategory": "Donanım",
+      "createdAt": 1782550226,
+      "articleHash": "9ac6b2bdd8a0609e48bf081385982daee36c88b8f1ab40e71e19290f10269576",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 2537,
+      "title": "2026’da Hazır Sistem Alınır mı Toplama PC mi Daha Mantıklı?",
+      "url": "https://arenaturka.com/2026-da-hazir-sistem-alinir-mi-toplama-pc-mi-daha-mantikli",
+      "sourceCategory": "Donanım",
+      "createdAt": 1780746890,
+      "articleHash": "2c8f287b2560c7f25144732f26ff8afa28c59c635478239c80618d4374ee1215",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 2684,
+      "title": "Kasa Hava Akışı Nasıl Olmalı?",
+      "url": "https://arenaturka.com/kasa-hava-akisi-nasil-olmali",
+      "sourceCategory": "Donanım",
+      "createdAt": 1780751867,
+      "articleHash": "3d690c042f681685333f1f78b1745ca3162f99630d87ba0d73411321d77b0179",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 2952,
+      "title": "Windows 11 Arama Çubuğu Çalışmıyor Çözümü",
+      "url": "https://arenaturka.com/windows-11-arama-cubugu-calismiyor-cozumu",
+      "sourceCategory": "Yazılım",
+      "createdAt": 1781210908,
+      "articleHash": "5cc718f4fabf8a25f694ef81b4bbe54e8d8f9a3d66860b28b4abcf2eb50cfd16",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3174,
+      "title": "Homebrew ile Mac Uygulamalarını Güncelleme Rehberi",
+      "url": "https://arenaturka.com/homebrew-ile-mac-uygulamalarini-guncelleme-rehberi",
+      "sourceCategory": "Yazılım",
+      "createdAt": 1781601416,
+      "articleHash": "3b1ce60dbdb75fa78aacfaa732a6aef2578f8acb06109bd462c846bff2465730",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3464,
+      "title": "899 Dolara RTX'li Oyun Bilgisayarı Fırsatı: Yükseltilebilir Sistem",
+      "url": "https://arenaturka.com/899-dolara-rtx-li-oyun-bilgisayari-firsati-yukseltilebilir-sistem",
+      "sourceCategory": "Donanım",
+      "createdAt": 1783000821,
+      "articleHash": "ef6252ef111c75b024af36a48f777f4bc1fcc083c594b40516fbc37740400d68",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3481,
+      "title": "Steam Machine Cyberpunk 2077'de Zorlanıyor: 30 FPS'yi Bile Görmekte Zorlanmış",
+      "url": "https://arenaturka.com/steam-machine-cyberpunk-2077-de-zorlaniyor-30-fps-yi-bile-gormekte-zorlanmis",
+      "sourceCategory": "Donanım",
+      "createdAt": 1783043425,
+      "articleHash": "eeb0ed108868ca2ae7de88d20d335002e927be6c88e00b344b3dd0963526ccd9",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu Steam Machine donanim performansi; Cyberpunk 2077 test ornegi, ana oyun haberi degil.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 2643,
+      "title": "Ekran Kartı İçin PSU Hesaplama Nasıl Yapılır?",
+      "url": "https://arenaturka.com/ekran-karti-icin-psu-hesaplama-nasil-yapilir",
+      "sourceCategory": "Donanım",
+      "createdAt": 1780750161,
+      "articleHash": "6e7e6df95c06dfa618b140cc24cc6fb6b50cc50c616630d6039627a1301f975b",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3332,
+      "title": "Steam Machine Anakartına Yakından Bakış - Merlin'in Kazanı",
+      "url": "https://arenaturka.com/steam-machine-anakartina-yakindan-bakis-merlin-in-kazani",
+      "sourceCategory": "Donanım",
+      "createdAt": 1782528625,
+      "articleHash": "a6224842d10b8dcece7262cb531c20ccb9ea9ab65f360fb503f6568122163642",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3498,
+      "title": "Katlanabilir iPhone'un yeni özellikleri sızdırıldı mı? Sizce gerçek olabilir mi?",
+      "url": "https://arenaturka.com/katlanabilir-iphone-un-yeni-ozellikleri-sizdirildi-mi-sizce-gercek-olabilir-mi",
+      "sourceCategory": "Donanım",
+      "createdAt": 1783093828,
+      "articleHash": "ed3e7a4a12b8c0e91b80db305c69e6cfdde94daf5da0d280264804511e4719a7",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3572,
+      "title": "128 GB RAM'li Mini PC duyuruldu: Kimler için Uygun?",
+      "url": "https://arenaturka.com/128-gb-ram-li-mini-pc-duyuruldu-kimler-icin-uygun",
+      "sourceCategory": "Donanım",
+      "createdAt": 1783273823,
+      "articleHash": "1ef795d72e14014ba1d1edb28ca00c91ab6ab6141437d0b3c0becb34a62afe53",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 4044,
+      "title": "GMKtec Evo-X5 Pro tanıtıldı: AMD Ryzen AI Max+ Pro 495 ve 192GB RAM, 7.099 dolara kadar fiyat",
+      "url": "https://arenaturka.com/gmktec-evo-x5-pro-tanitildi-amd-ryzen-ai-max-pro-495-ve-192gb-ram-7-099-dolara-kadar-fiyat",
+      "sourceCategory": "Donanım",
+      "createdAt": 1790640638,
+      "articleHash": "7893379c9fb564a8e01e308b0b422502514e9f60ec8c75bfb8e1825076c0c102",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 4012,
+      "title": "Yeni Apple TV 4K modeli için A17 Pro ve Wi-Fi 7 iddiası",
+      "url": "https://arenaturka.com/yeni-apple-tv-4k-modeli-icin-a17-pro-ve-wi-fi-7-iddiasi",
+      "sourceCategory": "Donanım",
+      "createdAt": 1790513438,
+      "articleHash": "0e3bb2788e0044c0cd67f283cd05986cf31a873101d936ea872f584a7cf0e89d",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3110,
+      "title": "Mac Şifresi Unutulduğunda Ne Yapılır?",
+      "url": "https://arenaturka.com/mac-sifresi-unutuldugunda-ne-yapilir",
+      "sourceCategory": "Yazılım",
+      "createdAt": 1781599471,
+      "articleHash": "e4cf133062d2085ca0d005dbc51c2955d74c71b046073ba1cd594eb455c92752",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3152,
+      "title": "Universal Clipboard Mac’te Çalışmıyor: Çözüm",
+      "url": "https://arenaturka.com/universal-clipboard-mac-te-calismiyor-cozum",
+      "sourceCategory": "Yazılım",
+      "createdAt": 1781600690,
+      "articleHash": "97de2dcef2b1b402732dc1c4a53d9b3cf6c4e88f63f99e4c057c89555e222bde",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1136,
+      "title": "Antivirüs bilgisayarı yavaşlatır mı?",
+      "url": "https://arenaturka.com/antivirus-bilgisayari-yavaslatir-mi",
+      "sourceCategory": "Yazılım",
+      "createdAt": 1776881955,
+      "articleHash": "e1515596cbaa25e54e6a757fd5b06c193a801a1803ca06877af87a79c635e49d",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3495,
+      "title": "Samsung Galaxy S26 Ultra'nın Özelliği Diğer Telefonlara da Gelebilir",
+      "url": "https://arenaturka.com/samsung-galaxy-s26-ultra-nin-ozelligi-diger-telefonlara-da-gelebilir",
+      "sourceCategory": "Donanım",
+      "createdAt": 1783084227,
+      "articleHash": "4673daa13c8e5edf725c2c5bc7b91b546c81d27287209ce5a6c83b7bff14379b",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3643,
+      "title": "Samsung, 28.4 GB/s hıza ulaşan PCIe 6.0 SSD'yi seri üretime aldı",
+      "url": "https://arenaturka.com/samsung-28-4-gb-s-hiza-ulasan-pcie-6-0-ssd-yi-seri-uretime-aldi",
+      "sourceCategory": "Donanım",
+      "createdAt": 1784141423,
+      "articleHash": "a306775915e7f6fa2ec42fbf28244e501e15c3f1b09707498b97e09a9ff89442",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1113,
+      "title": "Wi-Fi ve Bluetooth sürücüleri birlikte neden sorun çıkarır",
+      "url": "https://arenaturka.com/wi-fi-ve-bluetooth-suruculeri-birlikte-neden-sorun-cikarir",
+      "sourceCategory": "Yazılım",
+      "createdAt": 1776877770,
+      "articleHash": "21d0bc293593c36a9d2dc4a1e113a681294e0995c2dac21aeeb5e59e65f33dc1",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3699,
+      "title": "Xbox Live kesintisi sonrası CTO'dan şeffaf bir açıklama",
+      "url": "https://arenaturka.com/xbox-live-kesintisi-sonrasi-cto-dan-seffaf-bir-aciklama",
+      "sourceCategory": "Yazılım",
+      "createdAt": 1786431045,
+      "articleHash": "2c428ac08c0e1ff9836f77f968c6b04cebc2d29bd9684e9c97bbe3096c2f1c98",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3004,
+      "title": "Leyla Karakter Analizi: Leyla Haklı mı, Takıntılı mı?",
+      "url": "https://arenaturka.com/leyla-karakter-analizi-leyla-hakli-mi-takintili-mi",
+      "sourceCategory": "Dizi & film yorumları",
+      "createdAt": 1781251718,
+      "articleHash": "b853573308856ea96403346c310779ce3810183597eb27728b8fec6ff3fd303b",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1501,
+      "title": "Life Is Beautiful — sıcacık ama dokunaklı bir İtalyan klasiği",
+      "url": "https://arenaturka.com/life-is-beautiful-sicacik-ama-dokunakli-bir-italyan-klasigi",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777470644,
+      "articleHash": "c374bf9a10b7fabab6b289701a4b57a48da5b638584dbe9611bc23bdcb3c7c71",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1302,
+      "title": "Freaks and Geeks — lise kaosu, samimi ve efsane bir coming-of-age",
+      "url": "https://arenaturka.com/freaks-and-geeks-lise-kaosu-samimi-ve-efsane-bir-coming-of-age",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777469040,
+      "articleHash": "10694af7340dcad1f9c63f5ad8cfa9221aefa6b8afeaccf967192e3d4c8d8f79",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3031,
+      "title": "Kıskanmak Karakter Analizi: Seniha'nın İç Dünyası",
+      "url": "https://arenaturka.com/kiskanmak-karakter-analizi-seniha-nin-ic-dunyasi",
+      "sourceCategory": "Dizi & film yorumları",
+      "createdAt": 1781252563,
+      "articleHash": "935ca5b8ea826794f6a830823d46809648b6c43a80e0df3c3a5d4969182e8604",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3743,
+      "title": "Netflix'te bu hafta üç dizi öne çıkıyor: Search Party, Ozark ve First Kill",
+      "url": "https://arenaturka.com/netflix-te-bu-hafta-uc-dizi-one-cikiyor-search-party-ozark-ve-first-kill",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1787016037,
+      "articleHash": "61ae9f75cffbab7f607532a266735884e08589d2147025edad9fa0a7161cf1d9",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1306,
+      "title": "Narcos — suç/drama, gerilim sevenlere temposu yüksek bir öneri",
+      "url": "https://arenaturka.com/narcos-suc-drama-gerilim-sevenlere-temposu-yuksek-bir-oneri",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777469042,
+      "articleHash": "c184123c72151d8b2f57c17fb91d050556381c26f79b0b0408209be507d99383",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1494,
+      "title": "Seven — karanlik, gerilim dozu yüksek polisiye arayanlara",
+      "url": "https://arenaturka.com/seven-karanlik-gerilim-dozu-yuksek-polisiye-arayanlara",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777470641,
+      "articleHash": "c6b576a2e26cbf8f652031b74eea7f0edb61a66d62d8486c40f00d875d30fb64",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3534,
+      "title": "Warner Bros. Animasyon yeni Dönem ve Daffy Season geliyor!",
+      "url": "https://arenaturka.com/warner-bros-animasyon-yeni-donem-ve-daffy-season-geliyor",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1783185024,
+      "articleHash": "32967675f2b75c4f000913496375c9ca8d4d0434dea84eeca52a06d9d64e15d0",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1741,
+      "title": "Clayface — karanlik, gerilimli ve farklı bir süperkahraman yorumu",
+      "url": "https://arenaturka.com/clayface-karanlik-gerilimli-ve-farkli-bir-superkahraman-yorumu",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777641060,
+      "articleHash": "384c11474ffc0659385a695e777ff1471a8e6ae4420b5b6c9be331a4f3d7d0d7",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3874,
+      "title": "Spider-Noir iptal edildi: sınırlı dizi modeli Spider-Man evreni için daha mı uygun?",
+      "url": "https://arenaturka.com/spider-noir-iptal-edildi-sinirli-dizi-modeli-spider-man-evreni-icin-daha-mi-uygun",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1789016426,
+      "articleHash": "efd83b8f662a6d13ee2b45831563f8645cc1eb57d8e7c758e82036b361ba5211",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1346,
+      "title": "Friday Night Lights — lise futbolu ve küçük kasaba hikayesi",
+      "url": "https://arenaturka.com/friday-night-lights-lise-futbolu-ve-kucuk-kasaba-hikayesi",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777469061,
+      "articleHash": "85255215fa5848e6bcd22be289055578fd399b07938c72ef4201b0e328db5ea8",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1752,
+      "title": "Hokum — gizemli havasiyla dikkat cekebilecek bir film",
+      "url": "https://arenaturka.com/hokum-gizemli-havasiyla-dikkat-cekebilecek-bir-film",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777641067,
+      "articleHash": "50fc57ffc8ba4a0c0dabdba7aeacce2340879891b90f07d0a992d2e79363e640",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1486,
+      "title": "Forrest Gump — Sıcak, duygulu ve akıp giden bir klasik",
+      "url": "https://arenaturka.com/forrest-gump-sicak-duygulu-ve-akip-giden-bir-klasik",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777470636,
+      "articleHash": "527c59e4043db154972463205b9d3a8df9026ee6d27468e0364e241811d55c7c",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1360,
+      "title": "The X-Files — gizem, gerilim ve klasiğe dönüşen bir kült dizi",
+      "url": "https://arenaturka.com/the-x-files-gizem-gerilim-ve-klasige-donusen-bir-kult-dizi",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777469068,
+      "articleHash": "73dd4eb391bcafa03b5bca6414f24b2476826e778f8e682ffa8957e11541a23a",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1529,
+      "title": "City Lights — Sessiz sinemanın en sıcak ve zarif klasiklerinden biri",
+      "url": "https://arenaturka.com/city-lights-sessiz-sinemanin-en-sicak-ve-zarif-klasiklerinden-biri",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777470660,
+      "articleHash": "dbc632802bdbc0e68685d7ba7ece3ee35078ee08988be343c6ef97e2cbc3f3e6",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 4008,
+      "title": "Resident Evil: Afterlife Netflix kataloğuna eklendi",
+      "url": "https://arenaturka.com/resident-evil-afterlife-netflix-kataloguna-eklendi",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1790504419,
+      "articleHash": "aec359d3ac8900b9bff0708b73f050d48dc4d06cf204e7c6fd006d67ef2f3c5b",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 3959,
+      "title": "Big Brother 28. sezon 11. hafta elemesi: Melody Morris elendi, final üçlü belli oldu",
+      "url": "https://arenaturka.com/big-brother-28-sezon-11-hafta-elemesi-melody-morris-elendi-final-uclu-belli-oldu",
+      "sourceCategory": "Dizi & film yorumları",
+      "createdAt": 1790335827,
+      "articleHash": "9315dfbdbed9b13f48894d64c6336d8335cc8959e5f28523a89394d7ea255c85",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1288,
+      "title": "TVF Pitchers — girişimcilik, arkadaşlık ve ofis temposu sevenlere",
+      "url": "https://arenaturka.com/tvf-pitchers-girisimcilik-arkadaslik-ve-ofis-temposu-sevenlere",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777469034,
+      "articleHash": "513e7a34608535dfc77cf605c3ba02ecc6c308fb942589603f51fcebcd01b0f0",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1515,
+      "title": "Whiplash — hirs, ritim ve gerilim sevenlere sert bir tercih",
+      "url": "https://arenaturka.com/whiplash-hirs-ritim-ve-gerilim-sevenlere-sert-bir-tercih",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777470652,
+      "articleHash": "ab0a67350da64efbbaf188d365577b77668de4f0a836072020e368d4005a722e",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    },
+    {
+      "id": 1770,
+      "title": "Hoppers — animasyon / enerjisi bol bir macera arayanlara",
+      "url": "https://arenaturka.com/hoppers-animasyon-enerjisi-bol-bir-macera-arayanlara",
+      "sourceCategory": "Dizi & film önerileri",
+      "createdAt": 1777641078,
+      "articleHash": "942a132e709c1fe25660b679b9f5875f645eb876a96bcceeaf949e32cfa769ac",
+      "category": "industry",
+      "eligible": false,
+      "expectedName": null,
+      "expectedIds": [],
+      "reason": "Ana konu oyun kimligi degil; genel ayar/donanim/yazilim/film/dizi.",
+      "identityResolution": "not-applicable",
+      "providerEvidence": []
+    }
+  ],
+  "frozenAt": "2026-11-02T06:41:05.095005+00:00",
+  "engineSourceHash": "e01577562ebce5b5183811f75d3b9a6f92e61f6731e65b8e4084960e2b541c2f",
+  "sourceCommit": "rules5 working tree frozen by source hash before independent execution"
+}
