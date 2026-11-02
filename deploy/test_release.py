@@ -12,6 +12,16 @@ spec.loader.exec_module(release)
 
 
 class ReleaseSafetyTests(unittest.TestCase):
+    def test_openai_secret_is_mounted_not_in_container_environment_and_is_recoverable(self):
+        root = Path(__file__).resolve().parent.parent
+        compose = (root / 'compose.yaml').read_text()
+        self.assertIn('    secrets:\n      - openai_api_key', compose)
+        self.assertIn('  openai_api_key:\n    file: .openai.env', compose)
+        self.assertNotIn('path: .openai.env', compose)
+        export = (root / 'deploy/astro-export.py').read_text()
+        self.assertIn("'.openai.env'", export)
+        self.assertIn("'.igdb.env'", export)
+
     def test_request_reuses_verified_tls_context_without_reloading_trust_roots(self):
         reply = MagicMock(status=200, headers={})
         reply.__enter__.return_value = reply

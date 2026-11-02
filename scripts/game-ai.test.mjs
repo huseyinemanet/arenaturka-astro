@@ -53,7 +53,7 @@ test('AI only adds unique exact alias context; sequel, comparison and collision 
  assert.equal(validateDetection(withAI(db,base).detect(a,[...alias,{game_id:10,normalized:'future quest'}])).gameId,null);
  assert.equal(validateDetection(withAI(db,{...base,detect:()=>({...base.detect(),comparison:true})}).detect(a,alias)).gameId,null);
 });
-test('Credentials confined to content worker, never web environment',()=>{const source=readFileSync('scripts/start-production.mjs','utf8');assert(source.includes("!key.startsWith('OPENAI_')"));assert(source.includes('OPENAI_API_KEY:openAIKey'));assert(source.includes('/run/secrets/openai_api_key'));assert(!readFileSync('compose.yaml','utf8').includes('path: .openai.env'));});
+test('Credentials confined to content worker, never web environment',()=>{const source=readFileSync('scripts/start-production.mjs','utf8');assert(source.includes("!key.startsWith('OPENAI_')"));assert(source.includes('OPENAI_API_KEY:openAIKey'));assert(source.includes('/run/secrets/openai_api_key'));});
 test('Lease loss keeps reservation without applying a result or duplicate request',async()=>{
  const p=post();ready();await cycle({configured:true,extract:async()=>{run("UPDATE background_jobs SET lease_until=0 WHERE status='running'");return await success.extract();}});
  assert.equal(one('SELECT status FROM game_ai_runs WHERE post_id=?',p).status,'reserved');assert.equal(one('SELECT status FROM game_match_state WHERE post_id=?',p).status,'unmatched');

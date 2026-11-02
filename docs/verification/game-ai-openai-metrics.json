@@ -1,0 +1,53 @@
+{
+  "rules": {
+    "articles": 100,
+    "eligible": 59,
+    "correct": 10,
+    "wrong": 0,
+    "coverage": 0.1694915254237288,
+    "aiRequests": 0,
+    "igdbRequests": 511,
+    "catalog": 10,
+    "seconds": 515.811,
+    "corpusHash": "c68a1f9b2d2d6fdc4bc7832a8e9c1c7cbdd50bd61feb05568d5990f7c9f2f393"
+  },
+  "ai": {
+    "articles": 100,
+    "eligible": 59,
+    "correct": 12,
+    "wrong": 0,
+    "coverage": 0.2033898305084746,
+    "aiRequests": 100,
+    "igdbRequests": 503,
+    "catalog": 12,
+    "seconds": 678.768,
+    "corpusHash": "c68a1f9b2d2d6fdc4bc7832a8e9c1c7cbdd50bd61feb05568d5990f7c9f2f393"
+  },
+  "model": "gpt-6-luna",
+  "estimatedAiUsd": 0.011917,
+  "gains": [
+    {
+      "id": 775,
+      "title": "Factorio Hileleri",
+      "igdbId": 7046
+    },
+    {
+      "id": 2718,
+      "title": "Warframe düşük sistem PC ayarları",
+      "igdbId": 2903
+    }
+  ],
+  "missReasons": {
+    "Devam oyunu, sürüm veya ek içerik kimliği doğrulanamadı": 18,
+    "Doğrulanmış oyun adı bulunamadı": 17,
+    "Karşılaştırma veya çok konulu başlık": 8,
+    "Ana oyun icin baslik, giris ve kategori/etiket destegi yetersiz veya celiskili": 4
+  },
+  "sample": "Previously used Rules-5 100 articles, same current public snapshots, not independent",
+  "sourceArticles": "Published only; no member, draft or private content submitted",
+  "tests": {
+    "application": 593,
+    "deployment": 45,
+    "aiSpecific": 12
+  }
+}
