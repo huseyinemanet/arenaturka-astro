@@ -58,7 +58,7 @@ async function saveEntryMail(purpose,email,payload,eligible,send,now,passwordOpt
   // Probe the identical encrypted outbox write for unknown/existing addresses,
   // then discard it before commit. No account-enumeration or unwanted email.
   if(!target&&send===queueMemberEmail)run('DELETE FROM member_mail_outbox WHERE id=?',queued);
-  db.exec('COMMIT');return notice;
+  db.exec('COMMIT');return purpose==='reset'?{status:303,to:'/parolami-unuttum?durum=eposta'}:notice;
  }catch(error){db.exec('ROLLBACK');if(passwordFailure(error)||databaseFailure(error))throw error;console.error('Üyelik e-posta isteği kaydedilemedi.');return mailUnavailable;}
  },passwordOptions);
 }
