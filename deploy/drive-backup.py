@@ -235,18 +235,20 @@ def prepare(root):
 class Repository:
     def __init__(self, config=CONFIG):
         self.config = config
+        self.cache = RAM / 'cache' if config == CONFIG else config / 'cache'
         self.settings = read_json(config / 'repository.json')
         if not self.settings.get('repository_id') or not self.settings.get('repository'):
             raise BackupError('repository_not_enrolled')
 
     def call(self, *args, cwd=None):
-        env = os.environ.copy()
+        env = {key: os.environ[key] for key in ('PATH', 'HOME', 'LANG', 'TMPDIR', 'SSL_CERT_FILE', 'SSL_CERT_DIR') if key in os.environ}
         env.update(RESTIC_PASSWORD_FILE=str(self.config / 'password'),
                    RESTIC_REPOSITORY=self.settings['repository'],
                    RCLONE_CONFIG=str(self.config / 'rclone.conf'),
                    RCLONE_DRIVE_USE_TRASH='false', RCLONE_RETRIES='3',
                    RCLONE_LOW_LEVEL_RETRIES='5', RCLONE_TIMEOUT='2m')
-        return run(['restic', '--no-cache', *args], env=env, cwd=cwd, timeout=7200)
+        self.cache.mkdir(mode=0o700, parents=True, exist_ok=True)
+        return run(['restic', '--cache-dir', self.cache, *args], env=env, cwd=cwd, timeout=7200)
 
     def check_identity(self):
         config = json.loads(self.call('cat', 'config'))
@@ -437,7 +439,11 @@ def main():
         except BlockingIOError:
             return
         if args.action == 'watch':
-            watch()
+            try:
+                watch()
+            except Exception:
+                print(json.dumps({'ok': False, 'action': 'watch', 'code': 'notification_failed'}), flush=True)
+                raise SystemExit(1) from None
             return
         try:
             repo = Repository()
@@ -455,6 +461,9 @@ def main():
                                                'code': str(error) if isinstance(error, BackupError) else type(error).__name__, 'action': args.action})
             print(json.dumps({'ok': False, 'code': str(error) if isinstance(error, BackupError) else type(error).__name__, 'action': args.action}), flush=True)
             raise SystemExit(1) from None
+        finally:
+            if 'repo' in locals() and repo.cache.exists():
+                shutil.rmtree(repo.cache)
 
 
 if __name__ == '__main__':

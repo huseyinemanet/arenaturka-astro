@@ -44,7 +44,8 @@ a bounded deadline. Media references are verified against the copied database;
 a concurrent edit/deletion or unstable source retries capture up to three times,
 then aborts the attempt. RAM capacity is
 checked before staging. Staging and downloaded verification copies exist only in
-`/dev/shm/arenaturka-drive-backup`; there are no persistent server backup archives.
+`/dev/shm/arenaturka-drive-backup`; Restic metadata cache is also RAM-only and
+removed after the operation. There are no persistent server backup archives.
 A failed attempt cannot promote a snapshot or remove verified history. One process
 lock prevents overlapping backup/check runs. Restic locks are never force-unlocked.
 

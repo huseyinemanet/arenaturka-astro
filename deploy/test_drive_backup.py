@@ -1,5 +1,7 @@
 import importlib.util
 import json
+import io
+from contextlib import redirect_stdout
 import os
 from pathlib import Path
 import shutil
@@ -33,6 +35,15 @@ def fixture(root):
 
 
 class VerificationTests(unittest.TestCase):
+    def test_notification_failure_does_not_log_provider_details(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(b, 'STATE', Path(d)), patch('sys.argv', ['backup', 'watch']), patch.object(b, 'watch', side_effect=RuntimeError('private-provider-detail')):
+            output = io.StringIO()
+            with redirect_stdout(output), self.assertRaises(SystemExit) as result:
+                b.main()
+            self.assertEqual(result.exception.code, 1)
+            self.assertNotIn('private-provider-detail', output.getvalue())
+            self.assertIn('notification_failed', output.getvalue())
+
     def test_full_manifest_and_database(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

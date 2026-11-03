@@ -115,11 +115,11 @@ def main():
             b.atomic_json(CONFIG/'last-drill.json',result)
             print(json.dumps({'ok':True,'month':month,'snapshot':snapshot['id']}))
         except Exception as error:
-            b.atomic_json(CONFIG/'drill-failure.json',{'at':b.now().isoformat(),'code':type(error).__name__})
+            b.atomic_json(CONFIG/'drill-failure.json',{'at':b.now().isoformat(),'code':str(error) if isinstance(error,b.BackupError) else type(error).__name__})
             try:
                 b.run(['ssh','-o','BatchMode=yes','-o','ConnectTimeout=15','arenaturka','sudo -n /usr/local/sbin/arenaturka-drive-backup drill-report'], input=b'{"ok":false}', timeout=60)
             except Exception:pass
-            print(json.dumps({'ok':False,'code':type(error).__name__}),flush=True)
+            print(json.dumps({'ok':False,'code':str(error) if isinstance(error,b.BackupError) else type(error).__name__}),flush=True)
             raise SystemExit(1) from None
 
 
