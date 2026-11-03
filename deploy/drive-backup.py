@@ -138,7 +138,7 @@ def verify(root):
     dbpath = root / 'app/data/arena.sqlite'
     if dbpath.is_symlink():
         raise BackupError('database_symlink')
-    with connection(dbpath.as_uri() + '?mode=ro', uri=True) as db:
+    with connection(dbpath.as_uri() + '?mode=ro&immutable=1', uri=True) as db:
         if db.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
             raise BackupError('sqlite_integrity')
         if db.execute('PRAGMA foreign_key_check').fetchall():
@@ -187,7 +187,14 @@ def sqlite_copy(source, dest):
     with connection(source.as_uri() + '?mode=ro', uri=True) as src:
         with connection(dest) as out:
             src.backup(out, pages=256, progress=progress, sleep=0.05)
-    dest.chmod(0o600)
+            # The live DB uses WAL. Make this isolated snapshot standalone so
+            # verification never creates mutable WAL/SHM files beside it.
+            if out.execute('PRAGMA journal_mode=DELETE').fetchone()[0] != 'delete':
+                raise BackupError('snapshot_journal_mode')
+    original = source.stat()
+    dest.chmod(stat.S_IMODE(original.st_mode))
+    if os.geteuid() == 0:
+        os.chown(dest, original.st_uid, original.st_gid)
 
 
 def prepare(root):

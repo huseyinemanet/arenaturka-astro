@@ -52,6 +52,18 @@ class VerificationTests(unittest.TestCase):
             with self.assertRaisesRegex(b.BackupError, 'manifest_mismatch'):
                 b.verify(root)
 
+    def test_repeated_verification_never_creates_wal_sidecars(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); fixture(root)
+            with b.connection(root/'app/data/arena.sqlite') as db:
+                db.execute('PRAGMA journal_mode=WAL')
+            manifest = b.read_json(root/'backup-manifest.json')
+            manifest['entries'] = b.entries(root)
+            b.atomic_json(root/'backup-manifest.json', manifest)
+            b.verify(root); b.verify(root)
+            self.assertFalse((root/'app/data/arena.sqlite-wal').exists())
+            self.assertFalse((root/'app/data/arena.sqlite-shm').exists())
+
     def test_missing_file(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d); fixture(root)
@@ -79,6 +91,8 @@ class VerificationTests(unittest.TestCase):
                 b.sqlite_copy(source,target)
                 with b.connection(target) as copy:
                     self.assertEqual(copy.execute('SELECT value FROM test').fetchall(), [('committed',)])
+                    self.assertEqual(copy.execute('PRAGMA journal_mode').fetchone()[0], 'delete')
+                    self.assertEqual(target.stat().st_mode & 0o777, source.stat().st_mode & 0o777)
 
     def test_retention_local_dates_and_failures(self):
         snapshots=[{'hostname':b.HOST,'tags':[b.TAG,'verified'],'id':str(i),'time':f'2026-10-{i:02d}T01:00:00Z'} for i in range(1,10)]

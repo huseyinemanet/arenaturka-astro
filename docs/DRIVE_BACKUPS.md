@@ -40,7 +40,10 @@ of this setup. Historical private GitHub legacy recovery archives/keys remain
 independent and must not be deleted or duplicated.
 
 The production deployment lock protects source capture. SQLite online backup has
-a bounded deadline. Media references are verified against the copied database;
+a bounded deadline; the copied database is converted to standalone DELETE journal
+mode. Verification opens the isolated copy with immutable read-only SQLite so it
+cannot create WAL/SHM sidecars. The live database keeps its existing WAL mode.
+Media references are verified against the copied database;
 a concurrent edit/deletion or unstable source retries capture up to three times,
 then aborts the attempt. RAM capacity is
 checked before staging. Staging and downloaded verification copies exist only in
