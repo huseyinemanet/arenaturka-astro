@@ -2,6 +2,7 @@
 import '../../styles/game-cards.css';
 import Control from '../controls/Control.astro';
 import Icon from '../Icon.astro';
+import {searchPath} from '../../lib/urls.mjs';
 import { gameDetails, gameCompanies, storeLinks, type GameMetadata } from '../../lib/game-card-presentation';
 interface Props { game: {name:string;url:string;cover_id:string;metadata:GameMetadata;content?:{count:number;latest:{title:string;slug:string}[]}} | null }
 const {game}=Astro.props;
@@ -12,19 +13,20 @@ const visibleRatings=primaryRatings.length?primaryRatings:ratings;
 const details=gameDetails(metadata);
 const stores=storeLinks(metadata.websites);
 const detailIcons: Record<string,string> = {'İlk çıkış':'calendar','Tür':'gamepad','Tema':'tag','Oyun modu':'users','Platform':'laptop','Türkçe desteği':'globe'};
+const platformLinks: Record<string,string> = {'PC':'/platform/pc','PC (Windows)':'/platform/pc','Xbox Series X|S':'/platform/xbox','PlayStation 5':'/platform/playstation','PlayStation 4':'/platform/playstation'};
 const scores=[{label:'IGDB oyuncu',icon:'users',score:metadata.userScore},{label:'Eleştirmen',icon:'star',score:metadata.criticScore}].filter(x=>x.score);
 ---
 {game&&<aside class="article-game-card" aria-label="Haberdeki oyun">
  <div class="article-game-header">
  <div class="article-game-cover">{game.cover_id?<img src={'https://images.igdb.com/igdb/image/upload/t_cover_big/'+game.cover_id+'.jpg'} alt={game.name+' kapak görseli'} width="264" height="352" loading="lazy" decoding="async" draggable="false"/>:<span aria-label="Kapak görseli bulunmuyor">AT</span>}</div>
  <div class="article-game-info">
-  <p class="article-game-eyebrow">Haberdeki oyun</p><h2>{game.name}</h2>
-  {gameCompanies(metadata).map(company=><p class="article-game-developer"><span>{company.label}: </span>{company.value}</p>)}
+  <p class="article-game-eyebrow">Haberdeki oyun</p><h2><a class="article-game-inline-link" href={searchPath(game.name)} aria-label={`${game.name}: ArenaTurka içerikleri`}>{game.name}</a></h2>
+  {gameCompanies(metadata).map(company=><p class="article-game-developer"><span>{company.label}: </span><a class="article-game-inline-link" href={searchPath(company.value)}>{company.value}</a></p>)}
  </div>
   {scores.length>0&&<div class="article-game-scores">{scores.map(({label,score,icon})=><span data-score-tone={score.value>=75?'good':score.value>=50?'mixed':'low'} title={`${score.count} değerlendirme`}><strong>{score.value}<small>/100</small></strong><span class="article-game-score-label"><Icon name={icon} size={12}/>{label}</span><small>{score.count} değerlendirme</small></span>)}</div>}
  </div>
- <dl>{details.map(detail=><div><dt><Icon name={detailIcons[detail.label]} size={14}/>{detail.label}</dt><dd>{detail.value}</dd></div>)}{visibleRatings.length>0&&<div><dt><Icon name="shield" size={14}/>Yaş sınıflandırması</dt><dd>{visibleRatings.map(r=>r.organization+' '+r.rating).join(' · ')}</dd></div>}</dl>
- {stores.length>0&&<div class="article-game-stores"><p class="article-game-section-label"><Icon name="shop" size={14}/>Mağazalar</p><div>{stores.map(store=><Control tag="a" class="button" data-ui-variant="outline" data-ui-class="h-10" href={store.url} target="_blank" rel="nofollow external noopener noreferrer" aria-label={`${game.name}: ${store.name} (yeni sekme)`}><Icon name={store.name==='Steam'||store.name==='Epic Games'?'laptop':'gamepad'} size={16}/>{store.name}</Control>)}</div><p class="article-game-note">Güncel fiyat ve platforma özel dil bilgileri için mağazaya bak.</p></div>}
+ <dl>{details.map(detail=><div><dt><Icon name={detailIcons[detail.label]} size={14}/>{detail.label}:</dt><dd>{detail.label==='Platform'?detail.value.split(' · ').map((platform,index)=><Fragment>{index>0&&' · '}{platformLinks[platform]?<a class="article-game-inline-link" href={platformLinks[platform]}>{platform}</a>:platform}</Fragment>):detail.value}</dd></div>)}{visibleRatings.length>0&&<div><dt><Icon name="shield" size={14}/>Yaş sınırı:</dt><dd>{visibleRatings.map(r=>r.organization+' '+r.rating).join(' · ')}</dd></div>}</dl>
+ {stores.length>0&&<div class="article-game-stores"><p class="article-game-section-label"><Icon name="shop" size={14}/>Mağazalar</p><div>{stores.map(store=><Control tag="a" class="button" data-ui-variant="outline" data-ui-class="h-10" href={store.url} target="_blank" rel="nofollow external noopener noreferrer" aria-label={`${game.name}: ${store.name} (yeni sekme)`}><Icon name={store.name==='Steam'||store.name==='Epic Games'?'laptop':'gamepad'} size={16}/>{store.name}</Control>)}</div></div>}
  {game.content?.count>0&&<div class="article-game-content"><p class="article-game-section-label"><Icon name="news" size={14}/>ArenaTurka’da {game.content.count} diğer içerik</p><ul>{game.content.latest.map(post=><li><a href={'/'+post.slug}>{post.title}<Icon name="arrow" size={14}/></a></li>)}</ul></div>}
  <div class="article-game-footer"><span>Oyun bilgileri: <a href={game.url} target="_blank" rel="nofollow external noopener noreferrer" aria-label={`${game.name}: IGDB (yeni sekme)`}>IGDB</a></span></div>
 </aside>}
