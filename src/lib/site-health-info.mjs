@@ -4,7 +4,7 @@ import {join} from 'node:path';
 import os from 'node:os';
 import {db, DATA_DIR, setting} from './db.mjs';
 import {SEO} from './site-config.mjs';
-import {readHostStatus, stateLabels} from './technical-status.mjs';
+import {readHostStatus, stateLabels, driveBackupStatus} from './technical-status.mjs';
 
 const formatGB = value => new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(value / (value < 1e9 ? 1e6 : 1e9)) + (value < 1e9 ? ' MB' : ' GB');
 const missing = 'Doğrulanamadı';
@@ -25,6 +25,7 @@ async function permission(path) {
 // Deliberate allowlist: never serialize environment, settings, sessions or member records.
 export async function readSiteHealthInfo() {
  const host=await readHostStatus(DATA_DIR);
+ const backup=driveBackupStatus(host);
  const manifest=JSON.parse(await readFile(join(process.cwd(),'package.json'),'utf8'));
  const memory=process.memoryUsage();
  const generatedAt=new Date().toISOString();
@@ -41,7 +42,7 @@ export async function readSiteHealthInfo() {
   {id:'media',title:'Medya ve yüklemeler',rows:[['Medya kaydı',media.n],['Kayıtlı dosyaların toplam boyutu',formatGB(media.bytes)],['Cloudinary bağlantılı kayıt',media.cloud||0],['Medya dizini',join(DATA_DIR,'media')],['İstek gövdesi üst sınırı','16 MiB'],['İzin verilen yükleme türleri','JPEG, PNG, GIF, WebP, AVIF']],note:'Boyutlar medya kayıtlarından hesaplanır. Dosya varlığı ve harici görsellere erişim sınanmaz.'},
   {id:'permissions',title:'Dizinler ve dosya izinleri',note:'Uygulama kullanıcısının izinleri okunur; dosyalar değişmez.',rows:await Promise.all([['Veri dizini',DATA_DIR],['SQLite dosyası',join(DATA_DIR,'arena.sqlite')],['Medya dizini',join(DATA_DIR,'media')],['Uygulama dizini',process.cwd()]].map(async([label,path])=>[label,`${path} · ${await permission(path)}`]))},
   {id:'integrations',title:'Harici hizmetler',note:'Yapılandırma gösterilir; bağlantının çalıştığı doğrulanmaz.',rows:[['Cloudinary',process.env.CLOUDINARY_CLOUD_NAME==='dr0lghkx2'&&process.env.CLOUDINARY_API_KEY&&process.env.CLOUDINARY_API_SECRET?'Yapılandırılmış':'Eksik veya desteklenmeyen yapılandırma'],['Google ile giriş',process.env.GOOGLE_OAUTH_CLIENT_ID&&process.env.GOOGLE_OAUTH_CLIENT_SECRET?'Yapılandırılmış':'Yapılandırılmamış']]},
-  {id:'backup',title:'Yedekleme',rows:[['Son sunucu ölçümündeki yedek durumu',hostValue(host?.backup&&(stateLabels[host.backup.state]||missing))],['Açıklama',hostValue(host?.backup?.detail)],['Son başarılı yedek kaydı',date(host?.backup?.createdAt)],['Saklanan sunucu yedeği',hostValue(host?.backup?.retained)]],note:'Sunucu dışı kopyalar ve geri yükleme sınanmaz. Güncel durum: Durum sekmesi.'},
+  {id:'backup',title:'Google Drive yedekleme',rows:[['Durum',stateLabels[backup.state]],['Açıklama',backup.detail],['Son doğrulanmış yedek',date(backup.createdAt)],["Drive’daki doğrulanmış sürüm",backup.retained??missing],['Saklama','Son 7 başarılı gün'],['Günlük plan','03:00 · Türkiye saati'],['Son tam depo kontrolü',date(backup.integrityAt)],['Son geri yükleme testi',date(backup.restoreAt)]],note:'Sunucuda kalıcı yedek tutulmaz. Drive işlemlerinin son doğrulanmış sonuçları gösterilir.'},
   {id:'errors',title:'Hata kayıtları',rows:[['Kayıt sayısı',db.prepare('SELECT COUNT(*) n FROM error_logs WHERE status<>404').get().n],['Son 24 saat',db.prepare('SELECT COUNT(*) n FROM error_logs WHERE status<>404 AND created_at>=?').get(Math.floor(Date.now()/1000)-86400).n],['Son 24 saatte 5xx',db.prepare('SELECT COUNT(*) n FROM error_logs WHERE status>=500 AND created_at>=?').get(Math.floor(Date.now()/1000)-86400).n],['Saklama sınırı','30 gün / en fazla 5.000 kayıt']]},
   {id:'packages',title:'Yazılım paketleri',note:'package-lock.json sürümleri. Güncellik kontrolü: Durum sekmesi.',rows:[]}
  ];

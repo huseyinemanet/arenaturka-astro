@@ -19,3 +19,12 @@ test('thresholds and unknown checks prevent all healthy result',()=>{
  assert.equal(resourceState(84),'ok');assert.equal(resourceState(85),'warning');assert.equal(resourceState(95),'error');
  assert.equal(overallState(['ok','unknown']),'unknown');assert.equal(overallState(['warning','error']),'error');assert.equal(overallState(['ok','ok']),'ok');
 });
+
+test('Drive card never inherits legacy Mac health and hides stale evidence',async()=>{
+ const {driveBackupStatus}=await import('../src/lib/technical-status.mjs');
+ assert.equal(driveBackupStatus({backup:{state:'ok',retained:0}}).state,'unknown');
+ const host={backup:{provider:'google-drive',state:'ok',retained:3,createdAt:new Date(now).toISOString(),scheduled:true}};
+ assert.equal(driveBackupStatus(host).retained,3);
+ assert.equal(driveBackupStatus({...host,stale:true}).retained,null);
+ assert.equal(driveBackupStatus({...host,backup:{...host.backup,retained:-1}}).retained,null);
+});

@@ -171,3 +171,28 @@ retention, pending failures, local timezone/deduplication, wrong repository IDs,
 WAL consistency, corrupted/missing files, quota/connection failures, interruption,
 remote round trip, same-day crash reconciliation and notification retry/recovery.
 No fault injection or retention test touches the production repository.
+
+## Admin health integration
+
+`/admin/teknik` and the information tab report Google Drive evidence only.
+The versioned `deploy/astro-status.py` minute collector reads the private worker
+state, validates timestamps and exports only allowlisted status/count/date fields
+to `data/technical-status.json`. No credentials or repository file names enter
+the app. Existing Mac exports remain independent; their status is not relabelled
+as a server/Drive backup. SERVER_BACKUPS stays off.
+
+After successful backup/check, the worker lists verified remote snapshots into
+private `inventory.json`. The read-only `status` action refreshes this inventory
+for installation without uploading, pruning or making a second daily backup.
+Run it once after installing reviewed host code, then refresh the minute collector:
+
+```sh
+sudo /usr/local/sbin/arenaturka-drive-backup status
+sudo systemctl start arenaturka-astro-status.service
+```
+
+The dashboard reports unknown for missing/malformed/legacy/stale host evidence;
+it warns for failed backup/check/drill, disabled scheduling, backup/inventory
+older than 30 hours, full check older than 8 days or drill older than 35 days.
+Displayed counts are the last verified remote inventory, not a live Drive request
+per page view. The installer updates the existing collector from tracked source.

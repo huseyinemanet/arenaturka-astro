@@ -5,7 +5,7 @@ import {mailQueueStatus} from './member-mail-queue.mjs';
 import {contactQueueStatus} from './contact-mail.mjs';
 import {readSoftwareVersions} from './software-versions.mjs';
 import {db, DATA_DIR} from './db.mjs';
-import {readHostStatus, resourceState, overallState} from './technical-status.mjs';
+import {readHostStatus, resourceState, overallState, driveBackupStatus} from './technical-status.mjs';
 import {access, stat} from 'node:fs/promises';
 import {constants} from 'node:fs';
 import {join} from 'node:path';
@@ -31,7 +31,7 @@ const passwordCheck={label:'Giriş kapasitesi',state:process.env.ARENA_PASSWORD_
 const writes=databaseWriteStatus(),errors=errorLogStatus();
 const databaseCapacityCheck={label:'Veritabanı yazma kapasitesi',state:writes.waiting>=24||errors.counts.rejected||errors.counts.timeouts||errors.counts.failed?'warning':'ok',detail:writes.waiting+' bekleyen / '+writes.limits.capacity+' kapasite; '+(errors.counts.rejected+errors.counts.timeouts+errors.counts.failed)+' yazılamayan hata kaydı (bu başlangıçtan beri): '+errors.counts.rejected+' kuyruk dolu, '+errors.counts.timeouts+' zaman aşımı, '+errors.counts.failed+' yazma hatası'};
 const checks = [...(host?.checks||[]).map(check=>fresh?check:{...check,state:'unknown',detail:'Güncel ölçüm bekleniyor'}),database,storage,mailCheck,contactCheck,passwordCheck,databaseCapacityCheck];
-const backup = fresh ? host.backup : {state:'unknown',detail:'Güncel yedekleme durumu bekleniyor'};
+const backup = driveBackupStatus(host);
 const software = await readSoftwareVersions(DATA_DIR,host,db.prepare('SELECT sqlite_version() version').get().version);
 const state = overallState([software.state,...checks.map(check=>check.state),backup.state,fresh?resourceState(percent(host.disk.used,host.disk.total)):'unknown',fresh?resourceState(percent(host.memory.total-host.memory.available,host.memory.total)):'unknown']);
 return {host,fresh,databaseSize,checks,backup,state,software};

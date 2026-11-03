@@ -27,3 +27,17 @@ export function overallState(states) {
   if(states.includes('unknown')) return 'unknown';
   return states.length ? 'ok' : 'unknown';
 }
+
+// Never label legacy Mac-export metadata as a verified Google Drive backup.
+export function driveBackupStatus(host) {
+  const unknown={provider:'google-drive',state:'unknown',detail:'Güncel Google Drive ölçümü bekleniyor',createdAt:null,retained:null,integrityAt:null,restoreAt:null,checkedAt:null,scheduled:false};
+  const value=host?.backup;
+  if(!host || host.stale || value?.provider!=='google-drive')return unknown;
+  const date=value=>typeof value==='string'&&Number.isFinite(Date.parse(value))?value:null;
+  const retained=Number.isInteger(value.retained)&&value.retained>=0?value.retained:null;
+  const result={...unknown,state:['ok','warning','error','unknown'].includes(value.state)?value.state:'unknown',
+    detail:typeof value.detail==='string'?value.detail:unknown.detail,createdAt:date(value.createdAt),retained,
+    integrityAt:date(value.integrityAt),restoreAt:date(value.restoreAt),checkedAt:date(value.checkedAt),scheduled:value.scheduled===true};
+  if(result.state==='ok'&&(!result.createdAt||!result.checkedAt||!result.integrityAt||!result.restoreAt||!result.scheduled||!retained))return {...result,state:'unknown',detail:unknown.detail};
+  return result;
+}

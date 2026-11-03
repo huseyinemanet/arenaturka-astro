@@ -457,7 +457,7 @@ def watch():
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument('action', choices=['backup', 'check', 'watch', 'verify', 'drill-report'])
+    parser.add_argument('action', choices=['backup', 'check', 'watch', 'verify', 'drill-report', 'status'])
     parser.add_argument('--target', type=Path)
     args = parser.parse_args()
     os.umask(0o077)
@@ -494,9 +494,17 @@ def main():
                 repo.clear_dead_local_locks()
                 repo.call('check', '--read-data')
                 atomic_json(STATE / 'last-check.json', {'success_at': now().isoformat()})
+            elif args.action == 'status':
+                repo.check_identity()
             else:
                 result = backup(repo)
                 atomic_json(STATE / 'last-success.json', result)
+            # Read remote metadata only after successful work; never publish credentials.
+            inventory = repo.verified()
+            atomic_json(STATE / 'inventory.json', {
+                'checked_at': now().isoformat(),
+                'snapshots': [{'id': item['id'], 'time': item['time']} for item in inventory]})
+            atomic_json(STATE / 'failure-status.json', {'active': False})
             atomic_json(STATE / ('failure-' + args.action + '.json'), {'active': False})
             print(json.dumps({'ok': True, 'action': args.action}))
         except BaseException as error:

@@ -72,6 +72,10 @@ def main():
     target = Path('/usr/local/sbin/arenaturka-drive-backup')
     shutil.copyfile(APP / 'deploy/drive-backup.py', target)
     target.chmod(0o700)
+    # Existing minute collector now exports allowlisted Drive evidence only.
+    collector = Path('/usr/local/sbin/arenaturka-astro-status')
+    shutil.copyfile(APP / 'deploy/astro-status.py', collector)
+    collector.chmod(0o700)
     for name, contents in units().items():
         p = Path('/etc/systemd/system') / name
         p.write_text(contents)
