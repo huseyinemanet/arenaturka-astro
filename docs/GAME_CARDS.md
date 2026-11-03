@@ -134,3 +134,9 @@ starts with an empty catalog and never makes article writes to production.
 Labels are scoring-only, never model input. This is a reused development sample,
 not independent validation. The runner accelerates persisted due timestamps,
 while real IGDB HTTP calls remain separated by at least 550 ms.
+
+## Rich article cards (2026-11-03)
+
+The weekly IGDB fetch also stores first release date, modes, themes, Turkish language support types, store URLs and separate player/critic scores with sample counts. Company roles combine when their sets match. Missing Turkish entries mean unverified information, never proof of no support. Prices, monetization, cross-play and current patch versions are not inferred. Store actions accept HTTPS product URLs on exact known store hosts; readers check current pricing and platform-specific language support there. Existing catalog rows acquire the extra fields on refresh.
+
+The local content summary counts only published, non-hidden, currently valid automatic or manual primary assignments. It links the latest three matches (excluding the current article in presentation). It is a count of matched content, not the entire tag archive, and does not guess news/guide types from headlines. No network requests or hydration were added to article reads. Scores retain provider attribution and sample counts. No schema changes or new secrets are required.

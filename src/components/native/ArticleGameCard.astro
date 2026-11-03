@@ -2,17 +2,26 @@
 import '../../styles/game-cards.css';
 import Control from '../controls/Control.astro';
 import Icon from '../Icon.astro';
-import { localizedGenres, localizedPlatform } from '../../lib/game-card-presentation';
-interface Props { game: {name:string;url:string;cover_id:string;metadata:{developers?:string[];genres?:string[];platforms?:string[];ratings?:{organization:string;rating:string}[]}} | null }
+import { gameDetails, gameCompanies, storeLinks, type GameMetadata } from '../../lib/game-card-presentation';
+interface Props { game: {name:string;url:string;cover_id:string;metadata:GameMetadata;content?:{count:number;latest:{title:string;slug:string}[]}} | null }
 const {game}=Astro.props;
-const genres = localizedGenres(game?.metadata.genres);
-const ratings = game?.metadata.ratings || [];
-const primaryRatings = ratings.filter(r => r.organization === "PEGI" || r.organization === "ESRB");
-const visibleRatings = primaryRatings.length ? primaryRatings : ratings;
+const metadata=game?.metadata||{};
+const ratings=metadata.ratings||[];
+const primaryRatings=ratings.filter(r=>r.organization==='PEGI'||r.organization==='ESRB');
+const visibleRatings=primaryRatings.length?primaryRatings:ratings;
+const details=gameDetails(metadata);
+const stores=storeLinks(metadata.websites);
+const scores=[{label:'IGDB oyuncu',score:metadata.userScore},{label:'Eleştirmen',score:metadata.criticScore}].filter(x=>x.score);
 ---
 {game&&<aside class="article-game-card" aria-label="Haberdeki oyun">
  <div class="article-game-cover">{game.cover_id?<img src={'https://images.igdb.com/igdb/image/upload/t_cover_big/'+game.cover_id+'.jpg'} alt={game.name+' kapak görseli'} width="264" height="352" loading="lazy" decoding="async"/>:<span aria-label="Kapak görseli bulunmuyor">AT</span>}</div>
- <div class="article-game-info"><p class="article-game-eyebrow">Haberdeki oyun</p><h2>{game.name}</h2>{game.metadata.developers?.length>0&&<p class="article-game-developer">{game.metadata.developers.join(', ')}</p>}
- </div><dl>{genres.length>0&&<div><dt><Icon name="gamepad" size={14}/>Tür</dt><dd>{genres.join(' · ')}</dd></div>}{game.metadata.platforms?.length>0&&<div><dt><Icon name="laptop" size={14}/>Platform</dt><dd>{game.metadata.platforms.map(localizedPlatform).join(' · ')}</dd></div>}{visibleRatings.length>0&&<div><dt><Icon name="shield" size={14}/>Yaş sınıflandırması</dt><dd>{visibleRatings.map(r=>r.organization+' '+r.rating).join(' · ')}</dd></div>}</dl>
- <Control tag="a" class="button article-game-source" data-ui-variant="secondary" data-ui-class="w-full h-10" aria-label={`${game.name}: IGDB’de incele (yeni sekme)`} href={game.url} target="_blank" rel="nofollow external noopener noreferrer">IGDB’de incele <Icon name="arrow" size={16}/></Control>
+ <div class="article-game-info">
+  <p class="article-game-eyebrow">Haberdeki oyun</p><h2>{game.name}</h2>
+  {gameCompanies(metadata).map(company=><p class="article-game-developer"><span>{company.label}: </span>{company.value}</p>)}
+  {scores.length>0&&<div class="article-game-scores">{scores.map(({label,score})=><span title={`${score.count} değerlendirme`}><strong>{score.value}<small>/100</small></strong>{label}<small>{score.count} değerlendirme</small></span>)}</div>}
+ </div>
+ <dl>{details.map(detail=><div><dt>{detail.label}</dt><dd>{detail.value}</dd></div>)}{visibleRatings.length>0&&<div><dt>Yaş sınıflandırması</dt><dd>{visibleRatings.map(r=>r.organization+' '+r.rating).join(' · ')}</dd></div>}</dl>
+ {stores.length>0&&<div class="article-game-stores"><p class="article-game-section-label">Mağazalar</p><div>{stores.map(store=><Control tag="a" class="button" data-ui-variant="secondary" data-ui-class="h-10" href={store.url} target="_blank" rel="nofollow external noopener noreferrer" aria-label={`${game.name}: ${store.name} (yeni sekme)`}>{store.name}<Icon name="arrow" size={14}/></Control>)}</div><p class="article-game-note">Güncel fiyat ve platforma özel dil bilgileri için mağazaya bak.</p></div>}
+ {game.content?.count>0&&<div class="article-game-content"><p class="article-game-section-label">ArenaTurka’da {game.content.count} ilgili içerik</p><ul>{game.content.latest.filter(post=>Astro.url.pathname!=='/'+post.slug).map(post=><li><a href={'/'+post.slug}>{post.title}<Icon name="arrow" size={14}/></a></li>)}</ul></div>}
+ <div class="article-game-footer"><span>Oyun bilgileri: IGDB</span><a href={game.url} target="_blank" rel="nofollow external noopener noreferrer" aria-label={`${game.name}: IGDB’de incele (yeni sekme)`}>IGDB’de incele <Icon name="arrow" size={14}/></a></div>
 </aside>}
