@@ -30,7 +30,10 @@ files, and a Git bundle of all canonical branches/tags. Metadata includes packag
 service, mount, image and source revision inventories. `/etc`, `/home`, root SSH,
 root configuration and Docker client configuration, `/usr/local`, cron and
 Let's Encrypt state are included. Symlinks are preserved, never followed.
-The manifest records original ownership, permissions, SHA-256 and sizes.
+The manifest records original ownership, permissions, SHA-256 and sizes. RAM
+staging is owned by root throughout; original user ownership is metadata only,
+so login-session IPC cleanup cannot remove staged user-owned files. Apply the
+manifest ownership deliberately when restoring to the replacement host.
 
 Node dependencies, build output, caches, Docker live storage, transient OS data,
 shell history and disk images are excluded. Current/previous runtime image IDs

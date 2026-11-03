@@ -44,6 +44,17 @@ class VerificationTests(unittest.TestCase):
             self.assertNotIn('private-provider-detail', output.getvalue())
             self.assertIn('notification_failed', output.getvalue())
 
+    def test_ram_copy_keeps_process_ownership_and_records_original(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); source = root/'source'; source.write_text('data'); source.chmod(0o640)
+            target = root/'stage/file'; owners = {}
+            with patch.object(b.os, 'chown') as chown:
+                b.copy_item(source, target, owners, root/'stage')
+            chown.assert_not_called()
+            self.assertEqual(target.stat().st_uid, os.getuid())
+            self.assertEqual(owners['file'], {'uid':source.stat().st_uid,'gid':source.stat().st_gid})
+            self.assertEqual(target.stat().st_mode & 0o777, 0o640)
+
     def test_full_manifest_and_database(self):
         with tempfile.TemporaryDirectory() as d:
             root = Path(d)

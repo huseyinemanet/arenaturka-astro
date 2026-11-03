@@ -157,7 +157,7 @@ def verify(root):
     return {'files': len(actual), 'counts': counts, 'created_at': manifest['created_at']}
 
 
-def copy_item(source, target):
+def copy_item(source, target, original_owners=None, root=None):
     target.parent.mkdir(parents=True, exist_ok=True)
     if source.is_symlink():
         target.symlink_to(os.readlink(source))
@@ -165,7 +165,7 @@ def copy_item(source, target):
         target.mkdir(exist_ok=True)
         for child in sorted(source.iterdir()):
             if child.name not in SKIP and not child.name.startswith('._'):
-                copy_item(child, target / child.name)
+                copy_item(child, target / child.name, original_owners, root)
         shutil.copystat(source, target, follow_symlinks=False)
     elif source.is_file():
         before = source.stat()
@@ -175,9 +175,11 @@ def copy_item(source, target):
             raise BackupError('source_changed_retry')
     else:
         raise BackupError('unsupported_source')
-    if os.geteuid() == 0:
-        s = source.lstat()
-        os.chown(target, s.st_uid, s.st_gid, follow_symlinks=False)
+    # Keep temporary RAM files owned by the backup process, not login users.
+    # Original ownership is stored separately for deliberate disaster recovery.
+    if original_owners is not None:
+        st = source.lstat()
+        original_owners[str(target.relative_to(root))] = {'uid': st.st_uid, 'gid': st.st_gid}
 
 
 def sqlite_copy(source, dest):
@@ -194,35 +196,39 @@ def sqlite_copy(source, dest):
                 raise BackupError('snapshot_journal_mode')
     original = source.stat()
     dest.chmod(stat.S_IMODE(original.st_mode))
-    if os.geteuid() == 0:
-        os.chown(dest, original.st_uid, original.st_gid)
 
 
 def prepare(root):
+    owners = {}
+    def copy(source, target):
+        copy_item(source, target, owners, root)
     app = root / 'app'
     app.mkdir(parents=True)
     # Deployment lock is held by caller. Preserve the actual checkout, including
     # private/ignored configuration, but never dependencies or generated builds.
     for p in sorted(APP.iterdir()):
         if p.name not in SKIP | {'data', '.git'}:
-            copy_item(p, app / p.name)
+            copy(p, app / p.name)
     data = app / 'data'
     data.mkdir()
+    for original, target in ((APP, app), (APP / 'data', data), (APP / 'data/arena.sqlite', data / 'arena.sqlite')):
+        st = original.stat()
+        owners[str(target.relative_to(root))] = {'uid': st.st_uid, 'gid': st.st_gid}
     sqlite_copy(APP / 'data/arena.sqlite', data / 'arena.sqlite')
     for p in sorted((APP / 'data').iterdir()):
         if p.name not in {'arena.sqlite', 'arena.sqlite-wal', 'arena.sqlite-shm'} and p.name not in SKIP:
-            copy_item(p, data / p.name)
+            copy(p, data / p.name)
     host = root / 'host'
     for name in ('etc', 'home', 'root/.ssh', 'root/.config', 'root/.docker',
                  'root/.gitconfig', 'root/.bashrc', 'root/.profile', 'usr/local',
                  'var/spool/cron', 'var/lib/letsencrypt'):
         source = Path('/') / name
         if source.exists():
-            copy_item(source, host / name)
+            copy(source, host / name)
     run(['git', '-C', '/opt/arenaturka-astro.git', 'bundle', 'create', root / 'source.bundle', '--all'])
     run(['git', '-C', '/opt/arenaturka-astro.git', 'bundle', 'verify', root / 'source.bundle'])
-    copy_item(Path('/opt/arenaturka-astro.git/config'), root / 'git-server-config')
-    copy_item(Path('/opt/arenaturka-astro.git/hooks'), root / 'git-server-hooks')
+    copy(Path('/opt/arenaturka-astro.git/config'), root / 'git-server-config')
+    copy(Path('/opt/arenaturka-astro.git/hooks'), root / 'git-server-hooks')
     inventories = {
         'packages.txt': ['dpkg-query', '-W'],
         'services.txt': ['systemctl', 'list-unit-files', '--no-pager'],
@@ -235,8 +241,11 @@ def prepare(root):
     with connection(data / 'arena.sqlite') as db:
         counts = {t: db.execute('SELECT count(*) FROM ' + t).fetchone()[0]
                   for t in ('posts', 'comments', 'guest_comments', 'members', 'categories', 'tags')}
+    manifest_entries = entries(root)
+    for name, ownership in owners.items():
+        manifest_entries[name].update(ownership)
     atomic_json(root / 'backup-manifest.json', {'format': TAG, 'created_at': now().isoformat(),
-                                              'counts': counts, 'entries': entries(root)})
+                                              'counts': counts, 'entries': manifest_entries})
     return verify(root)
 
 
