@@ -268,6 +268,7 @@ test('Content summary excludes private, hidden and stale assignments',async()=>{
  const {gameContent}=await import('../src/lib/games/repository.mjs');
  const isolated=atomic(db,()=>putGame(db,{id:991199,name:'Summary Test',url:'https://www.igdb.com/games/summary-test'}));
  const create=(status,mode='manual')=>{const p=post('Summary Test');run('UPDATE posts SET status=? WHERE id=?',status,p);atomic(db,()=>editAssignment(db,{postId:p,contentVersion:loadArticle(db,p).version,controlVersion:1,mode:'manual',gameId:isolated}));if(mode!=='manual')run('UPDATE game_match_state SET mode=? WHERE post_id=?',mode,p);return p;};
- create('published');create('draft');create('archived');create('published','hidden');create('published','auto');
+ const visible=create('published');create('draft');create('archived');create('published','hidden');create('published','auto');
  const summary=gameContent(db,isolated);assert.equal(summary.count,1);assert.equal(summary.latest.length,1);
+ assert.deepEqual(gameContent(db,isolated,visible),{count:0,latest:[]});
 });

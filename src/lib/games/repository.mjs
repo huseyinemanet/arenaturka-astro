@@ -27,12 +27,12 @@ export function loadArticle(db,id){const row=db.prepare("SELECT p.*,c.name categ
 export function primaryGame(db,id,{preview=false}={}){
  if(!preview&&db.prepare("SELECT value FROM settings WHERE key='game_cards_visible'").get()?.value!=='1')return null;
  const row=db.prepare(`SELECT g.* FROM post_games pg JOIN games g ON g.id=pg.game_id JOIN game_match_state s ON s.post_id=pg.post_id JOIN posts p ON p.id=pg.post_id JOIN content_versions v ON v.kind='post' AND v.entity_id=p.id WHERE pg.post_id=? AND s.mode<>'hidden' AND (? OR p.status='published') AND (s.mode='manual' OR (pg.content_version=v.version AND pg.generation=s.generation AND s.status='matched'))`).get(id,Number(preview));
- return row?{...row,metadata:JSON.parse(row.metadata),content:gameContent(db,row.id)}:null;
+ return row?{...row,metadata:JSON.parse(row.metadata),content:gameContent(db,row.id,id)}:null;
 }
 // Count only current public assignments, with the same visibility rules as the card.
-export function gameContent(db,gameId){
- const from=`FROM post_games pg JOIN posts p ON p.id=pg.post_id JOIN game_match_state s ON s.post_id=p.id JOIN content_versions v ON v.kind='post' AND v.entity_id=p.id WHERE pg.game_id=? AND p.status='published' AND s.mode<>'hidden' AND (s.mode='manual' OR (pg.content_version=v.version AND pg.generation=s.generation AND s.status='matched'))`;
- return {count:db.prepare(`SELECT COUNT(*) n ${from}`).get(gameId).n,latest:db.prepare(`SELECT p.title,p.slug ${from} ORDER BY p.created_at DESC,p.id DESC LIMIT 3`).all(gameId)};
+export function gameContent(db,gameId,excludePostId=0){
+ const from=`FROM post_games pg JOIN posts p ON p.id=pg.post_id JOIN game_match_state s ON s.post_id=p.id JOIN content_versions v ON v.kind='post' AND v.entity_id=p.id WHERE pg.game_id=? AND p.id<>? AND p.status='published' AND s.mode<>'hidden' AND (s.mode='manual' OR (pg.content_version=v.version AND pg.generation=s.generation AND s.status='matched'))`;
+ return {count:db.prepare(`SELECT COUNT(*) n ${from}`).get(gameId,excludePostId).n,latest:db.prepare(`SELECT p.title,p.slug ${from} ORDER BY p.created_at DESC,p.id DESC LIMIT 3`).all(gameId,excludePostId)};
 }
 export function editAssignment(db,{postId,contentVersion,controlVersion,mode,gameId}){
  const article=loadArticle(db,postId),state=db.prepare('SELECT * FROM game_match_state WHERE post_id=?').get(postId);
