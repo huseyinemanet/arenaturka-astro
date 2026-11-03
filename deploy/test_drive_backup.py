@@ -162,6 +162,9 @@ class RepositoryTests(unittest.TestCase):
         b.atomic_json(self.config/'repository.json',{'repository':str(self.root/'repo'),'repository_id':cfg['id']})
         self.repo=b.Repository(self.config)
         self.staging=self.root/'staging';self.staging.mkdir()
+        # The release runner owns the real deployment lock while running tests.
+        lock_patch = patch.object(b, 'DEPLOY_LOCK', self.root/'deployment.lock')
+        lock_patch.start(); self.addCleanup(lock_patch.stop)
 
     def test_eighth_day_prunes_only_old_verified_and_pending(self):
         data=self.root/'recovery';fixture(data)
@@ -172,6 +175,14 @@ class RepositoryTests(unittest.TestCase):
         snaps=self.repo.snapshots();self.assertEqual(len(snaps),7)
         self.assertTrue(all('verified' in s['tags'] for s in snaps))
         self.repo.call('check','--read-data')
+
+    def test_backup_respects_an_existing_deployment_lock(self):
+        with b.DEPLOY_LOCK.open('a') as lock:
+            b.fcntl.flock(lock, b.fcntl.LOCK_EX | b.fcntl.LOCK_NB)
+            with patch.object(b,'RAM',self.staging), patch.object(b,'reserve_ram'), patch.object(b,'prepare') as prepare:
+                with self.assertRaises(BlockingIOError):
+                    b.backup(self.repo)
+                prepare.assert_not_called()
 
     def test_backup_roundtrip_and_same_day_idempotency(self):
         with patch.object(b,'RAM',self.staging), patch.object(b,'STATE',self.root/'state'), patch.object(b,'reserve_ram'), patch.object(b,'prepare',side_effect=fixture):

@@ -34,6 +34,7 @@ APP = Path('/opt/arenaturka-astro')
 CONFIG = Path('/root/.config/arenaturka-drive-backup')
 STATE = Path('/var/lib/arenaturka-drive-backup')
 RAM = Path('/dev/shm/arenaturka-drive-backup')
+DEPLOY_LOCK = Path('/tmp/arenaturka-deployment.lock')
 SKIP = {'.cache', '__pycache__', 'node_modules', 'dist', '.astro', '.DS_Store'}
 
 
@@ -351,7 +352,7 @@ def backup(repo):
         temp = Path(temp)
         root = temp / 'recovery'
         root.mkdir()
-        with Path('/tmp/arenaturka-deployment.lock').open('a') as lock:
+        with DEPLOY_LOCK.open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             for attempt in range(3):
                 try:
