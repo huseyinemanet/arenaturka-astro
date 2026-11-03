@@ -103,6 +103,23 @@ class VerificationTests(unittest.TestCase):
         self.assertEqual(len(keep),7);self.assertEqual(set(remove),{'1','2','9'})
         self.assertEqual(b.day('2026-10-09T22:00:00Z'),'2026-10-10')
 
+    def test_only_dead_local_locks_are_cleaned_without_force(self):
+        for host, alive, should_unlock in ((b.socket.gethostname(), False, True), (b.socket.gethostname(), True, False), ('another-host', False, False)):
+            repo = object.__new__(b.Repository)
+            repo.call = Mock(side_effect=[b'abc\n', json.dumps({'hostname':host,'uid':os.geteuid(),'pid':12345}).encode(), b''])
+            with patch.object(b.os, 'kill', side_effect=None if alive else ProcessLookupError()):
+                repo.clear_dead_local_locks()
+            calls = [c.args for c in repo.call.call_args_list]
+            self.assertEqual(('unlock',) in calls, should_unlock)
+            self.assertFalse(any('--remove-all' in c for c in calls))
+
+    def test_root_uid_omitted_by_restic_json(self):
+        repo = object.__new__(b.Repository)
+        repo.call = Mock(side_effect=[b'abc\n', json.dumps({'hostname':b.socket.gethostname(),'pid':12345}).encode(), b''])
+        with patch.object(b.os, 'geteuid', return_value=0), patch.object(b.os, 'kill', side_effect=ProcessLookupError()):
+            repo.clear_dead_local_locks()
+        self.assertEqual(repo.call.call_args.args, ('unlock',))
+
     def test_wrong_repository_prevents_deletion(self):
         repo=object.__new__(b.Repository);repo.settings={'repository_id':'expected'}
         repo.call=Mock(return_value=b'{"id":"wrong"}')

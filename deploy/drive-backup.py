@@ -14,6 +14,7 @@ from pathlib import Path
 import shlex
 import shutil
 import signal
+import socket
 import smtplib
 import sqlite3
 import ssl
@@ -262,6 +263,29 @@ class Repository:
         if config['id'] != self.settings['repository_id']:
             raise BackupError('repository_identity_changed')
 
+    def clear_dead_local_locks(self):
+        # Never force unlock. Only run the normal stale-lock cleanup after every
+        # observed lock belongs to a vanished process on this same host/user.
+        ids = self.call('list', 'locks').decode().split()
+        if not ids:
+            return
+        for lock_id in ids:
+            lock = json.loads(self.call('cat', 'lock', lock_id))
+            # Restic serializes UID 0 with omitempty (internal/restic/lock.go).
+            if lock.get('hostname') != socket.gethostname() or lock.get('uid', 0) != os.geteuid():
+                return
+            pid = lock.get('pid')
+            if not isinstance(pid, int) or pid <= 1:
+                return
+            try:
+                os.kill(pid, 0)
+                return
+            except ProcessLookupError:
+                pass
+            except PermissionError:
+                return
+        self.call('unlock')
+
     def snapshots(self):
         return json.loads(self.call('snapshots', '--json', '--host', HOST, '--tag', TAG))
 
@@ -300,6 +324,7 @@ def reserve_ram():
 
 def backup(repo):
     repo.check_identity()
+    repo.clear_dead_local_locks()
     today = now().astimezone(ZONE).date().isoformat()
     existing = repo.verified()
     if any(day(s['time']) == today for s in existing):
@@ -456,6 +481,7 @@ def main():
             repo = Repository()
             if args.action == 'check':
                 repo.check_identity()
+                repo.clear_dead_local_locks()
                 repo.call('check', '--read-data')
                 atomic_json(STATE / 'last-check.json', {'success_at': now().isoformat()})
             else:

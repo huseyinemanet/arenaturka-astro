@@ -23,6 +23,11 @@ b = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(b)
 
 
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        return None
+
+
 def app_smoke(recovery, temp):
     # Verify first, then remove secrets from the disposable build. Only the web
     # process runs. macOS sandbox denies external network even if a future import
@@ -47,6 +52,8 @@ def app_smoke(recovery, temp):
         buildenv={**env,'NODE_ENV':'development','NUCLEO_LICENSE_KEY':key.read_text().strip()}
         b.run(['npm','ci','--no-audit','--no-fund'],cwd=app,env=buildenv,timeout=1200)
     policy='(version 1)(allow default)(deny network*)(allow network-inbound (local ip "localhost:*"))(allow network-outbound (remote ip "localhost:*"))'
+    probe="const net=require('node:net');const s=net.connect({host:'1.1.1.1',port:443});s.on('connect',()=>process.exit(2));s.on('error',e=>process.exit(['EPERM','EACCES'].includes(e.code)?0:3));setTimeout(()=>process.exit(4),3000);"
+    b.run(['/usr/bin/sandbox-exec','-p',policy,node,'-e',probe],env=env,timeout=10)
     b.run(['/usr/bin/sandbox-exec','-p',policy,node,'node_modules/astro/bin/astro.mjs','build'],cwd=app,env=env,timeout=600)
     with socket.socket() as s:
         s.bind(('127.0.0.1',0)); port=s.getsockname()[1]
@@ -58,7 +65,7 @@ def app_smoke(recovery, temp):
             for _ in range(60):
                 if proc.poll() is not None:raise b.BackupError('restored_app_exited')
                 try:
-                    with urllib.request.urlopen(f'http://127.0.0.1:{port}/',timeout=2) as response:
+                    with urllib.request.build_opener(NoRedirect()).open(urllib.request.Request(f'http://127.0.0.1:{port}/', headers={'Host':'arenaturka.com'}),timeout=2) as response:
                         body=response.read()
                         if response.status==200 and b'Arena' in body:break
                 except (OSError,TimeoutError):pass

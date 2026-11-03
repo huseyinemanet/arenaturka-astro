@@ -51,6 +51,8 @@ checked before staging. Staging and downloaded verification copies exist only in
 removed after the operation. There are no persistent server backup archives.
 A failed attempt cannot promote a snapshot or remove verified history. One process
 lock prevents overlapping backup/check runs. Restic locks are never force-unlocked.
+Normal stale-lock cleanup runs only when every observed lock belongs to a dead
+PID of the current host/user. Live and foreign-host locks are left alone.
 
 After upload, the entire snapshot is downloaded, hashes and SQLite integrity,
 foreign keys, media references and record counts are checked. Only then is it
