@@ -6,7 +6,7 @@
 - Use one compose.yaml, production origin at build and runtime, and an isolated database for tests. Do not accumulate override files or build artifacts on the server.
 - Preserve production data and private environment files. Keep only the current and one previous Astro runtime image after verified deployment.
 
-- Do not retain site backups on the server. Keep SERVER_BACKUPS=off; export directly to Mac. Do not recreate a server backup timer or maintenance snapshot retention.
+- Do not retain site backup archives on the server. Keep SERVER_BACKUPS=off. The authorized Drive backup timer uses RAM-only staging and Restic over Rclone, retaining seven verified daily offsite snapshots; see docs/DRIVE_BACKUPS.md. Preserve the independent Mac exports and their two verified archives. Do not recreate maintenance snapshot retention.
 
 - Deploy only with `python3 /opt/arenaturka-astro/deploy/release.py` after reviewing the current server source. Never derive a new release FROM an existing application image. Both Dockerfiles must remain equivalent independent builds. Do not use historical per-change deploy scripts.
 

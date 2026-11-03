@@ -8,7 +8,7 @@ Before deployment, fetch canonical origin in both Git checkouts and compare main
 
 Keep .google-oauth.env and .cloudinary.env private. The existing Google OAuth redirect URI remains https://arenaturka.com/index.php?action=googleoauth;sa=callback and is handled by Astro. New registration is enabled through settings.member_registration_enabled. Members use Google or verified email/password; .member-mail.env supplies Brevo SMTP and a stable MEMBER_MAIL_QUEUE_KEY. Keep that queue key unchanged when rotating SMTP credentials. Public content is indexable; admin, API, authentication and search surfaces remain noindex.
 
-No site backups are retained on the server. SERVER_BACKUPS=off disables maintenance snapshots. Mac exports run through SSH using RAM-only temporary files and retain two local archives (latest and previous verified recovery copy). The hourly Mac agent takes at most one daily backup when the Mac is awake. No server backup timer or snapshot storage is used.
+No site backups are retained on the server. SERVER_BACKUPS=off disables maintenance snapshots. Mac exports run through SSH using RAM-only temporary files and retain two local archives (latest and previous verified recovery copy). The hourly Mac agent takes at most one daily backup when the Mac is awake. The authorized Drive timer additionally runs at 03:00 Europe/Istanbul with RAM-only staging and seven verified daily remote snapshots; see docs/DRIVE_BACKUPS.md. No persistent server backup archives are stored.
 
 Rollback normally changes the image while retaining current data. Restore a database only deliberately, after backing up the current database, because a database rollback would discard later edits. The pre-cutover legacy archive is not a routine production rollback target.
 
@@ -147,3 +147,7 @@ The canonical release requires contact-form-security-and-delivery: isolated abus
 ## İş birlikleri
 
 `/is-birligi` and `/admin/is-birlikleri` implement free applications, immutable/versioned private quotations, manual provider links/payment/refund confirmation, sponsored drafts and a single time-bound homepage card. Sales default closed until the administrator explicitly verifies merchant onboarding, service acceptance and billing. No card or provider API credentials are collected. Quotation acceptance and delivery are separate actions. See docs/PARTNERSHIPS.md. The existing release requires partnership-workflow-and-publication on a synthetic disposable database. Install reviewed token-path logging privacy with the existing host-security installer before sharing quotation links; preserve current HSTS/CSP choices.
+
+## Encrypted Google Drive recovery
+
+See docs/DRIVE_BACKUPS.md. Host backup/verification and hourly notification services are independent of the application image. Only the separate host notification action may read the existing SMTP credentials to alert hsynemanet@gmail.com; never pass them to Restic/Rclone or application web/content processes. Keep SERVER_BACKUPS=off and the independent two-copy Mac recovery policy.

@@ -1,0 +1,449 @@
+#!/usr/bin/env python3
+"""Encrypted offsite recovery snapshots. No persistent server backup archives.
+
+Only a verified remote round trip can promote a snapshot or authorize retention.
+All command output is captured: credentials and private filenames never enter logs.
+"""
+from contextlib import contextmanager
+import argparse
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import shlex
+import shutil
+import signal
+import smtplib
+import sqlite3
+import ssl
+import stat
+import subprocess
+import tempfile
+import time
+import uuid
+from datetime import datetime, timezone
+from email.message import EmailMessage
+from zoneinfo import ZoneInfo
+
+ZONE = ZoneInfo('Europe/Istanbul')
+HOST = 'arenaturka'
+TAG = 'arenaturka-recovery-v1'
+APP = Path('/opt/arenaturka-astro')
+CONFIG = Path('/root/.config/arenaturka-drive-backup')
+STATE = Path('/var/lib/arenaturka-drive-backup')
+RAM = Path('/dev/shm/arenaturka-drive-backup')
+SKIP = {'.cache', '__pycache__', 'node_modules', 'dist', '.astro', '.DS_Store'}
+
+
+class BackupError(RuntimeError):
+    pass
+
+
+@contextmanager
+def connection(*args, **kwargs):
+    db = sqlite3.connect(*args, **kwargs)
+    try:
+        with db:
+            yield db
+    finally:
+        db.close()
+
+
+def run(args, **kw):
+    result = subprocess.run([str(a) for a in args], stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE, timeout=kw.pop('timeout', 1800), **kw)
+    if result.returncode:
+        # Do not include command arguments, stderr, tokens, or private filenames.
+        raise BackupError('command_failed:' + Path(str(args[0])).name)
+    return result.stdout
+
+
+def atomic_json(path, value):
+    path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+    tmp = path.with_suffix('.pending')
+    with tmp.open('w') as f:
+        os.chmod(tmp, 0o600)
+        json.dump(value, f, sort_keys=True)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
+
+
+def read_json(path, default=None):
+    return json.loads(path.read_text()) if path.exists() else ({} if default is None else default)
+
+
+def sha(path):
+    with path.open('rb') as f:
+        return hashlib.file_digest(f, 'sha256').hexdigest()
+
+
+def now():
+    return datetime.now(timezone.utc)
+
+
+def day(value):
+    return datetime.fromisoformat(value.replace('Z', '+00:00')).astimezone(ZONE).date().isoformat()
+
+
+def retention_ids(snapshots):
+    """Seven different successful local dates, independent of path/tag grouping."""
+    verified = [s for s in snapshots if s.get('hostname') == HOST and
+                TAG in s.get('tags', []) and 'verified' in s.get('tags', [])]
+    keep, dates, remove = [], set(), []
+    for s in sorted(verified, key=lambda s: s['time'], reverse=True):
+        d = day(s['time'])
+        if d not in dates and len(dates) < 7:
+            keep.append(s['id'])
+            dates.add(d)
+        else:
+            remove.append(s['id'])
+    return keep, remove
+
+
+def record(path):
+    st = path.lstat()
+    result = {'mode': stat.S_IMODE(st.st_mode), 'uid': st.st_uid, 'gid': st.st_gid}
+    if path.is_symlink():
+        result.update(type='symlink', target=os.readlink(path))
+    elif path.is_file():
+        result.update(type='file', size=st.st_size, sha256=sha(path))
+    elif path.is_dir():
+        result.update(type='directory')
+    else:
+        raise BackupError('unsupported_file_type')
+    return result
+
+
+def entries(root):
+    # rglob does not descend symlink directories.
+    return {str(p.relative_to(root)): record(p) for p in sorted(root.rglob('*'))
+            if p.name != 'backup-manifest.json' or p.parent != root}
+
+
+def verify(root):
+    root = Path(root)
+    manifest = read_json(root / 'backup-manifest.json')
+    if manifest.get('format') != TAG:
+        raise BackupError('manifest_format')
+    actual = entries(root)
+    if actual.keys() != manifest['entries'].keys():
+        raise BackupError('manifest_files')
+    for name, expected in manifest['entries'].items():
+        # uid/gid are restored by root using the manifest; Mac ownership differs.
+        for key in ('type', 'sha256', 'size', 'target') + (() if expected['type'] == 'symlink' else ('mode',)):
+            if actual[name].get(key) != expected.get(key):
+                raise BackupError('manifest_mismatch')
+    dbpath = root / 'app/data/arena.sqlite'
+    if dbpath.is_symlink():
+        raise BackupError('database_symlink')
+    with connection(dbpath.as_uri() + '?mode=ro', uri=True) as db:
+        if db.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+            raise BackupError('sqlite_integrity')
+        if db.execute('PRAGMA foreign_key_check').fetchall():
+            raise BackupError('sqlite_foreign_keys')
+        for filename, digest in db.execute('SELECT filename,sha256 FROM media'):
+            if Path(filename).name != filename:
+                raise BackupError('media_path')
+            p = root / 'app/data/media' / filename
+            if p.is_symlink() or not p.is_file() or sha(p) != digest:
+                raise BackupError('media_integrity')
+        counts = {t: db.execute('SELECT count(*) FROM ' + t).fetchone()[0]
+                  for t in ('posts', 'comments', 'guest_comments', 'members', 'categories', 'tags')}
+    if counts != manifest['counts']:
+        raise BackupError('sqlite_counts')
+    return {'files': len(actual), 'counts': counts, 'created_at': manifest['created_at']}
+
+
+def copy_item(source, target):
+    target.parent.mkdir(parents=True, exist_ok=True)
+    if source.is_symlink():
+        target.symlink_to(os.readlink(source))
+    elif source.is_dir():
+        target.mkdir(exist_ok=True)
+        for child in sorted(source.iterdir()):
+            if child.name not in SKIP and not child.name.startswith('._'):
+                copy_item(child, target / child.name)
+        shutil.copystat(source, target, follow_symlinks=False)
+    elif source.is_file():
+        before = source.stat()
+        shutil.copy2(source, target)
+        after = source.stat()
+        if (before.st_size, before.st_mtime_ns, before.st_ino) != (after.st_size, after.st_mtime_ns, after.st_ino):
+            raise BackupError('source_changed_retry')
+    else:
+        raise BackupError('unsupported_source')
+    if os.geteuid() == 0:
+        s = source.lstat()
+        os.chown(target, s.st_uid, s.st_gid, follow_symlinks=False)
+
+
+def sqlite_copy(source, dest):
+    deadline = time.monotonic() + 90
+    def progress(*_):
+        if time.monotonic() > deadline:
+            raise BackupError('sqlite_backup_deadline')
+    with connection(source.as_uri() + '?mode=ro', uri=True) as src:
+        with connection(dest) as out:
+            src.backup(out, pages=256, progress=progress, sleep=0.05)
+    dest.chmod(0o600)
+
+
+def prepare(root):
+    app = root / 'app'
+    app.mkdir(parents=True)
+    # Deployment lock is held by caller. Preserve the actual checkout, including
+    # private/ignored configuration, but never dependencies or generated builds.
+    for p in sorted(APP.iterdir()):
+        if p.name not in SKIP | {'data', '.git'}:
+            copy_item(p, app / p.name)
+    data = app / 'data'
+    data.mkdir()
+    sqlite_copy(APP / 'data/arena.sqlite', data / 'arena.sqlite')
+    for p in sorted((APP / 'data').iterdir()):
+        if p.name not in {'arena.sqlite', 'arena.sqlite-wal', 'arena.sqlite-shm'} and p.name not in SKIP:
+            copy_item(p, data / p.name)
+    host = root / 'host'
+    for name in ('etc', 'home', 'root/.ssh', 'root/.config', 'root/.docker',
+                 'root/.gitconfig', 'root/.bashrc', 'root/.profile', 'usr/local',
+                 'var/spool/cron', 'var/lib/letsencrypt'):
+        source = Path('/') / name
+        if source.exists():
+            copy_item(source, host / name)
+    run(['git', '-C', '/opt/arenaturka-astro.git', 'bundle', 'create', root / 'source.bundle', '--all'])
+    run(['git', '-C', '/opt/arenaturka-astro.git', 'bundle', 'verify', root / 'source.bundle'])
+    copy_item(Path('/opt/arenaturka-astro.git/config'), root / 'git-server-config')
+    copy_item(Path('/opt/arenaturka-astro.git/hooks'), root / 'git-server-hooks')
+    inventories = {
+        'packages.txt': ['dpkg-query', '-W'],
+        'services.txt': ['systemctl', 'list-unit-files', '--no-pager'],
+        'mounts.json': ['findmnt', '--json'],
+        'images.json': ['docker', 'image', 'ls', '--no-trunc', '--format', '{{json .}}'],
+        'source-commit.txt': ['git', '-C', APP, 'rev-parse', 'HEAD'],
+    }
+    for filename, command in inventories.items():
+        (root / filename).write_bytes(run(command))
+    with connection(data / 'arena.sqlite') as db:
+        counts = {t: db.execute('SELECT count(*) FROM ' + t).fetchone()[0]
+                  for t in ('posts', 'comments', 'guest_comments', 'members', 'categories', 'tags')}
+    atomic_json(root / 'backup-manifest.json', {'format': TAG, 'created_at': now().isoformat(),
+                                              'counts': counts, 'entries': entries(root)})
+    return verify(root)
+
+
+class Repository:
+    def __init__(self, config=CONFIG):
+        self.config = config
+        self.settings = read_json(config / 'repository.json')
+        if not self.settings.get('repository_id') or not self.settings.get('repository'):
+            raise BackupError('repository_not_enrolled')
+
+    def call(self, *args, cwd=None):
+        env = os.environ.copy()
+        env.update(RESTIC_PASSWORD_FILE=str(self.config / 'password'),
+                   RESTIC_REPOSITORY=self.settings['repository'],
+                   RCLONE_CONFIG=str(self.config / 'rclone.conf'),
+                   RCLONE_DRIVE_USE_TRASH='false', RCLONE_RETRIES='3',
+                   RCLONE_LOW_LEVEL_RETRIES='5', RCLONE_TIMEOUT='2m')
+        return run(['restic', '--no-cache', *args], env=env, cwd=cwd, timeout=7200)
+
+    def check_identity(self):
+        config = json.loads(self.call('cat', 'config'))
+        if config['id'] != self.settings['repository_id']:
+            raise BackupError('repository_identity_changed')
+
+    def snapshots(self):
+        return json.loads(self.call('snapshots', '--json', '--host', HOST, '--tag', TAG))
+
+    def verified(self):
+        return [s for s in self.snapshots() if 'verified' in s.get('tags', [])]
+
+    def promote(self, sid):
+        self.call('tag', '--add', 'verified', '--remove', 'pending', sid)
+
+    def apply_retention(self):
+        self.check_identity()
+        self.call('check')
+        snapshots = self.snapshots()
+        keep, remove = retention_ids(snapshots)
+        if not keep:
+            raise BackupError('no_verified_snapshot')
+        if remove:
+            self.call('forget', *remove)
+        # Unverified attempts are only removed after a verified new backup.
+        pending = [s['id'] for s in snapshots if 'pending' in s.get('tags', [])]
+        if pending:
+            self.call('forget', *pending)
+        self.call('prune')
+        self.call('check')
+
+
+def reserve_ram():
+    # Include both staging and restored bytes, with 256 MiB working headroom.
+    size = int(run(['du', '-sb', APP / 'data']).split()[0])
+    required = 2 * (size + 320 * 1024**2) + 256 * 1024**2
+    available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()
+                         if line.startswith('MemAvailable:'))) * 1024
+    if shutil.disk_usage('/dev/shm').free < required or available < required + 256 * 1024**2:
+        raise BackupError('insufficient_ram')
+
+
+def backup(repo):
+    repo.check_identity()
+    today = now().astimezone(ZONE).date().isoformat()
+    existing = repo.verified()
+    if any(day(s['time']) == today for s in existing):
+        # Reconcile a crash after promotion, before local status/retention.
+        newest = max(existing, key=lambda s: s['time'])
+        repo.apply_retention()
+        return {'snapshot': newest['id'], 'success_at': newest['time'], 'unchanged': True, 'verified_at': now().isoformat()}
+    RAM.mkdir(mode=0o700, parents=True, exist_ok=True)
+    # Exclusive service lock is already held; only our own stale RAM work is removed.
+    for old in RAM.glob('run-*'):
+        if old.is_dir() and not old.is_symlink():
+            shutil.rmtree(old)
+    reserve_ram()
+    with tempfile.TemporaryDirectory(prefix='run-', dir=RAM) as temp:
+        temp = Path(temp)
+        root = temp / 'recovery'
+        root.mkdir()
+        with Path('/tmp/arenaturka-deployment.lock').open('a') as lock:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            prepared = prepare(root)
+        # A stable relative path prevents new retention groups each day.
+        marker = 'run-' + uuid.uuid4().hex
+        repo.call('backup', '--json', '--host', HOST, '--tag', TAG, '--tag', 'pending',
+                  '--tag', marker, 'recovery', cwd=temp)
+        matches = [s for s in repo.snapshots() if marker in s.get('tags', [])]
+        if len(matches) != 1:
+            raise BackupError('snapshot_not_unique')
+        sid = matches[0]['id']
+        target = temp / 'restored'
+        repo.call('restore', sid, '--target', target)
+        restored = verify(target / 'recovery')
+        if restored != prepared:
+            raise BackupError('roundtrip_mismatch')
+        repo.call('check')
+        repo.promote(sid)
+        promoted = [s for s in repo.verified() if marker in s.get('tags', [])]
+        if len(promoted) != 1:
+            raise BackupError('promotion_failed')
+        result = {'snapshot': promoted[0]['id'], 'success_at': promoted[0]['time'],
+                  'verified_at': now().isoformat(), 'files': restored['files'], 'counts': restored['counts']}
+        # Persist verification before pruning; pruning failure still raises an alert.
+        atomic_json(STATE / 'last-success.json', result)
+        repo.apply_retention()
+        return result
+
+
+def mail_config():
+    result = {}
+    for line in (APP / '.member-mail.env').read_text().splitlines():
+        line = line.strip()
+        if not line or line.startswith('#') or '=' not in line:
+            continue
+        key, value = line.removeprefix('export ').split('=', 1)
+        if key.startswith('SMTP_'):
+            parts = shlex.split(value, comments=True)
+            result[key] = parts[0] if parts else ''
+    return result
+
+
+def notify(kind):
+    # Separate host notification process; never pass SMTP secrets to restic/rclone.
+    cfg = mail_config()
+    message = EmailMessage()
+    message['From'] = cfg['SMTP_FROM']
+    message['To'] = 'hsynemanet@gmail.com'
+    message['Subject'] = 'ArenaTurka Drive backup: ' + kind
+    message.set_content('ArenaTurka Google Drive backup status: ' + kind +
+                        '\nTime: ' + now().astimezone(ZONE).isoformat() +
+                        '\nInspect: sudo journalctl -u arenaturka-drive-backup.service\n')
+    port = int(cfg.get('SMTP_PORT', '587'))
+    if port == 465:
+        transport = smtplib.SMTP_SSL(cfg['SMTP_HOST'], port, timeout=20, context=ssl.create_default_context())
+    else:
+        transport = smtplib.SMTP(cfg['SMTP_HOST'], port, timeout=20)
+        transport.starttls(context=ssl.create_default_context())
+    with transport:
+        transport.login(cfg['SMTP_USER'], cfg['SMTP_PASSWORD'])
+        transport.send_message(message)
+
+
+def alert(kind):
+    status = read_json(STATE / 'alert.json')
+    if status.get('kind') == kind and status.get('sent'):
+        return
+    atomic_json(STATE / 'alert.json', {'kind': kind, 'sent': False})
+    notify(kind)
+    atomic_json(STATE / 'alert.json', {'kind': kind, 'sent': True})
+
+
+def watch():
+    success = read_json(STATE / 'last-success.json')
+    fault = read_json(STATE / 'failure-backup.json')
+    check_fault = read_json(STATE / 'failure-check.json')
+    drill_fault = read_json(STATE / 'failure-drill.json')
+    drill = read_json(STATE / 'last-drill.json')
+    last = success.get('success_at')
+    stale = not last or (now() - datetime.fromisoformat(last.replace('Z', '+00:00'))).total_seconds() > 30 * 3600
+    if fault.get('active') or check_fault.get('active') or drill_fault.get('active'):
+        alert('failed')
+    elif stale:
+        alert('overdue')
+    elif last and (now() - datetime.fromisoformat(drill.get('verified_at', read_json(STATE / 'enrolled.json').get('at', last)).replace('Z', '+00:00'))).total_seconds() > 35 * 86400:
+        alert('overdue')
+    elif read_json(STATE / 'alert.json').get('kind') in ('failed', 'overdue'):
+        alert('recovered')
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument('action', choices=['backup', 'check', 'watch', 'verify', 'drill-report'])
+    parser.add_argument('--target', type=Path)
+    args = parser.parse_args()
+    os.umask(0o077)
+    if args.action == 'verify':
+        print(json.dumps(verify(args.target.resolve())))
+        return
+    STATE.mkdir(parents=True, exist_ok=True, mode=0o700)
+    if args.action == 'drill-report':
+        import sys
+        report = json.loads(sys.stdin.read(4096))
+        if report.get('ok') is True:
+            if not isinstance(report.get('snapshot'), str) or len(report['snapshot']) != 64:
+                raise BackupError('invalid_drill_report')
+            atomic_json(STATE / 'last-drill.json', {'verified_at': now().isoformat(), 'snapshot': report['snapshot']})
+        atomic_json(STATE / 'failure-drill.json', {'active': report.get('ok') is not True, 'at': now().isoformat()})
+        return
+    lockpath = STATE / ('watch.lock' if args.action == 'watch' else 'backup.lock')
+    with lockpath.open('a') as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            return
+        if args.action == 'watch':
+            watch()
+            return
+        try:
+            repo = Repository()
+            if args.action == 'check':
+                repo.check_identity()
+                repo.call('check', '--read-data')
+                atomic_json(STATE / 'last-check.json', {'success_at': now().isoformat()})
+            else:
+                result = backup(repo)
+                atomic_json(STATE / 'last-success.json', result)
+            atomic_json(STATE / ('failure-' + args.action + '.json'), {'active': False})
+            print(json.dumps({'ok': True, 'action': args.action}))
+        except BaseException as error:
+            atomic_json(STATE / ('failure-' + args.action + '.json'), {'active': True, 'at': now().isoformat(),
+                                               'code': str(error) if isinstance(error, BackupError) else type(error).__name__, 'action': args.action})
+            print(json.dumps({'ok': False, 'code': str(error) if isinstance(error, BackupError) else type(error).__name__, 'action': args.action}), flush=True)
+            raise SystemExit(1) from None
+
+
+if __name__ == '__main__':
+    signal.signal(signal.SIGTERM, lambda *_: (_ for _ in ()).throw(BackupError('terminated')))
+    main()

@@ -1,0 +1,148 @@
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import sqlite3
+import subprocess
+import tempfile
+import unittest
+from unittest.mock import patch, Mock
+
+spec = importlib.util.spec_from_file_location('drive_backup', Path(__file__).with_name('drive-backup.py'))
+b = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(b)
+
+
+def fixture(root):
+    data = root / 'app/data'
+    (data / 'media').mkdir(parents=True)
+    (data / 'media/a.txt').write_text('test image')
+    with b.connection(data / 'arena.sqlite') as db:
+        db.execute('CREATE TABLE media(filename TEXT,sha256 TEXT)')
+        db.execute('INSERT INTO media VALUES(?,?)', ('a.txt', b.sha(data / 'media/a.txt')))
+        for table in ('posts', 'comments', 'guest_comments', 'members', 'categories', 'tags'):
+            db.execute('CREATE TABLE ' + table + '(id INTEGER PRIMARY KEY)')
+            db.execute('INSERT INTO ' + table + ' VALUES(1)')
+    (root / 'private.env').write_text('TEST_ONLY=example')
+    (root / 'private.env').chmod(0o600)
+    b.atomic_json(root / 'backup-manifest.json', {'format': b.TAG, 'created_at': b.now().isoformat(),
+                                               'entries': b.entries(root),
+                                               'counts': {t: 1 for t in ('posts', 'comments', 'guest_comments', 'members', 'categories', 'tags')}})
+    return b.verify(root)
+
+
+class VerificationTests(unittest.TestCase):
+    def test_full_manifest_and_database(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            self.assertGreater(fixture(root)['files'], 3)
+            (root / 'private.env').write_text('tampered')
+            with self.assertRaisesRegex(b.BackupError, 'manifest_mismatch'):
+                b.verify(root)
+
+    def test_missing_file(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); fixture(root)
+            (root / 'app/data/media/a.txt').unlink()
+            with self.assertRaisesRegex(b.BackupError, 'manifest_files'):
+                b.verify(root)
+
+    def test_media_reference_mismatch(self):
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d); fixture(root)
+            with b.connection(root / 'app/data/arena.sqlite') as db:
+                db.execute("UPDATE media SET sha256='bad'")
+            m=b.read_json(root/'backup-manifest.json');m['entries']=b.entries(root)
+            b.atomic_json(root/'backup-manifest.json',m)
+            with self.assertRaisesRegex(b.BackupError, 'media_integrity'):
+                b.verify(root)
+
+    def test_online_sqlite_copy_with_wal(self):
+        with tempfile.TemporaryDirectory() as d:
+            source=Path(d)/'live.sqlite'; target=Path(d)/'copy.sqlite'
+            with b.connection(source) as db:
+                db.execute('PRAGMA journal_mode=WAL')
+                db.execute('CREATE TABLE test(value TEXT)');db.execute("INSERT INTO test VALUES('committed')");db.commit()
+                db.execute("INSERT INTO test VALUES('uncommitted')")
+                b.sqlite_copy(source,target)
+                with b.connection(target) as copy:
+                    self.assertEqual(copy.execute('SELECT value FROM test').fetchall(), [('committed',)])
+
+    def test_retention_local_dates_and_failures(self):
+        snapshots=[{'hostname':b.HOST,'tags':[b.TAG,'verified'],'id':str(i),'time':f'2026-10-{i:02d}T01:00:00Z'} for i in range(1,10)]
+        snapshots += [{'hostname':b.HOST,'tags':[b.TAG,'pending'],'id':'failed','time':'2026-10-10T01:00:00Z'},
+                      {'hostname':'other','tags':[b.TAG,'verified'],'id':'other','time':'2026-10-10T01:00:00Z'},
+                      {'hostname':b.HOST,'tags':[b.TAG,'verified'],'id':'duplicate','time':'2026-10-09T02:00:00Z'}]
+        keep,remove=b.retention_ids(snapshots)
+        self.assertEqual(len(keep),7);self.assertEqual(set(remove),{'1','2','9'})
+        self.assertEqual(b.day('2026-10-09T22:00:00Z'),'2026-10-10')
+
+    def test_wrong_repository_prevents_deletion(self):
+        repo=object.__new__(b.Repository);repo.settings={'repository_id':'expected'}
+        repo.call=Mock(return_value=b'{"id":"wrong"}')
+        with self.assertRaisesRegex(b.BackupError,'identity'):
+            repo.apply_retention()
+        self.assertEqual(repo.call.call_args_list[0].args,('cat','config'))
+        self.assertEqual(repo.call.call_count,1)
+
+    def test_alert_delivery_retried_and_recovery_once(self):
+        with tempfile.TemporaryDirectory() as d, patch.object(b,'STATE',Path(d)), patch.object(b,'notify') as send:
+            send.side_effect=RuntimeError('offline')
+            with self.assertRaises(RuntimeError):b.alert('failed')
+            self.assertFalse(b.read_json(Path(d)/'alert.json')['sent'])
+            send.side_effect=None;b.alert('failed');b.alert('failed')
+            self.assertEqual(send.call_count,2)
+            b.atomic_json(Path(d)/'last-success.json',{'success_at':b.now().isoformat()})
+            b.watch();b.watch();self.assertEqual(send.call_count,3)
+
+
+@unittest.skipUnless(shutil.which('restic'), 'restic required for real repository tests')
+class RepositoryTests(unittest.TestCase):
+    def setUp(self):
+        self.temp=tempfile.TemporaryDirectory();self.addCleanup(self.temp.cleanup)
+        self.root=Path(self.temp.name);self.config=self.root/'config';self.config.mkdir()
+        (self.config/'password').write_text('synthetic-test-password')
+        self.env={**os.environ,'RESTIC_PASSWORD_FILE':str(self.config/'password'),'RESTIC_REPOSITORY':str(self.root/'repo')}
+        subprocess.run(['restic','init'],env=self.env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
+        cfg=json.loads(subprocess.check_output(['restic','cat','config'],env=self.env,stderr=subprocess.DEVNULL))
+        b.atomic_json(self.config/'repository.json',{'repository':str(self.root/'repo'),'repository_id':cfg['id']})
+        self.repo=b.Repository(self.config)
+        self.staging=self.root/'staging';self.staging.mkdir()
+
+    def test_eighth_day_prunes_only_old_verified_and_pending(self):
+        data=self.root/'recovery';fixture(data)
+        for i in range(1,9):
+            self.repo.call('backup','--host',b.HOST,'--tag',b.TAG,'--tag','verified','--time',f'2026-10-{i:02d} 03:00:00','recovery',cwd=self.root)
+        self.repo.call('backup','--host',b.HOST,'--tag',b.TAG,'--tag','pending','recovery',cwd=self.root)
+        self.repo.apply_retention()
+        snaps=self.repo.snapshots();self.assertEqual(len(snaps),7)
+        self.assertTrue(all('verified' in s['tags'] for s in snaps))
+        self.repo.call('check','--read-data')
+
+    def test_backup_roundtrip_and_same_day_idempotency(self):
+        with patch.object(b,'RAM',self.staging), patch.object(b,'STATE',self.root/'state'), patch.object(b,'reserve_ram'), patch.object(b,'prepare',side_effect=fixture):
+            first=b.backup(self.repo);second=b.backup(self.repo)
+        self.assertEqual(first['snapshot'],second['snapshot']);self.assertTrue(second['unchanged'])
+        self.assertEqual(len(self.repo.verified()),1)
+
+    def test_failed_upload_never_promotes_or_prunes(self):
+        for failure in ('quota_exceeded','connection_lost'):
+            repo=Mock();repo.verified.return_value=[];repo.call.side_effect=b.BackupError(failure)
+            with patch.object(b,'RAM',self.staging),patch.object(b,'reserve_ram'),patch.object(b,'prepare',side_effect=fixture):
+                with self.assertRaises(b.BackupError):b.backup(repo)
+            repo.promote.assert_not_called();repo.apply_retention.assert_not_called()
+            self.assertEqual(list(self.staging.iterdir()),[])
+
+    def test_corrupt_restore_or_interruption_preserves_verified(self):
+        with patch.object(b,'RAM',self.staging),patch.object(b,'STATE',self.root/'state'),patch.object(b,'reserve_ram'),patch.object(b,'prepare',side_effect=fixture):
+            for error in (b.BackupError('corrupt'),KeyboardInterrupt()):
+                with patch.object(b,'verify',side_effect=error),patch.object(b,'prepare',return_value={'files':0}) as prep:
+                    prep.side_effect=lambda root: (root/'dummy').write_text('incomplete') or {'files':0}
+                    with self.assertRaises(type(error)):b.backup(self.repo)
+            self.assertEqual(len(self.repo.verified()),0)
+            self.assertEqual(len(self.repo.snapshots()),2)
+        self.assertEqual(list(self.staging.iterdir()),[])
+
+
+if __name__=='__main__':unittest.main()
