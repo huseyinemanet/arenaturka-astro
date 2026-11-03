@@ -41,7 +41,8 @@ independent and must not be deleted or duplicated.
 
 The production deployment lock protects source capture. SQLite online backup has
 a bounded deadline. Media references are verified against the copied database;
-a concurrent edit/deletion or unstable source aborts the attempt. RAM capacity is
+a concurrent edit/deletion or unstable source retries capture up to three times,
+then aborts the attempt. RAM capacity is
 checked before staging. Staging and downloaded verification copies exist only in
 `/dev/shm/arenaturka-drive-backup`; there are no persistent server backup archives.
 A failed attempt cannot promote a snapshot or remove verified history. One process
@@ -107,7 +108,8 @@ After verification, private env files are removed from the disposable applicatio
 Only the web entrypoint starts; no mail/content/opportunity workers. macOS sandbox
 blocks external network while allowing loopback. Homepage HTTP 200 and expected
 content are required. Processes and restored private files are removed on exit.
-A launchd agent checks hourly/at login and runs once per Istanbul month, catching up
+`python3 scripts/drive-restore-drill.py --install` installs the Mac launchd agent.
+The agent checks hourly/at login and runs once per Istanbul month, catching up
 when the Mac wakes. `--force` performs the initial acceptance drill. Failures and
 success are acknowledged over SSH for the host watcher. If both Mac and server
 are unavailable, no notification is possible. Local concise evidence:

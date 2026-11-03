@@ -5,6 +5,8 @@ import fcntl
 import importlib.util
 import json
 import os
+import plistlib
+import sys
 from pathlib import Path
 import shutil
 import signal
@@ -44,7 +46,8 @@ def app_smoke(recovery, temp):
     else:
         buildenv={**env,'NODE_ENV':'development','NUCLEO_LICENSE_KEY':key.read_text().strip()}
         b.run(['npm','ci','--no-audit','--no-fund'],cwd=app,env=buildenv,timeout=1200)
-    b.run([node,'node_modules/astro/bin/astro.mjs','build'],cwd=app,env=env,timeout=600)
+    policy='(version 1)(allow default)(deny network*)(allow network-inbound (local ip "localhost:*"))(allow network-outbound (remote ip "localhost:*"))'
+    b.run(['/usr/bin/sandbox-exec','-p',policy,node,'node_modules/astro/bin/astro.mjs','build'],cwd=app,env=env,timeout=600)
     with socket.socket() as s:
         s.bind(('127.0.0.1',0)); port=s.getsockname()[1]
     env.update(HOST='127.0.0.1',PORT=str(port))
@@ -69,8 +72,21 @@ def app_smoke(recovery, temp):
 
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--force',action='store_true');args=parser.parse_args()
+    parser=argparse.ArgumentParser();parser.add_argument('--force',action='store_true');parser.add_argument('--install',action='store_true');args=parser.parse_args()
     os.umask(0o077);CONFIG.mkdir(mode=0o700,exist_ok=True)
+    if args.install:
+        label='com.arenaturka.drive-restore-drill'
+        target=Path.home()/'Library/LaunchAgents'/f'{label}.plist'
+        target.parent.mkdir(parents=True,exist_ok=True)
+        job={'Label':label,'ProgramArguments':[sys.executable,str(Path(__file__).resolve())],
+             'RunAtLoad':True,'StartInterval':3600,'ProcessType':'Background',
+             'EnvironmentVariables':{'PATH':'/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin'},
+             'StandardOutPath':str(CONFIG/'drill.log'),'StandardErrorPath':str(CONFIG/'drill.log')}
+        target.write_bytes(plistlib.dumps(job));target.chmod(0o600)
+        subprocess.run(['launchctl','bootout',f'gui/{os.getuid()}/{label}'],stdout=subprocess.PIPE,stderr=subprocess.PIPE)
+        b.run(['launchctl','bootstrap',f'gui/{os.getuid()}',target])
+        print('Monthly restore drill installed; hourly catch-up while Mac is awake.')
+        return
     with (CONFIG/'drill.lock').open('a') as lock:
         try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         except BlockingIOError:return

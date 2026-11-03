@@ -138,7 +138,7 @@ class RepositoryTests(unittest.TestCase):
         with patch.object(b,'RAM',self.staging),patch.object(b,'STATE',self.root/'state'),patch.object(b,'reserve_ram'),patch.object(b,'prepare',side_effect=fixture):
             for error in (b.BackupError('corrupt'),KeyboardInterrupt()):
                 with patch.object(b,'verify',side_effect=error),patch.object(b,'prepare',return_value={'files':0}) as prep:
-                    prep.side_effect=lambda root: (root/'dummy').write_text('incomplete') or {'files':0}
+                    prep.side_effect=lambda root: ((root/'dummy').write_text('incomplete'), {'files':0})[1]
                     with self.assertRaises(type(error)):b.backup(self.repo)
             self.assertEqual(len(self.repo.verified()),0)
             self.assertEqual(len(self.repo.snapshots()),2)

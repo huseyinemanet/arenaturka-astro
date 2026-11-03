@@ -310,9 +310,20 @@ def backup(repo):
         root.mkdir()
         with Path('/tmp/arenaturka-deployment.lock').open('a') as lock:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            prepared = prepare(root)
+            for attempt in range(3):
+                try:
+                    print(json.dumps({'phase':'prepare','attempt':attempt+1}),flush=True)
+                    prepared = prepare(root)
+                    break
+                except BackupError as error:
+                    if str(error) not in ('source_changed_retry','media_integrity') or attempt == 2:
+                        raise
+                    shutil.rmtree(root)
+                    root.mkdir()
+                    time.sleep(1)
         # A stable relative path prevents new retention groups each day.
         marker = 'run-' + uuid.uuid4().hex
+        print(json.dumps({'phase':'upload','files':prepared['files']}),flush=True)
         repo.call('backup', '--json', '--host', HOST, '--tag', TAG, '--tag', 'pending',
                   '--tag', marker, 'recovery', cwd=temp)
         matches = [s for s in repo.snapshots() if marker in s.get('tags', [])]
@@ -320,11 +331,13 @@ def backup(repo):
             raise BackupError('snapshot_not_unique')
         sid = matches[0]['id']
         target = temp / 'restored'
+        print(json.dumps({'phase':'download_verify'}),flush=True)
         repo.call('restore', sid, '--target', target)
         restored = verify(target / 'recovery')
         if restored != prepared:
             raise BackupError('roundtrip_mismatch')
         repo.call('check')
+        print(json.dumps({'phase':'promote_verified'}),flush=True)
         repo.promote(sid)
         promoted = [s for s in repo.verified() if marker in s.get('tags', [])]
         if len(promoted) != 1:
