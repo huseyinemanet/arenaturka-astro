@@ -1,5 +1,8 @@
 # Encrypted Google Drive recovery
 
+Turkish user explanation and agent recovery runbook:
+[ARENA_YEDEK_KURTARMA.md](ARENA_YEDEK_KURTARMA.md).
+
 Authorized 2026-11-03. Daily 03:00 **Europe/Istanbul**; last seven verified local
 calendar dates, not a Monday reset. Independent Mac offsite exports retain their
 latest two verified archives. `SERVER_BACKUPS=off` stays unchanged.
@@ -21,6 +24,11 @@ Mac credentials/metadata live in `~/.config/arenaturka-drive-backup`; the separa
 recovery password is verified in login Keychain, service `arenaturka-drive-restic`,
 account `hsynemanet@gmail.com`. Do not print its value. Protect the Mac login and
 SSH key. Google consent revocation can stop access; reauthorize the same client.
+An additional private Apple Passwords entry, **ArenaTurka Yedek Kurtarma**,
+holds the same recovery key and instructions. The user confirmed access to its
+password on iPhone on 2026-11-03. If both Mac and server are lost, a complete
+download of the Drive repository plus this key supports local Restic recovery
+without the old OAuth token. Never print the key or include it in this repository.
 
 ## Coverage and consistency
 

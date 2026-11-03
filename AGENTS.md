@@ -2,6 +2,7 @@
 
 - Production is https://arenaturka.com. The old forum and astro subdomain are retired.
 - Read OPERATIONS.md before deployments, backup changes or server cleanup.
+- For Drive backup diagnosis or recovery, read docs/ARENA_YEDEK_KURTARMA.md and docs/DRIVE_BACKUPS.md. Restore into isolation and verify before replacing live data; never print recovery keys.
 - Inspect current server source and running image before changing a deployed build. Preserve concurrent edits.
 - Use one compose.yaml, production origin at build and runtime, and an isolated database for tests. Do not accumulate override files or build artifacts on the server.
 - Preserve production data and private environment files. Keep only the current and one previous Astro runtime image after verified deployment.
