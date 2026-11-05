@@ -11,7 +11,7 @@ export function htmlRequestPolicy(request){
  if(request.headers.has('authorization'))return {candidate:false,reason:'authorization'};
  // Unknown, empty, expired and invalid cookies also bypass. Never inspect values.
  if(request.headers.has('cookie'))return {candidate:false,reason:'cookie'};
- if(url.search)return {candidate:false,reason:'query'};
+ if(url.search||url.href.includes('?'))return {candidate:false,reason:'query'};
  if(!candidatePath(url.pathname))return {candidate:false,reason:'route'};
  return {candidate:true,reason:'candidate'};
 }

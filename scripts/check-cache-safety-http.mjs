@@ -30,7 +30,7 @@ try{
  run('INSERT INTO sessions VALUES(?,1,?,1)',digest('expired-admin'),'expired-csrf');
  const pollId=savePoll({question:'Public poll fixture?',options:'["One","Two"]',status:'published',duration_seconds:604800}).id;assert(pollId);
  const portServer=createServer();portServer.listen(0,'127.0.0.1');await once(portServer,'listening');const port=portServer.address().port;await new Promise(resolve=>portServer.close(resolve));
- let log='';child=spawn(process.execPath,['dist/server/entry.mjs'],{env:{PATH:process.env.PATH,DATA_DIR:dir,ARENA_SCHEMA_PREPARED:'1',HOST:'127.0.0.1',PORT:String(port),SITE_ENV:'production',PUBLIC_SITE_URL:'https://arenaturka.com'},stdio:['ignore','pipe','pipe']});child.stdout.on('data',b=>log+=b);child.stderr.on('data',b=>log+=b);
+ let log='';child=spawn(process.execPath,['dist/server/entry.mjs'],{env:{PATH:process.env.PATH,DATA_DIR:dir,ARENA_SCHEMA_PREPARED:'1',ARENA_HTML_CACHE:process.env.ARENA_TEST_HTML_CACHE||'0',ARENA_PERFORMANCE:'1',HOST:'127.0.0.1',PORT:String(port),SITE_ENV:'production',PUBLIC_SITE_URL:'https://arenaturka.com'},stdio:['ignore','pipe','pipe']});child.stdout.on('data',b=>log+=b);child.stderr.on('data',b=>log+=b);
  const base='http://127.0.0.1:'+port;
  const get=async(path,headers={},init={})=>{const response=await fetch(base+path,{headers:{Host:'arenaturka.com','X-Forwarded-Proto':'https',...headers},redirect:'manual',...init});return {response,html:await response.text()};};
  let ready=false;for(let n=0;n<100;n++){try{await get('/robots.txt');ready=true;break;}catch{if(child.exitCode!==null)break;await new Promise(r=>setTimeout(r,100));}}assert(ready,'Runtime did not start: '+log.slice(-2000));
@@ -68,6 +68,21 @@ try{
  const noCookieState=await get('/api/polls/'+pollId);assert.equal(JSON.parse(noCookieState.html).poll.selected,null);
  changePoll(pollId,'close-poll');assert.equal((await get('/fixture-34')).response.headers.get('cache-control'),'private, no-cache');
  for(const path of ['/sitemap.xml','/rss.xml'])assert.equal((await get(path)).response.status,200);
+ if(process.env.ARENA_TEST_HTML_CACHE==='1'){
+  const metrics=async()=>JSON.parse((await get('/api/database-capacity',{Cookie:'arena_admin='+rawAdmin})).html).performance.htmlCache;
+  const cold=await get('/fixture-34');const before=await metrics();const hot=await get('/fixture-34');assert.equal(hot.html,cold.html,'HIT preserves the complete processed HTML');const warmed=await metrics();assert(warmed.HIT>before.HIT,'Pilot must actually HIT');assert(warmed.entries>0);assert(warmed.storedBytes<=8388608);
+  const burstBefore=await metrics();const burst=await Promise.all(Array.from({length:10},()=>get('/fixture-33')));for(const item of burst){assert.equal(item.response.status,200);assert.equal(item.html,burst[0].html);}const burstAfter=await metrics();assert.equal(burstAfter.MISS-burstBefore.MISS,1);assert.equal(burstAfter.HIT-burstBefore.HIT,9);
+  for(const headers of [{Cookie:'arena_member='+rawMember},{Cookie:'arena_admin='+rawAdmin},{Cookie:'arena_member=invalid'},{Authorization:'Bearer invalid'},{Host:'evil.invalid'},{'X-Forwarded-Host':'evil.invalid'},{'X-Forwarded-Proto':'http'},{Forwarded:'host=evil.invalid'},{'Cache-Control':'no-cache'},{'If-None-Match':'sentinel'}]){const hits=(await metrics()).HIT;await get('/fixture-34',headers);assert.equal((await metrics()).HIT,hits,'Personal/foreign-host request must bypass');}
+  for(const path of ['/fixture-34?preview','/fixture-34?token=secret','/fixture-34?utm_source=x','/fixture-34?comment_form=1']){const hits=(await metrics()).HIT;await get(path);assert.equal((await metrics()).HIT,hits);}
+  db.exec("BEGIN; UPDATE posts SET title='Rolled back sentinel' WHERE id=34");const during=await get('/fixture-34');assert(!during.html.includes('Rolled back sentinel'));db.exec('ROLLBACK');
+  db.exec("BEGIN; INSERT INTO post_slug_history VALUES('fixture-34',34,1); UPDATE posts SET slug='fixture-renamed' WHERE id=34; COMMIT");const old=await get('/fixture-34');assert.equal(old.response.status,301);assert.equal((await get('/fixture-renamed')).response.status,200);await get('/fixture-renamed');
+  db.exec("UPDATE posts SET status='draft' WHERE id=34");assert.equal((await get('/fixture-renamed')).response.status,404);
+  db.exec("UPDATE posts SET status='published' WHERE id=34");await get('/fixture-renamed');await get('/fixture-renamed');
+  db.exec('BEGIN; DELETE FROM comments WHERE post_id=34; DELETE FROM guest_comments WHERE post_id=34; DELETE FROM post_slug_history WHERE post_id=34; DELETE FROM posts WHERE id=34; COMMIT');assert.equal((await get('/fixture-renamed')).response.status,404);
+  const deadline=Math.floor(Date.now()/1000)+2;db.prepare('UPDATE polls SET closed_at=NULL,ends_at=? WHERE id=?').run(deadline,pollId);db.prepare("INSERT INTO settings(key,value) VALUES('comment_close_days','1') ON CONFLICT(key) DO UPDATE SET value='1'").run();db.prepare('UPDATE posts SET created_at=? WHERE id=33').run(deadline-86400);
+  const open=await get('/fixture-33');privateResponse(open.response);assert(!open.html.includes('Bu haber için yorum süresi doldu.'));await new Promise(r=>setTimeout(r,Math.max(0,deadline*1000-Date.now()+100)));const closed=await get('/fixture-33');assert.equal(closed.response.headers.get('cache-control'),'private, no-cache');assert(closed.html.includes('Bu haber için yorum süresi doldu.'));
+  const final=await metrics();assert(final.generationMismatch>0);assert.equal(final.waiters,0);console.log(JSON.stringify({pilot:'pass',metrics:final}));
+ }
  console.log(JSON.stringify({result:'pass',publicRoutes:assertions,checks:['anonymous/member/admin isolation','SEO equivalence','empty common tokens','private no-JS form and guest/member submissions','poll cookie and vote isolation','draft and preview','invalid/expired sessions','Authorization','query','redirect/error','sitemap/rss']},null,2));
 }finally{
  if(child&&child.exitCode===null){child.kill('SIGTERM');await once(child,'exit');}

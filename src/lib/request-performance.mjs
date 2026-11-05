@@ -1,7 +1,9 @@
 import {AsyncLocalStorage} from 'node:async_hooks';
 import {performance,monitorEventLoopDelay} from 'node:perf_hooks';
 const context=new AsyncLocalStorage();
-const samples=new Map();
+const samples=new Map(),totals=new Map();
+let cacheSnapshot=()=>({enabled:false});
+export const setPerformanceCacheSnapshot=fn=>{cacheSnapshot=fn;};
 const enabled=process.env.ARENA_PERFORMANCE==='1';
 const delay=enabled?monitorEventLoopDelay({resolution:20}):null;
 delay?.enable();
@@ -25,7 +27,7 @@ export function instrumentDatabase(db){
 }
 export async function withRequestPerformance(path,fn){
  const s={memo:new Map(),sqlMs:0,sqlPrepareMs:0,sqlCount:0,sqlMaxMs:0,htmlMs:0,ssrMs:0,busy:0};
- return context.run(s,async()=>{const start=performance.now(),cpu=enabled?process.cpuUsage():null;try{return await fn();}finally{if(enabled){const route=routeClass(path),list=samples.get(route)||[];const used=process.cpuUsage(cpu);list.push({totalMs:performance.now()-start,sqlMs:s.sqlMs,sqlPrepareMs:s.sqlPrepareMs,sqlCount:s.sqlCount,sqlMaxMs:s.sqlMaxMs,htmlMs:s.htmlMs,ssrMs:s.ssrMs,busy:s.busy,processCpuMsDuringRequest:(used.user+used.system)/1000,rss:process.memoryUsage().rss});if(list.length>128)list.shift();samples.set(route,list);}s.memo.clear();}});
+ return context.run(s,async()=>{const start=performance.now(),cpu=enabled?process.cpuUsage():null;try{return await fn();}finally{if(enabled){const route=routeClass(path),list=samples.get(route)||[];const used=process.cpuUsage(cpu);const total=totals.get(route)||{requests:0,sqlCount:0,sqlMs:0};total.requests++;total.sqlCount+=s.sqlCount;total.sqlMs+=s.sqlMs;totals.set(route,total);list.push({totalMs:performance.now()-start,sqlMs:s.sqlMs,sqlPrepareMs:s.sqlPrepareMs,sqlCount:s.sqlCount,sqlMaxMs:s.sqlMaxMs,htmlMs:s.htmlMs,ssrMs:s.ssrMs,busy:s.busy,processCpuMsDuringRequest:(used.user+used.system)/1000,rss:process.memoryUsage().rss});if(list.length>128)list.shift();samples.set(route,list);}s.memo.clear();}});
 }
 // Private operational consumers only. Never contains SQL, bind values, URLs or identities.
-export function performanceSnapshot(){return {enabled,eventLoop:delay?{p50Ms:delay.percentile(50)/1e6,p95Ms:delay.percentile(95)/1e6,maxMs:delay.max/1e6}:null,routes:Object.fromEntries([...samples].map(([k,v])=>[k,v.map(x=>({...x}))]))};}
+export function performanceSnapshot(){return {enabled,htmlCache:cacheSnapshot(),process:{...process.memoryUsage(),cpu:process.cpuUsage()},totals:Object.fromEntries(totals),eventLoop:delay?{p50Ms:delay.percentile(50)/1e6,p95Ms:delay.percentile(95)/1e6,maxMs:delay.max/1e6}:null,routes:Object.fromEntries([...samples].map(([k,v])=>[k,v.map(x=>({...x}))]))};}

@@ -17,6 +17,7 @@ if(post.seo_modified)post.updated_at=Math.max(post.created_at,post.seo_modified)
 const page=requestedPage,{comments,related,talking,next}=loadArticleDiscussion(post,page,{includeTalking:false});
 if(page>1&&(page-1)*30>=post.comment_count)return new Response('Yorum sayfası bulunamadı',{status:404});
 const availability=commentAvailability(post,Astro.locals.member);
+Astro.locals.htmlCacheArticle=Astro.locals.htmlCacheCandidate===true&&!preview&&!Astro.locals.member&&!Astro.locals.admin&&page===1;
 const sidebar=loadArticleSidebar(post);
 const sidebarIds=new Set([...sidebar.related,...sidebar.latest].map(p=>p.id));
 const model:ArticleRenderModel={post,sidebar,related:related.filter(p=>!sidebarIds.has(p.id)),talking,next,comments,page,member:Astro.locals.member,availability};

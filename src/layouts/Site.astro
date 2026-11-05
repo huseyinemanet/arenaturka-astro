@@ -24,8 +24,10 @@ const schema=JSON.stringify(structuredDataDocument(Astro.url.pathname,title,desc
 Astro.locals.publicPath=Astro.url.pathname;
 const polls=activePolls();
 const nativePolls=pollSidebar&&polls.length>0;
-// Keep the existing response policy until a separately verified cache phase.
-if(nativePolls)Astro.response.headers.set('Cache-Control','private, no-store');
+if(Astro.locals.htmlCacheArticle)Astro.locals.htmlCacheHasPolls=nativePolls;
+// Only the verified anonymous article pilot uses a public internal response.
+// Middleware restores the existing private HTTP policy after cache handling.
+if(nativePolls&&!Astro.locals.htmlCacheArticle)Astro.response.headers.set('Cache-Control','private, no-store');
 // Shared HTML never reads/creates the poll visitor cookie or embeds a vote.
 Astro.locals.publicPolls=nativePolls?polls.map(p=>sharedPoll(p.id)).filter(Boolean):[];
 const hasPolls=Astro.locals.publicPolls.length>0;

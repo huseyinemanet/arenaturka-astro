@@ -1053,6 +1053,8 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
             command('docker','exec','-w','/app',name,'node','scripts/check-contact-http.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','scripts/check-partnership-http.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','scripts/check-content-opportunities-http.mjs',stream=True)
+            command('docker','exec','-w','/app',name,'node','scripts/check-cache-safety-http.mjs',stream=True)
+            command('docker','exec','-e','ARENA_TEST_HTML_CACHE=1','-w','/app',name,'node','scripts/check-cache-safety-http.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/member-identity.test.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/password-capacity.test.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/database-admission.test.mjs',stream=True)

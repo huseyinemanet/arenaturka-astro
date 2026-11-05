@@ -1,3 +1,4 @@
+import {withHtmlCache} from './lib/html-cache-runtime.mjs';
 import {enforceHtmlPrivacy} from './lib/html-cache-safety.mjs';
 import {withRequestPerformance,measureAsync} from './lib/request-performance.mjs';
 import {writingResponse} from './lib/writing-style.mjs';
@@ -59,10 +60,12 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   response.headers.set('X-Content-Type-Options','nosniff');
   if(!response.headers.has('Referrer-Policy'))response.headers.set('Referrer-Policy','strict-origin-when-cross-origin');
   if(session||locals.member||/^\/(?:admin|api|auth|giris|kayit|parolami-unuttum|parola-sifirla|eposta-dogrula|hesabim)(?:\/|$)/.test(url.pathname)) response.headers.set('Cache-Control','private, no-store');
-  else if(response.headers.get('content-type')?.includes('text/html')&&!response.headers.has('Cache-Control'))response.headers.set('Cache-Control','private, no-cache');
+  // Default browser privacy headers are applied after the internal cache boundary.
   return response;
 };
 export const onRequest=defineMiddleware(async(context,next)=>withRequestPerformance(context.url.pathname,async()=>{
- const response=securityHeaders(await writingResponse(await withDatabaseRequest(context.request,()=>withErrorLogging(context,()=>handleRequest(context,next)))));
+ const response=securityHeaders(await withDatabaseRequest(context.request,()=>withErrorLogging(context,()=>withHtmlCache(context,async()=>writingResponse(await handleRequest(context,next))))));
+ // The internal pilot never enables shared HTTP/CDN caching.
+ if(response.headers.get('content-type')?.includes('text/html')&&!response.headers.has('Cache-Control'))response.headers.set('Cache-Control',context.locals.htmlCacheHasPolls?'private, no-store':'private, no-cache');
  return enforceHtmlPrivacy(context.request,response,{setCookie:!context.cookies.headers().next().done});
 }));
