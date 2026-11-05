@@ -1,3 +1,4 @@
+import {requestMemo} from './request-performance.mjs';
 import {safeEqual} from './core.mjs';
 import {db} from './db.mjs';
 export const settingGroups=[
@@ -51,7 +52,7 @@ export const settingsSections=[['genel','Genel'],['yazma','Yazma'],['okuma','Oku
 export const settingsSection=id=>settingsSections.find(section=>section.id===id);
 export const sectionFields=id=>settingGroups.filter(group=>group.section===id).flatMap(group=>group.fields);
 export const settingFields=settingGroups.flatMap(g=>g.fields);
-export function siteSetting(key){const field=settingFields.find(f=>f.key===key);if(!field)throw new Error('Unknown site setting');const value=db.prepare('SELECT value FROM settings WHERE key=?').get(key)?.value??field.default;if(key==='default_category_id'&&!db.prepare('SELECT id FROM categories WHERE id=?').get(Number(value)))return String(db.prepare('SELECT id FROM categories ORDER BY name LIMIT 1').get()?.id??0);return value;}
+export function siteSetting(key){const field=settingFields.find(f=>f.key===key);if(!field)throw new Error('Unknown site setting');const value=requestMemo('site-setting:'+key,()=>db.prepare('SELECT value FROM settings WHERE key=?').get(key))?.value??field.default;if(key==='default_category_id'&&!db.prepare('SELECT id FROM categories WHERE id=?').get(Number(value)))return String(db.prepare('SELECT id FROM categories ORDER BY name LIMIT 1').get()?.id??0);return value;}
 export function validateSettings(form,section=String(form.get('settings_section')||'')){
  if(!settingsSection(section))return {error:'Geçersiz ayar bölümü.',errors:{}};
  const fields=sectionFields(section),values={},errors={},allowed=new Set(fields.map(field=>field.name||field.key));

@@ -1,10 +1,11 @@
+import {instrumentDatabase,requestMemo} from './request-performance.mjs';
 import { DatabaseSync } from 'node:sqlite';
 import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {migrate,verifyMigrations} from './schema-migrations.mjs';
 export const DATA_DIR = resolve(process.env.DATA_DIR || './data');
 mkdirSync(DATA_DIR,{recursive:true});
-export const db=new DatabaseSync(resolve(DATA_DIR,'arena.sqlite'));
+export const db=instrumentDatabase(new DatabaseSync(resolve(DATA_DIR,'arena.sqlite')));
 db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0;');
 try{if(process.env.ARENA_SCHEMA_PREPARED==='1')verifyMigrations(db);else await migrate(db);}catch(error){db.close();throw error;}
 /**
@@ -24,7 +25,7 @@ export function one(sql,...args){return /** @type {T | undefined} */ (db.prepare
 export function all(sql,...args){return /** @type {T[]} */ (db.prepare(sql).all(...args));}
 export const run=(sql,...args)=>db.prepare(sql).run(...args);
 /** @returns {string} */
-export function setting(key,fallback='') { return one('SELECT value FROM settings WHERE key=?',key)?.value || fallback; }
+export function setting(key,fallback='') { return requestMemo('setting:'+key,()=>one('SELECT value FROM settings WHERE key=?',key))?.value || fallback; }
 /** @returns {{posts:number,drafts:number,comments:number,members:number,categories:number,media:number}} */
 export function stats() { return {posts:one("SELECT COUNT(*) n FROM posts WHERE status='published'").n,drafts:one("SELECT COUNT(*) n FROM posts WHERE status='draft'").n,comments:one('SELECT COUNT(*) n FROM comments').n,members:one('SELECT COUNT(*) n FROM members').n,categories:one('SELECT COUNT(*) n FROM categories').n,media:one('SELECT COUNT(*) n FROM media').n}; }
 export {number} from './format.mjs';

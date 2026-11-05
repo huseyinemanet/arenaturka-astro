@@ -34,8 +34,14 @@ export function loadPublicArchive(r){
   const tags=all("SELECT t.*,(SELECT COUNT(*) FROM post_tags pt JOIN posts p ON p.id=pt.post_id WHERE pt.tag_id=t.id AND p.status='published') count FROM tags t"+where+' ORDER BY t.normalized LIMIT 60 OFFSET ?',...args,(r.page-1)*60);
   return {route:r,limit:60,total,tags};
  }
- const tag=r.kind==='tag',where=tag?" WHERE p.status='published' AND EXISTS(SELECT 1 FROM post_tags pt WHERE pt.post_id=p.id AND pt.tag_id=?)":" WHERE p.status='published' AND (?=0 OR p.category_id=?) AND (?='' OR p.search_text LIKE ? ESCAPE '\\')";
- const args=tag?[r.tag.id]:[r.category?.id||0,r.category?.id||0,r.q,'%'+searchable(r.q).replace(/[\\%_]/g,'\\$&')+'%'];
+ const tag=r.kind==='tag';
+ let where=" WHERE p.status='published'";
+ const args=[];
+ if(tag){where+=" AND EXISTS(SELECT 1 FROM post_tags pt WHERE pt.post_id=p.id AND pt.tag_id=?)";args.push(r.tag.id);}
+ else {
+  if(r.category?.id){where+=' AND p.category_id=?';args.push(r.category.id);}
+  if(r.q){where+=" AND p.search_text LIKE ? ESCAPE '\\'";args.push('%'+searchable(r.q).replace(/[\\%_]/g,'\\$&')+'%');}
+ }
  const total=one('SELECT COUNT(*) n FROM posts p'+where,...args).n;if(r.page>1&&(r.page-1)*limit>=total)return null;
  const posts=all(postSelect+where+' ORDER BY p.created_at DESC,p.id DESC LIMIT ? OFFSET ?',...args,limit,(r.page-1)*limit);
  return {route:r,limit,total,posts};

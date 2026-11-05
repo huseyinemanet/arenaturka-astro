@@ -1,3 +1,4 @@
+import {withRequestPerformance,measureAsync} from './lib/request-performance.mjs';
 import {writingResponse} from './lib/writing-style.mjs';
 import {AdminAuthorizationError,adminUnauthorized} from './lib/admin-authorization.mjs';
 import {securityHeaders} from './lib/security-headers.mjs';
@@ -52,7 +53,7 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
       :!!one('SELECT 1 FROM sessions WHERE token_hash=? AND expires_at>?',admin.token_hash,Math.floor(Date.now()/1000));
     if(!valid)throw new AdminAuthorizationError();
   };
-  const response=await (protectedAdmin?withDatabaseAuthorization(authorize,next):next());
+  const response=await measureAsync('ssr',()=>protectedAdmin?withDatabaseAuthorization(authorize,next):next());
   response.headers.set('X-Robots-Tag',robotsForPage(url.pathname,response.status,url.searchParams.has('preview')));
   response.headers.set('X-Content-Type-Options','nosniff');
   if(!response.headers.has('Referrer-Policy'))response.headers.set('Referrer-Policy','strict-origin-when-cross-origin');
@@ -60,4 +61,4 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   else if(response.headers.get('content-type')?.includes('text/html')&&!response.headers.has('Cache-Control'))response.headers.set('Cache-Control','private, no-cache');
   return response;
 };
-export const onRequest=defineMiddleware(async(context,next)=>securityHeaders(await writingResponse(await withDatabaseRequest(context.request,()=>withErrorLogging(context,()=>handleRequest(context,next))))));
+export const onRequest=defineMiddleware(async(context,next)=>withRequestPerformance(context.url.pathname,async()=>securityHeaders(await writingResponse(await withDatabaseRequest(context.request,()=>withErrorLogging(context,()=>handleRequest(context,next)))))));

@@ -1,3 +1,4 @@
+import {measureSync} from './request-performance.mjs';
 import {Parser} from 'htmlparser2';
 import {decodeHTML,escapeAttribute,escapeText} from 'entities';
 
@@ -32,7 +33,7 @@ export function writingMarkup(value){
 }
 export async function writingResponse(response){
  if(!response.body||!response.headers.get('content-type')?.includes('text/html'))return response;
- const html=await response.text(),next=writingMarkup(html),headers=new Headers(response.headers);
+ const html=await response.text(),next=measureSync('html',()=>writingMarkup(html)),headers=new Headers(response.headers);
  if(next!==html){headers.delete('content-length');headers.delete('etag');}
  return new Response(next,{status:response.status,statusText:response.statusText,headers});
 }
