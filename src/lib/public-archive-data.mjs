@@ -1,6 +1,6 @@
 import {siteSetting} from './site-settings.mjs';
 import {memberLevels} from './member-groups.mjs';
-import {all,one,postSelect} from './db.mjs';
+import {all,one,cardSelect} from './db.mjs';
 import {searchable} from './core.mjs';
 
 /** @param {import('./render-models').PublicRoute} r
@@ -24,7 +24,7 @@ export function loadPublicArchive(r){
     ORDER BY c.created_at DESC,c.id DESC LIMIT ? OFFSET ?`,r.author.id,limit,(r.page-1)*limit);
    return {route:r,limit,total,posts:[],comments,profileCounts,level};
   }
-  const posts=all(postSelect+" WHERE p.author_id=? AND p.status='published' ORDER BY p.created_at DESC,p.id DESC LIMIT ? OFFSET ?",r.author.id,limit,(r.page-1)*limit);
+  const posts=all(cardSelect+" WHERE p.author_id=? AND p.status='published' ORDER BY p.created_at DESC,p.id DESC LIMIT ? OFFSET ?",r.author.id,limit,(r.page-1)*limit);
   return {route:r,limit,total,posts,profileCounts,level};
  }
  if(r.kind==='tag-directory'){
@@ -43,6 +43,6 @@ export function loadPublicArchive(r){
   if(r.q){where+=" AND p.search_text LIKE ? ESCAPE '\\'";args.push('%'+searchable(r.q).replace(/[\\%_]/g,'\\$&')+'%');}
  }
  const total=one('SELECT COUNT(*) n FROM posts p'+where,...args).n;if(r.page>1&&(r.page-1)*limit>=total)return null;
- const posts=all(postSelect+where+' ORDER BY p.created_at DESC,p.id DESC LIMIT ? OFFSET ?',...args,limit,(r.page-1)*limit);
+ const posts=all(cardSelect+where+' ORDER BY p.created_at DESC,p.id DESC LIMIT ? OFFSET ?',...args,limit,(r.page-1)*limit);
  return {route:r,limit,total,posts};
 }

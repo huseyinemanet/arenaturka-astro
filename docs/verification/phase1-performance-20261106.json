@@ -1,0 +1,268 @@
+{
+  "date": "2026-11-06",
+  "baselineCommit": "1ba7518",
+  "candidate": "Source accompanying this verification record",
+  "runtime": {
+    "node": "26.13.0",
+    "sqlite": "3.54.1",
+    "platform": "macOS arm64",
+    "nodeMaxOldSpaceMiB": 256,
+    "concurrency": 1,
+    "workersStarted": false
+  },
+  "dataset": {
+    "publishedPosts": 3258,
+    "media": 3347,
+    "postsFingerprintSha256": "b84eb1f0237da09257a6293b4cc2fac53a754b3fb4db7b0446e297a8937cc19b"
+  },
+  "method": {
+    "restartsPerRoute": 5,
+    "warmRequestsPerRestart": 25,
+    "warmHttpAggregation": "median of per-run p50/p95 (lower quantile)",
+    "coldAggregation": "5 samples; p50 median, p95 maximum",
+    "rss": "maximum sampled warm process RSS, not container peak",
+    "eventLoop": "median run p95; process histogram includes cold request",
+    "database": "same isolated production content snapshot; fixture admin sessions only"
+  },
+  "before": {
+    "home": {
+      "coldP50Ms": 328.4163339994848,
+      "coldP95Ms": 447.3095419998572,
+      "warmP50Ms": 27.72912499949598,
+      "warmP95Ms": 31.127749999541265,
+      "sqlCountP50": 97,
+      "sqlMsP50": 17.20433099999957,
+      "cpuMsP50": 30.042,
+      "rssMaxMiB": 197.4289321899414,
+      "eventLoopP95Ms": 34.865151,
+      "errors": 0
+    },
+    "category": {
+      "coldP50Ms": 313.2572499998787,
+      "coldP95Ms": 330.1995000001625,
+      "warmP50Ms": 32.29891699993459,
+      "warmP95Ms": 36.313542000243615,
+      "sqlCountP50": 66,
+      "sqlMsP50": 21.99395800000036,
+      "cpuMsP50": 34.155,
+      "rssMaxMiB": 190.44403076171875,
+      "eventLoopP95Ms": 41.254911,
+      "errors": 0
+    },
+    "article": {
+      "coldP50Ms": 341.19545800058404,
+      "coldP95Ms": 496.5287499999249,
+      "warmP50Ms": 48.66741700061539,
+      "warmP95Ms": 52.84883300009824,
+      "sqlCountP50": 108,
+      "sqlMsP50": 37.89879199999859,
+      "cpuMsP50": 52.331,
+      "rssMaxMiB": 196.7559814453125,
+      "eventLoopP95Ms": 57.999359,
+      "errors": 0
+    },
+    "comments": {
+      "coldP50Ms": 400.1717080000162,
+      "coldP95Ms": 434.0596669999286,
+      "warmP50Ms": 57.96474999988277,
+      "warmP95Ms": 64.40329199995176,
+      "sqlCountP50": 134,
+      "sqlMsP50": 41.66337199999862,
+      "cpuMsP50": 59.595,
+      "rssMaxMiB": 189.97445678710938,
+      "eventLoopP95Ms": 67.436543,
+      "errors": 0
+    },
+    "media": {
+      "coldP50Ms": 376.9181249999747,
+      "coldP95Ms": 400.73566699993535,
+      "warmP50Ms": 53.21949999961362,
+      "warmP95Ms": 63.67137500001263,
+      "sqlCountP50": 110,
+      "sqlMsP50": 39.22633000000087,
+      "cpuMsP50": 61.002,
+      "rssMaxMiB": 194.0684356689453,
+      "eventLoopP95Ms": 66.093055,
+      "errors": 0
+    }
+  },
+  "after": {
+    "home": {
+      "coldP50Ms": 315.9332089999225,
+      "coldP95Ms": 501.11783299962553,
+      "warmP50Ms": 20.09791700038477,
+      "warmP95Ms": 23.591291999764508,
+      "sqlCountP50": 76,
+      "sqlMsP50": 12.039877000000615,
+      "cpuMsP50": 22.1,
+      "rssMaxMiB": 194.66305541992188,
+      "eventLoopP95Ms": 39.223295,
+      "errors": 0
+    },
+    "category": {
+      "coldP50Ms": 302.41245800061733,
+      "coldP95Ms": 487.2503749993484,
+      "warmP50Ms": 22.48216699990735,
+      "warmP95Ms": 25.861541000267607,
+      "sqlCountP50": 60,
+      "sqlMsP50": 14.437127000000032,
+      "cpuMsP50": 23.219,
+      "rssMaxMiB": 191.4289321899414,
+      "eventLoopP95Ms": 26.738687,
+      "errors": 0
+    },
+    "article": {
+      "coldP50Ms": 327.52404199982266,
+      "coldP95Ms": 737.3484590007138,
+      "warmP50Ms": 45.7702909998261,
+      "warmP95Ms": 49.67079200014268,
+      "sqlCountP50": 91,
+      "sqlMsP50": 35.96275000000037,
+      "cpuMsP50": 49.855,
+      "rssMaxMiB": 198.24044799804688,
+      "eventLoopP95Ms": 54.984703,
+      "errors": 0
+    },
+    "comments": {
+      "coldP50Ms": 334.2916250003327,
+      "coldP95Ms": 376.03308300003846,
+      "warmP50Ms": 49.59079200034466,
+      "warmP95Ms": 57.246584000495204,
+      "sqlCountP50": 123,
+      "sqlMsP50": 38.87804499999913,
+      "cpuMsP50": 53.016,
+      "rssMaxMiB": 197.3501434326172,
+      "eventLoopP95Ms": 58.589183,
+      "errors": 0
+    },
+    "media": {
+      "coldP50Ms": 344.73945799982175,
+      "coldP95Ms": 353.5055829997873,
+      "warmP50Ms": 49.98299999988376,
+      "warmP95Ms": 57.342791999872134,
+      "sqlCountP50": 108,
+      "sqlMsP50": 37.0060519999995,
+      "cpuMsP50": 55.329,
+      "rssMaxMiB": 199.14678955078125,
+      "eventLoopP95Ms": 58.916863,
+      "errors": 0
+    }
+  },
+  "indexes": {
+    "sqlite": "3.54.1",
+    "iterations": 300,
+    "existing": {
+      "home": {
+        "plan": [
+          "SEARCH posts USING INDEX posts_date (status=?)",
+          "USE TEMP B-TREE FOR LAST TERM OF ORDER BY"
+        ],
+        "p50Ms": 0.013583999999980279,
+        "p95Ms": 0.018000000000000682
+      },
+      "category": {
+        "plan": [
+          "SEARCH posts USING INDEX posts_category (category_id=? AND status=?)",
+          "USE TEMP B-TREE FOR ORDER BY"
+        ],
+        "p50Ms": 1.167874999999981,
+        "p95Ms": 1.578000000000003
+      }
+    },
+    "candidate": {
+      "home": {
+        "plan": [
+          "SEARCH posts USING INDEX phase1_date (status=?)"
+        ],
+        "p50Ms": 0.009000000000014552,
+        "p95Ms": 0.0206670000000031
+      },
+      "category": {
+        "plan": [
+          "SEARCH posts USING INDEX phase1_category (category_id=? AND status=?)"
+        ],
+        "p50Ms": 0.021208999999998923,
+        "p95Ms": 0.029957999999965068
+      }
+    }
+  },
+  "instrumentationOverhead": {
+    "samples": {
+      "off": [
+        28.653457999999997,
+        28.401459,
+        29.341375,
+        28.99875,
+        29.354834000000004
+      ],
+      "on": [
+        34.3395,
+        35.741667,
+        33.875625,
+        35.085791,
+        38.885125
+      ]
+    },
+    "medianOffMicroseconds": 28.99875,
+    "medianOnMicroseconds": 35.085791,
+    "addedMicrosecondsPerTenQueryRequest": 6.087040999999999
+  },
+  "seo": {
+    "home": {
+      "headEntries": 18,
+      "equal": true
+    },
+    "category": {
+      "headEntries": 18,
+      "equal": true
+    },
+    "article": {
+      "headEntries": 18,
+      "equal": true
+    },
+    "comments": {
+      "headEntries": 18,
+      "equal": true
+    },
+    "media": {
+      "headEntries": 18,
+      "equal": true
+    }
+  },
+  "validation": {
+    "npmTests": 612,
+    "npmFailures": 0,
+    "typecheckErrors": 0,
+    "productionBuild": true,
+    "deploymentPythonTests": 67,
+    "corpusCardsEquivalent": 3258,
+    "nativeDOMAndFocusedTests": 15
+  },
+  "initialBaselineBeforeChanges": {
+    "home": {
+      "warmP50Ms": 25.049041000329453,
+      "warmP95Ms": 28.716415999952005,
+      "sqlCountP50": 97
+    },
+    "category": {
+      "warmP50Ms": 29.49250000028769,
+      "warmP95Ms": 32.3953749998509,
+      "sqlCountP50": 66
+    },
+    "article": {
+      "warmP50Ms": 43.62679099995148,
+      "warmP95Ms": 47.66141699974469,
+      "sqlCountP50": 108
+    },
+    "comments": {
+      "warmP50Ms": 47.39941699972405,
+      "warmP95Ms": 51.80333399994197,
+      "sqlCountP50": 133
+    },
+    "media": {
+      "warmP50Ms": 48.063207999803126,
+      "warmP95Ms": 52.94537500003571,
+      "sqlCountP50": 110
+    }
+  }
+}

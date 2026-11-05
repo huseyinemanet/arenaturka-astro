@@ -41,3 +41,7 @@ export type ErrorLogRow = {
 export type SettingsResult = {
  saved?:boolean; error?:string; errors?:Record<string,string>; values?:Record<string,string>; status?:number;
 };
+
+// Lightweight list projection; the body is intentionally empty and derived card
+// text is derived after paging, within the same SQL read snapshot.
+export type PostCard = Omit<PostWithAuthor,'source_message_id'|'source_hash'|'search_text'> & {card_summary?:string};

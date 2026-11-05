@@ -1,3 +1,4 @@
+import {cardSummary} from './card-summary.mjs';
 import {publicEmojis} from './emoji-settings.mjs';
 import {renderArticleTags} from '../components/ArticleTags.tsx';
 import {customMemberAvatar} from './member-avatar.mjs';
@@ -27,7 +28,7 @@ export const fill=(template,values)=>template.replace(/\{\{([a-z0-9_-]+)\}\}/g,(
 const fallback='/tema/assets/6bdcba94dbe4f7df.png';
 /** @param {number | import('./render-models').PostTemplateSource} p
  * @returns {import('./render-models').PostTemplateValues} */
-export function postData(p){if(typeof p==='number')p=one(postSelect+' WHERE p.id=?',p);const media=mediaMetadataForUrl(p.cover);const text=plain(p.content),words=text.split(/\s+/).filter(Boolean).length;const excerpt=p.excerpt&&p.excerpt!==text.slice(0,230)?p.excerpt:text.split(/\s+/).slice(0,20).join(' ')+'…';return Object.fromEntries(Object.entries({url:SITE+'/'+p.slug,title:p.title,cover:p.cover||fallback,cover_alt:media?.alt||'',cover_caption:media?.caption||'',category:p.category,excerpt,author:p.author,author_url:authorPath({login:p.author_login}),avatar:avatarURL(p.author_id),initials:p.author.slice(0,2).toLocaleUpperCase('tr'),role:'Yazar',date:relativeTime(p.created_at),date_title:absoluteTime(p.created_at),date_iso:new Date(p.created_at*1000).toISOString(),reading_time:Math.max(1,Math.ceil(words/200))+' dakika ·',word_count:number(words)+' kelime'}).map(([k,v])=>[k,escape(v)]));}
+export function postData(p){if(typeof p==='number')p=one(postSelect+' WHERE p.id=?',p);const media=mediaMetadataForUrl(p.cover);const summary=p.card_summary?JSON.parse(p.card_summary):cardSummary(p.content,p.excerpt),words=summary.words,excerpt=summary.excerpt;return Object.fromEntries(Object.entries({url:SITE+'/'+p.slug,title:p.title,cover:p.cover||fallback,cover_alt:media?.alt||'',cover_caption:media?.caption||'',category:p.category,excerpt,author:p.author,author_url:authorPath({login:p.author_login}),avatar:avatarURL(p.author_id),initials:p.author.slice(0,2).toLocaleUpperCase('tr'),role:'Yazar',date:relativeTime(p.created_at),date_title:absoluteTime(p.created_at),date_iso:new Date(p.created_at*1000).toISOString(),reading_time:Math.max(1,Math.ceil(words/200))+' dakika ·',word_count:number(words)+' kelime'}).map(([k,v])=>[k,escape(v)]));}
 /** @param {import('./render-models').PostTemplateSource[]} posts */
 export function nativeRows(posts,variant='desktop',heading='h2'){const html=posts.map(p=>fill(templates.home[variant].row,postData(p))).join('');return heading==='h3'?html.replace(/<(\/?)h2\b/g,'<$1h3'):html;}
 export function gameData(detail=false){

@@ -184,3 +184,11 @@ test('Payment marks appear only inside the partnership page without a status ban
  assert.equal(textContent(marks[0]).trim(),'');
  assert.equal(findAll(n=>['a','button','form'].includes(n.name),marks).length,0);
 });
+
+test('Discovery sidebar makes the legacy talking payload invisible',async()=>{
+ const sidebar={heading:'Keşfet',related:[],latest:[]};
+ const options={post:posts[0],related:posts.slice(1,4),comments:[],page:1,sidebar};
+ const withTalking=await renderer.render('src/components/native/NativePage.astro',{page:'detail',options:{...options,talking:posts.slice(1,4)}});
+ const withoutTalking=await renderer.render('src/components/native/NativePage.astro',{page:'detail',options:{...options,talking:[]}});
+ assert.deepEqual(normalize(withTalking,true),normalize(withoutTalking,true));
+});

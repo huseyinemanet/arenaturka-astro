@@ -1,4 +1,4 @@
-import type {CategoryRow,MemberRow,PostWithAuthor,TagRow} from './db-types';
+import type {CategoryRow,MemberRow,PostWithAuthor,PostCard,TagRow} from './db-types';
 import type {MemberSession} from './session-types';
 
 // Type-only contracts. SQL loading and request authorization remain at their current owners.
@@ -19,7 +19,7 @@ export type InfoPageProps={slug:string};
 // Raw content and HTML template values are different boundaries. These fields are
 // escaped for the imported templates; do not feed them into Astro's text escaping twice.
 export type PostTemplateSource=Pick<PostWithAuthor,'title'|'slug'|'content'|'author'|'author_id'|'created_at'> &
- Partial<Pick<PostWithAuthor,'id'|'excerpt'|'cover'|'category'|'author_login'|'comment_count'>>;
+ Partial<Pick<PostWithAuthor,'id'|'excerpt'|'cover'|'category'|'author_login'|'comment_count'>> & {card_summary?:string};
 export type PostTemplateValues=Record<
  'url'|'title'|'cover'|'cover_alt'|'cover_caption'|'category'|'excerpt'|'author'|'author_url'|
  'avatar'|'initials'|'role'|'date'|'date_title'|'date_iso'|'reading_time'|'word_count',string>;
@@ -29,7 +29,7 @@ export type CommentEntry={
 };
 // Request-local session data is for the server render only, not an island's serialized props.
 export type ArticleRenderModel={
- sidebar?:import('./article-sidebar').ArticleSidebar;post:PostWithAuthor;next?:PostWithAuthor;related:PostWithAuthor[];talking?:(PostWithAuthor & {recent_comments:number})[];comments:CommentEntry[];page?:number;member?:MemberSession|null;
+ sidebar?:import('./article-sidebar').ArticleSidebar;post:PostWithAuthor;next?:PostCard;related:PostCard[];talking?:(PostCard & {recent_comments:number})[];comments:CommentEntry[];page?:number;member?:MemberSession|null;
  availability?:ReturnType<typeof import('./site-settings.mjs').commentAvailability>;
 };
 export type HomeRenderModel={
@@ -52,7 +52,7 @@ export type PublicArchiveModel = {
  route: PublicRoute;
  limit: number;
  total: number;
- posts?: PostWithAuthor[];
+ posts?: PostCard[];
  comments?: {id:number;content:string;created_at:number;post_title:string;slug:string;comment_rank:number}[];
  profileCounts?: {posts:number;comments:number};
  tags?: (TagRow & {count:number})[];

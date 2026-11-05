@@ -10,13 +10,7 @@ export function mediaAliases(media,library=all('SELECT * FROM media')){
  let changed=true;while(changed){changed=false;for(const row of library)if(urls(row).some(url=>keys.has(mediaReferenceKey(url))))for(const url of urls(row)){const key=mediaReferenceKey(url);if(!keys.has(key)){keys.add(key);changed=true;}}}
  return keys;
 }
-export function mediaMetadataForUrl(url){
- if(!url)return null;
- let filename='';try{const u=new URL(url,'https://arenaturka.com');if(u.pathname.startsWith('/media/')&&['arenaturka.com','www.arenaturka.com','localhost','127.0.0.1'].includes(u.hostname))filename=u.pathname.slice(7);}catch{}
- const direct=one('SELECT * FROM media WHERE filename=? OR cloudinary_url=? OR original_url=? ORDER BY id DESC LIMIT 1',filename,url,url);
- if(direct)return direct;
- const key=mediaReferenceKey(url);return all('SELECT * FROM media').find(m=>urls(m).some(value=>mediaReferenceKey(value)===key))||null;
-}
+export {mediaMetadataForUrl} from './media-lookup.mjs';
 // Apply offset patches, preserving all unrelated HTML byte for byte.
 export function propagateMediaHtml(html,keys,{alt,caption}){
  const doc=parseDocument(html,{withStartIndices:true,withEndIndices:true});

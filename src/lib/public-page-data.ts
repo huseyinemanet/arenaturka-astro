@@ -1,10 +1,10 @@
 import {siteSetting} from './site-settings.mjs';
-import type {PostWithAuthor} from './db-types';
+import type {PostWithAuthor,PostCard} from './db-types';
 import type {CommentEntry,PublicRoute} from './render-models';
-import {one,all,postSelect} from './db.mjs';
+import {one,all,postSelect,cardSelect} from './db.mjs';
 
 export function loadHomePosts(){
- return all<PostWithAuthor>(postSelect+" WHERE p.status='published' ORDER BY p.created_at DESC,p.id DESC LIMIT 15");
+ return all<PostCard>(cardSelect+" WHERE p.status='published' ORDER BY p.created_at DESC,p.id DESC LIMIT 15");
 }
 
 export function loadLegacyArticle(id:number){
@@ -15,12 +15,12 @@ export function loadArticlePost(slug:string){
  return one<PostWithAuthor>(postSelect.replace('SELECT p.*,',"SELECT p.*,(SELECT modified_at FROM discovery_modified WHERE post_id=p.id) seo_modified,")+' WHERE p.slug=?',slug);
 }
 
-export function loadArticleDiscussion(post:PostWithAuthor,page:number){
+export function loadArticleDiscussion(post:PostWithAuthor,page:number,{includeTalking=true}={}){
  const comments=all<CommentEntry>("SELECT * FROM comment_entries WHERE post_id=? AND status='approved' ORDER BY created_at,id LIMIT 30 OFFSET ?",post.id,(page-1)*30);
  const related=loadArticleRecommendations(post);
  const since=Math.floor(Date.now()/1000)-30*86400;
- const talking=all<PostWithAuthor & {recent_comments:number}>(postSelect.replace(" FROM posts p",",(SELECT COUNT(*) FROM comment_entries rc WHERE rc.post_id=p.id AND rc.status='approved' AND rc.created_at>=?) recent_comments FROM posts p")+" WHERE p.status='published' AND p.id!=? AND EXISTS(SELECT 1 FROM comment_entries rc WHERE rc.post_id=p.id AND rc.status='approved' AND rc.created_at>=?) ORDER BY recent_comments DESC,(SELECT MAX(created_at) FROM comment_entries rc WHERE rc.post_id=p.id AND rc.status='approved') DESC,p.id DESC LIMIT 5",since,post.id,since);
- const next=all<PostWithAuthor>(postSelect+" WHERE p.status='published' AND (p.created_at<? OR (p.created_at=? AND p.id<?)) ORDER BY p.created_at DESC,p.id DESC LIMIT 1",post.created_at,post.created_at,post.id)[0];
+ const talking=includeTalking?all<PostCard & {recent_comments:number}>(cardSelect.replace(" FROM posts p",",(SELECT COUNT(*) FROM comment_entries rc WHERE rc.post_id=p.id AND rc.status='approved' AND rc.created_at>=?) recent_comments FROM posts p")+" WHERE p.status='published' AND p.id!=? AND EXISTS(SELECT 1 FROM comment_entries rc WHERE rc.post_id=p.id AND rc.status='approved' AND rc.created_at>=?) ORDER BY recent_comments DESC,(SELECT MAX(created_at) FROM comment_entries rc WHERE rc.post_id=p.id AND rc.status='approved') DESC,p.id DESC LIMIT 5",since,post.id,since):[];
+ const next=all<PostCard>(cardSelect+" WHERE p.status='published' AND (p.created_at<? OR (p.created_at=? AND p.id<?)) ORDER BY p.created_at DESC,p.id DESC LIMIT 1",post.created_at,post.created_at,post.id)[0];
  return {comments,related,talking,next};
 }
 
@@ -36,8 +36,8 @@ export function loadArticleRecommendations(post:PostWithAuthor,random:()=>number
  for(let i=candidates.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
  const selected=candidates.sort((a,b)=>b.shared_tags-a.shared_tags||Number(b.category_id===post.category_id)-Number(a.category_id===post.category_id)).slice(0,limit);
  if(!selected.length)return [];
- // Only hydrate full article bodies for the configured selection.
- const posts=all<PostWithAuthor>(postSelect+` WHERE p.status='published' AND p.id IN (${selected.map(()=>'?').join(',')})`,...selected.map(p=>p.id));
+ // Only derive card metadata for the configured selection.
+ const posts=all<PostCard>(cardSelect+` WHERE p.status='published' AND p.id IN (${selected.map(()=>'?').join(',')})`,...selected.map(p=>p.id));
  return selected.flatMap(candidate=>{
   const item=posts.find(p=>p.id===candidate.id);
   return item?[{...item,recommendation_reason:candidate.shared_tags?'Ortak etiket':candidate.category_id===post.category_id?'Aynı kategori':'Son haberler'}]:[];

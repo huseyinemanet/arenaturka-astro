@@ -1,19 +1,19 @@
-import {all,postSelect} from './db.mjs';
+import {all,cardSelect} from './db.mjs';
 import {tagPath} from './urls.mjs';
-import type {PostWithAuthor} from './db-types';
+import type {PostWithAuthor,PostCard} from './db-types';
 
 export type ArticleSidebar={
  topic?:{name:string;url:string;count:number};
  topics?:{heading:string;items:{name:string;url:string;count:number}[]};
  latestHeading?:string;
  heading:string;
- related:PostWithAuthor[];
- latest:PostWithAuthor[];
+ related:PostCard[];
+ latest:PostCard[];
 };
 const broadTags=new Set(['pc','playstation','xbox','nintendo','mobil','oyun','oyunlar','oyun-haberleri','teknoloji','haber','haberler','dizi','film']);
 const normalizedTitle=(value:string)=>value.normalize('NFKC').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 
-/** Metadata-only ranking; hydrate bodies only for the eight displayed cards. */
+/** Metadata-only ranking; derive metadata only for the eight displayed cards. */
 export function loadArticleSidebar(post:PostWithAuthor):ArticleSidebar{
  const tags=all<{id:number;name:string;normalized:string;count:number}>(`SELECT t.id,t.name,t.normalized,
  (SELECT COUNT(*) FROM post_tags pt JOIN posts p ON p.id=pt.post_id WHERE pt.tag_id=t.id AND p.status='published' AND p.id!=?) count
@@ -35,12 +35,12 @@ export function loadArticleSidebar(post:PostWithAuthor):ArticleSidebar{
  ...weights.flatMap(t=>[t.id,t.weight]),usableTopic?.id??-1,post.category_id,post.id);
  const hydrate=(ids:number[])=>{
   if(!ids.length)return [];
-  const rows=all<PostWithAuthor>(postSelect+` WHERE p.status='published' AND p.id IN (${ids.map(()=>'?').join(',')})`,...ids);
+  const rows=all<PostCard>(cardSelect+` WHERE p.status='published' AND p.id IN (${ids.map(()=>'?').join(',')})`,...ids);
   return ids.flatMap(id=>{const row=rows.find(p=>p.id===id);return row?[row]:[];});
  };
  const related=hydrate(ranked.map(p=>p.id));
  const excluded=[post.id,...related.map(p=>p.id)];
- const latest=all<PostWithAuthor>(postSelect+` WHERE p.status='published' AND p.id NOT IN (${excluded.map(()=>'?').join(',')}) ORDER BY p.created_at DESC,p.id DESC LIMIT 5`,...excluded);
+ const latest=all<PostCard>(cardSelect+` WHERE p.status='published' AND p.id NOT IN (${excluded.map(()=>'?').join(',')}) ORDER BY p.created_at DESC,p.id DESC LIMIT 5`,...excluded);
  const allTopic=usableTopic&&ranked.length>0&&ranked.every(p=>p.primary_match);
  const allShared=ranked.length>0&&ranked.every(p=>p.shared>0);
  const allCategory=ranked.length>0&&ranked.every(p=>p.category_match);
@@ -63,7 +63,7 @@ export function loadListingSidebar(context:{tagId?:number;authorId?:number;exclu
  if(context.tagId!==undefined){latestWhere+=' AND NOT EXISTS(SELECT 1 FROM post_tags pt WHERE pt.post_id=p.id AND pt.tag_id=?)';latestArgs.push(context.tagId);}
  if(context.authorId!==undefined){latestWhere+=' AND p.author_id!=?';latestArgs.push(context.authorId);}
  if(excluded.length){latestWhere+=` AND p.id NOT IN (${excluded.map(()=>'?').join(',')})`;latestArgs.push(...excluded);}
- const latest=all<PostWithAuthor>(postSelect+latestWhere+' ORDER BY p.created_at DESC,p.id DESC LIMIT 5',...latestArgs);
+ const latest=all<PostCard>(cardSelect+latestWhere+' ORDER BY p.created_at DESC,p.id DESC LIMIT 5',...latestArgs);
  return {heading:'',related:[],latest,latestHeading:context.tagId!==undefined||context.authorId!==undefined?'Diğer haberler':'Gözden kaçırma',
  topics:{heading:context.tagId!==undefined?'İlgili etiketler':context.authorId!==undefined?'Yazarın konuları':'Konuları keşfet',items:topics.map(t=>({name:t.name.replace(/^#+/,''),url:tagPath(t),count:t.count}))}};
 }
