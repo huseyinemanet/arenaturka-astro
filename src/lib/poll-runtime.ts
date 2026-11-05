@@ -3,11 +3,14 @@ import {notifyAdmin} from './admin-toast';
 type PollOption={id:number;label:string;votes:number;percent:number};
 type Poll={id:number;version:string;question:string;open:boolean;endsAt:number|null;total:number;selected:number|null;options:PollOption[]};
 const escape=(value:unknown)=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
-export function initPollSidebar(){
+export async function initPollSidebar(){
  const root=document.querySelector<HTMLElement>('[data-poll-sidebar]');if(!root||root.dataset.ready)return;root.dataset.ready='true';
  let polls:Poll[];try{polls=JSON.parse(root.querySelector('[data-poll-data]')!.textContent!);}catch{return;}
  const stage=root.querySelector<HTMLElement>('[data-poll-stage]')!,notice=root.querySelector<HTMLElement>('[data-poll-notice]')!;
  const nav=root.querySelector<HTMLElement>('.arena-polls-navigation')!;
+ // Load private state sequentially: the first request establishes the visitor cookie.
+ try{const fresh:Poll[]=[];for(const poll of polls){const response=await fetch('/api/polls/'+poll.id,{cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)});if(response.status===404)continue;const data=await response.json();if(!response.ok||!data.poll)throw new Error();fresh.push(data.poll);}polls=fresh;if(!polls.length){root.hidden=true;return;}}
+ catch{notice.textContent='Anket yüklenemedi. Sayfayı yenileyip tekrar dene.';return;}
  const reduced=matchMedia('(prefers-reduced-motion: reduce)'),choices=new Map<number,number>(),results=new Set<number>(),requests=new Set<number>();
  let index=0,manual=false,hover=false,busy=false,transitioning=false,disposed=false,controller:AbortController|null=null;
  const current=()=>polls[index];
@@ -29,7 +32,7 @@ export function initPollSidebar(){
   }
  };
  const load=async(id:number)=>{
-  const response=await fetch('/api/polls/'+id,{headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)});
+  const response=await fetch('/api/polls/'+id,{cache:'no-store',credentials:'same-origin',headers:{Accept:'application/json'},signal:AbortSignal.timeout(15000)});
   const data=await response.json();if(!response.ok||!data.poll)throw new Error(data.error||'Anket yüklenemedi.');return data.poll as Poll;
  };
  const setPoll=(poll:Poll)=>{const target=polls.findIndex(p=>p.id===poll.id);if(target>=0){if(polls[target].version!==poll.version){choices.delete(poll.id);results.delete(poll.id);}polls[target]=poll;}};

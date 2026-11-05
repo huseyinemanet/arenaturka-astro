@@ -1,3 +1,4 @@
+import {enforceHtmlPrivacy} from './lib/html-cache-safety.mjs';
 import {withRequestPerformance,measureAsync} from './lib/request-performance.mjs';
 import {writingResponse} from './lib/writing-style.mjs';
 import {AdminAuthorizationError,adminUnauthorized} from './lib/admin-authorization.mjs';
@@ -61,4 +62,7 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   else if(response.headers.get('content-type')?.includes('text/html')&&!response.headers.has('Cache-Control'))response.headers.set('Cache-Control','private, no-cache');
   return response;
 };
-export const onRequest=defineMiddleware(async(context,next)=>withRequestPerformance(context.url.pathname,async()=>securityHeaders(await writingResponse(await withDatabaseRequest(context.request,()=>withErrorLogging(context,()=>handleRequest(context,next)))))));
+export const onRequest=defineMiddleware(async(context,next)=>withRequestPerformance(context.url.pathname,async()=>{
+ const response=securityHeaders(await writingResponse(await withDatabaseRequest(context.request,()=>withErrorLogging(context,()=>handleRequest(context,next)))));
+ return enforceHtmlPrivacy(context.request,response,{setCookie:!context.cookies.headers().next().done});
+}));

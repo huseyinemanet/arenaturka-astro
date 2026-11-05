@@ -101,3 +101,8 @@ export function pollVisitor(cookies,url,{create=true}={}){
  }
  return hashVisitor(value);
 }
+
+// Shared markup contains public aggregates only; vote state/version comes from the private API.
+export function sharedPoll(id){
+ const poll=publicPoll(id,null);return poll?{...poll,version:"",selected:null}:null;
+}

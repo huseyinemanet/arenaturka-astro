@@ -1,6 +1,6 @@
 ---
 import type {SiteProps as Props} from '../lib/render-models';
-import {pollVisitor,activePolls,publicPoll} from '../lib/polls.mjs';
+import {activePolls,sharedPoll} from '../lib/polls.mjs';
 import '../styles/polls.css';
 import '../styles/article-discovery.css';
 import '../styles/article-share.css';
@@ -24,9 +24,10 @@ const schema=JSON.stringify(structuredDataDocument(Astro.url.pathname,title,desc
 Astro.locals.publicPath=Astro.url.pathname;
 const polls=activePolls();
 const nativePolls=pollSidebar&&polls.length>0;
+// Keep the existing response policy until a separately verified cache phase.
 if(nativePolls)Astro.response.headers.set('Cache-Control','private, no-store');
-const visitor=nativePolls?pollVisitor(Astro.cookies,Astro.url):null;
-Astro.locals.publicPolls=nativePolls?polls.map(p=>publicPoll(p.id,visitor)).filter(Boolean):[];
+// Shared HTML never reads/creates the poll visitor cookie or embeds a vote.
+Astro.locals.publicPolls=nativePolls?polls.map(p=>sharedPoll(p.id)).filter(Boolean):[];
 const hasPolls=Astro.locals.publicPolls.length>0;
 const {commentForm:hasCommentForm,newsFeed:hasNewsFeed,video:hasVideo}=capabilities;
 ---
@@ -44,7 +45,7 @@ const {commentForm:hasCommentForm,newsFeed:hasNewsFeed,video:hasVideo}=capabilit
  <Fragment slot="after-member">{hasCommentForm&&<CommentEnhancements/>}</Fragment>
  <Fragment slot="page-scripts">
   {hasNewsFeed&&<script is:inline defer src="/tema/news-feed.js?v=js-cleanup-20261019"></script>}
-  {hasCommentForm&&<script is:inline defer src="/tema/comments.js?v=js-cleanup-20261019"></script>}
+  {hasCommentForm&&<script is:inline defer src="/tema/comments.js?v=cache-safety-20261106"></script>}
   {hasVideo&&<script is:inline defer src="/tema/video.js?v=js-cleanup-20261019"></script>}
  </Fragment>
  <RelativeTimeRuntime slot="footer"/>

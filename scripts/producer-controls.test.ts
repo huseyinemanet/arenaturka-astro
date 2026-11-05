@@ -10,7 +10,7 @@ const directory=mkdtempSync(join(tmpdir(),'arena-producers-'));process.env.DATA_
 const {enhanceControls}=await import('../src/lib/ui-controls');
 const {producerAttributes}=await import('../src/lib/producer-attributes');
 const {adminField}=await import('../src/lib/admin-fields');
-const {savePoll,activePolls,publicPoll,hashVisitor,votePoll,getPoll}=await import('../src/lib/polls.mjs');
+const {savePoll,activePolls,publicPoll,sharedPoll,hashVisitor,votePoll,getPoll}=await import('../src/lib/polls.mjs');
 const {pollSidebarData,attachPollSidebar}=await import('../src/lib/poll-sidebar.mjs');
 const {db}=await import('../src/lib/db.mjs');
 const renderer=await astroRenderer();
@@ -74,19 +74,19 @@ test('Explicit admin field producers preserve labels, help, required markers and
  const one={},two={};assert.equal(adminField(one).id,'arena-admin-field-1');assert.equal(adminField(one).id,'arena-admin-field-2');assert.equal(adminField(two).id,'arena-admin-field-1','request isolation');
 });
 
-test('Native poll sidebar preserves escaped JSON, navigation, vote selection and no-JavaScript content',async()=>{
+test('Native poll sidebar preserves public JSON, navigation and no-JavaScript content without private votes',async()=>{
  const visitor=hashVisitor('fixture'),now=Math.floor(Date.now()/1000);
  for(const count of [0,1,2]){
   if(count)savePoll({question:'Soru </script> & İzmir '+count,options:'["Bir","İki"]',status:'published',duration_seconds:604800},now);
   const active=activePolls(),html='<aside class="at-1llg1bl"></aside>',slot=pollSidebarData(html,active);
-  const data=active.map(p=>publicPoll(p.id,visitor));
+  const data=active.map(p=>sharedPoll(p.id));
   const actual=await renderer.render('src/components/native/PollSidebar.astro',{},{},{locals:{publicPolls:data}});
-  assert.deepEqual(normalize('<aside class="at-1llg1bl">'+actual+'</aside>'),normalize(enhanceControls(slot?attachPollSidebar(slot,visitor):html)));
+  assert.deepEqual(normalize('<aside class="at-1llg1bl">'+actual+'</aside>'),normalize(enhanceControls(slot?attachPollSidebar(slot):html)));
   if(count){assert(!actual.includes('</script> &'));assert.deepEqual(JSON.parse(element(actual,'script').children.map((n:any)=>n.data).join('')),data);}
  }
  const poll=getPoll(activePolls()[0].id);votePoll(poll.id,poll.options[0].id,visitor,'fixture',now);
- const data=[publicPoll(poll.id,visitor)],actual=await renderer.render('src/components/native/PollSidebar.astro',{},{},{locals:{publicPolls:data}});
- assert.equal(JSON.parse(element(actual,'script').children.map((n:any)=>n.data).join(''))[0].selected,poll.options[0].id);
+ const data=[sharedPoll(poll.id)],actual=await renderer.render('src/components/native/PollSidebar.astro',{},{},{locals:{publicPolls:data}});
+ assert.equal(JSON.parse(element(actual,'script').children.map((n:any)=>n.data).join(''))[0].selected,null);assert.equal(data[0].version,'');assert.equal(publicPoll(poll.id,visitor).selected,poll.options[0].id);
 });
 
 test('Request middleware and native layouts do not buffer or parse HTML responses',()=>{
