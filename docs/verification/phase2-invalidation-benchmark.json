@@ -1,0 +1,68 @@
+{
+  "fixture": "synthetic 1000 posts; sequential WAL writers; warm prepared reads; no HTTP/cache; Mac host, not 384 MiB cgroup",
+  "node": "v26.13.0",
+  "rounds": [
+    {
+      "version": 24,
+      "writes20": {
+        "samples": 200,
+        "p50Ms": 0.4844169999999792,
+        "p95Ms": 0.6154999999999973
+      },
+      "cpuMs": 97.693,
+      "rssMiB": 20.580528259277344,
+      "walBytes": 4157112
+    },
+    {
+      "version": 25,
+      "writes20": {
+        "samples": 200,
+        "p50Ms": 0.5458749999999668,
+        "p95Ms": 0.8749579999999924
+      },
+      "cpuMs": 113.616,
+      "rssMiB": 23.346473693847656,
+      "walBytes": 4161232,
+      "generationRead": {
+        "samples": 10000,
+        "p50Ms": 0.002250000000003638,
+        "p95Ms": 0.0027919999999994616
+      },
+      "plan": [
+        "SEARCH html_invalidation USING INTEGER PRIMARY KEY (rowid=?)"
+      ],
+      "outboxRows": 1
+    },
+    {
+      "version": 25,
+      "writes20": {
+        "samples": 200,
+        "p50Ms": 0.5538749999999482,
+        "p95Ms": 0.8206670000000713
+      },
+      "cpuMs": 114.632,
+      "rssMiB": 25.299827575683594,
+      "walBytes": 4161232,
+      "generationRead": {
+        "samples": 10000,
+        "p50Ms": 0.002124999999978172,
+        "p95Ms": 0.0026659999999765205
+      },
+      "plan": [
+        "SEARCH html_invalidation USING INTEGER PRIMARY KEY (rowid=?)"
+      ],
+      "outboxRows": 1
+    },
+    {
+      "version": 24,
+      "writes20": {
+        "samples": 200,
+        "p50Ms": 0.4405829999999469,
+        "p95Ms": 0.6091669999999567
+      },
+      "cpuMs": 89.578,
+      "rssMiB": 26.331146240234375,
+      "walBytes": 4148872
+    }
+  ]
+}

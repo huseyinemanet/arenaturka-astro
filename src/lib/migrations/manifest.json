@@ -144,6 +144,12 @@
       "name": "0024-game-ai.mjs",
       "checksum": "9313196ae7abc3b1c50078c616967264ec128c26d9db02e354341791f9ce7f7f",
       "minimumReaderVersion": 15
+    },
+    {
+      "version": 25,
+      "name": "0025-html-invalidation.mjs",
+      "checksum": "93b3d315c5676d2936684119d8e450cb8472cbfaf9dd10cee470053dc2b7c64a",
+      "minimumReaderVersion": 15
     }
   ]
 }

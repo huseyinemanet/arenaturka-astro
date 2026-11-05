@@ -387,9 +387,24 @@ def verify_newsroom_drafts(base, data, cookie, csrf):
     print('PASS HTTP newsroom draft-only creation, idempotent retry, conflicts and publication refusal', flush=True)
 
 
+def html_generation(data):
+    with closing(sqlite3.connect('file:' + str(data / 'arena.sqlite') + '?mode=ro', uri=True)) as db:
+        row = db.execute('SELECT epoch,generation FROM html_invalidation WHERE id=1').fetchone()
+    if not row or not re.fullmatch('[a-f0-9]{32}', row[0]) or not isinstance(row[1], int) or row[1] < 0:
+        raise RuntimeError('Invalid HTML invalidation state')
+    return row
+
+
+def require_html_invalidation(data, before):
+    after = html_generation(data)
+    if after[0] != before[0] or after[1] <= before[1]:
+        raise RuntimeError('Content write did not advance durable HTML invalidation')
+
+
 def verify_previous_content_writes(base, data, cookie, csrf, fixtures):
     for fixture in fixtures:
         kind, identity = fixture['kind'], fixture['id']
+        html_before = html_generation(data)
         with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
             before = db.execute('SELECT version FROM content_versions WHERE kind=? AND entity_id=?', (kind, identity)).fetchone()[0]
         fields = {**fixture['fields'], 'id': identity, 'csrf': csrf, 'version': before, 'title': 'Previous image compatibility write'}
@@ -400,7 +415,8 @@ def verify_previous_content_writes(base, data, cookie, csrf, fixtures):
             snapshot = json.loads(db.execute('SELECT snapshot FROM content_revisions WHERE kind=? AND entity_id=? ORDER BY version DESC LIMIT 1', (kind, identity)).fetchone()[0])
             if after <= before or snapshot['title'] != fields['title']:
                 raise RuntimeError('Previous image bypassed content history triggers: ' + kind)
-    print('PASS previous image writes advance content versions and retain history', flush=True)
+        require_html_invalidation(data, html_before)
+    print('PASS previous image writes advance content versions, HTML generation and retain history', flush=True)
 
 
 def verify_cache_invalidation(base, data, cookie, csrf):
@@ -1068,7 +1084,9 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
         if request(base, '/admin', cookie=cookie)[0] not in (200, 301, 302, 303):
             raise RuntimeError('Authenticated admin check failed')
         if core_tests:
+            html_before = html_generation(data)
             fixtures = verify_editor_conflicts(base, data, cookie, csrf)
+            require_html_invalidation(data, html_before)
             verify_newsroom_drafts(base, data, cookie, csrf)
             verify_comment_moderation(base, data, cookie, csrf)
             verify_cache_invalidation(base, data, cookie, csrf)

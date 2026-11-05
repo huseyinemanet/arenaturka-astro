@@ -361,6 +361,8 @@ class ReleaseSafetyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             data = Path(temporary)
             with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE html_invalidation(id INTEGER PRIMARY KEY,epoch TEXT,generation INTEGER)')
+                db.execute("INSERT INTO html_invalidation VALUES(1,?,1)", ('a'*32,))
                 db.execute('CREATE TABLE content_versions(kind TEXT,entity_id INTEGER,version INTEGER)')
                 db.execute('CREATE TABLE content_revisions(kind TEXT,entity_id INTEGER,version INTEGER,snapshot TEXT)')
                 db.execute("INSERT INTO content_versions VALUES('post',1,7)")
@@ -368,11 +370,28 @@ class ReleaseSafetyTests(unittest.TestCase):
                 self.assertEqual(fields['version'], 7)
                 with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
                     db.execute('UPDATE content_versions SET version=8')
+                    db.execute('UPDATE html_invalidation SET generation=generation+1')
                     db.execute("INSERT INTO content_revisions VALUES('post',1,8,?)", (release.json.dumps({'title':fields['title']}),))
                 return 303, {}, b''
             with patch.object(release, 'request', side_effect=submit):
                 release.verify_previous_content_writes('http://candidate', data, 'cookie', 'csrf',
                     [{'kind':'post','id':1,'fields':{'action':'save-post'}}])
+
+    def test_html_invalidation_gate_rejects_missing_or_unchanged_state(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE html_invalidation(id INTEGER PRIMARY KEY,epoch TEXT,generation INTEGER)')
+            with self.assertRaisesRegex(RuntimeError, 'Invalid HTML'):
+                release.html_generation(data)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('INSERT INTO html_invalidation VALUES(1,?,1)', ('a'*32,))
+            before = release.html_generation(data)
+            with self.assertRaisesRegex(RuntimeError, 'did not advance'):
+                release.require_html_invalidation(data, before)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('UPDATE html_invalidation SET generation=2')
+            release.require_html_invalidation(data, before)
 
     def test_media_gate_fails_closed_without_rendered_editor_version(self):
         with patch.object(release, 'request', return_value=(200, {}, b'<form></form>')):

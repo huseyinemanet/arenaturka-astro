@@ -4,6 +4,8 @@ import {mkdtempSync,rmSync,mkdirSync,writeFileSync,readFileSync,existsSync} from
 import {tmpdir} from 'node:os';import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'arena-transfers-'));process.env.DATA_DIR=dir;
 const {db,run,one}=await import('../src/lib/db.mjs');
+const {createHtmlInvalidation}=await import('../src/lib/html-invalidation.mjs');
+const invalidation=createHtmlInvalidation(db);
 const {jobs}=await import('../src/lib/background-jobs.mjs');
 const {processWorkerTick}=await import('../src/lib/job-worker.mjs');
 const {createTransfer,acceptChunk,changeTransfer,getTransfer}=await import('../src/lib/content-transfers.mjs');
@@ -49,8 +51,9 @@ test('A failed import chunk rolls back both content and its checkpoint; retry an
  records.forEach(([kind,id,payload],i)=>{const json=JSON.stringify(payload);p.prepare('INSERT INTO records VALUES(?,?,?,?,?)').run(i+1,kind,id,json,hash(json));});p.close();
  const preview=await upload(path);assert.equal(preview.status,'preview');await changeTransfer({action:'import',id:preview.id,version:preview.version,confirm:true,authorId:1});
  const failing={...jobs,commit(job:any,changes:any,write=()=>{}){return jobs.commit(job,changes,()=>{write();throw new Error('Simulated interruption');});}};
- await processWorkerTick(owner,{queue:failing});assert.equal(getTransfer(preview.id).status,'failed');assert.equal(one("SELECT COUNT(*) n FROM categories WHERE slug='resume-category'").n,0);assert.equal(jobs.get(getTransfer(preview.id).job_id).checkpoint,'{}');
- await changeTransfer({action:'retry',id:preview.id});await processWorkerTick(owner);assert.equal(one("SELECT COUNT(*) n FROM categories WHERE slug='resume-category'").n,1);
+ const fence=invalidation.token();
+ await processWorkerTick(owner,{queue:failing});assert.deepEqual(invalidation.token(),fence);assert.equal(getTransfer(preview.id).status,'failed');assert.equal(one("SELECT COUNT(*) n FROM categories WHERE slug='resume-category'").n,0);assert.equal(jobs.get(getTransfer(preview.id).job_id).checkpoint,'{}');
+ await changeTransfer({action:'retry',id:preview.id});await processWorkerTick(owner);assert(!invalidation.current(fence));assert.equal(one("SELECT COUNT(*) n FROM categories WHERE slug='resume-category'").n,1);
  await changeTransfer({action:'cancel',id:preview.id});await processWorkerTick(owner);assert.equal(getTransfer(preview.id).status,'cancelled');assert.equal(one("SELECT COUNT(*) n FROM posts WHERE slug='resume-story'").n,0);assert.equal(JSON.parse(getTransfer(preview.id).summary).created,1);
 });
 test('Deleting a destination after preview never resurrects it during import',async()=>{
@@ -60,7 +63,7 @@ test('Deleting a destination after preview never resurrects it during import',as
 });
 test('The additive transfer schema remains readable by the previous migration reader',async()=>{
  const {copyFileSync}=await import('node:fs'),{verifyMigrations}=await import('../src/lib/schema-migrations.mjs');
- const previous=join(dir,'reader-v15');mkdirSync(previous);const source=join(process.cwd(),'src/lib/migrations'),manifest=JSON.parse(readFileSync(join(source,'manifest.json'),'utf8'));manifest.migrations=manifest.migrations.slice(0,15);for(const entry of manifest.migrations)copyFileSync(join(source,entry.name),join(previous,entry.name));writeFileSync(join(previous,'manifest.json'),JSON.stringify(manifest));const result=verifyMigrations(db,{directory:previous});assert.equal(result.readerVersion,15);assert.equal(result.version,24);
+ const previous=join(dir,'reader-v15');mkdirSync(previous);const source=join(process.cwd(),'src/lib/migrations'),manifest=JSON.parse(readFileSync(join(source,'manifest.json'),'utf8'));manifest.migrations=manifest.migrations.slice(0,15);for(const entry of manifest.migrations)copyFileSync(join(source,entry.name),join(previous,entry.name));writeFileSync(join(previous,'manifest.json'),JSON.stringify(manifest));const result=verifyMigrations(db,{directory:previous});assert.equal(result.readerVersion,15);assert.equal(result.version,25);
 });
 test('Existing legacy tags are preserved and streamed downloads enforce authorization and byte ranges',async()=>{
  run("INSERT INTO tags(name,normalized,letter,source_usage_count,created_at) VALUES('#Legacy,','legacy-tag','l',0,1)");
