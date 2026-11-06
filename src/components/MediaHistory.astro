@@ -1,6 +1,7 @@
 ---
 import Control from './controls/Control.astro';
 import RelativeTime from './RelativeTime.astro';
+import Icon from './Icon.astro';
 import {mediaHistory} from '../lib/media-history.mjs';
 import {all,one} from '../lib/db.mjs';
 interface Props {id:number;version:string;csrf:string}
@@ -10,19 +11,64 @@ const latest=one('SELECT job_id FROM media_metadata_versions WHERE media_id=?',i
 const operations=all("SELECT j.id,j.status FROM background_jobs j WHERE j.kind='media' AND j.operation='propagate' AND j.resource_id=? AND EXISTS(SELECT 1 FROM media_job_changes c WHERE c.job_id=j.id AND c.kind='media' AND c.entity_id=j.resource_id) ORDER BY j.id DESC LIMIT 50",id);
 ---
 <section class="panel media-history">
- <details><summary>Görsel geçmişi ve yayılımı geri alma</summary>
- <p>Son 50 görsel sürümü tutulur. Geri yükleme yeni bir sürüm ve yayılım oluşturur. Yayılımı geri alma yalnız o işlemin değiştirdiği, sonradan düzenlenmemiş kayıtları geri getirir. Atlananlar işlem sonucunda gösterilir.</p>
- <ol>{history.map(entry=><li><details><summary>Sürüm {entry.version} · <RelativeTime value={entry.changed_at}/> · {entry.actor}</summary>
-  <dl>{Object.entries({Başlık:entry.snapshot.title,'Alternatif metin':entry.snapshot.alt,Altyazı:entry.snapshot.caption,Açıklama:entry.snapshot.description}).map(([label,value])=><div><dt>{label}</dt><dd>{String(value||'Boş')}</dd></div>)}</dl>
-  {entry.version!==history[0]?.version&&<form method="post" action="/api/manage" data-confirm-resource="Görsel geçmişi">
-   <input type="hidden" name="action" value="restore-media-revision"/><input type="hidden" name="id" value={id}/><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="version" value={version}/><input type="hidden" name="target_version" value={entry.version}/>
-   <Control tag="button" type="submit" class="button secondary">Bu sürümü geri yükle ve yay</Control>
-  </form>}
- </details></li>)}</ol>
- {operations.map(job=><div><p>Yayılım #{job.id}</p>{job.id===latest?<form method="post" action="/api/manage" data-confirm-resource={'Yayılım #'+job.id}>
-  <input type="hidden" name="action" value="rollback-media-propagation"/><input type="hidden" name="id" value={id}/><input type="hidden" name="job_id" value={Number(job.id)}/><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="version" value={version}/>
-  <Control tag="button" type="submit" class="button secondary">Bu yayılımı güvenle geri al</Control>
- </form>:<p class="small muted">Daha yeni bir işlem var. Önce güncel yayılımı inceleyin.</p>}</div>)}
+ <details>
+  <summary class="mh-summary"><span class="mh-summary-icon"><Icon name="clock" size={18}/></span><span class="mh-summary-copy"><strong>Görsel geçmişi</strong><span>{history.length} sürüm · Son 50 sürüm tutulur</span></span><Icon class="mh-chevron" name="chevron-down" size={16}/></summary>
+  <p class="mh-note">Geri yükleme yeni bir sürüm ve yayılım oluşturur. Yayılımı geri alma yalnız o işlemin değiştirdiği, sonradan düzenlenmemiş kayıtları geri getirir; atlananlar işlem sonucunda gösterilir.</p>
+  <ol class="mh-timeline">{history.map((entry,index)=><li class:list={['mh-item',{'is-current':index===0}]}>
+   <details>
+    <summary class="mh-row"><span class="mh-dot" aria-hidden="true"></span><span class="mh-version">Sürüm {entry.version}</span>{index===0&&<span class="mh-current">Güncel</span>}<span class="mh-meta"><Icon name="clock" size={13}/><RelativeTime value={entry.changed_at}/><span class="mh-sep">·</span><Icon name="users" size={13}/>{entry.actor}</span><Icon class="mh-chevron" name="chevron-down" size={15}/></summary>
+    <div class="mh-body">
+     <dl class="mh-fields">{Object.entries({Başlık:entry.snapshot.title,'Alternatif metin':entry.snapshot.alt,Altyazı:entry.snapshot.caption,Açıklama:entry.snapshot.description}).map(([label,value])=><div><dt>{label}</dt><dd class:list={{'is-empty':!value}}>{String(value||'Boş')}</dd></div>)}</dl>
+     {entry.version!==history[0]?.version&&<form method="post" action="/api/manage" data-confirm-resource="Görsel geçmişi" class="mh-actions">
+      <input type="hidden" name="action" value="restore-media-revision"/><input type="hidden" name="id" value={id}/><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="version" value={version}/><input type="hidden" name="target_version" value={entry.version}/>
+      <Control tag="button" type="submit" class="button secondary"><Icon name="refresh" size={15}/> Bu sürümü geri yükle ve yay</Control>
+     </form>}
+    </div>
+   </details>
+  </li>)}</ol>
+  {operations.length>0&&<div class="mh-ops"><h3 class="mh-subtitle"><Icon name="activity" size={15}/>Yayılımlar</h3>
+   {operations.map(job=><div class="mh-op"><span class="mh-op-label">Yayılım #{job.id}</span>{job.id===latest?<form method="post" action="/api/manage" data-confirm-resource={'Yayılım #'+job.id}>
+    <input type="hidden" name="action" value="rollback-media-propagation"/><input type="hidden" name="id" value={id}/><input type="hidden" name="job_id" value={Number(job.id)}/><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="version" value={version}/>
+    <Control tag="button" type="submit" class="button secondary"><Icon name="left" size={15}/> Bu yayılımı güvenle geri al</Control>
+   </form>:<span class="mh-op-note">Daha yeni bir işlem var. Önce güncel yayılımı inceleyin.</span>}</div>)}
+  </div>}
  </details>
 </section>
-<style>.media-history{margin-top:24px;padding:20px}.media-history summary{cursor:pointer;font-weight:600}.media-history li{padding:12px 0;border-bottom:1px solid var(--border)}.media-history p{margin:12px 0}.media-history dd{white-space:pre-wrap;overflow-wrap:anywhere;margin:4px 0 12px}.media-history dt{font-weight:600}</style>
+<style>
+.media-history{margin-top:24px;padding:0!important;overflow:hidden}
+.media-history summary{list-style:none;cursor:pointer}.media-history summary::-webkit-details-marker{display:none}.media-history summary::marker{content:""}
+.mh-summary{display:flex;align-items:center;gap:12px;padding:16px 20px}
+.mh-summary-icon{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:10px;background:#f3f5ef;color:#627b3e;flex-shrink:0}
+.mh-summary-copy{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.mh-summary-copy strong{font:400 17px/1.2 "OA Bold",Inter,sans-serif;letter-spacing:-.02em;color:#141617}
+.mh-summary-copy span{font-size:12px;color:var(--muted-foreground)}
+.mh-chevron{flex-shrink:0;color:#8a8f84;transition:transform .2s ease}
+details[open]>summary>.mh-chevron{transform:rotate(180deg)}
+.mh-note{margin:0 20px 12px;font-size:12px;line-height:1.55;color:var(--muted-foreground)}
+.mh-timeline{list-style:none;margin:0;padding:4px 20px 12px;position:relative}
+.mh-item{position:relative}
+.mh-item:not(:last-child)::before{content:"";position:absolute;left:4px;top:24px;bottom:-12px;width:1px;background:#e7e8e4}
+.mh-row{display:flex;align-items:center;gap:10px;padding:10px 0;border-radius:8px}
+.mh-row:hover .mh-version{color:#141617}
+.mh-dot{width:9px;height:9px;border-radius:50%;background:#fff;border:1.5px solid #b9bdb3;flex-shrink:0;position:relative;z-index:1}
+.is-current .mh-dot{background:#759d43;border-color:#759d43;box-shadow:0 0 0 3px #e9f1df}
+.mh-version{font-size:13.5px;font-weight:600;color:#2a2c28}
+.mh-current{font-size:11px;font-weight:500;color:#4a7d2a;background:#edf5e8;border-radius:99px;padding:2px 8px}
+.mh-meta{display:flex;align-items:center;gap:5px;margin-left:auto;font-size:12px;color:var(--muted-foreground);white-space:nowrap}
+.mh-meta :global(svg){opacity:.7}
+.mh-sep{margin:0 3px;color:#c9ccc4}
+.mh-body{margin:2px 0 12px 19px;padding:14px 16px;border-radius:10px;background:#fafaf8}
+.mh-fields{display:grid;gap:12px;margin:0}
+.mh-fields>div{display:grid;grid-template-columns:130px minmax(0,1fr);gap:12px}
+.mh-fields dt{font-size:12px;color:var(--muted-foreground)}
+.mh-fields dd{margin:0;font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:#1d1f1c}
+.mh-fields dd.is-empty{color:#a3a79d;font-style:italic}
+.mh-actions{margin-top:14px;display:flex;justify-content:flex-end}
+.mh-ops{margin:0 20px 18px;padding-top:14px;border-top:1px solid #f0f0ed}
+.mh-subtitle{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;font-weight:600;color:#2a2c28}
+.mh-subtitle :global(svg){color:#759d43}
+.mh-op{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:8px 0}
+.mh-op-label{font-size:13px;font-weight:500;font-variant-numeric:tabular-nums}
+.mh-op-note{font-size:12px;color:var(--muted-foreground)}
+@media(max-width:600px){.mh-meta{width:100%;margin-left:19px}.mh-row{flex-wrap:wrap;row-gap:4px}.mh-fields>div{grid-template-columns:1fr;gap:3px}.mh-body{margin-left:0}}
+</style>

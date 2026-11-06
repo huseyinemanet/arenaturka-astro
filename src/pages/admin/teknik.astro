@@ -3,7 +3,6 @@
 import Control from "../../components/controls/Control.astro";
 import SoftwareUpdates from "../../components/SoftwareUpdates";
 import SiteHealthPanel from "../../components/SiteHealthPanel.astro";
-import AdminAlert from "../../components/AdminAlert";
 import RelativeTime from '../../components/RelativeTime.astro';
 import Admin from '../../layouts/Admin.astro';
 import Icon from '../../components/Icon.astro';
@@ -16,50 +15,134 @@ const cpuPercent = cpu ? (cpu.percent ?? cpu.average1h ?? cpu.average24h) : null
 const cpuLevel = cpuPercent === null ? 'unknown' : resourceState(Math.round(cpuPercent));
 const pct = value => value === null || value === undefined ? '—' : '%' + new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(value);
 const resources = [
- {title:'Sunucu diski',icon:'database',total:host?.disk.total,used:host?.disk.used,free:host?.disk.free,note:'Veri dizininin bulunduğu sunucu diski. Sistem için ayrılmış alan nedeniyle toplam ile kullanılan + boş alan farklı olabilir.'},
- {title:'Sunucu belleği',icon:'server',total:host?.memory.total,used:host?host.memory.total-host.memory.available:0,free:host?.memory.available,note:'Tüm sunucunun RAM kullanımı. Uygulama konteynerinin sınırı değildir.'}
+ {title:'Disk',icon:'database',total:host?.disk.total,used:host?.disk.used,free:host?.disk.free,note:'Veri dizininin bulunduğu sunucu diski. Sistem için ayrılmış alan nedeniyle toplam ile kullanılan + boş alan farklı olabilir.'},
+ {title:'RAM',icon:'server',total:host?.memory.total,used:host?host.memory.total-host.memory.available:0,free:host?.memory.available,note:'Tüm sunucunun RAM kullanımı. Uygulama konteynerinin sınırı değildir.'}
+];
+
+const level = p => p === null ? 'unknown' : resourceState(p);
+const diskPct = fresh && host ? percent(host.disk.used, host.disk.total) : null;
+const ramUsed = host ? host.memory.total - host.memory.available : 0;
+const ramPct = fresh && host ? percent(ramUsed, host.memory.total) : null;
+const meters = [
+ {title:'Disk',icon:'database',pct:diskPct,value:diskPct===null?'—':'%'+diskPct,sub:host?formatGB(host.disk.free)+' boş · '+formatGB(host.disk.total)+' toplam':'Ölçüm bekleniyor'},
+ {title:'RAM',icon:'server',pct:ramPct,value:ramPct===null?'—':'%'+ramPct,sub:host?formatGB(host.memory.available)+' boş · '+formatGB(host.memory.total)+' toplam':'Ölçüm bekleniyor'},
+ {title:'CPU',icon:'chart-column',pct:cpuPercent===null?null:Math.round(cpuPercent),value:cpuPercent===null?'—':pct(cpuPercent),sub:cpuPercent!==null?'1 sa ort. '+pct(cpu.average1h)+' · 24 sa tepe '+pct(cpu.peak24h):'Geçmiş birikiyor, birkaç dakika içinde görünür'}
+];
+const headline = state==='error'?'Müdahale gerekiyor':software.updates?software.updates+' uygulanabilir güncelleme var':software.unknown?'Bazı sürümler doğrulanamadı':state==='ok'?'Kontroller normal':state==='unknown'?'Bazı kontroller doğrulanamadı':state==='warning'?'Kontrol gerektiren durumlar var':'Müdahale gerekiyor';
+const checkIcon = label => label.includes('posta')?'mail':/[vV]eritabanı/.test(label)?'database':label.includes('dizini')?'folder':label.includes('Giriş')?'shield':'activity';
+const checkText = c => c.state==='ok'?(c.detail==='Çalışıyor'?'Çalışıyor':'Geçti'):stateLabels[c.state]||stateLabels.unknown;
+const healthy = checks.filter(c=>c.state==='ok').length;
+const serverFacts = [
+ ['clock','Kesintisiz çalışma',host?Math.floor(host.uptimeSeconds/86400)+' gün '+Math.floor(host.uptimeSeconds%86400/3600)+' saat':'—'],
+ ['chart-column','İşlemci',host?host.cpuCount+' çekirdek':'—'],
+ ['activity','Son 1 dakika yükü',host?Number(host.load1).toLocaleString('tr-TR',{maximumFractionDigits:2}):'—'],
+ ['database','SQLite dosyası',databaseSize===null?'—':new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(databaseSize/1e6)+' MB']
 ];
 
 ---
 <Admin title="Site Sağlığı" active="technical">
  <div class="page-heading"><div><h1>Site Sağlığı</h1><p class="muted">Sitenin durumunu izle, teknik bilgileri ve bakım araçlarını yönet.</p></div><Control tag="a" parentClass={"page-heading"} class="button secondary" href="/admin/teknik"><Icon name="refresh" size={16}/> Şimdi yenile</Control></div>
  <SiteHealthPanel>
- <section class:list={["panel technical-summary", "summary-"+state]}><span class="technical-summary-icon"><Icon name={state==='ok'?'shield':state==='unknown'?'activity':'warning'} size={24}/></span><div class="technical-summary-copy"><span class="technical-eyebrow">SİSTEM DURUMU</span><div><span class:list={['admin-badge technical-badge','status-'+state]}>{stateLabels[state]}</span><strong>{state==='error'?'Müdahale gerekiyor':software.updates?software.updates+' uygulanabilir güncelleme var':software.unknown?'Bazı sürümler doğrulanamadı':state==='ok'?'Kontroller normal':state==='unknown'?'Bazı kontroller doğrulanamadı':state==='warning'?'Kontrol gerektiren durumlar var':'Müdahale gerekiyor'}</strong></div></div><span class="technical-measured small muted"><Icon name="clock" size={14}/><RelativeTime value={host?.collectedAt}/> · Dakikalık ölçüm</span></section>
- {!fresh&&<AdminAlert message={host?'Ölçüm eski; son değerler gösteriliyor. Güncel sağlık durumu doğrulanamadı.':'Ölçüm alınamadı; disk ve bellek durumu doğrulanamıyor.'}/>}
- <div class="technical-resources technical-resources--three">{resources.map(r=><section class="panel technical-resource"><div class="panel-header"><h2 class="admin-section-title technical-title"><span class="technical-icon"><Icon name={r.icon} size={20}/></span>{r.title}</h2><span class:list={['admin-badge technical-badge','status-'+(fresh?resourceState(percent(r.used,r.total)):'unknown')]}>{fresh?'%'+percent(r.used,r.total)+' kullanım':'Ölçüm bekleniyor'}</span></div>{host?<><div class="technical-resource-reading"><strong>{formatGB(r.used)}</strong><span class="small muted"> / {formatGB(r.total)} kullanılıyor</span></div><progress aria-label={r.title+' kullanım oranı'} value={percent(r.used,r.total)} max="100" class:list={['technical-progress','status-'+(fresh?resourceState(percent(r.used,r.total)):'unknown')]}></progress><dl class="technical-values">{[['Toplam',r.total],['Kullanılan',r.used],['Kullanılabilir',r.free]].map(([label,value])=><div><dt>{label}</dt><dd>{formatGB(value)}</dd></div>)}</dl></>:<p class="technical-no-data small muted">Güncel kaynak ölçümü bekleniyor.</p>}</section>)}<section class="panel technical-resource" data-cpu-usage><div class="panel-header"><h2 class="admin-section-title technical-title"><span class="technical-icon"><Icon name="chart-column" size={20}/></span>İşlemci</h2><span class:list={['admin-badge technical-badge','status-'+cpuLevel]}>{cpuPercent!==null?pct(cpuPercent)+' kullanım':'Ölçüm bekleniyor'}</span></div>{cpuPercent!==null?<><div class="technical-resource-reading"><strong>{pct(cpuPercent)}</strong><span class="small muted"> / {host.cpuCount} çekirdek toplamı</span></div><progress aria-label="İşlemci kullanım oranı" value={Math.round(cpuPercent)} max="100" class:list={['technical-progress','status-'+cpuLevel]}></progress><dl class="technical-values">{[['Son 1 saat ort.',cpu.average1h],['Son 24 saat ort.',cpu.average24h],['24 saat tepe',cpu.peak24h]].map(([label,value])=><div><dt>{label}</dt><dd>{pct(value)}</dd></div>)}</dl></>:<p class="technical-no-data small muted">İşlemci geçmişi biriktiriliyor. İlk değerler birkaç dakika içinde görünür.</p>}</section></div>
- <section class="panel"><div class="panel-header"><div><h2 class="admin-section-title technical-title"><span class="technical-icon"><Icon name="activity" size={20}/></span>Servis kontrolleri</h2></div></div><div class="technical-checks">{checks.map(check=><div class="technical-check" title={check.detail}><strong class="technical-check-label"><span class="technical-check-icon"><Icon name={check.label.includes('posta')?'mail':check.label.includes('veritabanı')||check.label.includes('Veritabanı')?'database':check.label.includes('dizini')?'folder':check.label.includes('Giriş')?'shield':'activity'} size={17}/></span>{check.label}</strong><span class:list={['small muted technical-check-detail',{'technical-check-detail-ok':check.state==='ok'}]}>{check.detail}</span><span class:list={['admin-badge technical-badge','status-'+check.state]}>{check.state==='ok'?(check.detail==='Çalışıyor'?'Çalışıyor':'Kontrol geçti'):stateLabels[check.state]||stateLabels.unknown}</span></div>)}</div></section>
- <div class="technical-resources"><section class="panel technical-resource" data-drive-backup><div class="panel-header"><h2 class="admin-section-title drive-backup-title"><span class="technical-icon"><svg width="22" height="20" viewBox="0 0 48 42" aria-hidden="true"><path fill="#0F9D58" d="M16 0 0 28l8 14 16-28z"/><path fill="#F4B400" d="M16 0h16l16 28H32z"/><path fill="#4285F4" d="M8 42h32l8-14H16z"/></svg></span>Google Drive yedekleme</h2><span class:list={['admin-badge technical-badge','status-'+backup.state]}>{stateLabels[backup.state]}</span></div>{backup.state!=='ok'&&<p class="small muted">{backup.detail}</p>}<dl class="technical-facts"><div><dt>Son doğrulanmış yedek</dt><dd><RelativeTime value={backup.createdAt}/></dd></div><div><dt>Drive'daki doğrulanmış sürüm</dt><dd>{backup.retained??'—'}</dd></div><div><dt>Saklama</dt><dd>Son 7 başarılı gün</dd></div><div><dt>Günlük plan</dt><dd>03:00 · Türkiye saati{backup.state!=='unknown'&&!backup.scheduled?' · Zamanlayıcı kapalı':''}</dd></div><div><dt>Son tam depo kontrolü</dt><dd><RelativeTime value={backup.integrityAt}/></dd></div><div><dt>Son geri yükleme testi</dt><dd><RelativeTime value={backup.restoreAt}/></dd></div></dl><p class="small muted">Sunucuda kalıcı yedek tutulmaz.</p><a class="small technical-drive-link" href="https://drive.google.com/drive/folders/1BX5-VkFTskljxuKT4LK0IB7Euzv9Beey" target="_blank" rel="noopener noreferrer"><Icon name="folder" size={15}/> Google Drive klasörünü aç <Icon name="arrow" size={14}/></a></section>
- <section class="panel technical-resource"><div class="panel-header"><h2 class="admin-section-title technical-title"><span class="technical-icon"><Icon name="server" size={20}/></span>Sunucu özeti</h2></div><dl class="technical-facts">{[['Kesintisiz çalışma',host?Math.floor(host.uptimeSeconds/86400)+' gün '+Math.floor(host.uptimeSeconds%86400/3600)+' saat':'—'],['İşlemci',host?host.cpuCount+' çekirdek':'—'],['Son 1 dakika yükü',host?Number(host.load1).toLocaleString('tr-TR',{maximumFractionDigits:2}):'—'],['SQLite dosyası',databaseSize===null?'—':new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(databaseSize/1e6)+' MB']].map(([label,value])=><div><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section></div>
- <section class="panel software-updates-panel"><div class="panel-header"><div><h2 class="admin-section-title technical-title"><span class="technical-icon"><Icon name="box" size={20}/></span>Yazılım güncellemeleri</h2><div class="software-update-meta small muted"><span>{software.updates} uygulanabilir</span><span>{software.unknown} doğrulanamayan</span><span>Son kontrol: <RelativeTime value={software.checkedAt}/></span></div></div></div>
- <SoftwareUpdates rows={software.rows.filter(row=>row.state!=='ok')} client:load /></section>
- <details class="admin-disclosure admin-disclosure--inline technical-notes small muted"><summary><Icon name="chart-bar" size={16}/>Ölçüm bilgileri<Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary><p>Sürümler resmi npm, Node.js, SQLite, Nginx ve Docker kaynaklarından saatlik kontrol edilir. Başarısız kontrol 5 dakika sonra tekrarlanır; 2 saati aşan sonuç eskidir. Node.js için son LTS, Nginx için kararlı upstream sürümü gösterilir. Ana sürüm geçişleri uyumluluk incelemesi gerektirir. SQLite hedefi Node.js LTS sürümüne göre belirlenir. Nginx ve Docker güncellemelerinde Ubuntu paket adayı esas alınır; yeni upstream sürümü tek başına yeterli değildir. Paket kanalı bekleyenler prompta eklenmez. Paket listesinin güncelliği APT planına bağlıdır. Yalnız doğrudan uygulama ve geliştirme bağımlılıkları listelenir; geçişli bağımlılıklar ve işletim sistemi paketleri hariçtir. Bu kontrol güvenlik taraması değildir.</p><p>Sunucu dakikada bir ölçülür; son değerler için sayfayı yenile. Saat dilimi: Türkiye. Veritabanı ve izinler sayfa açıldığında kontrol edilir.</p><p>Disk ve bellek: %85 uyarı, %95 sorun. GB = 1 milyar bayt. Sisteme ayrılan disk alanı nedeniyle toplam, kullanılan + boş alandan farklı olabilir. RAM tüm sunucuya aittir; yük ortalaması CPU yüzdesi değildir.</p><p>Drive yedeği veya sürüm listesi 30 saati aşarsa uyarı verilir. Depo kontrolü ve Mac geri yükleme testinin son bildirilen sonuçları gösterilir. Drive her sayfa açılışında sorgulanmaz; liste başarılı yedek ve kontrollerden sonra yenilenir. Kapalı zamanlayıcılar ve başarısız denemeler sağlıklı sayılmaz.</p><p>İşlemci kullanımı, sunucunun tamamının dakikalık ortalamasıdır; bir dakikadan kısa tepe değerler görünmez. Son 24 saatlik ölçümler tutulur. Yeniden başlatma veya ölçüm kesintisi sonrası geçmiş yeniden birikir. İşlemci değeri genel sistem durumunu değiştirmez.</p></details>
+ <div class="hx">
+  <section class:list={["hx-hero","is-"+state]} aria-label="Sistem durumu">
+   <div class="hx-hero-head">
+    <span class="hx-hero-icon"><Icon name={state==='ok'?'shield':state==='unknown'?'activity':'warning'} size={22}/></span>
+    <div class="hx-hero-copy">
+     <span class="hx-eyebrow">Sistem durumu</span>
+     <strong>{headline}</strong>
+     <span class="hx-hero-sub"><span class:list={['hx-status','is-'+state]}>{stateLabels[state]}</span><span class="hx-sep">·</span><Icon name="clock" size={13}/><RelativeTime value={host?.collectedAt}/><span class="hx-sep">·</span>Dakikalık ölçüm</span>
+    </div>
+   </div>
+   {!fresh&&<p class="hx-hero-note" role="status"><Icon name="warning" size={14}/>{host?'Ölçüm eski; son değerler gösteriliyor. Güncel sağlık durumu doğrulanamadı.':'Ölçüm alınamadı; disk ve bellek durumu doğrulanamıyor.'}</p>}
+   <div class="hx-meters" data-cpu-usage>
+    {meters.map(m=><div class="hx-meter"><div class="hx-meter-top"><span class="hx-meter-label"><Icon name={m.icon} size={14}/>{m.title}</span><span class="hx-meter-value">{m.value}</span></div><div class="hx-bar" role="progressbar" aria-label={m.title+' kullanım oranı'} aria-valuemin="0" aria-valuemax="100" aria-valuenow={m.pct??undefined}><span class:list={['is-'+level(m.pct)]} style={'width:'+(m.pct??0)+'%'}></span></div><span class="hx-meter-sub">{m.sub}</span></div>)}
+   </div>
+  </section>
+
+  <section class="hx-card">
+   <header class="hx-card-head"><h2><Icon name="activity" size={16}/>Servisler</h2><span class="hx-count">{healthy}/{checks.length} sağlıklı</span></header>
+   <ul class="hx-checks">{checks.map(c=><li title={c.detail}><span class="hx-check-icon"><Icon name={checkIcon(c.label)} size={16}/></span><div class="hx-check-copy"><strong>{c.label}</strong><span>{c.detail}</span></div><span class:list={['hx-status','is-'+c.state]}>{checkText(c)}</span></li>)}</ul>
+  </section>
+
+  <div class="hx-split">
+   <section class="hx-card" data-drive-backup>
+    <header class="hx-card-head"><h2><svg width="16" height="14" viewBox="0 0 48 42" aria-hidden="true"><path fill="#0F9D58" d="M16 0 0 28l8 14 16-28z"/><path fill="#F4B400" d="M16 0h16l16 28H32z"/><path fill="#4285F4" d="M8 42h32l8-14H16z"/></svg>Drive yedekleme</h2><div class="hx-head-actions"><span class:list={['hx-status','is-'+backup.state]}>{stateLabels[backup.state]}</span><Control tag="a" class="button secondary hx-iconbtn" href="https://drive.google.com/drive/folders/1BX5-VkFTskljxuKT4LK0IB7Euzv9Beey" target="_blank" rel="noopener noreferrer" aria-label="Google Drive klasörünü yeni sekmede aç" title="Google Drive klasörünü aç"><Icon name="arrow" size={13}/></Control></div></header>
+    {backup.state!=='ok'&&<p class="hx-card-lead">{backup.detail}</p>}
+    <dl class="hx-list">
+     <div><dt><Icon name="check" size={14}/>Son doğrulanmış yedek</dt><dd><RelativeTime value={backup.createdAt}/></dd></div>
+     <div><dt><Icon name="cloud" size={14}/>Doğrulanmış sürüm</dt><dd>{backup.retained??'—'}</dd></div>
+     <div><dt><Icon name="archive" size={14}/>Saklama</dt><dd>Son 7 başarılı gün</dd></div>
+     <div><dt><Icon name="calendar" size={14}/>Günlük plan</dt><dd>03:00 · Türkiye saati{backup.state!=='unknown'&&!backup.scheduled?' · Zamanlayıcı kapalı':''}</dd></div>
+     <div><dt><Icon name="shield" size={14}/>Son depo kontrolü</dt><dd><RelativeTime value={backup.integrityAt}/></dd></div>
+     <div><dt><Icon name="refresh" size={14}/>Son geri yükleme testi</dt><dd><RelativeTime value={backup.restoreAt}/></dd></div>
+    </dl>
+    <p class="hx-card-foot">Sunucuda kalıcı yedek tutulmaz.</p>
+   </section>
+   <section class="hx-card">
+    <header class="hx-card-head"><h2><Icon name="server" size={16}/>Sunucu</h2></header>
+    <dl class="hx-list">{serverFacts.map(([icon,label,value])=><div><dt><Icon name={icon} size={14}/>{label}</dt><dd>{value}</dd></div>)}</dl>
+   </section>
+  </div>
+
+  <section class="hx-card hx-software">
+   <header class="hx-card-head"><h2><Icon name="box" size={16}/>Yazılım güncellemeleri</h2><div class="hx-head-actions"><span class:list={['hx-status',software.updates>0?'is-info':'is-ok']}>{software.updates} uygulanabilir</span><span class:list={['hx-status',software.unknown>0?'is-warning':'is-ok']}>{software.unknown} doğrulanamayan</span><span class="hx-muted"><Icon name="clock" size={13}/><RelativeTime value={software.checkedAt}/></span></div></header>
+   <SoftwareUpdates rows={software.rows.filter(row=>row.state!=='ok')} client:load />
+  </section>
+
+  <details class="admin-disclosure admin-disclosure--inline hx-notes small muted"><summary><Icon name="chart-bar" size={16}/>Ölçüm bilgileri<Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary><p>Sürümler resmi npm, Node.js, SQLite, Nginx ve Docker kaynaklarından saatlik kontrol edilir. Başarısız kontrol 5 dakika sonra tekrarlanır; 2 saati aşan sonuç eskidir. Node.js için son LTS, Nginx için kararlı upstream sürümü gösterilir. Ana sürüm geçişleri uyumluluk incelemesi gerektirir. SQLite hedefi Node.js LTS sürümüne göre belirlenir. Nginx ve Docker güncellemelerinde Ubuntu paket adayı esas alınır; yeni upstream sürümü tek başına yeterli değildir. Paket kanalı bekleyenler prompta eklenmez. Paket listesinin güncelliği APT planına bağlıdır. Yalnız doğrudan uygulama ve geliştirme bağımlılıkları listelenir; geçişli bağımlılıklar ve işletim sistemi paketleri hariçtir. Bu kontrol güvenlik taraması değildir.</p><p>Sunucu dakikada bir ölçülür; son değerler için sayfayı yenile. Saat dilimi: Türkiye. Veritabanı ve izinler sayfa açıldığında kontrol edilir.</p><p>Disk ve bellek: %85 uyarı, %95 sorun. GB = 1 milyar bayt. Sisteme ayrılan disk alanı nedeniyle toplam, kullanılan + boş alandan farklı olabilir. RAM tüm sunucuya aittir; yük ortalaması CPU yüzdesi değildir.</p><p>Drive yedeği veya sürüm listesi 30 saati aşarsa uyarı verilir. Depo kontrolü ve Mac geri yükleme testinin son bildirilen sonuçları gösterilir. Drive her sayfa açılışında sorgulanmaz; liste başarılı yedek ve kontrollerden sonra yenilenir. Kapalı zamanlayıcılar ve başarısız denemeler sağlıklı sayılmaz.</p><p>İşlemci kullanımı, sunucunun tamamının dakikalık ortalamasıdır; bir dakikadan kısa tepe değerler görünmez. Son 24 saatlik ölçümler tutulur. Yeniden başlatma veya ölçüm kesintisi sonrası geçmiş yeniden birikir. İşlemci değeri genel sistem durumunu değiştirmez.</p></details>
+ </div>
  </SiteHealthPanel>
 </Admin>
 <style>
-
-.drive-backup-title{display:flex;align-items:center;gap:8px}.drive-backup-title svg{flex-shrink:0}
-.technical-summary{display:flex;justify-content:space-between;gap:10px;padding:12px 16px;margin-bottom:12px;align-items:center;flex-wrap:wrap}.technical-summary>div{display:flex;align-items:center;gap:10px}.technical-summary strong{font-size:13px}.technical-summary>.muted{font-size:11px}
-.technical-resources{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--admin-space);margin:var(--admin-space) 0}.technical-resource{min-width:0}
-.technical-resources--three{grid-template-columns:repeat(3,minmax(0,1fr))}
-
-
-
-.technical-progress{display:block;width:100%;height:5px;margin:0 0 12px;border:0;border-radius:4px;overflow:hidden;appearance:none;background:#eee;accent-color:#759d43}.technical-progress::-webkit-progress-bar{background:#eee}.technical-progress::-webkit-progress-value{background:#759d43}.technical-progress.status-warning{accent-color:#c18a22}.technical-progress.status-error{accent-color:#ca4c40}.technical-progress.status-unknown{accent-color:#999}.technical-progress.status-warning::-webkit-progress-value{background:#c18a22}.technical-progress.status-error::-webkit-progress-value{background:#ca4c40}.technical-progress.status-unknown::-webkit-progress-value{background:#999}
-.technical-values{display:flex;justify-content:space-between;gap:8px;margin:0}.technical-values dt,.technical-facts dt{color:#525252;font-size:11px}.technical-values dd{margin:3px 0 0;font-weight:600;font-size:15px}
-.technical-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:24px;padding:0 var(--admin-card-padding) 8px}.technical-check{display:grid;grid-template-columns:1fr auto;align-items:center;gap:6px;padding:9px 0;border-top:1px solid #eee;font-size:12px}.technical-check>.technical-check-detail:not(.sr-only){grid-row:2;grid-column:1/-1;font-size:11px}
-.technical-facts{margin:0}.technical-facts>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #eee}.technical-facts>div:last-child{border-bottom:0}.technical-facts dd{margin:0;font-size:12px;text-align:right}.technical-versions{display:flex;flex-wrap:wrap;gap:10px 24px;padding:0 var(--admin-card-padding) var(--admin-card-padding)}.technical-versions>div{flex-direction:column;gap:3px;padding:0;border:0}.technical-versions dd{text-align:left}
-.technical-notes{margin:12px 0 0;font-size:11px;line-height:1.6}.technical-notes p{margin:8px 0}
-@media(max-width:900px){.technical-resources--three{grid-template-columns:1fr}}
-@media(max-width:600px){.technical-resources{grid-template-columns:1fr}.technical-summary{align-items:flex-start}.technical-checks{grid-template-columns:1fr}.technical-summary>div{flex-wrap:wrap}.technical-values dd{font-size:14px}}
-
-.technical-icon{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex-shrink:0;border:1px solid #e9e9e7;border-radius:10px;background:#f8f9f6;color:#627b3e}
-.technical-title{display:flex;align-items:center;gap:10px}
-.technical-summary{padding:20px;gap:14px;background:#fff;border-color:#e5e5e5;flex-wrap:nowrap}
-.technical-summary-icon{display:flex;align-items:center;justify-content:center;width:48px;height:48px;flex-shrink:0;border-radius:14px;background:#eaf0df;color:#59752f}
-.summary-warning .technical-summary-icon{background:#fff1d8;color:#956515}.summary-error .technical-summary-icon{background:#fce7e4;color:#b24438}.summary-unknown .technical-summary-icon{background:#eee;color:#737373}
-.technical-summary>.technical-summary-copy{display:block;flex:1;min-width:0}.technical-summary-copy>div{display:flex;align-items:center;gap:9px;flex-wrap:wrap}.technical-eyebrow{display:block;font-size:10px;font-weight:600;letter-spacing:1.2px;color:#73796a;margin-bottom:8px}.technical-summary strong{font-size:14px;font-weight:600}.technical-measured{display:flex;gap:5px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
-.technical-resource-reading{margin:8px 0 16px}.technical-resource-reading>strong{font-size:28px;font-weight:600;letter-spacing:-1px;line-height:1.2;font-variant-numeric:tabular-nums}.technical-progress{height:7px;border-radius:6px;margin-bottom:18px}.technical-values{padding-top:14px;border-top:1px solid #eee}.technical-values dd{font-variant-numeric:tabular-nums}.technical-no-data{padding:20px 0}
-.technical-checks{gap:0 24px;padding-bottom:16px}.technical-check{padding:14px 0;column-gap:10px}.technical-check-label{display:flex;align-items:center;gap:9px;font-weight:500}.technical-check-icon{display:inline-flex;color:#808875;flex-shrink:0}.technical-check>.technical-check-detail:not(.sr-only){padding-left:26px;line-height:1.5}.technical-facts>div{padding:11px 0}.technical-facts dd{font-weight:500}.technical-drive-link{display:inline-flex;align-items:center;gap:7px;margin-top:4px;text-decoration:none}.software-update-meta{margin-top:10px}.technical-notes{margin-top:18px}
-@media(max-width:760px){.technical-summary{flex-wrap:wrap}.technical-measured{width:100%;justify-content:flex-start;padding-left:62px}.technical-checks{grid-template-columns:1fr}}
-@media(max-width:600px){.technical-summary{padding:16px}.technical-resource-reading>strong{font-size:26px}.technical-resource .panel-header{gap:10px;flex-wrap:wrap}.technical-check{font-size:12px}.technical-summary strong{font-size:13px}.technical-measured{padding-left:0}}
+.hx{display:grid;gap:14px;--hx-line:#ededeb;--hx-muted:#767a71;--hx-soft:#9a9e94}
+.hx-hero,.hx-card{background:#fff;border:1px solid var(--hx-line);border-radius:14px}
+.hx-hero{padding:22px 22px 20px}
+.hx-hero-head{display:flex;align-items:center;gap:14px}
+.hx-hero-icon{display:flex;align-items:center;justify-content:center;width:46px;height:46px;flex-shrink:0;border-radius:13px;background:#eef4e6;color:#59752f}
+.is-warning .hx-hero-icon{background:#fdf3df;color:#956515}.is-error .hx-hero-icon{background:#fdecea;color:#b3362b}.is-unknown .hx-hero-icon{background:#f2f2f0;color:#6b6f66}
+.hx-hero-copy{min-width:0}
+.hx-eyebrow{display:block;font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--hx-soft)}
+.hx-hero-copy strong{display:block;margin:3px 0 5px;font:400 21px/1.2 "OA Bold",Inter,sans-serif;letter-spacing:-.025em;color:#141617}
+.hx-hero-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--hx-muted)}
+.hx-sep{color:#c9ccc4}
+.hx-hero-note{display:flex;align-items:center;gap:8px;margin:16px 0 0;padding:9px 12px;border-radius:9px;background:#fbf5e8;color:#85601a;font-size:12.5px}
+.hx-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:20px;padding-top:18px;border-top:1px solid #f2f2f0}
+.hx-meter{min-width:0}
+.hx-meter-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.hx-meter-label{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:#4a4d47}
+.hx-meter-label :global(svg){color:var(--hx-soft)}
+.hx-meter-value{font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#141617}
+.hx-bar{height:6px;margin:9px 0 7px;border-radius:99px;background:#f0f0ed;overflow:hidden}
+.hx-bar>span{display:block;height:100%;border-radius:inherit;background:#759d43;transition:width .4s ease}
+.hx-bar>.is-warning{background:#d39a2e}.hx-bar>.is-error{background:#cf5145}.hx-bar>.is-unknown{background:#cfd1cb}
+.hx-meter-sub{display:block;font-size:11.5px;color:var(--hx-muted);font-variant-numeric:tabular-nums}
+.hx-card{padding:18px 20px}
+.hx-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-bottom:8px}
+.hx-card-head h2{display:flex;align-items:center;gap:9px;margin:0;font:400 16px/1.25 "OA Bold",Inter,sans-serif;letter-spacing:-.02em;color:#141617}
+.hx-card-head h2 :global(svg){color:#759d43;flex-shrink:0}
+.hx-head-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.hx-count,.hx-muted{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--hx-muted);font-variant-numeric:tabular-nums}
+.hx-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;white-space:nowrap;color:#6b6f66}
+.hx-status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 16%,transparent)}
+.hx-status.is-ok{color:#4a7d2a}.hx-status.is-warning{color:#a66d0f}.hx-status.is-error{color:#bf3a2e}.hx-status.is-info{color:#3d66a8}.hx-status.is-unknown{color:#83877e}
+.hx-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;margin:0;padding:0;list-style:none}
+.hx-checks li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:11px;padding:9px 0}
+.hx-check-icon{display:flex;padding-top:1px;color:var(--hx-soft)}
+.hx-check-copy strong{display:block;font-size:13px;font-weight:500;color:#1d1f1c}
+.hx-check-copy span{display:block;margin-top:2px;font-size:11.5px;line-height:1.45;color:var(--hx-muted)}
+.hx-checks .hx-status{padding-top:2px}
+.hx-split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.hx-card-lead{margin:0 0 6px;font-size:12px;color:var(--hx-muted)}
+.hx-list{margin:0}
+.hx-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0}
+.hx-list dt{display:flex;align-items:center;gap:9px;font-size:12.5px;color:#5c6058}
+.hx-list dt :global(svg){color:var(--hx-soft);flex-shrink:0}
+.hx-list dd{margin:0;font-size:12.5px;font-weight:500;text-align:right;color:#1d1f1c;font-variant-numeric:tabular-nums}
+.hx-card-foot{margin:8px 0 0;font-size:11.5px;color:var(--hx-soft)}
+.hx-iconbtn{--control-height:28px;width:28px!important;height:28px!important;padding:0!important;border-radius:8px!important;color:#5c6058;box-shadow:none!important}
+.hx-iconbtn:hover{color:#141617}
+.hx-software :global([data-slot="empty"]){border-color:transparent!important}
+.hx-notes{margin:0;font-size:11px;line-height:1.6}.hx-notes p{margin:8px 0}
+@media(max-width:820px){.hx-meters{grid-template-columns:1fr;gap:16px}.hx-checks,.hx-split{grid-template-columns:1fr}}
+@media(max-width:600px){.hx-hero{padding:18px 16px}.hx-card{padding:16px}.hx-hero-copy strong{font-size:18px}}
 </style>
