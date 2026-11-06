@@ -151,3 +151,5 @@ The canonical release requires contact-form-security-and-delivery: isolated abus
 ## Encrypted Google Drive recovery
 
 See docs/DRIVE_BACKUPS.md. Host backup/verification and hourly notification services are independent of the application image. Only the separate host notification action may read the existing SMTP credentials to alert hsynemanet@gmail.com; never pass them to Restic/Rclone or application web/content processes. Keep SERVER_BACKUPS=off and the independent two-copy Mac recovery policy.
+
+Host CPU history: `deploy/astro-status.py` samples `/proc/stat` every minute and keeps 24 hours of one-minute averages in `data/.cpu-history.json` (root-only, never committed). The timer runs the installed copy `/usr/local/sbin/arenaturka-astro-status`, which `release.py` does not update; after a release that changes `deploy/astro-status.py`, copy it from the clean production checkout (`install -m 700`) and run `systemctl start arenaturka-astro-status.service`. CPU is informational on /admin/teknik and does not change overall health.

@@ -28,3 +28,14 @@ test('Drive card never inherits legacy Mac health and hides stale evidence',asyn
  assert.equal(driveBackupStatus({...host,stale:true}).retained,null);
  assert.equal(driveBackupStatus({...host,backup:{...host.backup,retained:-1}}).retained,null);
 });
+
+test('CPU sample is optional and only valid percentages are shown',async()=>{
+ const {cpuStatus}=await import('../src/lib/technical-status.mjs');
+ assert.equal(parseHostStatus(JSON.stringify(sample),now).cpu,null);
+ const cpu={percent:7.5,average1h:6,peak1h:20,average24h:5,peak24h:61.2,samples:90};
+ assert.deepEqual(parseHostStatus(JSON.stringify({...sample,cpu}),now).cpu,cpu);
+ assert.deepEqual(cpuStatus({percent:null,average24h:4,peak24h:9,samples:2}),{percent:null,average1h:null,peak1h:null,average24h:4,peak24h:9,samples:2});
+ for(const bad of [{},{percent:101},{percent:-1},{percent:'7'},{percent:NaN},[],'x',7]) assert.equal(cpuStatus(bad),null);
+ assert.equal(cpuStatus({percent:5,average1h:'x',peak24h:500,samples:-3}).average1h,null);
+ assert.equal(cpuStatus({percent:5,samples:-3}).samples,0);
+});

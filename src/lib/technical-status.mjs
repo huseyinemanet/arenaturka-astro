@@ -3,6 +3,14 @@ import {readFile} from 'node:fs/promises';
 export function resourceState(usedPercent) {
   return usedPercent >= 95 ? 'error' : usedPercent >= 85 ? 'warning' : 'ok';
 }
+// Optional host CPU sample; an invalid or missing value only hides the card.
+const percentValue = value => typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 100 ? value : null;
+export function cpuStatus(value) {
+  if(!value || typeof value !== 'object') return null;
+  const result = {percent:percentValue(value.percent),average1h:percentValue(value.average1h),peak1h:percentValue(value.peak1h),
+    average24h:percentValue(value.average24h),peak24h:percentValue(value.peak24h),samples:Number.isInteger(value.samples) && value.samples >= 0 ? value.samples : 0};
+  return result.percent === null && result.average24h === null ? null : result;
+}
 export function parseHostStatus(raw, now = Date.now()) {
   const data = JSON.parse(raw);
   if(data.schema !== 1 || !Array.isArray(data.checks)) throw new Error('Invalid status');
@@ -13,7 +21,7 @@ export function parseHostStatus(raw, now = Date.now()) {
   if(!Number.isFinite(data.disk.used) || data.disk.used < 0 || data.disk.used > data.disk.total) throw new Error('Invalid disk');
   const time = Date.parse(data.collectedAt);
   if(!Number.isFinite(time)) throw new Error('Invalid timestamp');
-  return {...data, stale: now - time > 180000 || time - now > 60000};
+  return {...data, cpu: cpuStatus(data.cpu), stale: now - time > 180000 || time - now > 60000};
 }
 export async function readHostStatus(dataDir) {
   try {return parseHostStatus(await readFile(`${dataDir}/technical-status.json`,'utf8'));}

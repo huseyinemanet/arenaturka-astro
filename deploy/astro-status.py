@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only host probes. Export only allowlisted metrics for authenticated Studio."""
-import json, os, re, shutil, subprocess, tempfile, urllib.request
+import json, os, re, shutil, subprocess, tempfile, time, urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -104,6 +104,69 @@ def drive_backup_status(directory=DRIVE_STATE, current=None, timers=None):
         result.update(state='unknown', detail='Google Drive yedekleme durumu doğrulanamadı')
     return result
 
+CPU_HISTORY_SECONDS = 24 * 3600
+CPU_MAX_GAP_SECONDS = 300
+
+def read_cpu_counters(text=None):
+    fields = (text if text is not None else Path('/proc/stat').read_text()).splitlines()[0].split()
+    if fields[0] != 'cpu':
+        raise ValueError('Unexpected /proc/stat')
+    values = [int(value) for value in fields[1:9]]
+    values += [0] * (8 - len(values))
+    return sum(values), values[3] + values[4]
+
+def _cpu_number(value):
+    return isinstance(value, (int, float)) and not isinstance(value, bool) and value == value
+
+def cpu_status(path, now, counters):
+    """Return recent host CPU use from cumulative counters.
+
+    A usable sample needs the previous run, so the first run after install
+    only stores a baseline. History is kept outside the web-readable status
+    file and bounded to 24 hours of one-minute averages.
+    """
+    total, idle = counters
+    try:
+        state = json.loads(Path(path).read_text())
+        if not isinstance(state, dict):
+            state = {}
+    except (OSError, ValueError):
+        state = {}
+    samples = [item for item in state.get('samples', []) if isinstance(item, list) and len(item) == 2
+               and all(_cpu_number(value) for value in item) and 0 <= now - item[0] <= CPU_HISTORY_SECONDS]
+    percent = None
+    previous = state.get('last')
+    try:
+        elapsed = now - previous['at']
+        delta_total, delta_idle = total - previous['total'], idle - previous['idle']
+        if 0 < elapsed <= CPU_MAX_GAP_SECONDS and delta_total > 0 and 0 <= delta_idle <= delta_total:
+            percent = round(100 * (delta_total - delta_idle) / delta_total, 1)
+            samples.append([now, percent])
+    except (KeyError, TypeError):
+        pass
+    try:
+        target = Path(path)
+        fd, temporary = tempfile.mkstemp(prefix='.cpu-history-', dir=target.parent)
+        try:
+            with os.fdopen(fd, 'w') as handle:
+                json.dump({'last': {'at': now, 'total': total, 'idle': idle}, 'samples': samples}, handle)
+            os.chmod(temporary, 0o600)
+            os.replace(temporary, target)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+    except OSError:
+        pass  # Metrics remain available even if history cannot be persisted.
+    def summary(window):
+        values = [value for at, value in samples if now - at <= window]
+        return (round(sum(values) / len(values), 1), max(values)) if values else (None, None)
+    average1h, peak1h = summary(3600)
+    average24h, peak24h = summary(CPU_HISTORY_SECONDS)
+    if percent is None and average24h is None:
+        return None
+    return {'percent': percent, 'average1h': average1h, 'peak1h': peak1h,
+            'average24h': average24h, 'peak24h': peak24h, 'samples': len(samples)}
+
 def collect():
     disk = shutil.disk_usage(APP / 'data')
     memory = {}
@@ -129,11 +192,15 @@ def collect():
     except Exception:
         checks.append({'label': 'Site HTTP yanıtı', 'state': 'error', 'detail': 'Uygulamaya erişilemiyor'})
     backup = drive_backup_status()
+    try:
+        cpu = cpu_status(APP / 'data/.cpu-history.json', time.time(), read_cpu_counters())
+    except (OSError, ValueError, IndexError):
+        cpu = None
     return {'schema': 1, 'collectedAt': datetime.now(timezone.utc).isoformat(),
             'disk': {'total': disk.total, 'used': disk.used, 'free': disk.free},
             'memory': {'total': memory['MemTotal'], 'available': memory['MemAvailable']},
             'uptimeSeconds': float(Path('/proc/uptime').read_text().split()[0]),
-            'software': software_versions(), 'cpuCount': os.cpu_count(), 'load1': os.getloadavg()[0], 'checks': checks, 'backup': backup}
+            'software': software_versions(), 'cpuCount': os.cpu_count(), 'load1': os.getloadavg()[0], 'load5': os.getloadavg()[1], 'load15': os.getloadavg()[2], 'cpu': cpu, 'checks': checks, 'backup': backup}
 
 def main():
     data = json.dumps(collect(), ensure_ascii=False)
