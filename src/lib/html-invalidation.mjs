@@ -1,3 +1,4 @@
+import {measureSync} from './request-performance.mjs';
 import {htmlRequestPolicy,htmlResponsePolicy} from './html-cache-safety.mjs';
 
 // No HTML storage, provider, timer or request hook. Inject the existing database.
@@ -5,12 +6,12 @@ import {htmlRequestPolicy,htmlResponsePolicy} from './html-cache-safety.mjs';
 export function createHtmlInvalidation(database){
  const select=database.prepare('SELECT * FROM html_invalidation WHERE id=1');
  const tokenValid=token=>token&&/^[a-f0-9]{32}$/.test(token.epoch)&&Number.isSafeInteger(token.generation)&&token.generation>=0;
- const read=()=>{
+ const read=()=>measureSync('generation',()=>{
   if(database.isTransaction)throw new Error('Invalidation requires an autocommit read');
   const row=select.get();
   if(!tokenValid(row)||!Number.isSafeInteger(row.acknowledged)||row.acknowledged<0||row.acknowledged>row.generation)throw new Error('Invalid invalidation state');
   return row;
- };
+ });
  const token=()=>{const row=read();return {epoch:row.epoch,generation:row.generation};};
  const current=expected=>{
   if(!tokenValid(expected))return false;
