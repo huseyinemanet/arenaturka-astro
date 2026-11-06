@@ -45,7 +45,7 @@ services:
       ARENA_HTML_CACHE_WAIT_MS: ${ARENA_HTML_CACHE_WAIT_MS:-1500}
       SITE_ENV: production
       PUBLIC_SITE_URL: https://arenaturka.com
-    mem_limit: 384m
+    mem_limit: 768m
     logging:
       driver: json-file
       options:
