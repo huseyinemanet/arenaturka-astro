@@ -142,7 +142,15 @@ const serverFacts = [
 .hx-iconbtn{--control-height:28px;width:28px!important;height:28px!important;padding:0!important;border-radius:8px!important;color:#5c6058;box-shadow:none!important}
 .hx-iconbtn:hover{color:#141617}
 .hx-software :global([data-slot="empty"]){border-color:transparent!important}
+.hx-software{overflow:hidden;padding-bottom:0}
+.hx-software :global([data-software-updates]){padding:0}
+.hx-software :global([data-software-updates]>.software-updates-note),.hx-software :global([data-software-updates]>.panel-header),.hx-software :global([data-software-updates]>.software-security-alert),.hx-software :global([data-software-updates]>.software-update-status){margin-inline:0}
+.hx-software :global([data-software-updates]>.software-update-status),.hx-software :global([data-software-updates]>.software-security-alert){margin-bottom:20px}
+.hx-software :global([data-software-updates] .table-scroll){margin-inline:-20px;max-width:none;width:calc(100% + 40px)}
+.hx-software :global([data-software-updates] .admin-table th:first-child),.hx-software :global([data-software-updates] .admin-table td:first-child){padding-left:20px}
+.hx-software :global([data-software-updates] .admin-table th:last-child),.hx-software :global([data-software-updates] .admin-table td:last-child){padding-right:20px}
+.hx-software :global([data-software-updates] .admin-table tr:last-child td){border-bottom:0}
 .hx-notes{margin:0;font-size:11px;line-height:1.6}.hx-notes p{margin:8px 0}
 @media(max-width:820px){.hx-meters{grid-template-columns:1fr;gap:16px}.hx-checks,.hx-split{grid-template-columns:1fr}}
-@media(max-width:600px){.hx-hero{padding:18px 16px}.hx-card{padding:16px}.hx-hero-copy strong{font-size:18px}}
+@media(max-width:600px){.hx-hero{padding:18px 16px}.hx-card{padding:16px}.hx-software :global([data-software-updates] .table-scroll){margin-inline:-16px;width:calc(100% + 32px)}.hx-hero-copy strong{font-size:18px}}
 </style>

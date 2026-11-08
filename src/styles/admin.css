@@ -294,6 +294,8 @@
 .admin-surface .members-panel{container:member-list / inline-size}
 .admin-surface .members-table{table-layout:fixed;width:100%;min-width:0}
 .admin-surface .members-table .member-column{width:auto}
+.admin-surface .members-table .email-column{width:240px}
+.admin-surface .members-table .member-email span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .admin-surface .members-table .posts-column{width:80px}
 .admin-surface .members-table .comments-column{width:90px}
 .admin-surface .members-table .date-column{width:130px}
@@ -313,9 +315,10 @@
  .admin-surface .members-table td{display:block;min-width:0;padding:0;border:0}
  .admin-surface .members-table .member-identity{grid-column:1/3;grid-row:1}
  .admin-surface .members-table .member-actions{grid-column:3;grid-row:1;justify-self:end}
- .admin-surface .members-table .member-posts{grid-column:1;grid-row:2}
- .admin-surface .members-table .member-comments{grid-column:2;grid-row:2}
- .admin-surface .members-table .member-date{grid-column:3;grid-row:2}
+ .admin-surface .members-table .member-email{grid-column:1/-1;grid-row:2}
+ .admin-surface .members-table .member-posts{grid-column:1;grid-row:3}
+ .admin-surface .members-table .member-comments{grid-column:2;grid-row:3}
+ .admin-surface .members-table .member-date{grid-column:3;grid-row:3}
  .admin-surface .members-table :is(.member-stat,.member-date){text-align:left;padding-top:10px;border-top:1px solid var(--border);font-size:13px;line-height:1.5;color:#141617;font-variant-numeric:tabular-nums}
  .admin-surface .members-table [data-label]::before{content:attr(data-label);display:block;margin-bottom:2px;font-size:11px;color:var(--muted-foreground);font-weight:400}
  .admin-surface .members-table tbody tr.member-group-heading{display:block;padding:0}
@@ -767,7 +770,7 @@
  .admin-surface .admin-mobile-table .mobile-table-actions>[data-slot="button-group"],.admin-surface .admin-mobile-table .mobile-table-actions>astro-island,.admin-surface .members-table [data-slot="button-group"],.admin-surface .comment-card-foot [data-slot="button-group"]{width:100%;display:flex}
  .admin-surface :is(.admin-mobile-table,.members-table,.comment-card-foot) [data-slot="button-group"]>[data-slot="button"]:not([data-size^="icon"]){flex:1}
  .admin-surface .members-table .member-identity{grid-column:1/-1;grid-row:1}
- .admin-surface .members-table .member-actions{grid-column:1/-1;grid-row:3;width:100%;padding-top:10px;border-top:1px solid var(--border)}
+ .admin-surface .members-table .member-actions{grid-column:1/-1;grid-row:4;width:100%;padding-top:10px;border-top:1px solid var(--border)}
  .admin-surface .members-table tbody tr{grid-template-columns:repeat(3,minmax(0,1fr))}
  .admin-surface .filterbar--filters,.admin-surface .filterbar--search{grid-template-columns:minmax(0,1fr)}
  .admin-surface .filterbar>*{grid-column:1/-1}
