@@ -60,6 +60,16 @@ class ListingTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'Repeated'):
             xbox_listing(SOURCE['url'],SINCE,NOW,get)
 
+    def test_boundary_day_is_read_before_homepage_consistency_check(self):
+        morning=feed(10,'morning').replace(b'00:00:00',b'08:00:00')
+        latest=feed(10,'new').replace(b'00:00:00',b'20:00:00')
+        home=HOME+b'<a href="https://news.xbox.com/en-us/2026/11/10/morning/">Morning</a>'
+        get=Mock(side_effect=[home,latest,morning,feed(9,'older'),latest])
+        result=xbox_listing(SOURCE['url'],NOW-timedelta(hours=12),NOW,get)
+        self.assertTrue(result['window_covered'])
+        self.assertEqual(len(result['pages']),3)
+        self.assertEqual(len(result['items']),1)
+
     def test_snapshot_shift_does_not_complete(self):
         get=Mock(side_effect=[HOME,feed(10,'new'),feed(3,'old'),feed(10,'changed')])
         with self.assertRaisesRegex(ValueError,'changed during'):

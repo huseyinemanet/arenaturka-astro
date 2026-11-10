@@ -61,6 +61,9 @@ def xbox_listing(url, since, now, get, max_pages=8):
         raise ValueError('Homepage feed/article discovery changed; review required')
     all_items, pages, seen, first = [], [], set(), None
     covered = False
+    # Homepage links expose calendar dates, not times. Read the entire boundary
+    # day so an older card from that day cannot look like a missing feed entry.
+    boundary = since.astimezone(timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
     for page in range(1, max_pages + 1):
         target = feed if page == 1 else feed + '?' + urlencode({'paged': page})
         current = entries(get(target), 'news.xbox.com')
@@ -75,7 +78,7 @@ def xbox_listing(url, since, now, get, max_pages=8):
         seen.update(x['url'] for x in current)
         all_items.extend(current)
         pages.append({'url': target, 'entries': current})
-        if datetime.fromisoformat(current[-1]['published_at']) <= since:
+        if datetime.fromisoformat(current[-1]['published_at']) <= boundary:
             covered = True
             break
     # Page shifts can skip entries. A changed first page invalidates this snapshot.
