@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 4,
   "timezone": "Europe/Istanbul",
   "sources": [
     {
@@ -120,8 +120,11 @@
       "role": "primary",
       "access": {
         "preferred": "http_feed_discovery",
-        "fallback": "rendered_browser_after_empty_or_stale_response_only",
-        "require_article_timestamp": true
+        "fallback": "review_listing_failure_without_using_stale_archive",
+        "require_article_timestamp": true,
+        "listing": "xbox_public_feed_pages",
+        "verified_on": "2026-11-11",
+        "reason": "Public homepage advertises RSS; paged=2 and paged=3 verified. HTML archive points at stale recent-news content. Public wp-json API returns 401 and must not be used."
       }
     },
     {

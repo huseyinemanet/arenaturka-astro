@@ -27,3 +27,11 @@ Her olay için 0–2 arasında gerekçeli beş editoryal değerlendirme kaydet: 
 İptal/erteleme, yeni oyun/oynanış, büyük güncelleme, erişimi etkileyen sorunlar, mağaza/platform değişiklikleri ve Türkiye fiyat/erişim haberlerini önemine göre değerlendir. Her kaynak başlığını haber yapma. Haber, analiz, rehber ve doğrulanmamış iddiayı ayır. Özel röportaj/araştırma haberi resmi açıklama olmasa da özgün yayını gerçekten okuyup iddiayı sahibine atfederek işlenebilir. Söylentiyi kesinleşmiş duyuruya dönüştürme; zayıf anonim iddiayı beklet.
 
 Üretim hedefi yok. Koşu başına en fazla 10 yeni ve 3 devam işi işlenir; kalanlar kalıcı kuyrukta sonraki saate kalır. Her işlenen adaya selected/rejected/pending ve gerekçe ver. Bir haberden sonra bırakma; sırf sayı için üretme. Erişim sorunu ve eksik araştırma “haber yok” sayılmaz. Zaman yetmezse bekleyen işleri kalıcı kaydet ve sonraki koşuda güncelliğini yeniden değerlendir.
+
+## Xbox Wire tarihli liste yolu
+
+11 Kasım 2026 doğrulamasında ana sayfanın “Browse the archive” bağlantısı eski `recent-news` içeriğine açıldı; arşivin ilk sayfası 30 Ekim'de kalırken resmi RSS 10 Kasım haberlerini taşıyordu. Arşivi tekrar tekrar açıp yeni haber yok sonucu çıkarma.
+
+`scan` ana sayfada ilan edilen resmi `/en-us/feed/` adresini ve doğrulanmış `?paged=2`, `?paged=3` biçimini kullanır. En fazla 8 sayfayı son başarılı kapsamın iki saat öncesine kadar okur. Tarihler, sayfalar arası sıralama, tekrar eden kayıtlar, ana sayfadaki ilgili bağlantılar ve tarama sonunda ilk sayfanın değişmediği denetlenir. Yalnız sınır gerçekten geçildiyse `listing_verified` ve `window_covered:true` kaydedilir. Bu tarihli liste kanıtıdır; haberlerin tam metni veya editoryal onayı değildir. Seçilen her haberin asıl metnini ve CMS tekrar durumunu ayrıca kontrol et.
+
+Eksik/değişen liste veya sayfa bütçesi tükenmesinde watermark ilerlemez. `listing_incomplete`/hata nedenini kaydet; eski HTML arşivini başarılı yedek sayma. Erişim reddinde yöntem değiştirme. Kamuya açık WP REST keşfi 401 döndü; bu API kullanılmaz. Kaynak engeli diğer uygun haberlerin hazırlanmasını durdurmaz. Politika engelli kaynaklar her raporda ayrı tutulur; bütün internet kaynakları tarandı iddiası kurulmaz.

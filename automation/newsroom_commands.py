@@ -153,6 +153,18 @@ def scan(config, state, cache, now, get=fetch):
             outcomes.append({'source': name, 'status': 'cooldown', 'retry_after': retry})
             continue
         try:
+            if access.get('listing') == 'xbox_public_feed_pages':
+                from newsroom_listing import xbox_listing
+                since = (datetime.fromisoformat(recorded['covered_through'])-timedelta(hours=2)
+                         if recorded.get('covered_through') else now-timedelta(hours=48))
+                listing = xbox_listing(url, since, now, get)
+                for item in listing.pop('items'):
+                    if item['url'] not in seen and item['url'] not in known:
+                        candidates.append({**item, 'source': name, 'fact_verified': False})
+                        seen[item['url']] = now.isoformat()
+                outcomes.append({'source': name, 'status': 'listing_verified' if listing['window_covered']
+                                 else 'listing_incomplete', **listing})
+                continue
             feed_url = source.get('feed_url') or prior.get('feed_url')
             if not feed_url:
                 parser = Links()
@@ -175,11 +187,12 @@ def scan(config, state, cache, now, get=fetch):
                     seen[item['url']] = now.isoformat()
             outcomes.append({'source': name, 'status': 'discovery_only', 'feed_url': feed_url,
                              'dated_items': len(items), 'window_covered': False})
-        except (OSError, ValueError, ET.ParseError) as error:
+        except (OSError, ValueError, TypeError, ET.ParseError) as error:
             # A denial is never followed by a different access method automatically.
             code = getattr(error, 'code', None)
             outcomes.append({'source': name, 'status': 'access_denied' if code in (401,403,451) else 'transient',
-                             'error': type(error).__name__, 'retry_after': (now+timedelta(hours=1)).isoformat()})
+                             'error': type(error).__name__, 'detail': str(error)[:200],
+                             'retry_after': (now+timedelta(hours=1)).isoformat()})
     return {'checked_at': now.isoformat(), 'candidates': candidates, 'sources': outcomes,
             'seen_urls': seen, 'coverage_complete': False}
 
@@ -225,6 +238,15 @@ def discover(room, state, token, now=None, get=fetch):
     room.run('renew', token)
     write_private(cache_path, {'seen_urls': result['seen_urls'], 'queue': list(queue.values()),
                               'sources': {x['source']: x for x in result['sources']}})
+    # Store the dated-list evidence before advancing its source watermark. This
+    # verifies only discovery coverage, never an article's claims/editorial quality.
+    for source in result['sources']:
+        if source['status'] == 'listing_verified':
+            evidence = room.root/'runs'/state['lease']['slot']/'xbox-listing.json'
+            write_private(evidence, source)
+            room.run('source', token, {'source': source['source'], 'status': 'ok',
+                     'artifact': str(evidence), 'window_covered': True,
+                     'covered_through': source['covered_through'], 'reason': source['reason']})
     result.pop('seen_urls')
     result['candidates'] = sorted(queue.values(), key=lambda x: x['published_at'], reverse=True)[:12]
     result['queued_total'] = len(queue)
@@ -238,14 +260,14 @@ def brief(found, plan):
     plan = compact_plan(plan)
     work = plan['resume'] + plan['reconcile'] + plan['new_in_progress']
     attention = [x for x in found['sources'] if x['status'] in
-                 ('discovery_only', 'transient', 'needs_rendered_discovery', 'cooldown')]
+                 ('discovery_only', 'listing_incomplete', 'transient', 'needs_rendered_discovery', 'cooldown')]
     blocked = [x for x in found['sources'] if x['status'] in ('policy_blocked', 'access_denied')]
-    return {'ok': True, 'idle': not found['candidates'] and not work,
+    return {'ok': True, 'idle': not found['candidates'] and not work and not attention,
             'candidates': found['candidates'], 'queued_total': found['queued_total'],
             'resume': plan['resume'], 'reconcile': plan['reconcile'], 'new_in_progress': plan['new_in_progress'],
             'remaining': plan['remaining'], 'waiting_counts': plan['waiting_counts'],
             'sources_needing_attention': [
-                {k: x[k] for k in ('source', 'status', 'error', 'retry_after') if k in x}
+                {k: x[k] for k in ('source', 'status', 'error', 'detail', 'reason', 'retry_after') if k in x}
                 for x in attention],
             'blocked_sources': [{'source': x['source'], 'status': x['status']} for x in blocked],
             'source_status_counts': dict(Counter(x['status'] for x in found['sources']))}

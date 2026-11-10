@@ -166,7 +166,7 @@ class HelpersTests(unittest.TestCase):
             {'source':'denied', 'status':'access_denied'},
             {'source':'policy', 'status':'policy_blocked'}]}
         result = brief(found, self.room.run('plan'))
-        self.assertTrue(result['idle'])  # Preserve quiet, work-free runs.
+        self.assertFalse(result['idle'])  # Unread source windows are work, even without candidates.
         self.assertEqual([x['source'] for x in result['sources_needing_attention']], ['feed', 'retry'])
         self.assertEqual(result['sources_needing_attention'][1]['retry_after'], NOW.isoformat())
         self.assertEqual([x['source'] for x in result['blocked_sources']], ['denied', 'policy'])
