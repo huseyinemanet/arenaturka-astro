@@ -182,9 +182,9 @@ def compact_plan(plan):
         job['read'] = STAGE_DOCS.get(job['next_action'], ['automation/CMS.md'])
     for job in reconcile:
         job['read'] = ['automation/CMS.md']
-    return {'ok': True, 'mode': 'draft_only', 'limits': {'new': 2, 'backlog': 3},
+    return {'ok': True, 'mode': 'draft_only', 'limits': {'new': 10, 'backlog': 3},
             'resume': jobs, 'reconcile': reconcile, 'new_in_progress': new_jobs,
-            'remaining': {'new': max(0, 2-len(new_keys)), 'backlog': available},
+            'remaining': {'new': max(0, 10-len(new_keys)), 'backlog': available},
             'deferred_ready': len(plan['resume']) + len(plan['reconcile']) - len(jobs) - len(reconcile) - len(new_jobs),
             'waiting_counts': dict(Counter(j['blocker'] for j in plan['waiting'])),
             'source_resume': plan['source_resume'], 'source_waiting': plan['source_waiting'],

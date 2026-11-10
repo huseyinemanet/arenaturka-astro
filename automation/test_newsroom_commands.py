@@ -24,8 +24,10 @@ class HelpersTests(unittest.TestCase):
         return self.room.run('record', self.token, {'event_key': key, 'status': 'selected', 'reason': 'verified event', **fields}, now=NOW.timestamp()+1)
 
     def test_new_limit_is_persistent_and_does_not_lose_discovery(self):
-        self.record('a')
-        self.record('b')
+        for i in range(10):
+            self.record(f'new-{i}')
+        plan = compact_plan(self.room.run('plan', now=NOW.timestamp()+2))
+        self.assertEqual(plan['remaining']['new'], 0)
         with self.assertRaisesRegex(ValueError, 'limit'):
             self.record('c')
         self.record('c', status='pending', source_url='https://example.com/c')

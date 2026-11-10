@@ -228,7 +228,7 @@ def discover(room, state, token, now=None, get=fetch):
     result.pop('seen_urls')
     result['candidates'] = sorted(queue.values(), key=lambda x: x['published_at'], reverse=True)[:12]
     result['queued_total'] = len(queue)
-    result['writing_limit'] = 2
+    result['writing_limit'] = 10
     return result
 
 

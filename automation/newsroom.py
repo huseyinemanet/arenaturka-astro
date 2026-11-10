@@ -83,7 +83,7 @@ class Newsroom:
                 evidence = self.root / 'runs' / slot
                 evidence.mkdir(parents=True, exist_ok=True, mode=0o700)
                 return {'ok':True,'status':'started','token':token,'slot':slot,'evidence_dir':str(evidence),
-                        'first_daily_start':first_daily_start,'limits': {'new': 2, 'backlog': 3}}
+                        'first_daily_start':first_daily_start,'limits': {'new': 10, 'backlog': 3}}
             if not lease or not token or token != lease['token'] or lease['expires'] <= stamp:
                 raise ValueError('Missing or expired ownership. Stop all CMS writes.')
             cycle = state['cycles'][lease['slot']]
@@ -97,7 +97,7 @@ class Newsroom:
                     old_keys = cycle.setdefault('backlog_work', [])
                     if key not in new_keys + old_keys:
                         is_new = prior is None or prior.get('created_slot') == lease['slot']
-                        bucket, limit = (new_keys, 2) if is_new else (old_keys, 3)
+                        bucket, limit = (new_keys, 10) if is_new else (old_keys, 3)
                         if len(bucket) >= limit:
                             raise ValueError('Cycle work limit reached; retain remaining work for the next scheduled run.')
                         bucket.append(key)
