@@ -110,7 +110,7 @@
 .gc-candidate { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 12px 0; border-top: 1px solid #ededed; }
 .gc-candidate-name { display: flex; align-items: center; gap: 12px; min-width: 0; }
 .gc-candidate h3, .gc-api h3 { margin: 0; font-size: 13px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
-.gc-candidate-state { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; max-width: 40%; }
+.gc-candidate-state { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 8px; flex: none; max-width: 40%; }
 .admin-surface .gc-candidate .admin-badge { border: 0; white-space: normal; text-align: right; }
 .gc-candidate-state > span:last-child { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--muted-foreground); }
 .gc-candidate-state svg { flex: none; }
@@ -128,7 +128,7 @@
 .admin-surface .gc-api p.gc-api-note { margin-top: 12px; font-size: 11px; }
 @media (max-width: 600px) {
  .gc-candidate { align-items: flex-start; flex-direction: column; gap: 12px; }
- .gc-candidate-state { align-items: flex-start; max-width: 100%; margin-left: 48px; }
+ .gc-candidate-state { justify-content: flex-start; max-width: 100%; margin-left: 48px; }
 }
 
 /* Keep title/description pairs tight without changing shared admin styles. */
