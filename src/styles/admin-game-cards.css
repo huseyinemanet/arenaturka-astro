@@ -164,3 +164,21 @@
 @media (max-width: 600px) {
  .admin-surface .gc-workspace .gc-jobs-body .job-identity { flex-direction: column; align-items: flex-start; gap: 2px; }
 }
+
+/* A single settings surface with aligned descriptions and controls. */
+.admin-surface .gc-settings-grid { display: block; padding: 0; overflow: hidden; }
+.admin-surface .gc-settings-grid .gc-setting-row { display: grid; grid-template-columns: minmax(180px, .85fr) minmax(0, 1.4fr); gap: 28px; padding: 20px; border-bottom: 1px solid var(--admin-card-border); }
+.gc-settings-grid .gc-setting-row:last-child { border-bottom: 0; }
+.gc-setting-intro .admin-section-title { font-size: 16px; line-height: 1.4; margin: 0; }
+.gc-setting-intro p { max-width: 290px; }
+.gc-setting-content { min-width: 0; }
+.admin-surface .gc-setting-content .game-admin-form { margin: 0; gap: 10px; }
+.gc-setting-content .game-admin-form > button { margin-top: 2px; }
+.gc-ai-budget { border-top: 1px solid #ededed; margin-top: 12px; padding-top: 8px; }
+.admin-surface .gc-ai-budget p { font-size: 11px; }
+.gc-setting-content .gc-api-empty { padding-top: 0; }
+.gc-setting-content .gc-api-metrics { margin-top: 0; }
+@media (max-width: 700px) {
+ .admin-surface .gc-settings-grid .gc-setting-row { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 16px; }
+ .gc-setting-intro p { max-width: none; }
+}
