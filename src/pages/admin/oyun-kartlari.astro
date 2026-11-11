@@ -1,5 +1,6 @@
 ---
 import {aiStats} from '../../lib/games/ai-worker.mjs';
+import GameDiscoveryHelp from '../../components/GameDiscoveryHelp';
 import AdminEmpty from '../../components/AdminEmpty.astro';
 import Icon from '../../components/Icon.astro';
 import '../../styles/admin-game-cards.css';
@@ -61,7 +62,7 @@ const recent=db.prepare('SELECT s.*,p.title FROM game_match_state s JOIN posts p
   </>}
   {view==='discovery'&&<section class="panel gc-panel gc-discovery">
    <div class="gc-section-heading"><div><h2 class="admin-section-title">Keşif adayları</h2><p class="admin-section-description">{post?'Seçili haberde bulunan oyun adayları.':'Doğrulama sürecindeki son 100 oyun adayı.'}</p></div><span class="gc-start-icon"><Icon name="search" size={20}/></span></div>
-   <details class="gc-discovery-help"><summary>Yeniden araştırma nasıl çalışır? <Icon name="chevron" size={14}/></summary><p>Tam sonuç bulunamazsa 7, 30, sonra 90 gün; kayıt çakışırsa 30 gün; bağlam reddedilirse 90 gün sonra tekrar araştırılır. Yeni içerik kanıtı veya yönetici isteği beklemeyi kaldırabilir. Saatler Türkiye saatidir.</p></details>
+   <GameDiscoveryHelp client:load/>
    <div class="gc-candidate-list">{candidates.map(r=><article class="gc-candidate"><div class="gc-candidate-name"><span class="gc-start-icon"><Icon name="gamepad" size={18}/></span><div><h3>{r.query}</h3><p>{candidateReasons[String(r.error)]||(r.status==='resolved'?'Oyun ve haber bağlamı doğrulandı.':'Doğrulama sonucu bekleniyor.')}</p></div></div><div class="gc-candidate-state"><span class="admin-badge">{candidateLabels[String(r.status)]||r.status}</span><span><Icon name="clock" size={12}/>{retryTime(r)}</span></div></article>)}{!candidates.length&&<AdminEmpty title="Keşif adayı yok" description={post?'Bu haber için araştırılacak bir oyun adayı bulunmuyor.':'Yeni oyun adayları bulunduğunda burada listelenecek.'} icon="search"/>}</div>
   </section>}
   {view==='settings'&&<div class="panel gc-settings-grid"><section class="gc-panel gc-setting-row"><div class="gc-setting-intro"><h2 class="admin-section-title">Kart görünürlüğü</h2><p>Oyun kartlarının haber sayfalarında gösterilmesini yönet.</p></div><div class="gc-setting-content"> <form method="post" action="/api/game-cards" class="game-admin-form"><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="operation" value="visibility"/><input type="hidden" name="controlVersion" value={stats.runtime.control_version}/><Control tag="label" management class="admin-field-label"><span class="admin-field-label">Kart görünürlüğü</span><Control tag="select" management name="visible"><option value="0" selected={!visible}>Kapalı: yalnız yönetici önizlemesi</option><option value="1" selected={visible}>Açık</option></Control></Control><Control tag="button" type="submit" class="button primary">Görünürlüğü kaydet</Control></form></div>
