@@ -1,0 +1,62 @@
+/* Page-specific layout only. Surfaces, typography, tabs, badges and controls
+   use the same admin primitives as the other management pages. */
+.admin-surface .gc-workspace {
+  display: grid;
+  gap: var(--admin-space, 16px);
+  min-width: 0;
+  padding-bottom: 24px;
+}
+.gc-workspace .page-heading { margin-bottom: 0; }
+.gc-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--admin-space, 16px); }
+.gc-metrics .stat-value { margin: 16px 0 10px; font-variant-numeric: tabular-nums; }
+.gc-navigation { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; border-bottom: 1px solid var(--admin-card-border); }
+.gc-main-grid { display: grid; grid-template-columns: minmax(0, 1fr) 280px; gap: var(--admin-space, 16px); align-items: start; }
+.gc-workspace .gc-panel { padding: var(--admin-card-padding); }
+.gc-workspace .gc-panel p:not(.admin-section-description) { margin: 6px 0 0; font-size: 12px; line-height: 1.6; color: var(--muted-foreground); }
+.gc-section-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 16px; }
+.gc-section-heading h2, .gc-summary h2 { margin: 0; }
+.gc-workspace .game-admin-form { gap: 16px; margin: 20px 0 0; }
+.gc-workspace .game-admin-form label { min-width: 0; }
+.gc-workspace .game-admin-form :is(input, select) { width: 100%; min-width: 0; max-width: 100%; }
+.gc-workspace .game-admin-form button { justify-self: start; }
+.gc-workspace .gc-lookup { grid-template-columns: minmax(0, 1fr) auto; align-items: end; padding-bottom: 16px; border-bottom: 1px solid var(--admin-card-border); }
+.gc-summary dl { margin: 20px 0; display: grid; gap: 14px; }
+.gc-summary dl > div { display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+.gc-summary dt { color: var(--muted-foreground); }
+.gc-summary dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 500; }
+.gc-summary-foot { display: grid; gap: 10px; padding-top: 16px; border-top: 1px solid var(--admin-card-border); color: var(--muted-foreground); }
+.gc-summary-foot > span { display: flex; justify-content: space-between; font-size: 12px; }
+.gc-summary-foot strong { font-weight: 500; }
+.gc-summary-foot small { font-size: 11px; line-height: 1.6; }
+.gc-workspace .gc-recent { padding: var(--admin-card-padding) 0 0; }
+.gc-recent > .gc-section-heading { padding: 0 var(--admin-card-padding); }
+.gc-recent-list > a { display: grid; grid-template-columns: 50px minmax(0, 1fr) 100px 16px; align-items: center; gap: 12px; border-top: 1px solid #ededed; padding: 14px var(--admin-card-padding); }
+.gc-recent-list > a:hover { background: var(--admin-state-hover, #fafafa); }
+.gc-post-id { font: 11px ui-monospace, monospace; color: var(--muted-foreground); }
+.gc-post-title { font-size: 13px; line-height: 1.5; font-weight: 500; overflow-wrap: anywhere; }
+.gc-recent-list > a > svg { color: var(--muted-foreground); }
+.gc-settings-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--admin-space, 16px); align-items: start; }
+.gc-workspace .admin-table { margin: 16px 0; }
+.gc-table-empty { text-align: center !important; padding: 32px var(--admin-card-padding) !important; color: var(--muted-foreground); }
+.gc-discovery .admin-table td:first-child { width: 22%; }
+.gc-discovery .admin-table td:nth-child(2) { width: 20%; }
+.gc-jobs { border-top: 1px solid var(--admin-card-border); }
+.gc-alert { display: flex; gap: 12px; padding: var(--admin-card-padding); border: 1px solid var(--admin-card-border); border-radius: var(--admin-card-radius); font-size: 12px; }
+.gc-alert p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.gc-workspace a:focus-visible { outline: 2px solid var(--ring, #737373); outline-offset: 3px; }
+@media (max-width: 800px) {
+  .gc-main-grid, .gc-settings-grid { grid-template-columns: minmax(0, 1fr); }
+  .gc-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .gc-navigation > .admin-badge { margin-bottom: 12px; }
+  .gc-summary dl { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 24px; }
+}
+@media (max-width: 520px) {
+  .gc-recent-list > a { grid-template-columns: 1fr auto; gap: 8px; }
+  .gc-post-id { display: none; }
+  .gc-post-title { grid-column: 1 / -1; }
+  .gc-recent-list .admin-badge { justify-self: start; }
+  .gc-recent-list > a > svg { justify-self: end; }
+  .gc-workspace .gc-lookup { grid-template-columns: minmax(0, 1fr); }
+  .gc-workspace .gc-lookup button { width: 100%; }
+  .gc-discovery .admin-table td:first-child, .gc-discovery .admin-table td:nth-child(2) { width: auto; }
+}
