@@ -17,7 +17,7 @@ const labels={queued:'Sırada',running:'Çalışıyor',succeeded:'Tamamlandı',f
   <p class="job-phase" data-job-phase role="status">{job.phase}</p>
   <div class="job-progress" data-job-progress-area hidden={!['queued','running'].includes(job.status)}><progress data-job-progress max={Math.max(job.total,1)} value={job.processed} aria-label="İşlem ilerlemesi"/><span class="small muted" data-job-count>{job.total?`${job.processed} / ${job.total}`:'Hazırlanıyor'}</span></div>
   <p class="small" data-job-error hidden={!job.errorCode} role="alert">{job.errorCode?'İşlem tamamlanamadı. Son kaydedilen noktadan yeniden deneyebilirsiniz.':''}</p>
-  <details class="job-details" data-job-disclosure hidden={!(job.result.details?.length||typeof job.result.updatedPosts==='number')}><summary>İşlem ayrıntıları</summary><ul class="small" data-job-details>{(job.result.details||[]).map(detail=><li>{detail}</li>)}{typeof job.result.updatedPosts==='number'&&<li>İçeriği güncellenen haber: {job.result.updatedPosts}</li>}</ul></details>
+  <details class="job-details" open={job.operation==='optimize'} data-job-disclosure hidden={!(job.result.details?.length||typeof job.result.updatedPosts==='number')}><summary>İşlem ayrıntıları</summary><ul class="small" data-job-details>{(job.result.details||[]).map(detail=><li>{detail}</li>)}{typeof job.result.updatedPosts==='number'&&<li>İçeriği güncellenen haber: {job.result.updatedPosts}</li>}</ul></details>
   <form data-job-retry method="post" action={'/api/jobs/'+job.id} hidden={job.status!=='failed'}>
    <Control tag="input" type="hidden" name="csrf" value={Astro.locals.admin.csrf}/>
    <Control tag="button" type="submit" class="button secondary small-button">Yeniden dene</Control>

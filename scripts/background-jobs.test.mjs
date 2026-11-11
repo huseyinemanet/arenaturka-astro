@@ -78,3 +78,33 @@ test('Real worker process resumes a killed job, records heartbeats and leaves pa
  }finally{if(child&&child.exitCode===null&&child.signalCode===null){const exited=once(child,'exit');child.kill('SIGTERM');await exited;}}
  clear();
 });
+
+test('Optimization reports unsupported mode honestly without changing content',async()=>{
+ const before=one('SELECT content FROM posts WHERE id=1').content;
+ const accepted=jobs.enqueue('maintenance','optimize');await drain(accepted.id);
+ const result=jobs.view(jobs.get(accepted.id)).result;
+ assert.equal(result.incrementalVacuum,false);assert.equal(result.reclaimedBytes,0);
+ assert(result.before.bytes>0);assert(result.after.bytes>0);assert.match(result.details.join(' '),/Önceki.*Sonraki.*Geri kazanılan/s);
+ assert.equal(one('SELECT content FROM posts WHERE id=1').content,before);clear();
+});
+test('Incremental optimization reclaims pages and atomically rolls back a failed checkpoint',async()=>{
+ // This is exclusively the disposable test database, never runtime startup.
+ db.exec('PRAGMA auto_vacuum=INCREMENTAL; VACUUM; CREATE TABLE optimization_fixture(id INTEGER PRIMARY KEY, payload BLOB)');
+ for(let i=0;i<250;i++)run('INSERT INTO optimization_fixture VALUES(?,zeroblob(8192))',i);
+ run('DELETE FROM optimization_fixture WHERE id<240');
+ const free=one('PRAGMA freelist_count').freelist_count;assert(free>64);
+ const accepted=jobs.enqueue('maintenance','optimize');
+ await processWorkerTick('unit-worker');await processWorkerTick('unit-worker');
+ const job=jobs.claim('unit-worker'),pages=one('PRAGMA page_count').page_count;
+ db.exec("CREATE TEMP TRIGGER reject_checkpoint BEFORE UPDATE OF checkpoint ON background_jobs BEGIN SELECT RAISE(ABORT,'test rollback'); END");
+ await assert.rejects(runJobChunk(job),/test rollback/);
+ assert.equal(one('PRAGMA page_count').page_count,pages);
+ db.exec('DROP TRIGGER reject_checkpoint');
+ await drain(accepted.id);
+ const result=jobs.view(jobs.get(accepted.id)).result;
+ assert(result.incrementalVacuum);assert(result.reclaimedBytes>0);assert(result.reclaimedBytes<=512*4096);
+ assert.equal(one('SELECT COUNT(*) n FROM optimization_fixture').n,10);
+ assert.equal(one('SELECT length(payload) n FROM optimization_fixture LIMIT 1').n,8192);
+ assert.equal(one('PRAGMA integrity_check').integrity_check,'ok');
+ db.exec('DROP TABLE optimization_fixture');clear();
+});

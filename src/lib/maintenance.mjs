@@ -1,7 +1,7 @@
 import {retryDatabaseWrite} from './database-admission.mjs';
 import {jobs} from './background-jobs.mjs';
 export const maintenanceActions=[
- {id:'optimize',title:'Veritabanını optimize et',description:'Sorgu istatistiklerini yeniler ve desteklenen boş sayfaları küçük adımlarla geri kazanır.',button:'Optimize et'},
+ {id:'optimize',title:'Veritabanını optimize et',description:'Sorgu istatistiklerini kontrol eder, desteklenen boş sayfaları aşamalı geri kazanır. Önceki ve sonraki boyutu, kazanılan alanı gösterir.',button:'Optimize et'},
  {id:'check',title:'Hataları kontrol et',description:'Veritabanı ve kayıt ilişkilerindeki sorunları raporlar; kayıt silmez.',button:'Kontrol et'},
  {id:'rebuild-search',title:'Arama verilerini yeniden oluştur',description:'Haber başlığı ve içeriğine göre arama verilerini yeniler.',button:'Yeniden oluştur'},
  {id:'recount',title:'Toplamları yeniden hesapla',description:'Haber, yorum, üye ve kategori sayılarını yeniden hesaplar.',button:'Yeniden hesapla'},

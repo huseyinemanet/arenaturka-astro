@@ -1,3 +1,4 @@
+import {optimizationSnapshot,optimizationResult} from './database-optimization.mjs';
 import {runGameChunk} from './games/worker.mjs';
 import {runContentTransferChunk} from './content-transfer-worker.mjs';
 import {cleanExpiredTransfers} from './content-transfers.mjs';
@@ -119,12 +120,22 @@ export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=(_job
   const [label,sql]=countRules[c.index];return commit({checkpoint:{...c,index:c.index+1},processed:c.index+1,result:{details:[...job.result.details,label+': '+db.prepare(sql).get().n]}});
  }
  if(c.stage==='optimize'){
-  // Online optimization is bounded. Full VACUUM cannot be chunked and is not
-  // safe to run against interactive writers; existing databases are not rebuilt.
-  if(c.index===0){db.exec('PRAGMA analysis_limit=400; PRAGMA optimize;');return commit({checkpoint:{...c,index:1},processed:1});}
-  const mode=db.prepare('PRAGMA auto_vacuum').get().auto_vacuum;
-  if(mode!==2||c.index>=9)return commit({done:true,phase:'Veritabanı istatistikleri güncellendi',processed:9,result:{incrementalVacuum:mode===2,details:[mode===2?'Desteklenen boş sayfalar aşamalı olarak işlendi.':'Sorgu istatistikleri yenilendi. Dosya sıkıştırması için ayrı bakım gerekir.']}});
-  db.exec('PRAGMA incremental_vacuum(64)');return commit({checkpoint:{...c,index:c.index+1},processed:c.index+1});
+  // Every bounded operation and its measurement/checkpoint share the lease-checked
+  // transaction. A crash or stale worker cannot reclaim unrecorded pages.
+  const changes={checkpoint:{...c,index:c.index+1},processed:c.index+1,result:{...job.result}};
+  return commit(changes,()=>{
+   const before=optimizationSnapshot(db);
+   changes.result.before??=before;
+   if(c.index===0){db.exec('PRAGMA analysis_limit=400; PRAGMA optimize;');return;}
+   if(before.autoVacuum===2&&before.freePages>0&&c.index<9){
+    db.exec('PRAGMA incremental_vacuum(64)');
+    const after=optimizationSnapshot(db);
+    changes.result.reclaimedBytes=(changes.result.reclaimedBytes||0)+Math.max(0,before.bytes-after.bytes);
+    if(after.freePages>0&&c.index<8)return;
+   }
+   changes.done=true;changes.processed=9;changes.phase='Veritabanı optimizasyonu tamamlandı';
+   changes.result=optimizationResult(changes.result,optimizationSnapshot(db));
+  });
  }
  throw new Error('Invalid background checkpoint');
 }

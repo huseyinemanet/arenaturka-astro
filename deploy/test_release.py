@@ -267,6 +267,8 @@ class ReleaseSafetyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / 'data').mkdir()
+            (root / 'deploy').mkdir()
+            (root / 'deploy/enable-incremental-vacuum.py').write_text(Path(__file__).with_name('enable-incremental-vacuum.py').read_text())
             with closing(release.sqlite3.connect(root / 'data/arena.sqlite')) as db, db:
                 db.execute('CREATE TABLE example(id INTEGER)')
             events = []
@@ -278,6 +280,7 @@ class ReleaseSafetyTests(unittest.TestCase):
             def runtime(image, data, **kwargs):
                 with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
                     db.execute('SELECT * FROM migration_marker')
+                    self.assertEqual(db.execute('PRAGMA auto_vacuum').fetchone()[0], 2)
                 events.append(image)
                 if image == 'previous':
                     raise RuntimeError('incompatible previous image')

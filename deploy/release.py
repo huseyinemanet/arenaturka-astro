@@ -9,6 +9,7 @@ import json
 import os
 from pathlib import Path
 import re
+import runpy
 import secrets
 import shutil
 import ssl
@@ -1083,6 +1084,24 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
         else:
             raise RuntimeError('Isolated worker did not complete its job')
         print('PASS separate worker, durable queue and completed job', flush=True)
+        if core_tests:
+            status, _, _ = request(base, '/api/maintenance', {'operation':'optimize','csrf':csrf}, 'https://arenaturka.com', cookie)
+            if status not in (202,303):raise RuntimeError('Optimization enqueue failed')
+            for attempt in range(120):
+                status, _, body=request(base,'/api/jobs?kind=maintenance',cookie=cookie)
+                found=next((j for j in json.loads(body).get('jobs',[]) if j['operation']=='optimize' and int(j['id'])>previous_job),None) if status==200 else None
+                if found and found['status']=='failed':raise RuntimeError('Optimization failed')
+                if found and found['status']=='succeeded':break
+                time.sleep(.25)
+            else:raise RuntimeError('Optimization timeout')
+            result=found['result']
+            if not result.get('incrementalVacuum') or not result.get('before',{}).get('bytes') or not result.get('after',{}).get('bytes') or result.get('reclaimedBytes',-1)<0:
+                raise RuntimeError('Optimization measurements missing')
+            status, _, body=request(base,'/admin/bakim',cookie=cookie)
+            if status!=200 or 'Önceki veritabanı boyutu'.encode() not in body or 'Geri kazanılan alan'.encode() not in body:
+                raise RuntimeError('Optimization results missing from maintenance UI')
+            print('PASS authenticated optimization, real worker and rendered size results',flush=True)
+
         if request(base, '/admin', cookie=cookie)[0] not in (200, 301, 302, 303):
             raise RuntimeError('Authenticated admin check failed')
         if core_tests:
@@ -1130,6 +1149,11 @@ def isolated_verify(image, previous, root):
             source.backup(copy)
             if copy.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
                 raise RuntimeError('Isolated SQLite integrity check failed')
+            maintenance = runpy.run_path(str(root / 'deploy/enable-incremental-vacuum.py'))
+            with closing(sqlite3.connect(':memory:')) as converted:
+                maintenance['convert'](copy, converted)
+                converted.backup(copy)
+            print('PASS incremental storage conversion preserves all values and schema', flush=True)
         os.chmod(data, 0o755)
         os.chown(data, 1000, 1000)
         os.chown(data / 'arena.sqlite', 1000, 1000)

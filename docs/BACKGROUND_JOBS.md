@@ -27,3 +27,31 @@ For local development, run `npm run dev` and `node scripts/background-worker.mjs
 Media version/undo extension: see MEDIA_HISTORY.md. HTTP metadata writes now require a captured alias-aware token and inspect the alias identity/version projection; article scans remain in the worker. Batches persist undo receipts alongside the checkpoint. Undo uses a dedicated checkpoint stage, verifies written entity versions, skips later edits and reports restored/skipped counts. Do not move undo into a request handler or reinterpret it as normal propagation in an older runtime.
 
 Member email delivery runs in its own third process with a separate encrypted outbox, lease and health contract. SMTP credentials never enter web or this content/maintenance worker. Follow MEMBER_MAIL.md for atomic capability submission, queue capacity, retry and release checks.
+
+
+## Incremental storage maintenance
+
+Optimization measures logical SQLite size (`page_count * page_size`, including
+committed WAL pages), not the physical WAL/SHM files. Each bounded vacuum and
+its reclaimed-byte count/checkpoint commit under the job lease in the same
+transaction. A failed checkpoint rolls back the reclamation. Results display
+before/after bytes, the sum reclaimed inside vacuum steps and remaining free
+pages; concurrent writes can make net size change differ from reclaimed bytes.
+At most eight 64-page steps run per click. Result details open automatically.
+
+The initial NONE-to-INCREMENTAL conversion is deliberately not a schema migration
+or a startup/HTTP operation. `sudo python3 deploy/enable-incremental-vacuum.py`
+rehearses on a RAM-only copy. The explicit `--apply` operation holds the deployment
+lock, checks runtime health, stops the container (all three application writers),
+converts a fresh RAM copy, checks integrity/foreign keys and compares every typed
+stored value, schema, migration ledger and sequence before transactional SQLite
+backup into the existing database inode. Implicit SQLite rowids may be renumbered;
+explicit primary keys and all stored columns remain identical. A RAM original is
+kept until database verification and the existing container is restarted on exit.
+Take and verify a fresh independent Mac recovery backup immediately before apply;
+verify full runtime health and HTTPS afterwards. Do not run other database writers
+while the runtime is stopped. No persistent server archive is created.
+
+The release gate converts its isolated live-data copy before running both candidate
+and previous-image tests; full online VACUUM remains prohibited. Existing releases
+continue to use release.py exclusively. Storage conversion does not publish code.
