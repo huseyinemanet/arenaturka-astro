@@ -63,7 +63,7 @@ def fingerprint(root):
 def validate_dockerfiles(root):
     dockerfile = (root / 'Dockerfile').read_text()
     bases = re.findall(r'(?im)^FROM\s+(\S+)', dockerfile)
-    if bases != ['node:24.22.2-bookworm-slim', 'node:24.22.2-bookworm-slim']:
+    if bases != ['node:24.22.3-bookworm-slim', 'node:24.22.3-bookworm-slim']:
         raise RuntimeError('Both stages must start from the official Node base, never a release')
     if (root / 'Dockerfile.release').read_text() != dockerfile:
         raise RuntimeError('Dockerfile.release must match the independent Dockerfile')
@@ -1302,8 +1302,8 @@ def deploy(root, secret):
             raise RuntimeError('Candidate has unexpected layer depth')
         runtime = json.loads(command('docker', 'run', '--rm', image, 'node', '-e',
                                      'console.log(JSON.stringify({node:process.version,sqlite:process.versions.sqlite}))'))
-        if runtime['node'] != 'v24.22.2':
-            raise RuntimeError('Candidate must run patched Node.js v24.22.2')
+        if runtime['node'] != 'v24.22.3':
+            raise RuntimeError('Candidate must run patched Node.js v24.22.3')
         npm_scan = scan_npm_packages(image)
         os_scan = scan_os_packages(image, stage / 'os-security-scan.json')
         migration_summary = isolated_verify(image, previous, root)
