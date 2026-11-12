@@ -2,7 +2,7 @@
 
 ## Kaynak tarama ve gündem
 
-sources.json başlangıç kaynak listesidir. IGN, GameSpot, PC Gamer, Eurogamer, GamesRadar+, VGC ve Gematsu keşif kaynaklarıdır. Resmi geliştirici/yayıncı kanalları, Rockstar Newswire, PlayStation Blog, Xbox Wire, Steam ve ilgili oyunun resmi destek/yama notları doğrulama kaynaklarıdır. Adresler RSS uç noktası değildir; RSS varsa sayfadan keşfet ve doğrula. Erişilemeyen kaynağı erişilmiş sayma; arama veya başka yayın üzerinden keşif yap, kapsam eksikliğini kaydet.
+sources.json başlangıç kaynak listesidir. IGN, GameSpot, PC Gamer, Eurogamer, GamesRadar+, VGC, Gematsu, Kotaku, Rock Paper Shotgun, Shacknews, GamesIndustry.biz, Windows Central Gaming, Siliconera, MP1st, Gameranx, Destructoid, Nintendo Everything, Game Developer ve DualShockers keşif kaynaklarıdır. Resmi geliştirici/yayıncı kanalları, Rockstar Newswire, PlayStation Blog, Xbox Wire, Steam ve ilgili oyunun resmi destek/yama notları doğrulama kaynaklarıdır. Adresler RSS uç noktası değildir; RSS varsa sayfadan keşfet ve doğrula. Bazı kaynakların doğrulanmış akış adresi sources.json içinde ayrıca belirtilir. Erişilemeyen kaynağı erişilmiş sayma; arama veya başka yayın üzerinden keşif yap, kapsam eksikliğini kaydet.
 
 ### Erişim yöntemi ve kapsam denetimi
 

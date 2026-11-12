@@ -1,5 +1,5 @@
 {
-  "version": 4,
+  "version": 5,
   "timezone": "Europe/Istanbul",
   "sources": [
     {
@@ -139,6 +139,54 @@
         "reason": "Reader returned only an image; rendered hub loaded event cards and article dialogs.",
         "notes": "Hub mixes official app announcements and press curators. Verify publisher/app identity; a curator article is secondary reporting, not an official Steam statement."
       }
+    },
+    {
+      "name": "Kotaku", "url": "https://kotaku.com/", "role": "global",
+      "access": {"preferred": "http_feed_discovery", "require_article_timestamp": true}
+    },
+    {
+      "name": "Rock Paper Shotgun", "url": "https://www.rockpapershotgun.com/", "role": "pc",
+      "access": {"preferred": "http_feed_discovery", "require_article_timestamp": true}
+    },
+    {
+      "name": "Shacknews", "url": "https://www.shacknews.com/", "role": "global",
+      "access": {"preferred": "http_feed_discovery", "require_article_timestamp": true}
+    },
+    {
+      "name": "GamesIndustry.biz", "url": "https://www.gamesindustry.biz/", "role": "industry",
+      "access": {"preferred": "http_feed_discovery", "require_article_timestamp": true}
+    },
+    {
+      "name": "Windows Central Gaming", "url": "https://www.windowscentral.com/gaming", "feed_url": "https://www.windowscentral.com/feeds/tag/gaming", "role": "platform",
+      "access": {"preferred": "http_feed_discovery", "require_article_timestamp": true}
+    },
+    {
+      "name": "Siliconera", "url": "https://www.siliconera.com/", "role": "announcements",
+      "access": {"preferred": "http_feed_discovery", "require_article_timestamp": true}
+    },
+    {
+      "name": "MP1st", "url": "https://mp1st.com/", "role": "global",
+      "access": {"preferred": "http_feed_discovery", "require_article_timestamp": true}
+    },
+    {
+      "name": "Gameranx", "url": "https://gameranx.com/", "role": "global",
+      "access": {"preferred": "http_feed_discovery", "require_article_timestamp": true}
+    },
+    {
+      "name": "Destructoid", "url": "https://www.destructoid.com/", "feed_url": "https://www.destructoid.com/feed/", "role": "global",
+      "access": {"preferred": "http_feed_discovery", "require_article_timestamp": true}
+    },
+    {
+      "name": "Nintendo Everything", "url": "https://nintendoeverything.com/", "feed_url": "https://nintendoeverything.com/feed/", "role": "nintendo",
+      "access": {"preferred": "http_feed_discovery", "require_article_timestamp": true}
+    },
+    {
+      "name": "Game Developer", "url": "https://www.gamedeveloper.com/", "feed_url": "https://www.gamedeveloper.com/rss.xml", "role": "industry",
+      "access": {"preferred": "http_feed_discovery", "require_article_timestamp": true}
+    },
+    {
+      "name": "DualShockers", "url": "https://www.dualshockers.com/", "feed_url": "https://www.dualshockers.com/feed/", "role": "global",
+      "access": {"preferred": "http_feed_discovery", "require_article_timestamp": true}
     }
   ],
   "watchlist": [
