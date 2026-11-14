@@ -191,9 +191,16 @@ class HelpersTests(unittest.TestCase):
             {'source':'policy', 'status':'policy_blocked'}]}
         result = brief(found, self.room.run('plan'))
         self.assertFalse(result['idle'])  # Unread source windows are work, even without candidates.
-        self.assertEqual([x['source'] for x in result['sources_needing_attention']], ['feed', 'retry'])
-        self.assertEqual(result['sources_needing_attention'][1]['retry_after'], NOW.isoformat())
+        self.assertEqual([x['source'] for x in result['sources_needing_attention']], ['feed'])
+        self.assertEqual(result['sources_waiting'], [{'source':'retry', 'status':'cooldown', 'retry_after':NOW.isoformat()}])
         self.assertEqual([x['source'] for x in result['blocked_sources']], ['denied', 'policy'])
+
+    def test_cooldown_alone_does_not_keep_cycle_active(self):
+        found = {'candidates': [], 'queued_total': 0, 'sources': [
+            {'source':'retry', 'status':'cooldown', 'retry_after':NOW.isoformat()}]}
+        result = brief(found, self.room.run('plan'))
+        self.assertTrue(result['idle'])
+        self.assertEqual(len(result['sources_waiting']), 1)
 
     def test_report_lists_only_issues_touched_today(self):
         summary = self.room.root/'summary.md'

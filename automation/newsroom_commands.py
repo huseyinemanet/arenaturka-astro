@@ -268,7 +268,8 @@ def brief(found, plan):
     plan = compact_plan(plan)
     work = plan['resume'] + plan['reconcile'] + plan['new_in_progress']
     attention = [x for x in found['sources'] if x['status'] in
-                 ('discovery_only', 'listing_incomplete', 'transient', 'needs_rendered_discovery', 'cooldown')]
+                 ('discovery_only', 'listing_incomplete', 'transient', 'needs_rendered_discovery')]
+    waiting_sources = [x for x in found['sources'] if x['status'] == 'cooldown']
     blocked = [x for x in found['sources'] if x['status'] in ('policy_blocked', 'access_denied')]
     return {'ok': True, 'idle': not found['candidates'] and not work and not attention,
             'candidates': found['candidates'], 'queued_total': found['queued_total'],
@@ -277,6 +278,9 @@ def brief(found, plan):
             'sources_needing_attention': [
                 {k: x[k] for k in ('source', 'status', 'error', 'detail', 'reason', 'retry_after') if k in x}
                 for x in attention],
+            'sources_waiting': [
+                {k: x[k] for k in ('source', 'status', 'retry_after') if k in x}
+                for x in waiting_sources],
             'blocked_sources': [{'source': x['source'], 'status': x['status']} for x in blocked],
             'source_status_counts': dict(Counter(x['status'] for x in found['sources']))}
 
