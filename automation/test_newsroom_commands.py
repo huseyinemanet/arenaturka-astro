@@ -164,6 +164,18 @@ class HelpersTests(unittest.TestCase):
         result = scan({'sources':[source]}, state, {}, NOW, Mock(return_value=b'<html/>'))
         self.assertEqual(result['sources'][0]['status'], 'needs_rendered_discovery')
 
+    def test_recent_rendered_coverage_survives_discovery_failure(self):
+        source = {'name':'one','url':'https://example.com','feed_url':'https://example.com/feed'}
+        state = {'sources': {'one': {'status':'ok', 'checked_at':'2026-10-31T08:50:00+00:00',
+                                    'covered_through':'2026-10-31T08:50:00+00:00'}}}
+        failed = Mock(side_effect=ValueError('Response size limit exceeded'))
+        result = scan({'sources':[source]}, state, {}, NOW, failed)
+        self.assertEqual(result['sources'][0]['status'], 'coverage_current')
+        self.assertEqual(result['sources'][0]['discovery_error'], 'ValueError')
+        state['sources']['one']['checked_at'] = '2026-10-31T07:30:00+00:00'
+        result = scan({'sources':[source]}, state, {}, NOW, failed)
+        self.assertEqual(result['sources'][0]['status'], 'transient')
+
     def test_seen_urls_expire_and_accept_legacy_list(self):
         source = {'name':'one','url':'https://example.com','feed_url':'https://example.com/feed'}
         legacy = scan({'sources':[source]}, {}, {'seen_urls':['https://example.com/story']}, NOW, Mock(return_value=FEED))

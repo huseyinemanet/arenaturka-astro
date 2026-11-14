@@ -198,9 +198,13 @@ def scan(config, state, cache, now, get=fetch):
         except (OSError, ValueError, TypeError, ET.ParseError) as error:
             # A denial is never followed by a different access method automatically.
             code = getattr(error, 'code', None)
-            outcomes.append({'source': name, 'status': 'access_denied' if code in (401,403,451) else 'transient',
-                             'error': type(error).__name__, 'detail': str(error)[:200],
-                             'retry_after': (now+timedelta(hours=1)).isoformat()})
+            if recently_covered:
+                outcomes.append({'source': name, 'status': 'coverage_current',
+                                 'discovery_error': type(error).__name__})
+            else:
+                outcomes.append({'source': name, 'status': 'access_denied' if code in (401,403,451) else 'transient',
+                                 'error': type(error).__name__, 'detail': str(error)[:200],
+                                 'retry_after': (now+timedelta(hours=1)).isoformat()})
     return {'checked_at': now.isoformat(), 'candidates': candidates, 'sources': outcomes,
             'seen_urls': seen, 'coverage_complete': False}
 
