@@ -140,6 +140,30 @@ class HelpersTests(unittest.TestCase):
         state = {'sources': {'one': {'status':'full_text_required'}}}
         self.assertEqual(len(scan({'sources':[source]}, state, {}, NOW, Mock(return_value=FEED))['candidates']), 1)
 
+    def test_recent_rendered_coverage_is_reused_only_without_new_feed_items(self):
+        source = {'name':'one','url':'https://example.com','feed_url':'https://example.com/feed'}
+        record = {'status':'ok', 'checked_at':'2026-10-31T08:50:00+00:00',
+                  'covered_through':'2026-10-31T08:45:00+00:00'}
+        state = {'sources': {'one':record}}
+        result = scan({'sources':[source]}, state, {}, NOW, Mock(return_value=FEED))
+        self.assertEqual(result['sources'][0]['status'], 'coverage_current')
+        record['covered_through'] = '2026-10-31T07:00:00+00:00'
+        result = scan({'sources':[source]}, state, {}, NOW, Mock(return_value=FEED))
+        self.assertEqual(result['sources'][0]['status'], 'discovery_only')
+        record['covered_through'] = '2026-10-31T08:45:00+00:00'
+        record['checked_at'] = '2026-10-31T07:30:00+00:00'
+        result = scan({'sources':[source]}, state, {}, NOW, Mock(return_value=FEED))
+        self.assertEqual(result['sources'][0]['status'], 'discovery_only')
+
+    def test_recent_rendered_coverage_without_feed_expires(self):
+        source = {'name':'one','url':'https://example.com'}
+        state = {'sources': {'one': {'status':'ok', 'checked_at':'2026-10-31T08:50:00+00:00'}}}
+        result = scan({'sources':[source]}, state, {}, NOW, Mock(return_value=b'<html/>'))
+        self.assertEqual(result['sources'][0]['status'], 'coverage_current')
+        state['sources']['one']['checked_at'] = '2026-10-31T07:30:00+00:00'
+        result = scan({'sources':[source]}, state, {}, NOW, Mock(return_value=b'<html/>'))
+        self.assertEqual(result['sources'][0]['status'], 'needs_rendered_discovery')
+
     def test_seen_urls_expire_and_accept_legacy_list(self):
         source = {'name':'one','url':'https://example.com','feed_url':'https://example.com/feed'}
         legacy = scan({'sources':[source]}, {}, {'seen_urls':['https://example.com/story']}, NOW, Mock(return_value=FEED))

@@ -139,6 +139,9 @@ def scan(config, state, cache, now, get=fetch):
     for source in config['sources']:
         name, url = source['name'], source['url']
         access, recorded = source.get('access', {}), state.get('sources', {}).get(name, {})
+        checked = recorded.get('checked_at')
+        recently_covered = (recorded.get('status') == 'ok' and checked and
+                            timedelta(0) <= now - datetime.fromisoformat(checked) < timedelta(hours=1))
         # Only a policy denial stops discovery. full_text_required concerns article
         # bodies, so the list is rescanned once its cooldown passes.
         if access.get('status') == 'policy_blocked' or recorded.get('status') == 'policy_blocked':
@@ -171,7 +174,8 @@ def scan(config, state, cache, now, get=fetch):
                 parser.feed(get(url).decode('utf-8', errors='replace'))
                 feed_url = urllib.parse.urljoin(url, parser.feeds[0]) if parser.feeds else None
             if not feed_url:
-                outcomes.append({'source': name, 'status': 'needs_rendered_discovery'})
+                outcomes.append({'source': name, 'status': 'coverage_current' if recently_covered
+                                 else 'needs_rendered_discovery'})
                 continue
             if urllib.parse.urlsplit(feed_url).netloc != urllib.parse.urlsplit(url).netloc:
                 raise ValueError('Feed origin needs explicit policy review')
@@ -185,7 +189,11 @@ def scan(config, state, cache, now, get=fetch):
                 if item['url'] not in seen and item['url'] not in known:
                     candidates.append({**item, 'source': name, 'fact_verified': False})
                     seen[item['url']] = now.isoformat()
-            outcomes.append({'source': name, 'status': 'discovery_only', 'feed_url': feed_url,
+            covered_through = recorded.get('covered_through')
+            coverage_current = (recently_covered and covered_through and all(
+                datetime.fromisoformat(item['published_at']) <= datetime.fromisoformat(covered_through)
+                for item in items))
+            outcomes.append({'source': name, 'status': 'coverage_current' if coverage_current else 'discovery_only', 'feed_url': feed_url,
                              'dated_items': len(items), 'window_covered': False})
         except (OSError, ValueError, TypeError, ET.ParseError) as error:
             # A denial is never followed by a different access method automatically.
