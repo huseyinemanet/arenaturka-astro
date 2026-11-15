@@ -65,6 +65,7 @@
     {
       "name": "GamesRadar+",
       "url": "https://www.gamesradar.com/",
+      "feed_url": "https://www.gamesradar.com/feeds.xml",
       "role": "global",
       "access": {
         "preferred": "http_feed_discovery",
@@ -107,6 +108,7 @@
     {
       "name": "PlayStation Blog",
       "url": "https://blog.playstation.com/",
+      "feed_url": "https://blog.playstation.com/feed/",
       "role": "primary",
       "access": {
         "preferred": "http_feed_discovery",
@@ -130,6 +132,7 @@
     {
       "name": "Steam News",
       "url": "https://store.steampowered.com/news/",
+      "feed_url": "https://store.steampowered.com/feeds/news/",
       "role": "primary",
       "access": {
         "preferred": "http_feed_discovery",

@@ -188,6 +188,6 @@ def compact_plan(plan):
             'deferred_ready': len(plan['resume']) + len(plan['reconcile']) - len(jobs) - len(reconcile) - len(new_jobs),
             'waiting_counts': dict(Counter(j['blocker'] for j in plan['waiting'])),
             'source_resume': plan['source_resume'], 'source_waiting': plan['source_waiting'],
-            'next': 'scan; process at most two new candidates and the listed continuation jobs',
+            'next': 'scan; evaluate suitable new candidates up to remaining.new and process the listed continuation jobs',
             'read': ['automation/RESEARCH.md'],
             'browser_inventory_must_be_refreshed': True}

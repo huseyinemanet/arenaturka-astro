@@ -207,6 +207,79 @@ class HelpersTests(unittest.TestCase):
         self.assertEqual(result['sources_waiting'], [{'source':'retry', 'status':'cooldown', 'retry_after':NOW.isoformat()}])
         self.assertEqual([x['source'] for x in result['blocked_sources']], ['denied', 'policy'])
 
+    def feed(self, *dates):
+        items = ''.join(f'<item><title>Story {i}</title><link>https://example.com/s{i}</link><pubDate>{d}</pubDate></item>'
+                        for i, d in enumerate(dates))
+        return f'<rss><channel>{items}</channel></rss>'.encode()
+
+    def test_feed_reaching_window_start_is_verified(self):
+        source = {'name':'one','url':'https://example.com','feed_url':'https://example.com/feed'}
+        state = {'sources': {'one': {'status':'ok', 'checked_at':'2026-10-31T06:00:00+00:00',
+                                    'covered_through':'2026-10-31T06:00:00+00:00'}}}
+        # Window starts two hours before the watermark: 04:00.
+        body = self.feed('Sat, 31 Oct 2026 08:00:00 GMT', 'Sat, 31 Oct 2026 03:00:00 GMT')
+        result = scan({'sources':[source]}, state, {}, NOW, Mock(return_value=body))['sources'][0]
+        self.assertEqual(result['status'], 'feed_verified')
+        self.assertTrue(result['window_covered'])
+        self.assertEqual(result['covered_through'], NOW.isoformat())
+        self.assertEqual([x['url'] for x in result['items']], ['https://example.com/s0'])
+
+    def test_short_or_undated_feed_is_not_verified(self):
+        source = {'name':'one','url':'https://example.com','feed_url':'https://example.com/feed'}
+        state = {'sources': {'one': {'status':'ok', 'checked_at':'2026-10-31T06:00:00+00:00',
+                                    'covered_through':'2026-10-31T06:00:00+00:00'}}}
+        for body in (self.feed('Sat, 31 Oct 2026 08:00:00 GMT', 'Sat, 31 Oct 2026 05:00:00 GMT'),
+                     self.feed('Sat, 31 Oct 2026 03:00:00 GMT', 'unknown')):
+            result = scan({'sources':[source]}, state, {}, NOW, Mock(return_value=body))['sources'][0]
+            self.assertEqual(result['status'], 'discovery_only')
+            self.assertFalse(result['window_covered'])
+            self.assertNotIn('covered_through', result)
+
+    def test_old_watermark_needs_only_queue_window(self):
+        source = {'name':'one','url':'https://example.com','feed_url':'https://example.com/feed'}
+        state = {'sources': {'one': {'status':'ok', 'checked_at':'2026-10-20T06:00:00+00:00',
+                                    'covered_through':'2026-10-20T06:00:00+00:00'}}}
+        body = self.feed('Sat, 31 Oct 2026 08:00:00 GMT', 'Tue, 27 Oct 2026 23:00:00 GMT')
+        result = scan({'sources':[source]}, state, {}, NOW, Mock(return_value=body))['sources'][0]
+        self.assertEqual(result['status'], 'feed_verified')
+        self.assertEqual(result['verified_from'], '2026-10-28T09:00:00+00:00')
+
+    def test_discover_records_verified_feed_with_evidence(self):
+        import newsroom_commands
+        from newsroom_commands import discover
+        config = Path(self.tmp.name)/'config'
+        config.mkdir()
+        (config/'sources.json').write_text(json.dumps({'sources':[
+            {'name':'One Feed','url':'https://example.com','feed_url':'https://example.com/feed'}]}))
+        original, newsroom_commands.BASE = newsroom_commands.BASE, config
+        self.addCleanup(setattr, newsroom_commands, 'BASE', original)
+        body = self.feed('Sat, 31 Oct 2026 08:00:00 GMT', 'Thu, 29 Oct 2026 08:00:00 GMT')
+        # discover renews with the real clock, so hold a lease that is live now.
+        token = self.room.run('manual-start', manual_reason='test discovery')['token']
+        state = self.room.run('status')
+        found = discover(self.room, state, token, now=NOW, get=Mock(return_value=body))
+        self.assertEqual(found['sources'][0]['status'], 'feed_verified')
+        self.assertNotIn('items', found['sources'][0])
+        recorded = self.room.run('status')['sources']['One Feed']
+        self.assertEqual(recorded['status'], 'ok')
+        self.assertEqual(recorded['covered_through'], NOW.isoformat())
+        evidence = json.loads(Path(recorded['evidence']['path']).read_text())
+        self.assertEqual(evidence['oldest_entry'], '2026-10-29T08:00:00+00:00')
+        cache = json.loads((self.room.root/'discovery.json').read_text())
+        self.assertNotIn('items', cache['sources']['One Feed'])
+        self.assertFalse(brief(found, self.room.run('plan'))['sources_needing_attention'])
+
+    def test_rendered_only_source_is_reported_but_not_blocking(self):
+        found = {'candidates': [], 'queued_total': 0, 'sources': [
+            {'source':'Rockstar', 'status':'needs_rendered_discovery'}]}
+        result = brief(found, self.room.run('plan'))
+        self.assertTrue(result['idle'])
+        self.assertEqual(result['sources_manual'], ['Rockstar'])
+        self.assertEqual(result['sources_needing_attention'], [])
+
+    def test_compact_plan_does_not_cap_new_work_at_two(self):
+        self.assertNotIn('two', compact_plan(self.room.run('plan'))['next'])
+
     def test_cooldown_alone_does_not_keep_cycle_active(self):
         found = {'candidates': [], 'queued_total': 0, 'sources': [
             {'source':'retry', 'status':'cooldown', 'retry_after':NOW.isoformat()}]}

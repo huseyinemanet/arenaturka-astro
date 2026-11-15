@@ -15,7 +15,9 @@ Otomasyon, ArenaTurka için oyun haberlerini araştırıp CMS'e yalnızca **tasl
 2. **Başlangıç kontrolü (`start`):** Başka bir koşu çalışıyor mu, bu saat zaten tamamlandı mı, saat çizelgenin içinde mi diye bakar. Sonuç `started` değilse hiçbir içerik işi yapmadan biter. Beklemez, tekrar denemez, kilidi zorlamaz.
 3. **Kısa plan (`brief`):** Yarım kalan işleri, haber kuyruğunu ve kaynak taramasını tek çıktıda toplar. Aday, devam işi ve incelenebilir eksik kaynak yoksa (`idle`) koşu hemen tamamlandı olarak kapanır.
 4. **Kaynak tarama:** Tanımlı kaynakların RSS/Atom akışlarını ve izin verilen sayfalarını tarar. Kaynaklar üç gruba ayrılır:
-   - **İncelenmesi gerekenler:** Atlanamaz. Sırayla okunur ve gerçek sonuç kaydedilir.
+   - **Mekanik olarak doğrulananlar:** RSS akışı gerekli zaman aralığının başına kadar uzanıyorsa ve bütün kayıtları tarihliyse Python kaynağı kanıt dosyasıyla "tarandı" olarak kaydeder.
+   - **İncelenmesi gerekenler:** Akışın kanıtlayamadığı aralıklar. Atlanamaz; tarayıcıda okunur ve gerçek sonuç kaydedilir.
+   - **Elle okunanlar:** Makine okunur listesi olmayan kaynaklar (ör. Rockstar Newswire). Kapasite varsa okunur; okunamamaları başarısızlık nedeni değildir.
    - **Bekleyenler:** Kayıtlı yeniden deneme saatine kadar dokunulmaz.
    - **Engelliler:** Erişim ya da politika engeli vardır. Başka araç, feed veya aynayla aşılmaya çalışılmaz. Bir kaynağın engelli olması diğer kaynakları ve haber üretimini durdurmaz.
 5. **Eleme:** Aynı bağlantılar ve eski haberler mekanik olarak elenir. Erişilemeyen kaynak "tarandı" sayılmaz. Aday yokluğu da bütün kaynakların tarandığı anlamına gelmez.
@@ -40,7 +42,7 @@ Otomasyon, ArenaTurka için oyun haberlerini araştırıp CMS'e yalnızca **tasl
 16. **Rapor:** Sonuçlar aynı günün GitHub Issue'suna eklenir. Değişiklik yoksa rapor yeniden yazılmaz ve bildirim üretilmez.
 17. **Bitiş:**
     - Normal durumda koşu tamamlandı olarak kaydedilir.
-    - Teknik bir kesinti ya da incelenebilir eksik kaynak varsa kanıtlar korunur ve koşu başarısız olarak işaretlenir. Hazırlanan taslaklar silinmez.
+    - Teknik bir kesinti ya da incelenebilir eksik kaynak varsa kanıtlar korunur ve koşu, nedeni yazılarak başarısız olarak işaretlenir. Hazırlanan taslaklar silinmez.
     - Aynı saat içinde başarısız kayıt varsa yeni bir döngü başlamaz. Sıradaki tetikleme beklenir.
 
 ## Sınırlar

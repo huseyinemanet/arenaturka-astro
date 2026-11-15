@@ -59,8 +59,15 @@ class NewsroomTests(unittest.TestCase):
         self.assertEqual(state['events']['manual-event']['status'],'pending')
         self.assertEqual(self.room.run('start',now=evening+6)['status'],'outside_schedule')
     def test_failed_cycle_can_resume_and_outside_schedule_cannot_start(self):
-        self.room.run('fail',self.token,now=self.now+1)
+        self.room.run('fail',self.token,now=self.now+1,reason='CMS session expired')
+        failed=[c for c in self.room.run('status')['cycles'].values() if c['status']=='failed']
+        self.assertEqual(failed[0]['reason'],'CMS session expired')
         self.assertEqual(self.room.run('start',now=self.now+2)['status'],'started')
         self.assertEqual(self.room.run('start',now=self.now+8*3600)['status'],'outside_schedule')
+    def test_fail_without_reason_keeps_cycle_running(self):
+        for reason in (None,'  '):
+            with self.assertRaisesRegex(ValueError,'reason'):
+                self.room.run('fail',self.token,now=self.now+1,reason=reason)
+        self.assertEqual(self.room.run('status')['lease']['token'],self.token)
 
 if __name__=='__main__': unittest.main()

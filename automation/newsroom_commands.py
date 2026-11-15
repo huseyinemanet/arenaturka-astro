@@ -94,12 +94,18 @@ class Links(HTMLParser):
             self.in_article = max(0, self.in_article-1)
 
 
-def parse_feed(body, base, since, now):
+def parse_feed(body, base, since, now, stats=None):
+    """Return dated same-origin items in [since, now].
+
+    When given, ``stats`` receives the feed's own reach so coverage can be proved
+    mechanically: ``oldest`` (earliest dated entry) and ``undated`` (entries
+    whose date could not be read, which make the window unprovable)."""
     # ElementTree never loads external entities. Refuse entity/doctype expansion too.
     if b'<!DOCTYPE' in body.upper() or b'<!ENTITY' in body.upper():
         raise ValueError('Feed entity declarations are not accepted')
     root = ET.fromstring(body)
     items = []
+    oldest, undated = None, 0
     entries = root.findall('.//item') + root.findall('{http://www.w3.org/2005/Atom}entry')
     if not entries:
         raise ValueError('No dated feed entries; coverage requires review')
@@ -114,9 +120,14 @@ def parse_feed(body, base, since, now):
                 date = datetime.fromisoformat(raw_date.replace('Z', '+00:00'))
             except ValueError:
                 date = parsedate_to_datetime(raw_date)
-            if date.tzinfo is None or not since <= date <= now:
+            if date.tzinfo is None:
+                undated += 1
+                continue
+            oldest = date if oldest is None or date < oldest else oldest
+            if not since <= date <= now:
                 continue
         except (ValueError, TypeError, OverflowError):
+            undated += 1
             continue
         link = fields.get('link')
         url = urllib.parse.urljoin(base, link.get('href', '') or value('link')) if link is not None else ''
@@ -125,6 +136,8 @@ def parse_feed(body, base, since, now):
             continue
         url = urllib.parse.urlunsplit((parsed.scheme, parsed.netloc, parsed.path, parsed.query, ''))
         items.append({'title': value('title')[:300], 'url': url, 'published_at': date.isoformat()})
+    if stats is not None:
+        stats.update(oldest=oldest, undated=undated)
     return items
 
 
@@ -184,7 +197,8 @@ def scan(config, state, cache, now, get=fetch):
                 # Never look back further than seen URLs are remembered.
                 since = max(datetime.fromisoformat(recorded['covered_through'])-timedelta(hours=2),
                             now-SEEN_TTL+timedelta(hours=1))
-            items = parse_feed(get(feed_url), feed_url, since, now)
+            stats = {}
+            items = parse_feed(get(feed_url), feed_url, since, now, stats)
             for item in items:
                 if item['url'] not in seen and item['url'] not in known:
                     candidates.append({**item, 'source': name, 'fact_verified': False})
@@ -193,8 +207,23 @@ def scan(config, state, cache, now, get=fetch):
             coverage_current = (recently_covered and covered_through and all(
                 datetime.fromisoformat(item['published_at']) <= datetime.fromisoformat(covered_through)
                 for item in items))
-            outcomes.append({'source': name, 'status': 'coverage_current' if coverage_current else 'discovery_only', 'feed_url': feed_url,
-                             'dated_items': len(items), 'window_covered': False})
+            # The feed proves the window when its own oldest dated entry reaches back
+            # to the required start and every entry is dated. Older gaps than the
+            # queue keeps are not news candidates, so the proof never needs them.
+            required = max(since, now-QUEUE_TTL)
+            feed_verified = (stats.get('undated') == 0 and stats.get('oldest') is not None
+                             and stats['oldest'] <= required)
+            status = ('coverage_current' if coverage_current else
+                      'feed_verified' if feed_verified else 'discovery_only')
+            outcome = {'source': name, 'status': status, 'feed_url': feed_url,
+                       'dated_items': len(items), 'window_covered': feed_verified,
+                       'verified_from': required.isoformat(), 'undated_items': stats.get('undated'),
+                       'oldest_entry': stats['oldest'].isoformat() if stats.get('oldest') else None}
+            if feed_verified:
+                outcome.update(covered_through=now.isoformat(), items=items,
+                               reason=f'Feed reaches {outcome["oldest_entry"]}, before the required '
+                                      f'window start {outcome["verified_from"]}; all entries dated.')
+            outcomes.append(outcome)
         except (OSError, ValueError, TypeError, ET.ParseError) as error:
             # A denial is never followed by a different access method automatically.
             code = getattr(error, 'code', None)
@@ -249,16 +278,29 @@ def discover(room, state, token, now=None, get=fetch):
              if url not in known and datetime.fromisoformat(item['published_at']) >= now-QUEUE_TTL}
     room.run('renew', token)
     write_private(cache_path, {'seen_urls': result['seen_urls'], 'queue': list(queue.values()),
-                              'sources': {x['source']: x for x in result['sources']}})
+                              'sources': {x['source']: {k: v for k, v in x.items() if k != 'items'}
+                                          for x in result['sources']}})
     # Store the dated-list evidence before advancing its source watermark. This
     # verifies only discovery coverage, never an article's claims/editorial quality.
     for source in result['sources']:
-        if source['status'] == 'listing_verified':
-            evidence = room.root/'runs'/state['lease']['slot']/'xbox-listing.json'
+        if source['status'] in ('listing_verified', 'feed_verified'):
+            if source['status'] == 'listing_verified':
+                name = 'xbox-listing.json'
+            else:
+                slug = ''.join(c if c.isalnum() else '-' for c in source['source'].lower()).strip('-')
+                name = f'feed-{slug}.json'
+            evidence = room.root/'runs'/state['lease']['slot']/name
             write_private(evidence, source)
-            room.run('source', token, {'source': source['source'], 'status': 'ok',
-                     'artifact': str(evidence), 'window_covered': True,
-                     'covered_through': source['covered_through'], 'reason': source['reason']})
+            source.pop('items', None)
+            try:
+                room.run('source', token, {'source': source['source'], 'status': 'ok',
+                         'artifact': str(evidence), 'window_covered': True,
+                         'covered_through': source['covered_through'], 'reason': source['reason']})
+            except ValueError as error:
+                # Lease loss must stop the run; any other refusal leaves the window unproven.
+                if 'ownership' in str(error):
+                    raise
+                source.update(status='discovery_only', window_covered=False, record_error=str(error)[:200])
     result.pop('seen_urls')
     result['candidates'] = sorted(queue.values(), key=lambda x: x['published_at'], reverse=True)[:12]
     result['queued_total'] = len(queue)
@@ -272,10 +314,14 @@ def brief(found, plan):
     plan = compact_plan(plan)
     work = plan['resume'] + plan['reconcile'] + plan['new_in_progress']
     attention = [x for x in found['sources'] if x['status'] in
-                 ('discovery_only', 'listing_incomplete', 'transient', 'needs_rendered_discovery')]
+                 ('discovery_only', 'listing_incomplete', 'transient')]
+    # Sources without any machine-readable list can only be read in a browser. They
+    # are reported every run but never make a run idle-blocking or a failure.
+    manual = [x for x in found['sources'] if x['status'] == 'needs_rendered_discovery']
     waiting_sources = [x for x in found['sources'] if x['status'] == 'cooldown']
     blocked = [x for x in found['sources'] if x['status'] in ('policy_blocked', 'access_denied')]
     return {'ok': True, 'idle': not found['candidates'] and not work and not attention,
+            'sources_manual': [x['source'] for x in manual],
             'candidates': found['candidates'], 'queued_total': found['queued_total'],
             'resume': plan['resume'], 'reconcile': plan['reconcile'], 'new_in_progress': plan['new_in_progress'],
             'remaining': plan['remaining'], 'waiting_counts': plan['waiting_counts'],

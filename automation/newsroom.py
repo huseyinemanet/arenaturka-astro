@@ -45,7 +45,7 @@ class Newsroom:
             finally:
                 if os.path.exists(tmp): os.unlink(tmp)
 
-    def run(self, action, token=None, event=None, now=None, manual_reason=None):
+    def run(self, action, token=None, event=None, now=None, manual_reason=None, reason=None):
         stamp = time.time() if now is None else now
         date = datetime.fromtimestamp(stamp, ZoneInfo('Europe/Istanbul'))
         slot = date.strftime('%Y-%m-%dT%H')
@@ -115,7 +115,12 @@ class Newsroom:
             elif action in ('complete','fail'):
                 if action == 'complete' and any(e.get('status') in ('save_intent','publish_intent') for e in state['events'].values()):
                     raise ValueError('Reconcile uncertain CMS writes before completing a cycle.')
-                state['cycles'][lease['slot']].update(status='completed' if action=='complete' else 'failed', finished_at=date.isoformat())
+                if action == 'fail' and (not isinstance(reason, str) or not reason.strip()):
+                    raise ValueError('fail requires --reason with the specific technical cause or unread source windows.')
+                outcome = {'status': 'completed' if action=='complete' else 'failed', 'finished_at': date.isoformat()}
+                if action == 'fail':
+                    outcome['reason'] = reason.strip()[:1000]
+                state['cycles'][lease['slot']].update(outcome)
                 state['lease'] = None
             elif action == 'record':
                 if not isinstance(event, dict) or not isinstance(event.get('event_key'), str) or not event['event_key'].strip():
@@ -172,6 +177,7 @@ def main():
     parser.add_argument('action',choices=['start','manual-start','status','plan','backlog','renew','record','checkpoint','source','resources','complete','fail'])
     parser.add_argument('--manual-reason', help='Explicit user instruction for this one manual run; never use from a heartbeat.')
     parser.add_argument('--token')
+    parser.add_argument('--reason', help='Required for fail: the specific technical cause or the unread source windows.')
     parser.add_argument('--event',type=Path)
     parser.add_argument('--full', action='store_true', help='Include unchanged waiting/history details (diagnostics only).')
     args=parser.parse_args()
@@ -179,7 +185,9 @@ def main():
         event=json.loads(args.event.read_text()) if args.event else None
         if args.manual_reason and args.action != 'manual-start':
             raise ValueError('--manual-reason is only valid for manual-start.')
-        result=Newsroom().run(args.action,args.token,event,manual_reason=args.manual_reason)
+        if args.reason and args.action != 'fail':
+            raise ValueError('--reason is only valid for fail.')
+        result=Newsroom().run(args.action,args.token,event,manual_reason=args.manual_reason,reason=args.reason)
         if args.action in ('plan', 'backlog') and not args.full:
             from newsroom_workflow import compact_plan
             result = compact_plan(result)
