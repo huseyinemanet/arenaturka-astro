@@ -216,3 +216,41 @@ class SessionProbeTests(unittest.TestCase):
         plan = self.room.run('plan')
         self.assertEqual(brief(found, plan, {'status': 'expired'})['cms_session'], {'status': 'expired'})
         self.assertEqual(brief(found, plan)['cms_session'], {'status': 'not_checked'})
+
+
+class ImportImageTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.room = Newsroom(self.tmp.name)
+        self.token = self.room.run('manual-start', manual_reason='test import')['token']
+
+    def client(self, status=201, body=None, get=(200, {'ok': True, 'csrf': 'c'})):
+        calls = []
+        class Client:
+            def get(self, **query): return get
+            def import_media(self, payload): calls.append(payload); return status, body
+        return Client(), calls
+
+    def test_import_records_evidence_and_sends_only_url_and_alt(self):
+        from newsroom_draft import import_image
+        item = {'id': 9, 'url': 'https://res.cloudinary.com/dr0lghkx2/image/upload/x.webp', 'alt': 'Kapak'}
+        client, calls = self.client(body={'ok': True, 'existing': False, 'item': item, 'source_url': 'https://cdn.example.com/a.png'})
+        result = import_image(self.room, self.token, 'https://cdn.example.com/a.png', ' Kapak ', client)
+        self.assertEqual((result['ok'], result['media_id']), (True, 9))
+        self.assertEqual(calls, [{'csrf': 'c', 'source_url': 'https://cdn.example.com/a.png', 'alt': 'Kapak'}])
+        self.assertTrue(Path(result['evidence']).is_file())
+
+    def test_refusals_and_missing_endpoint_are_reported(self):
+        from newsroom_draft import import_image
+        client, _ = self.client(400, {'ok': False, 'code': 'blocked_address', 'message': 'x'})
+        self.assertEqual(import_image(self.room, self.token, 'https://10.0.0.1/a.png', 'Alt', client)['code'], 'blocked_address')
+        client, _ = self.client(404, None)
+        with self.assertRaisesRegex(ValueError, 'not deployed'):
+            import_image(self.room, self.token, 'https://cdn.example.com/a.png', 'Alt', client)
+        client, calls = self.client(get=(401, {'ok': False}))
+        with self.assertRaisesRegex(ValueError, 'cms_session_required'):
+            import_image(self.room, self.token, 'https://cdn.example.com/a.png', 'Alt', client)
+        self.assertEqual(calls, [])
+        with self.assertRaisesRegex(ValueError, 'alt'):
+            import_image(self.room, self.token, 'https://cdn.example.com/a.png', ' ', client)

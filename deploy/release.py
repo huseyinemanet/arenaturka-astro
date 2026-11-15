@@ -455,6 +455,38 @@ def verify_newsroom_drafts(base, data, cookie, csrf):
     print('PASS HTTP newsroom draft-only creation, idempotent retry, conflicts and publication refusal', flush=True)
 
 
+def newsroom_media_request(base, cookie, fields, origin='https://arenaturka.com'):
+    body = json.dumps(fields).encode()
+    status, _, raw = request(base, '/api/newsroom/media', body, origin, cookie, {'Content-Type': 'application/json'})
+    try:
+        return status, json.loads(raw)
+    except ValueError:
+        return status, {}
+
+
+def verify_newsroom_media(base, data, cookie, csrf):
+    """The image import must refuse private and non-HTTPS targets without any network access."""
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        before = db.execute('SELECT count(*) FROM media').fetchone()[0]
+    alt = 'Release image import gate'
+    for target, code in (('https://127.0.0.1/x.png', 'blocked_address'), ('https://169.254.169.254/latest/meta-data', 'blocked_address'),
+                         ('https://[::1]/x.png', 'blocked_address'), ('http://example.com/x.png', 'invalid_url')):
+        status, body = newsroom_media_request(base, cookie, {'csrf': csrf, 'source_url': target, 'alt': alt})
+        if status != 400 or body.get('code') != code:
+            raise RuntimeError('Newsroom image import accepted a private or non-HTTPS address: ' + target)
+    if newsroom_media_request(base, cookie, {'csrf': 'invalid', 'source_url': 'https://example.com/x.png', 'alt': alt})[0] != 403:
+        raise RuntimeError('Newsroom image import accepted an invalid CSRF token')
+    if newsroom_media_request(base, cookie, {'csrf': csrf, 'source_url': 'https://example.com/x.png', 'alt': alt}, 'https://foreign.invalid')[0] != 403:
+        raise RuntimeError('Newsroom image import accepted a foreign origin')
+    if newsroom_media_request(base, cookie, {'csrf': csrf, 'source_url': 'https://example.com/x.png', 'alt': alt, 'status': 'published'})[0] != 400:
+        raise RuntimeError('Newsroom image import accepted unknown fields')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        after = db.execute('SELECT count(*) FROM media').fetchone()[0]
+    if after != before:
+        raise RuntimeError('Newsroom image import refusals changed the media library')
+    print('PASS HTTP newsroom image import refuses private targets, foreign origins and invalid CSRF', flush=True)
+
+
 def html_generation(data):
     with closing(sqlite3.connect('file:' + str(data / 'arena.sqlite') + '?mode=ro', uri=True)) as db:
         row = db.execute('SELECT epoch,generation FROM html_invalidation WHERE id=1').fetchone()
@@ -1213,6 +1245,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=Fal
             fixtures = verify_editor_conflicts(base, data, cookie, csrf)
             require_html_invalidation(data, html_before)
             verify_newsroom_drafts(base, data, cookie, csrf)
+            verify_newsroom_media(base, data, cookie, csrf)
             verify_comment_moderation(base, data, cookie, csrf)
             verify_cache_invalidation(base, data, cookie, csrf)
             verify_albums(base, data, cookie, csrf, fixtures)

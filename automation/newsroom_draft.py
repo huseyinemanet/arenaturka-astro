@@ -17,6 +17,7 @@ import urllib.request
 
 SITE = 'https://arenaturka.com'
 ENDPOINT = '/api/newsroom/drafts'
+MEDIA_ENDPOINT = '/api/newsroom/media'
 UA = 'ArenaTurkaNewsroom/1.0 (+https://arenaturka.com/iletisim)'
 FIELDS = {'title', 'slug', 'content', 'excerpt', 'category_id', 'author_id', 'cover', 'tag_ids', 'new_tags'}
 RESPONSE_LIMIT = 4 * 1024 * 1024
@@ -40,13 +41,13 @@ class CmsClient:
         self.cookie, self.base = cookie, base
         self.opener = opener or urllib.request.build_opener(NoRedirect)
 
-    def call(self, method, query='', payload=None):
+    def call(self, method, query='', payload=None, endpoint=ENDPOINT):
         headers = {'User-Agent': UA, 'Cookie': self.cookie, 'Accept': 'application/json'}
         data = None
         if payload is not None:
             headers.update({'Origin': self.base, 'Content-Type': 'application/json'})
             data = json.dumps(payload, ensure_ascii=False).encode()
-        req = urllib.request.Request(self.base + ENDPOINT + query, data=data, headers=headers, method=method)
+        req = urllib.request.Request(self.base + endpoint + query, data=data, headers=headers, method=method)
         try:
             response = self.opener.open(req, timeout=30)
         except urllib.error.HTTPError as error:
@@ -70,6 +71,10 @@ class CmsClient:
             return self.call('POST', payload=payload)
         except (OSError, ValueError) as error:
             raise Uncertain(type(error).__name__) from error
+
+    def import_media(self, payload):
+        # Content-addressed on the server, so a retry after a lost answer is safe.
+        return self.call('POST', payload=payload, endpoint=MEDIA_ENDPOINT)
 
 
 def write_evidence(room, slot, key, name, data):
@@ -192,6 +197,32 @@ def session_cookie(room, environ=os.environ):
     if name not in ('arena_member', 'arena_admin') or not re.fullmatch(r'[0-9a-f]{64}', token):
         raise ValueError('cms-cookie must hold one arena_member= or arena_admin= value of 64 hex characters')
     return value
+
+
+def import_image(room, token, source_url, alt, client):
+    """Import one publisher image into the media library; writes no post."""
+    if not isinstance(alt, str) or not alt.strip():
+        raise ValueError('A specific alt text is required.')
+    room.run('renew', token)
+    status, found = client.get()
+    if status == 401:
+        raise ValueError('cms_session_required: renew the CMS session/elevation at /admin/dogrula')
+    if status != 200 or not isinstance(found, dict) or not found.get('csrf'):
+        raise ValueError('CMS endpoint unavailable (HTTP %s); no import attempted' % status)
+    status, body = client.import_media({'csrf': found['csrf'], 'source_url': source_url, 'alt': alt.strip()})
+    room.run('renew', token)
+    if status == 404 and not isinstance(body, dict):
+        raise ValueError('Image import endpoint is not deployed; use the media library upload dialog.')
+    if status not in (200, 201) or not isinstance(body, dict) or not body.get('ok'):
+        code = body.get('code') if isinstance(body, dict) else None
+        return {'ok': False, 'http_status': status, 'code': code,
+                'message': body.get('message') if isinstance(body, dict) else None}
+    slot = room.run('status')['lease']['slot']
+    item = body['item']
+    evidence = write_evidence(room, slot, source_url, 'media-import',
+                              {'source_url': source_url, 'fetched_url': body.get('source_url'), 'item': item,
+                               'existing': body.get('existing'), 'http_status': status})
+    return {'ok': True, 'media_id': item['id'], 'url': item['url'], 'existing': body.get('existing'), 'evidence': evidence}
 
 
 def session_status(room, client_factory=CmsClient, environ=os.environ):

@@ -463,6 +463,23 @@ class ReleaseSafetyTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, 'accepted a publication request'):
                     release.verify_newsroom_drafts('http://candidate', data, 'cookie', 'csrf')
 
+    def test_newsroom_media_gate_fails_when_a_private_target_is_accepted(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE media(id INTEGER PRIMARY KEY)')
+            with patch.object(release, 'newsroom_media_request', return_value=(201, {'ok': True})):
+                with self.assertRaisesRegex(RuntimeError, 'private or non-HTTPS'):
+                    release.verify_newsroom_media('http://candidate', data, 'cookie', 'csrf')
+            def respond(base, cookie, fields, origin='https://arenaturka.com'):
+                if fields['csrf'] != 'csrf' or origin != 'https://arenaturka.com':
+                    return 403, {}
+                if 'status' in fields:
+                    return 400, {'code': 'invalid'}
+                return 400, {'code': 'invalid_url' if fields['source_url'].startswith('http:') else 'blocked_address'}
+            with patch.object(release, 'newsroom_media_request', side_effect=respond):
+                release.verify_newsroom_media('http://candidate', data, 'cookie', 'csrf')
+
     def test_previous_content_write_supplies_captured_version_to_newer_previous_images(self):
         with tempfile.TemporaryDirectory() as temporary:
             data = Path(temporary)

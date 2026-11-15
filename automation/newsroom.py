@@ -198,6 +198,19 @@ def main():
         result = session_status(Newsroom())
         print(json.dumps({'ok': result['status'] == 'ok', 'cms_session': result}, ensure_ascii=False, indent=2))
         return 0 if result['status'] == 'ok' else 1
+    if len(sys.argv) > 1 and sys.argv[1] == 'import-image':
+        from newsroom_draft import import_image, CmsClient, session_cookie
+        parser = argparse.ArgumentParser(description='Import one publisher image into the media library (no post changes).')
+        parser.add_argument('action'); parser.add_argument('source_url')
+        parser.add_argument('--alt', required=True); parser.add_argument('--token', required=True)
+        args = parser.parse_args()
+        try:
+            room = Newsroom()
+            result = import_image(room, args.token, args.source_url, args.alt, CmsClient(session_cookie(room)))
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            result = {'ok': False, 'error': str(error)}
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result.get('ok') else 1
     if len(sys.argv) > 1 and sys.argv[1] == 'save-draft':
         from newsroom_draft import main as save_draft
         return save_draft(sys.argv[1:])
