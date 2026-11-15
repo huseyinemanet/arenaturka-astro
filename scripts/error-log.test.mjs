@@ -37,8 +37,14 @@ test('error lifecycle: safe context, filters, pagination, bounded deletion and r
  db.exec('BEGIN');for(let i=0;i<5010;i++)insert.run(Math.floor(Date.now()/1000));db.exec('COMMIT');
  recordError({request,message:'Bounded'});await flushErrorLogs();assert.equal(listErrors().total,5000);
 });
-test('Missing-page traffic does not compete with actionable error diagnostics',async()=>{
+test('Missing-page and rate-limited traffic do not compete with actionable error diagnostics',async()=>{
  const before=errorLogStatus(),context={request,locals:{}};
+ for(let i=0;i<50;i++){
+  const response=await withErrorLogging(context,async()=>new Response('limited',{status:429}));
+  assert.equal(response.status,429);assert(response.headers.get('X-Request-ID'));
+ }
+ assert.equal(errorLogStatus().ignoredRateLimited-before.ignoredRateLimited,50);
+ assert.deepEqual(errorLogStatus().counts,before.counts);
  for(let i=0;i<200;i++){
   const response=await withErrorLogging(context,async()=>new Response('missing',{status:404}));
   assert.equal(response.status,404);assert(response.headers.get('X-Request-ID'));
@@ -46,7 +52,7 @@ test('Missing-page traffic does not compete with actionable error diagnostics',a
  const after=errorLogStatus();
  assert.equal(after.ignoredNotFound-before.ignoredNotFound,200);
  assert.deepEqual(after.counts,before.counts);
- for(const status of [403,429,500]){
+ for(const status of [401,403,500]){
   const response=await withErrorLogging(context,async()=>new Response('failure',{status}));
   await flushErrorLogs();
   assert.equal(one('SELECT status FROM error_logs WHERE request_id=?',response.headers.get('X-Request-ID')).status,status);

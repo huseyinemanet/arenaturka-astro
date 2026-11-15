@@ -3,8 +3,8 @@ import {randomUUID} from 'node:crypto';
 import {db,all,one,run} from './db.mjs';
 import {createDatabaseAdmission,databaseFailure} from './database-admission.mjs';
 const errorWrites=createDatabaseAdmission({capacity:128,timeoutMs:1000,maxAttempts:12}),pending=new Set();
-let ignoredNotFound=0,lastFailure=null;
-export const errorLogStatus=()=>({...errorWrites.status(),ignoredNotFound,lastFailure:lastFailure?{...lastFailure}:null});
+let ignoredNotFound=0,ignoredRateLimited=0,lastFailure=null;
+export const errorLogStatus=()=>({...errorWrites.status(),ignoredNotFound,ignoredRateLimited,lastFailure:lastFailure?{...lastFailure}:null});
 function recordWriteFailure(error){
  const reason=error?.code==='DATABASE_BUSY'?'capacity':error?.code==='DATABASE_TIMEOUT'?'timeout':error?.code==='DATABASE_ABORTED'?'cancelled':'write';
  // Numeric SQLite primary codes only: never retain SQL, messages or payloads.
@@ -73,7 +73,10 @@ export async function withErrorLogging(context,operation){
  }
  // Expected missing pages already appear in proxy access logs. Do not let
  // crawlers consume the diagnostic queue reserved for actionable failures.
+ // Rate-limit rejections (bot probing) are counted only in RAM for the same
+ // reason; proxy access logs keep the per-request evidence.
  if(response.status===404)ignoredNotFound++;
+ else if(response.status===429)ignoredRateLimited++;
  else if(response.status>=400)recordError({request:context.request,admin:context.locals.admin,member:context.locals.member,status:response.status,message:errorStatusMessage(response.status),ip:context.request.headers.get('x-real-ip')||'',requestId});
  response.headers.set('X-Request-ID',requestId);
  return response;
