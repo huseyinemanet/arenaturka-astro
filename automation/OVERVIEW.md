@@ -11,7 +11,7 @@ Otomasyon, ArenaTurka için oyun haberlerini araştırıp CMS'e yalnızca **tasl
 
 ## Akış
 
-1. **Tetikleme:** Her gün 11.00–17.00 arasında saat başı çalışır (İstanbul saati). Bilgisayar ya da uygulama kapalıysa tam saat garantisi yoktur.
+1. **Tetikleme:** Her gün 11.00–17.00 arasında saat başı macOS launchd ajanı çalıştırır (İstanbul saati); Codex açık olmak zorunda değildir. Mac kapalı ya da uykudaysa koşu, Mac uyandığında bir kez yapılır. Model (Claude Code) yalnızca gerçekten iş varsa çağrılır.
 2. **Başlangıç kontrolü (`start`):** Başka bir koşu çalışıyor mu, bu saat zaten tamamlandı mı, saat çizelgenin içinde mi diye bakar. Sonuç `started` değilse hiçbir içerik işi yapmadan biter. Beklemez, tekrar denemez, kilidi zorlamaz.
 3. **Kısa plan (`brief`):** Yarım kalan işleri, haber kuyruğunu ve kaynak taramasını tek çıktıda toplar. Aday, devam işi ve incelenebilir eksik kaynak yoksa (`idle`) koşu hemen tamamlandı olarak kapanır.
 4. **Kaynak tarama:** Tanımlı kaynakların RSS/Atom akışlarını ve izin verilen sayfalarını tarar. Kaynaklar üç gruba ayrılır:

@@ -298,3 +298,43 @@ class HelpersTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class HeadlessHelperTests(unittest.TestCase):
+    CONFIG = {'sources': [{'name': 'Blocked', 'url': 'https://www.blocked.example/', 'access': {'status': 'policy_blocked'}},
+                          {'name': 'Open', 'url': 'https://open.example/'}]}
+
+    def test_read_article_refuses_policy_blocked_sources_without_fetching(self):
+        from newsroom_commands import read_article
+        get = Mock(side_effect=AssertionError('Must not fetch'))
+        result = read_article('https://blocked.example/story', self.CONFIG, {}, get)
+        self.assertEqual((result['ok'], result['status']), (False, 'policy_blocked'))
+        recorded = {'sources': {'Open': {'status': 'policy_blocked'}}}
+        self.assertFalse(read_article('https://open.example/a', self.CONFIG, recorded, get)['ok'])
+        get.assert_not_called()
+
+    def test_read_article_keeps_body_and_metadata_not_navigation(self):
+        from newsroom_commands import read_article
+        page = (b'<html><head><meta property="article:published_time" content="2026-11-15T10:00:00Z"></head><body>'
+                b'<nav><p>Menu</p></nav><article><h1>Title</h1><p>First fact.</p><script>x()</script><p>Second.</p></article>'
+                b'<footer><p>Footer</p></footer></body></html>')
+        result = read_article('https://open.example/a', self.CONFIG, {}, Mock(return_value=page))
+        self.assertTrue(result['ok'])
+        self.assertEqual(result['meta']['article:published_time'], '2026-11-15T10:00:00Z')
+        self.assertEqual(result['text'], 'Title\nFirst fact.\nSecond.')
+
+    def test_verify_preview_checks_rendered_draft(self):
+        from newsroom_commands import verify_preview
+        draft = {'status': 'draft', 'title': "Oyun & Haber", 'preview': '/oyun?preview=1',
+                 'cover': 'https://res.cloudinary.com/dr0lghkx2/image/upload/v1/arenaturka/astro/abc123.webp'}
+        client = Mock(); client.get.return_value = (200, {'ok': True, 'draft': draft})
+        page = ('<meta name="viewport" content="width=device-width"><meta name="robots" content="noindex,nofollow">'
+                '<img data-image-role="hero" src="https://res.cloudinary.com/x/abc123.webp"><h1>Oyun &amp; Haber</h1><p>a</p><p>b</p><p>c</p>').encode()
+        get = Mock(return_value=page)
+        result = verify_preview(7, client, get, 'arena_admin=x')
+        self.assertTrue(result['ok'], result)
+        get.assert_called_once_with('https://arenaturka.com/oyun?preview=1', 'arena_admin=x')
+        wrong = verify_preview(7, client, Mock(return_value=page.replace(b'abc123', b'other')), 'c')
+        self.assertFalse(wrong['ok']); self.assertFalse(wrong['checks']['hero_is_saved_cover'])
+        client.get.return_value = (401, {'ok': False})
+        self.assertEqual(verify_preview(7, client, get, 'c')['status'], 'draft_unavailable')

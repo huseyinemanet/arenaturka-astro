@@ -1,5 +1,9 @@
 # ArenaTurka otomasyon runbook
 
+## macOS çalıştırıcısı (Codex gerekmez)
+
+`automation/install-macos.sh install` bir launchd ajanı (`com.arenaturka.newsroom`) kurar; 11.00–17.00 arasında saat başı `automation/scheduled-run.sh` çalışır. Betik model olmadan `start`, oturum kontrolü ve `brief` yapar: iş yoksa `complete`, oturum yoksa `fail` ile biter ve macOS bildirimi gösterir. Yalnız iş varsa Claude Code başsız (`claude -p`, `automation/PROMPT-headless.txt`) çağrılır; araçlar `newsroom.py` komutları ve `.editorial/` yazımıyla sınırlıdır, git/ssh/web araçları kapalıdır, süre 40 dakikayla sınırlanır ve koşu kapatılmadan biterse betik `fail` kaydeder. Başsız koşuda tarayıcı yoktur: metin `read-article`, görsel `import-image`, önizleme `verify-preview` + `verify-anon` ile yapılır. Günlükler `.editorial/scheduled/` altındadır; `install-macos.sh status|run-now|uninstall`. Codex görevi kapatılmalıdır; kilit aynı anda iki koşuyu engeller.
+
 ## Başlat ve sınırı koru
 
 Çalışma alanı `/Users/huseyinemanet/Documents/ChatGPT/arenaturka-wordpress/astro-cms`. Tek mevcut Codex görevi Europe/Istanbul saatinde her gün 11.00, 12.00, 13.00, 14.00, 15.00, 16.00 ve 17.00'de tetiklenir. Etkinlik durumunu kendiliğinden değiştirme. Bilgisayar/app açık değilse tam saat garantisi yoktur.
