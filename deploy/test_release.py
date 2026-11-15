@@ -180,12 +180,58 @@ class ReleaseSafetyTests(unittest.TestCase):
         root = Path(__file__).resolve().parent.parent
         with tempfile.TemporaryDirectory() as temporary:
             copy = Path(temporary)
-            old = (root / 'Dockerfile').read_text().replace('RUN npm run verify:release',
-                                                          'RUN npm run build:production')
+            gate = 'ARG RUN_RELEASE_GATES=1\nRUN if [ "$RUN_RELEASE_GATES" = "1" ]; then npm run verify:release; \\\n    else DATA_DIR="$(mktemp -d)" npm run build:production; fi\n'
+            text = (root / 'Dockerfile').read_text()
+            self.assertIn(gate, text)
+            old = text.replace(gate, 'RUN npm run build:production\n')
             for name in ('Dockerfile', 'Dockerfile.release'):
                 (copy / name).write_text(old)
             with self.assertRaisesRegex(RuntimeError, 'full release gates'):
                 release.validate_dockerfiles(copy)
+
+    def attested_repo(self, temporary, mutate=None, key_name='key'):
+        import subprocess, json, hashlib
+        root = Path(temporary) / 'repo'; root.mkdir()
+        git = lambda *a: subprocess.run(['git', '-C', str(root), *a], check=True, text=True, capture_output=True).stdout.strip()
+        git('init', '-q'); git('config', 'user.email', 't@example.invalid'); git('config', 'user.name', 't')
+        (root / 'a.txt').write_text('x'); git('add', '.'); git('commit', '-qm', 'c')
+        commit = git('rev-parse', 'HEAD')
+        keydir = Path(temporary)
+        for name in ('key', 'other'):
+            subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(keydir / name)], check=True)
+        fingerprint = {'a.txt': 'h'}
+        info = {'version': 1, 'commit': commit, 'node': 'v24.22.3', 'gates': release.ATTEST_GATES,
+                'source_sha256': hashlib.sha256(json.dumps(fingerprint, sort_keys=True, separators=(',', ':')).encode()).hexdigest()}
+        if mutate: mutate(info)
+        payload = json.dumps(info, sort_keys=True, separators=(',', ':'))
+        message = keydir / 'payload.json'; message.write_text(payload)
+        subprocess.run(['ssh-keygen', '-Y', 'sign', '-q', '-f', str(keydir / key_name), '-n', release.ATTEST_NAMESPACE, str(message)], check=True)
+        git('notes', '--ref', release.ATTEST_NOTES, 'add', '-m', json.dumps({'payload': payload, 'signature': (keydir / 'payload.json.sig').read_text()}), commit)
+        signers = keydir / 'signers'
+        signers.write_text('%s namespaces="%s" %s' % (release.ATTEST_PRINCIPAL, release.ATTEST_NAMESPACE, (keydir / 'key.pub').read_text()))
+        signers.chmod(0o644)
+        return root, commit, fingerprint, signers
+
+    def test_attestation_accepts_only_a_trusted_signature_for_the_exact_source(self):
+        import shutil, os
+        if not shutil.which('ssh-keygen'):
+            self.skipTest('ssh-keygen required')
+        check = lambda r, c, f, s: release.verify_attestation(r, c, f, s, owner_uid=os.getuid())
+        with tempfile.TemporaryDirectory() as temporary:
+            root, commit, fingerprint, signers = self.attested_repo(temporary)
+            self.assertIsNone(check(root, commit, fingerprint, signers))
+            self.assertRegex(check(root, commit, {'a.txt': 'changed'}, signers), 'source differs')
+            self.assertRegex(check(root, commit, fingerprint, Path(temporary) / 'missing'), 'no signer file')
+            signers.chmod(0o666)
+            self.assertRegex(check(root, commit, fingerprint, signers), 'writable')
+        with tempfile.TemporaryDirectory() as temporary:
+            root, commit, fingerprint, signers = self.attested_repo(temporary, key_name='other')
+            self.assertRegex(check(root, commit, fingerprint, signers), 'not trusted')
+        for field, value, text in (('node', 'v26.0.0', 'Node.js'), ('gates', ['test'], 'every required gate'),
+                                   ('commit', 'f' * 40, 'another commit')):
+            with tempfile.TemporaryDirectory() as temporary:
+                root, commit, fingerprint, signers = self.attested_repo(temporary, mutate=lambda i: i.update({field: value}))
+                self.assertRegex(check(root, commit, fingerprint, signers), text)
 
     def test_runtime_image_rejects_extra_environment_or_shell_content(self):
         with tempfile.TemporaryDirectory() as temporary:

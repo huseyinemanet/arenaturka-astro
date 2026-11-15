@@ -11,7 +11,9 @@ COPY astro.config.mjs tsconfig.json ./
 COPY src ./src
 COPY public ./public
 COPY scripts ./scripts
-RUN npm run verify:release
+ARG RUN_RELEASE_GATES=1
+RUN if [ "$RUN_RELEASE_GATES" = "1" ]; then npm run verify:release; \
+    else DATA_DIR="$(mktemp -d)" npm run build:production; fi
 FROM node:24.22.3-bookworm-slim
 LABEL ai.arenaturka.application="astro"
 WORKDIR /app

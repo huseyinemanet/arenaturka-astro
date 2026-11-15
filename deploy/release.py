@@ -26,6 +26,12 @@ ROOT = Path('/opt/arenaturka-astro')
 REPOSITORY = 'arenaturka-astro-web'
 CONTAINER = 'arenaturka-astro-web-1'
 OWNER = 'ai.arenaturka.application=astro'
+# Root-owned trust anchor for release attestations (never inside the repository).
+ATTEST_SIGNERS = Path('/etc/arenaturka/release-signers')
+ATTEST_NAMESPACE = 'arenaturka-release'
+ATTEST_PRINCIPAL = 'release-attestation'
+ATTEST_NOTES = 'release-attestations'
+ATTEST_GATES = ['test', 'typecheck', 'build:production']
 # Python 3.12 creates a default TLS context even for a new HTTP-only opener.
 # Load trust roots once, outside timed contention checks; handlers/connections
 # remain request-local and certificate/hostname verification stays enabled.
@@ -81,13 +87,60 @@ def validate_dockerfiles(root):
         raise RuntimeError('Both stages must start from the official Node base, never a release')
     if (root / 'Dockerfile.release').read_text() != dockerfile:
         raise RuntimeError('Dockerfile.release must match the independent Dockerfile')
-    if 'npm ci' not in dockerfile or 'RUN npm run verify:release' not in dockerfile:
+    if 'npm ci' not in dockerfile or 'ARG RUN_RELEASE_GATES=1' not in dockerfile \
+            or 'npm run verify:release' not in dockerfile:
         raise RuntimeError('Independent dependency installation and full release gates required')
     if 'CMD ["node","scripts/start-production.mjs"]' not in dockerfile:
         raise RuntimeError('Web and worker supervisor is required')
     scripts = json.loads((root / 'package.json').read_text())['scripts']
     if scripts.get('verify:release') != 'node scripts/verify-release.mjs':
         raise RuntimeError('Required release gate runner is missing')
+
+
+def verify_attestation(root, commit, fingerprint_map, signers=None, owner_uid=0):
+    """Return None when the full gates were attested for exactly this source, else the reason.
+
+    Any failure means the image build must run the gates itself; it never
+    weakens or skips them.
+    """
+    signers = Path(signers or ATTEST_SIGNERS)
+    try:
+        status = signers.stat()
+        if status.st_uid != owner_uid or status.st_mode & 0o022:
+            return 'signer file must be root-owned and not group/world-writable'
+    except OSError:
+        return 'no signer file installed'
+    # A failed fetch only means the note may be stale; trust comes from the signature.
+    subprocess.run(['git', '-C', str(root), 'fetch', '--quiet', 'origin',
+                    '+refs/notes/%s:refs/notes/%s' % (ATTEST_NOTES, ATTEST_NOTES)],
+                   check=False, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    try:
+        raw = command('git', '-C', str(root), 'notes', '--ref', ATTEST_NOTES, 'show', commit)
+        note = json.loads(raw)
+        payload, signature = note['payload'], note['signature']
+        info = json.loads(payload)
+    except (subprocess.CalledProcessError, KeyError, TypeError, ValueError):
+        return 'no readable attestation for this commit'
+    with tempfile.TemporaryDirectory(prefix='arena-attest-') as temporary:
+        sig = Path(temporary) / 'payload.sig'
+        sig.write_text(signature)
+        verified = subprocess.run(
+            ['ssh-keygen', '-Y', 'verify', '-f', str(signers), '-I', ATTEST_PRINCIPAL,
+             '-n', ATTEST_NAMESPACE, '-s', str(sig)],
+            input=payload, text=True, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    if verified.returncode:
+        return 'attestation signature is not trusted'
+    digest = hashlib.sha256(json.dumps(fingerprint_map, sort_keys=True,
+                                       separators=(',', ':')).encode()).hexdigest()
+    if info.get('version') != 1 or info.get('commit') != commit:
+        return 'attestation is for another commit'
+    if info.get('source_sha256') != digest:
+        return 'attested source differs from the release inputs'
+    if info.get('node') != 'v24.22.3':
+        return 'attestation did not use the production Node.js version'
+    if info.get('gates') != ATTEST_GATES:
+        return 'attestation does not cover every required gate'
+    return None
 
 
 def reviewed_commit(root):
@@ -1294,6 +1347,11 @@ def deploy(root, secret):
         raise RuntimeError('Compose and running image disagree')
     expected = fingerprint(root)
     validate_dockerfiles(root)
+    attestation_problem = verify_attestation(root, commit, expected)
+    attested = attestation_problem is None
+    print('RELEASE GATES: ' + ('verified attestation; image build skips the duplicate gate run'
+                               if attested else 'running in image build (' + attestation_problem + ')'),
+          flush=True)
     private_hashes = {str(p): hashlib.sha256(p.read_bytes()).hexdigest()
                       for p in root.glob('.*.env')}
     data_inode = (root / 'data/arena.sqlite').stat().st_ino
@@ -1322,6 +1380,7 @@ def deploy(root, secret):
                 '--label', 'ai.arenaturka.release=' + release,
                 '--label', 'org.opencontainers.image.revision=' + commit,
                 '--secret', 'id=nucleo_license_key,src=' + str(secret),
+                '--build-arg', 'RUN_RELEASE_GATES=' + ('0' if attested else '1'),
                 '--build-arg', 'SITE_ENV=production', '--build-arg',
                 'PUBLIC_SITE_URL=https://arenaturka.com', '-t', image, str(stage), stream=True)
         lap('docker-build')
@@ -1369,6 +1428,7 @@ def deploy(root, secret):
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
+                 'release_gates': 'attested-before-build' if attested else 'in-image-build',
                  'gates': ['patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'newsroom-draft-endpoint', 'comment-moderation-and-restoration', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'content-opportunities-auth-and-conflicts', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
                  'schema_migrations': migration_summary, 'runtime_versions': runtime, 'os_security': os_scan,
                  'source_hashes': expected}
