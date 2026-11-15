@@ -18,6 +18,7 @@ import {clearSoftwareVersionCache} from './lib/software-versions.mjs';
 import {DATA_DIR} from './lib/db.mjs';
 import { one } from './lib/db.mjs';
 import {readMemberSession,memberAdminSession,legacyGooglePath,memberCookieOptions} from './lib/member-auth.mjs';
+import {newsroomTokenAllows,newsroomPrincipal,newsroomTokenValid} from './lib/newsroom-token.mjs';
 let cacheGeneration='';
 const handleRequest:MiddlewareHandler=async(context,next)=>{
   const {request,url,cookies,locals}=context;
@@ -34,7 +35,9 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   const memberRaw=cookies.get('arena_member')?.value;
   let member=readMemberSession(memberRaw,undefined,{upgrade:false});
   if(member&&member.expires_at!==0){try{member=await writeDatabase(()=>readMemberSession(memberRaw),{signal:request.signal});}catch(error){if(!databaseFailure(error))throw error;}}
-  const admin=memberAdminSession(member)||session;
+  // The automation token is honoured only on its listed routes and methods, never beside a human session.
+  const automation=!member&&!session&&newsroomTokenAllows(url.pathname,request.method)?newsroomPrincipal(request.headers.get('authorization')):null;
+  const admin=memberAdminSession(member)||session||automation;
   locals.admin=admin;
   locals.member=member;
   if(member&&memberRaw)cookies.set('arena_member',memberRaw,memberCookieOptions);
@@ -50,7 +53,9 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   const protectedAdmin=admin&&requiresAdmin;
   const authorize=()=>{
     if(!admin)throw new AdminAuthorizationError();
-    const valid='auth_kind' in admin&&admin.auth_kind==='member'
+    const valid='auth_kind' in admin&&admin.auth_kind==='newsroom'
+      ?newsroomTokenValid(admin.token_hash)
+      :'auth_kind' in admin&&admin.auth_kind==='member'
       ?memberAdminSession(readMemberSession(memberRaw,undefined,{upgrade:false}))?.token_hash===admin.token_hash
       :!!one('SELECT 1 FROM sessions WHERE token_hash=? AND expires_at>?',admin.token_hash,Math.floor(Date.now()/1000));
     if(!valid)throw new AdminAuthorizationError();

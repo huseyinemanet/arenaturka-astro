@@ -74,7 +74,7 @@ def fetch(url, cookie=None, truncate=False):
             raise ValueError('Invalid CMS session header')
         if parsed.netloc != 'arenaturka.com':
             raise ValueError('CMS session must remain same-origin')
-        headers['Cookie'] = cookie
+        headers.update({'Authorization': 'Bearer ' + cookie} if cookie.startswith('arn_') else {'Cookie': cookie})
     opener = urllib.request.build_opener(RestrictedRedirect(parsed.netloc))
     with opener.open(urllib.request.Request(url, headers=headers), timeout=20) as res:
         body = res.read(2 * 1024 * 1024 + 1)
@@ -368,6 +368,13 @@ def verify_preview(cms_id, client, get=fetch, cookie=None):
     draft = (body or {}).get('draft') if isinstance(body, dict) else None
     if status != 200 or not draft:
         return {'ok': False, 'status': 'draft_unavailable', 'http_status': status}
+    if (cookie or '').startswith('arn_'):
+        # The automation token cannot open preview pages (administrator-only); judge the saved draft itself.
+        content = draft.get('content') or ''
+        checks = {'status_draft': draft.get('status') == 'draft', 'title_saved': bool(draft.get('title', '').strip()),
+                  'cover_saved': bool(draft.get('cover')), 'body_present': content.count('<p>') >= 3}
+        return {'ok': all(checks.values()), 'cms_id': cms_id, 'preview': draft['preview'], 'checks': checks, 'rendered': False,
+                'note': 'Preview page not rendered with the automation token; verify-anon still proves the draft is not public.'}
     page = get('https://arenaturka.com' + draft['preview'], cookie).decode('utf-8', errors='replace')
     h1 = re.search(r'<h1[^>]*>(.*?)</h1>', page, re.S)
     rendered = htmllib.unescape(re.sub(r'<[^>]+>', '', h1.group(1))).strip() if h1 else ''

@@ -480,6 +480,26 @@ class ReleaseSafetyTests(unittest.TestCase):
             with patch.object(release, 'newsroom_media_request', side_effect=respond):
                 release.verify_newsroom_media('http://candidate', data, 'cookie', 'csrf')
 
+    def test_newsroom_token_gate_fails_when_a_revoked_token_still_works(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            data = Path(temporary)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE settings(key TEXT PRIMARY KEY,value TEXT)')
+            token = 'arn_' + 'a' * 64
+            created = release.json.dumps({'ok': True, 'token': token}).encode()
+            def fake_request(base, path, fields=None, origin=None, cookie='', extra_headers=None):
+                return 201, {}, created
+            def always_ok(base, tok, path, fields=None, origin='https://arenaturka.com'):
+                if path.startswith('/api/newsroom/drafts?'):
+                    return 200, {'csrf': 'c'}
+                return 200, {}
+            with patch.object(release, 'request', side_effect=fake_request), patch.object(release, 'token_request', side_effect=always_ok):
+                with self.assertRaisesRegex(RuntimeError, 'outside its allow list'):
+                    release.verify_newsroom_token('http://candidate', data, 'cookie', 'csrf')
+            with patch.object(release, 'request', return_value=(403, {}, b'{}')):
+                with self.assertRaisesRegex(RuntimeError, 'could not be created'):
+                    release.verify_newsroom_token('http://candidate', data, 'cookie', 'csrf')
+
     def test_previous_content_write_supplies_captured_version_to_newer_previous_images(self):
         with tempfile.TemporaryDirectory() as temporary:
             data = Path(temporary)

@@ -4,6 +4,7 @@ import unittest
 from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
+from unittest.mock import Mock
 from newsroom import Newsroom
 import newsroom_draft
 from newsroom_draft import save_draft, CmsClient, Uncertain
@@ -277,3 +278,75 @@ class WritingGuardTests(unittest.TestCase):
         result = import_image(room, token, 'https://cdn.example.com/a.jpg', 'Alt', Client())
         self.assertEqual(result['code'], 'source_denied')
         self.assertIn('Do not retry', result['next'])
+
+
+class TokenCredentialTests(unittest.TestCase):
+    TOKEN = 'arn_' + 'a' * 64
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.room = Newsroom(self.tmp.name)
+
+    def write(self, name, value, mode=0o600):
+        path = self.room.root / name
+        path.write_text(value)
+        path.chmod(mode)
+
+    def test_token_is_preferred_and_travels_as_bearer(self):
+        from newsroom_draft import session_cookie, credential_header
+        self.write('newsroom-token', self.TOKEN + '\n')
+        self.write('cms-cookie', 'arena_member=' + 'b' * 64)
+        self.assertEqual(session_cookie(self.room, {}), self.TOKEN)
+        self.assertEqual(session_cookie(self.room, {}, allow_token=False), 'arena_member=' + 'b' * 64)
+        self.assertEqual(session_cookie(self.room, {'ARENATURKA_NEWSROOM_TOKEN': 'arn_' + 'c' * 64}), 'arn_' + 'c' * 64)
+        self.assertEqual(credential_header(self.TOKEN), {'Authorization': 'Bearer ' + self.TOKEN})
+        self.assertEqual(credential_header('arena_member=x'), {'Cookie': 'arena_member=x'})
+
+    def test_bad_or_world_readable_token_files_are_refused(self):
+        from newsroom_draft import session_cookie
+        self.write('newsroom-token', 'arn_short')
+        with self.assertRaisesRegex(ValueError, 'arn_ value'):
+            session_cookie(self.room, {})
+        self.write('newsroom-token', self.TOKEN, 0o644)
+        with self.assertRaisesRegex(ValueError, 'private'):
+            session_cookie(self.room, {})
+
+    def test_manage_token_writes_a_private_file_and_never_returns_the_value(self):
+        from newsroom_draft import manage_token
+        calls = []
+        class Client:
+            def call(self, method, query='', payload=None, endpoint=None):
+                calls.append((method, payload))
+                if method == 'GET':
+                    return 200, {'ok': True, 'csrf': 'c', 'exists': False}
+                return 201, {'ok': True, 'token': TokenCredentialTests.TOKEN, 'expires_at': 99}
+        result = manage_token(self.room, 'create', Client())
+        self.assertNotIn(self.TOKEN, json.dumps(result))
+        path = self.room.root / 'newsroom-token'
+        self.assertEqual(path.read_text().strip(), self.TOKEN)
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.assertEqual(calls[1], ('POST', {'csrf': 'c', 'action': 'create'}))
+        self.assertTrue(manage_token(self.room, 'revoke', Client())['revoked'])
+        self.assertFalse(path.exists())
+
+    def test_manage_token_needs_a_human_session_and_a_valid_answer(self):
+        from newsroom_draft import manage_token
+        class Expired:
+            def call(self, *a, **k): return 401, {'ok': False}
+        with self.assertRaisesRegex(ValueError, 'administrator session'):
+            manage_token(self.room, 'create', Expired())
+        class Bad:
+            def call(self, method, query='', payload=None, endpoint=None):
+                return (200, {'ok': True, 'csrf': 'c'}) if method == 'GET' else (201, {'ok': True, 'token': 'oops'})
+        with self.assertRaisesRegex(ValueError, 'unexpected token'):
+            manage_token(self.room, 'create', Bad())
+        self.assertFalse((self.room.root / 'newsroom-token').exists())
+
+    def test_verify_preview_with_token_judges_saved_draft_only(self):
+        from newsroom_commands import verify_preview
+        client = Mock(); get = Mock(side_effect=AssertionError('no page fetch'))
+        client.get.return_value = (200, {'draft': {'status': 'draft', 'title': 'T', 'cover': 'https://x/y.webp', 'preview': '/t?preview=1',
+                                                   'content': '<p>a</p><p>b</p><p>c</p>'}})
+        result = verify_preview(5, client, get, self.TOKEN)
+        self.assertTrue(result['ok']); self.assertFalse(result['rendered'])

@@ -487,6 +487,59 @@ def verify_newsroom_media(base, data, cookie, csrf):
     print('PASS HTTP newsroom image import refuses private targets, foreign origins and invalid CSRF', flush=True)
 
 
+def token_request(base, token, path, fields=None, origin='https://arenaturka.com'):
+    body = json.dumps(fields).encode() if fields is not None else None
+    headers = {'Content-Type': 'application/json'}
+    if token:
+        headers['Authorization'] = 'Bearer ' + token
+    status, _, raw = request(base, path, body, origin if body is not None else None, '', headers)
+    try:
+        return status, json.loads(raw)
+    except ValueError:
+        return status, {}
+
+
+def verify_newsroom_token(base, data, cookie, csrf):
+    """The automation token must work only on its listed routes and die on revocation."""
+    body = json.dumps({'csrf': csrf, 'action': 'create'}).encode()
+    status, _, raw = request(base, '/api/newsroom/token', body, 'https://arenaturka.com', cookie, {'Content-Type': 'application/json'})
+    created = json.loads(raw) if status == 201 else {}
+    token = created.get('token', '')
+    if not re.fullmatch('arn_[0-9a-f]{64}', token):
+        raise RuntimeError('Newsroom token could not be created by an administrator session')
+    try:
+        status, probe = token_request(base, token, '/api/newsroom/drafts?event_key=release-token-probe')
+        if status != 200 or not probe.get('csrf'):
+            raise RuntimeError('Newsroom token did not authenticate the draft endpoint')
+        token_csrf = probe['csrf']
+        status, _ = token_request(base, token, '/api/tags?q=a')
+        if status != 200:
+            raise RuntimeError('Newsroom token did not allow the read-only tag lookup')
+        for path, fields in (('/api/newsroom/token', None), ('/api/manage', {'csrf': token_csrf, 'action': 'logout'}),
+                             ('/api/newsroom/token', {'csrf': token_csrf, 'action': 'create'}), ('/api/media', None), ('/admin', None)):
+            if token_request(base, token, path, fields)[0] not in (401, 303, 302, 405):
+                raise RuntimeError('Newsroom token reached a route outside its allow list: ' + path)
+        if token_request(base, token, '/api/tags', {'csrf': token_csrf})[0] == 200:
+            raise RuntimeError('Newsroom token was accepted for a write on a read-only route')
+        if token_request(base, token, '/api/newsroom/drafts', {'csrf': token_csrf, 'event_key': 'x', 'title': 't', 'content': '<p>x</p>', 'category_id': 1, 'author_id': 1, 'status': 'published'})[0] != 403:
+            raise RuntimeError('Newsroom token accepted a publication request')
+        if token_request(base, token, '/api/newsroom/drafts', {'csrf': token_csrf}, 'https://foreign.invalid')[0] != 403:
+            raise RuntimeError('Newsroom token accepted a foreign origin')
+        if token_request(base, token, '/api/newsroom/media', {'csrf': 'invalid', 'source_url': 'https://example.com/x.png', 'alt': 'a'})[0] != 403:
+            raise RuntimeError('Newsroom token accepted an invalid CSRF value')
+        if token_request(base, token[:-1] + ('0' if token[-1] != '0' else '1'), '/api/newsroom/drafts?event_key=x')[0] != 401:
+            raise RuntimeError('A wrong newsroom token was accepted')
+    finally:
+        body = json.dumps({'csrf': csrf, 'action': 'revoke'}).encode()
+        request(base, '/api/newsroom/token', body, 'https://arenaturka.com', cookie, {'Content-Type': 'application/json'})
+    if token_request(base, token, '/api/newsroom/drafts?event_key=release-token-probe')[0] != 401:
+        raise RuntimeError('A revoked newsroom token still authenticated')
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
+        if db.execute("SELECT count(*) FROM settings WHERE key='newsroom_token'").fetchone()[0]:
+            raise RuntimeError('Newsroom token gate left a credential behind')
+    print('PASS HTTP newsroom automation token: allow-listed routes only, no publication, revocation and cleanup', flush=True)
+
+
 def html_generation(data):
     with closing(sqlite3.connect('file:' + str(data / 'arena.sqlite') + '?mode=ro', uri=True)) as db:
         row = db.execute('SELECT epoch,generation FROM html_invalidation WHERE id=1').fetchone()
@@ -1246,6 +1299,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=Fal
             require_html_invalidation(data, html_before)
             verify_newsroom_drafts(base, data, cookie, csrf)
             verify_newsroom_media(base, data, cookie, csrf)
+            verify_newsroom_token(base, data, cookie, csrf)
             verify_comment_moderation(base, data, cookie, csrf)
             verify_cache_invalidation(base, data, cookie, csrf)
             verify_albums(base, data, cookie, csrf, fixtures)

@@ -20,3 +20,9 @@ Migration 0018 adds `newsroom_drafts`: SHA-256 of the event key, post ID, reques
 ## Release
 
 The full npm suite runs `scripts/newsroom-drafts.test.mjs`. `release.py` runs the `newsroom-draft-endpoint` candidate gate (HTTP create, replay, captured-version update, stale 409, publication 403, non-draft 409, foreign origin and CSRF rejection) on the disposable upgraded database. The previous image ignores the additive table.
+
+## Automation token
+
+A browser session expires (administrator elevation lasts about 12 hours), so the unattended macOS run uses one long-lived credential instead. `POST /api/newsroom/token` (`{csrf, action: create|revoke}`) and `GET` for status are administrator-only; the raw `arn_` + 64 hex token is returned once on create and only its SHA-256 digest is stored in `settings` (`newsroom_token`, 90 days, one token at a time, creating a new one retires the old one). `python3 automation/newsroom.py token create|status|revoke` drives this with the human `.editorial/cms-cookie` and writes `.editorial/newsroom-token` (0600) without printing it.
+
+The middleware accepts `Authorization: Bearer arn_...` only for `/api/newsroom/drafts` (GET, POST), `/api/newsroom/media` (POST), `/api/tags` (GET) and `/api/albums` (GET), only when no human session is present, and re-checks the stored digest and expiry on every request. The token cannot reach any other route, cannot publish (the draft endpoint still refuses non-draft states), cannot open preview pages and cannot mint, extend or revoke itself. Origin and a per-token derived CSRF value are still required. Revoke it with `newsroom.py token revoke` if it may have leaked. The `newsroom-token` gate in `release.py` checks the allow list, revocation and cleanup over HTTP on the candidate.

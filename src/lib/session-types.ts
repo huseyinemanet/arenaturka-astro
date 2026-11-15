@@ -11,4 +11,8 @@ export type MemberAdminSession = Pick<MemberSession, 'token_hash' | 'member_id' 
  auth_kind: 'member'; username: string;
 };
 
-export type AdminSession = LegacyAdminSession | MemberAdminSession;
+export type NewsroomAdminSession = {
+ token_hash: string; csrf: string; expires_at: number; auth_kind: 'newsroom'; username: string;
+};
+
+export type AdminSession = LegacyAdminSession | MemberAdminSession | NewsroomAdminSession;

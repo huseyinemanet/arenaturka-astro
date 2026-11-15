@@ -204,6 +204,19 @@ def main():
         result = session_status(Newsroom())
         print(json.dumps({'ok': result['status'] == 'ok', 'cms_session': result}, ensure_ascii=False, indent=2))
         return 0 if result['status'] == 'ok' else 1
+    if len(sys.argv) > 1 and sys.argv[1] == 'token':
+        # token create|status|revoke: needs a human administrator session (cms-cookie), never the token itself.
+        from newsroom_draft import manage_token, CmsClient, session_cookie
+        parser = argparse.ArgumentParser(description='Manage the long-lived newsroom automation token.')
+        parser.add_argument('command'); parser.add_argument('action', choices=['create', 'status', 'revoke'])
+        args = parser.parse_args()
+        try:
+            room = Newsroom()
+            result = manage_token(room, args.action, CmsClient(session_cookie(room, allow_token=False)))
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            result = {'ok': False, 'error': str(error)}
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result.get('ok') else 1
     if len(sys.argv) > 1 and sys.argv[1] == 'import-image':
         from newsroom_draft import import_image, CmsClient, session_cookie
         parser = argparse.ArgumentParser(description='Import one publisher image into the media library (no post changes).')

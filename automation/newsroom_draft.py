@@ -18,6 +18,7 @@ import urllib.request
 SITE = 'https://arenaturka.com'
 ENDPOINT = '/api/newsroom/drafts'
 MEDIA_ENDPOINT = '/api/newsroom/media'
+TOKEN_ENDPOINT = '/api/newsroom/token'
 UA = 'ArenaTurkaNewsroom/1.0 (+https://arenaturka.com/iletisim)'
 FIELDS = {'title', 'slug', 'content', 'excerpt', 'category_id', 'author_id', 'cover', 'tag_ids', 'new_tags'}
 RESPONSE_LIMIT = 4 * 1024 * 1024
@@ -32,6 +33,14 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
         raise urllib.error.HTTPError(req.full_url, code, 'Redirect refused', headers, fp)
 
 
+TOKEN_RE = re.compile(r'arn_[0-9a-f]{64}')
+
+
+def credential_header(credential):
+    """A newsroom token travels as a Bearer header; a browser session as a Cookie."""
+    return {'Authorization': 'Bearer ' + credential} if credential.startswith('arn_') else {'Cookie': credential}
+
+
 class CmsClient:
     """Same-origin JSON client. The session comes from ARENATURKA_CMS_COOKIE only."""
 
@@ -42,7 +51,7 @@ class CmsClient:
         self.opener = opener or urllib.request.build_opener(NoRedirect)
 
     def call(self, method, query='', payload=None, endpoint=ENDPOINT):
-        headers = {'User-Agent': UA, 'Cookie': self.cookie, 'Accept': 'application/json'}
+        headers = {'User-Agent': UA, 'Accept': 'application/json', **credential_header(self.cookie)}
         data = None
         if payload is not None:
             headers.update({'Origin': self.base, 'Content-Type': 'application/json'})
@@ -192,8 +201,27 @@ def verified_receipt(act, room, client, key, reason, slot, prior, body, request_
             'preview_path': draft.get('preview'), 'evidence': evidence}
 
 
-def session_cookie(room, environ=os.environ):
-    """The environment wins; otherwise a private .editorial/cms-cookie written by the user."""
+def private_file(path):
+    info = path.lstat()
+    if not path.is_file() or path.is_symlink() or info.st_uid != os.getuid() or info.st_mode & 0o077:
+        raise ValueError(f'{path.name} must be a private regular file (chmod 600)')
+    return path.read_text().strip()
+
+
+def session_cookie(room, environ=os.environ, allow_token=True):
+    """Credential for the CMS API.
+
+    Preferred: the long-lived newsroom token (ARENATURKA_NEWSROOM_TOKEN or the private
+    .editorial/newsroom-token). Fallback: a browser session from ARENATURKA_CMS_COOKIE or
+    the private .editorial/cms-cookie."""
+    token = environ.get('ARENATURKA_NEWSROOM_TOKEN') if allow_token else None
+    token_file = room.root / 'newsroom-token'
+    if allow_token and not token and token_file.exists():
+        token = private_file(token_file)
+    if token:
+        if not TOKEN_RE.fullmatch(token):
+            raise ValueError('newsroom-token must be one arn_ value of 64 hex characters')
+        return token
     if environ.get('ARENATURKA_CMS_COOKIE'):
         return environ['ARENATURKA_CMS_COOKIE']
     path = room.root / 'cms-cookie'
@@ -239,6 +267,37 @@ def import_image(room, token, source_url, alt, client):
                               {'source_url': source_url, 'fetched_url': body.get('source_url'), 'item': item,
                                'existing': body.get('existing'), 'http_status': status})
     return {'ok': True, 'media_id': item['id'], 'url': item['url'], 'existing': body.get('existing'), 'evidence': evidence}
+
+
+def manage_token(room, action, client):
+    """Create, revoke or inspect the automation token with a human administrator session.
+
+    The token file is written privately (0600, atomically) and the raw value is never printed."""
+    status, found = client.call('GET', endpoint=TOKEN_ENDPOINT)
+    if status == 401:
+        raise ValueError('cms_session_required: a browser administrator session is needed (refresh .editorial/cms-cookie)')
+    if status != 200 or not isinstance(found, dict) or not found.get('csrf'):
+        if status == 404:
+            raise ValueError('Token endpoint is not deployed yet.')
+        raise ValueError('CMS token endpoint unavailable (HTTP %s)' % status)
+    if action == 'status':
+        return {'ok': True, **{k: found.get(k) for k in ('exists', 'created_at', 'expires_at', 'expired', 'lifetime_days')},
+                'local_file': (room.root / 'newsroom-token').exists()}
+    status, body = client.call('POST', payload={'csrf': found['csrf'], 'action': action}, endpoint=TOKEN_ENDPOINT)
+    if status not in (200, 201) or not isinstance(body, dict) or not body.get('ok'):
+        raise ValueError('Token %s refused (HTTP %s)' % (action, status))
+    path = room.root / 'newsroom-token'
+    if action == 'revoke':
+        path.unlink(missing_ok=True)
+        return {'ok': True, 'revoked': True}
+    if not TOKEN_RE.fullmatch(body.get('token', '')):
+        raise ValueError('The server returned an unexpected token format; nothing was stored.')
+    tmp = path.with_suffix('.new')
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, 'w') as out:
+        out.write(body['token'] + '\n')
+    os.replace(tmp, path)
+    return {'ok': True, 'created': True, 'expires_at': body.get('expires_at'), 'file': str(path)}
 
 
 def session_status(room, client_factory=CmsClient, environ=os.environ):
