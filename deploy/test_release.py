@@ -372,6 +372,30 @@ class ReleaseSafetyTests(unittest.TestCase):
                     release.isolated_verify('candidate', 'previous', root)
             self.assertEqual(calls[0], ('candidate', True, True))
 
+    def test_unit_test_failure_stops_isolated_verification_before_the_timing_sensitive_gates(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'data').mkdir()
+            (root / 'deploy').mkdir()
+            (root / 'deploy/enable-incremental-vacuum.py').write_text(Path(__file__).with_name('enable-incremental-vacuum.py').read_text())
+            with closing(release.sqlite3.connect(root / 'data/arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE example(id INTEGER)')
+            reached = []
+            def runtime(image, data, **kwargs):
+                if kwargs.get('quiet'):
+                    kwargs['quiet']()
+                    reached.append('sensitive gates')
+            def unit_tests():
+                raise RuntimeError('release unit tests failed')
+            temp_directory = tempfile.TemporaryDirectory
+            with patch.object(release.tempfile, 'TemporaryDirectory', side_effect=lambda **kwargs: temp_directory()), \
+                    patch.object(release.os, 'chown'), patch.object(release, 'verify_upgrade', return_value={'version': 6}), \
+                    patch.object(release, 'isolated_runtime', side_effect=runtime), \
+                    patch.object(release, 'isolated_media_gate'), patch.object(release, 'command'):
+                with self.assertRaisesRegex(RuntimeError, 'release unit tests failed'):
+                    release.isolated_verify('candidate', 'previous', root, quiet_extra=unit_tests)
+            self.assertEqual(reached, [])
+
     def test_cache_invalidation_gate_refuses_live_hosts(self):
         with self.assertRaisesRegex(RuntimeError, 'isolated loopback'):
             release.verify_cache_invalidation('https://arenaturka.com', Path('/data'), '', '')

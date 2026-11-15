@@ -1251,7 +1251,9 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=Fal
         stop_isolated_container(name)
 
 
-def isolated_verify(image, previous, root):
+def isolated_verify(image, previous, root, quiet_extra=None):
+    """quiet_extra: another concurrent job (the release unit tests) to finish before the
+    timing-sensitive gates, alongside the media chain."""
     with tempfile.TemporaryDirectory(prefix='arena-release-', dir='/dev/shm') as temporary:
         data = Path(temporary)
         with closing(sqlite3.connect('file:' + str(root / 'data/arena.sqlite') + '?mode=ro', uri=True)) as source, \
@@ -1287,7 +1289,12 @@ def isolated_verify(image, previous, root):
                 isolated_media_gate(previous, media_data, previous=True)
 
             media_future = media_pool.submit(media_chain)
-            fixtures = isolated_runtime(image, data, skip_media=True, quiet=media_future.result)
+            def quiet():
+                if quiet_extra:
+                    quiet_extra()
+                media_future.result()
+
+            fixtures = isolated_runtime(image, data, skip_media=True, quiet=quiet)
             lap('candidate-isolated-runtime-gates (media gate excluded)')
             # Same upgraded database, same auth/write/worker checks, immutable old ID.
             isolated_runtime(previous, data, core_tests=False, fixtures=fixtures, skip_media=True)
@@ -1391,8 +1398,9 @@ def deploy(root, secret):
     pool = ThreadPoolExecutor(max_workers=3)
     commit = reviewed_commit(root)
     lap('lock-and-source-review')
-    # Independent of the image build: run them concurrently and require the
-    # result before any candidate verification or production switch.
+    # Independent of the image build and the isolated gates: run them concurrently,
+    # finish them before the timing-sensitive gates, and require the result before
+    # the production switch.
     unit_tests = pool.submit(command, 'python3', '-m', 'unittest', 'discover', '-s',
                              str(root / 'deploy'), '-p', 'test_*.py', stream=True)
     initial = inspect('container', CONTAINER)
@@ -1447,8 +1455,6 @@ def deploy(root, secret):
                 '--build-arg', 'SITE_ENV=production', '--build-arg',
                 'PUBLIC_SITE_URL=https://arenaturka.com', '-t', image, str(stage), stream=True)
         lap('docker-build')
-        unit_tests.result()
-        lap('python-release-unit-tests (waited after build)')
         candidate = inspect('image', image)
         if len(candidate['RootFS']['Layers']) > 32:
             raise RuntimeError('Candidate has unexpected layer depth')
@@ -1461,7 +1467,9 @@ def deploy(root, secret):
         # checks; start them together and require both results before the switch.
         npm_future = pool.submit(scan_npm_packages, image)
         os_future = pool.submit(scan_os_packages, image, stage / 'os-security-scan.json')
-        migration_summary = isolated_verify(image, previous, root)
+        migration_summary = isolated_verify(image, previous, root, quiet_extra=unit_tests.result)
+        unit_tests.result()
+        lap('python-release-unit-tests (waited after isolated verification)')
         npm_scan = npm_future.result()
         os_scan = os_future.result()
         lap('security-scans (waited after isolated verification)')
