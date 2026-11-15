@@ -1091,23 +1091,63 @@ def verify_admin_elevation(base, data):
     print('PASS real HTTP administrator elevation, 12h expiry, CSRF/Origin, JSON editor preservation and revocation',flush=True)
 
 
-def isolated_runtime(image, data, core_tests=True, fixtures=None):
-    name = 'arenaturka-release-check-' + secrets.token_hex(5)
+def isolated_session(data, name):
+    """Insert a disposable administrator and short session into an isolated database copy."""
     with closing(sqlite3.connect(data / 'arena.sqlite')) as copy, copy:
         token, csrf = secrets.token_hex(32), secrets.token_hex(32)
         admin_id = copy.execute("INSERT INTO admins(username,password_hash) VALUES(?,?)",
                                (name, 'disabled')).lastrowid
         copy.execute('INSERT INTO sessions VALUES(?,?,?,?)',
                      (hashlib.sha256(token.encode()).hexdigest(), admin_id, csrf, int(time.time()) + 600))
+    return token, csrf, admin_id
+
+
+def start_isolated_container(image, data, name):
+    command('docker', 'run', '-d', '--name', name, '--memory', '384m',
+            '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
+            '--pids-limit', '128', '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m,mode=1777',
+            '-p', '127.0.0.1::4321', '-v', str(data) + ':/data',
+            '-e', 'SITE_ENV=production', '-e', 'PUBLIC_SITE_URL=https://arenaturka.com',
+            '-e', 'SERVER_BACKUPS=off', image)
+    port = inspect('container', name)['NetworkSettings']['Ports']['4321/tcp'][0]['HostPort']
+    return 'http://127.0.0.1:' + port
+
+
+def stop_isolated_container(name):
+    # Graceful shutdown avoids leaving a live worker lease for the old image.
+    subprocess.run(['docker', 'stop', '-t', '12', name], stdout=subprocess.DEVNULL, check=False)
+    subprocess.run(['docker', 'rm', '-f', name], stdout=subprocess.DEVNULL, check=False)
+
+
+def isolated_media_gate(image, data, previous=False):
+    """Media metadata gate on its own container and upgraded database copy.
+
+    The media worker rescans the whole library, so this gate is slow but shares
+    no state with the other isolated checks; release.py runs it concurrently.
+    """
+    name = 'arenaturka-release-media-' + secrets.token_hex(5)
+    token, csrf, _ = isolated_session(data, name)
     try:
-        command('docker', 'run', '-d', '--name', name, '--memory', '384m',
-                '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
-                '--pids-limit', '128', '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m,mode=1777',
-                '-p', '127.0.0.1::4321', '-v', str(data) + ':/data',
-                '-e', 'SITE_ENV=production', '-e', 'PUBLIC_SITE_URL=https://arenaturka.com',
-                '-e', 'SERVER_BACKUPS=off', image)
-        port = inspect('container', name)['NetworkSettings']['Ports']['4321/tcp'][0]['HostPort']
-        base = 'http://127.0.0.1:' + port
+        base = start_isolated_container(image, data, name)
+        ready(base)
+        smoke(base)
+        ready_runtime(name)
+        cookie = 'arena_admin=' + token
+        if previous:
+            verify_previous_media_writes(base, data, cookie, csrf)
+        else:
+            verify_media_conflicts(base, data, cookie, csrf)
+    finally:
+        stop_isolated_container(name)
+
+
+def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=False, quiet=None):
+    """skip_media: the media gate runs separately (isolated_media_gate).
+    quiet: called before the timing-sensitive gates; they must not share CPU with it."""
+    name = 'arenaturka-release-check-' + secrets.token_hex(5)
+    token, csrf, admin_id = isolated_session(data, name)
+    try:
+        base = start_isolated_container(image, data, name)
         ready(base)
         smoke(base)
         if core_tests:
@@ -1124,11 +1164,8 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
             command('docker','exec','-w','/app',name,'node','scripts/check-cache-safety-http.mjs',stream=True)
             command('docker','exec','-e','ARENA_TEST_HTML_CACHE=1','-w','/app',name,'node','scripts/check-cache-safety-http.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/member-identity.test.mjs',stream=True)
-            command('docker','exec','-w','/app',name,'node','--test','scripts/password-capacity.test.mjs',stream=True)
-            command('docker','exec','-w','/app',name,'node','--test','scripts/database-admission.test.mjs',stream=True)
             verify_mail_status(base, cookie='arena_admin='+token, csrf=csrf)
             command('docker','exec',name,'node','scripts/check-mail-processes.mjs',stream=True)
-            command('docker','exec',name,'node','scripts/check-password-process.mjs',stream=True)
         ready_runtime(name)
         cookie = 'arena_admin=' + token
         with closing(sqlite3.connect(data / 'arena.sqlite')) as connection, connection:
@@ -1179,14 +1216,22 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
             verify_comment_moderation(base, data, cookie, csrf)
             verify_cache_invalidation(base, data, cookie, csrf)
             verify_albums(base, data, cookie, csrf, fixtures)
-            verify_media_conflicts(base, data, cookie, csrf)
+            if not skip_media:
+                verify_media_conflicts(base, data, cookie, csrf)
             verify_member_conflicts(base, data, cookie, csrf)
+            # Timing-sensitive gates run last and alone (own temp directories, no shared state).
+            if quiet:
+                quiet()
+            command('docker','exec','-w','/app',name,'node','--test','scripts/password-capacity.test.mjs',stream=True)
+            command('docker','exec','-w','/app',name,'node','--test','scripts/database-admission.test.mjs',stream=True)
+            command('docker','exec',name,'node','scripts/check-password-process.mjs',stream=True)
             verify_password_capacity(base,data,cookie,name)
             verify_database_contention(base,data,cookie,csrf,name)
         elif fixtures:
             verify_previous_content_writes(base, data, cookie, csrf, fixtures)
             verify_previous_album_writes(base, data, cookie, fixtures)
-            verify_previous_media_writes(base, data, cookie, csrf)
+            if not skip_media:
+                verify_previous_media_writes(base, data, cookie, csrf)
             verify_previous_member_writes(base, data, cookie, csrf)
         fields = {'action': 'logout', 'csrf': csrf}
         # Both rejections must leave the session available for the valid POST.
@@ -1203,9 +1248,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None):
         print('PASS isolated SQLite, authenticated POST, origin and CSRF checks', flush=True)
         return fixtures
     finally:
-        # Graceful shutdown avoids leaving a live worker lease for the old image.
-        subprocess.run(['docker', 'stop', '-t', '12', name], stdout=subprocess.DEVNULL, check=False)
-        subprocess.run(['docker', 'rm', '-f', name], stdout=subprocess.DEVNULL, check=False)
+        stop_isolated_container(name)
 
 
 def isolated_verify(image, previous, root):
@@ -1227,13 +1270,33 @@ def isolated_verify(image, previous, root):
         os.chown(data / 'arena.sqlite', 1000, 1000)
         summary = verify_upgrade(image, data)
         lap('schema-upgrade-verification')
-        fixtures = isolated_runtime(image, data)
-        lap('candidate-isolated-runtime-gates')
-        # Same upgraded database, same auth/write/worker checks, immutable old ID.
-        isolated_runtime(previous, data, core_tests=False, fixtures=fixtures)
-        lap('previous-image-runtime-gates')
-        command('docker', 'run', '--rm', '-v', str(data) + ':/data', image,
-                'node', 'scripts/migrate.mjs', '--check')
+        # The media gate (full-library worker scans) gets its own copy of the same upgraded
+        # database and runs candidate then previous image there, concurrently with the rest.
+        with tempfile.TemporaryDirectory(prefix='arena-release-media-', dir='/dev/shm') as media_temporary, \
+                ThreadPoolExecutor(max_workers=1) as media_pool:
+            media_data = Path(media_temporary)
+            with closing(sqlite3.connect(data / 'arena.sqlite')) as source, \
+                    closing(sqlite3.connect(media_data / 'arena.sqlite')) as copy:
+                source.backup(copy)
+            os.chmod(media_data, 0o755)
+            os.chown(media_data, 1000, 1000)
+            os.chown(media_data / 'arena.sqlite', 1000, 1000)
+
+            def media_chain():
+                isolated_media_gate(image, media_data)
+                isolated_media_gate(previous, media_data, previous=True)
+
+            media_future = media_pool.submit(media_chain)
+            fixtures = isolated_runtime(image, data, skip_media=True, quiet=media_future.result)
+            lap('candidate-isolated-runtime-gates (media gate excluded)')
+            # Same upgraded database, same auth/write/worker checks, immutable old ID.
+            isolated_runtime(previous, data, core_tests=False, fixtures=fixtures, skip_media=True)
+            lap('previous-image-runtime-gates (media gate excluded)')
+            media_future.result()
+            lap('media-gate-chain (waited after the rest)')
+            for checked in (data, media_data):
+                command('docker', 'run', '--rm', '-v', str(checked) + ':/data', image,
+                        'node', 'scripts/migrate.mjs', '--check')
         print('PASS previous image compatibility on the upgraded database', flush=True)
         return summary
 

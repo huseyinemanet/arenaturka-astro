@@ -330,14 +330,47 @@ class ReleaseSafetyTests(unittest.TestCase):
                 events.append(image)
                 if image == 'previous':
                     raise RuntimeError('incompatible previous image')
+            media_events = []
+            def media(image, data, previous=False):
+                with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                    db.execute('SELECT * FROM migration_marker')  # same upgraded database
+                    self.assertEqual(db.execute('PRAGMA auto_vacuum').fetchone()[0], 2)
+                media_events.append((image, previous))
             temp_directory = tempfile.TemporaryDirectory
             with patch.object(release.tempfile, 'TemporaryDirectory', side_effect=lambda **kwargs: temp_directory()), \
                     patch.object(release.os, 'chown'), patch.object(release, 'verify_upgrade', side_effect=upgrade), \
-                    patch.object(release, 'isolated_runtime', side_effect=runtime), patch.object(release, 'command') as command:
+                    patch.object(release, 'isolated_runtime', side_effect=runtime), \
+                    patch.object(release, 'isolated_media_gate', side_effect=media), patch.object(release, 'command') as command:
                 with self.assertRaisesRegex(RuntimeError, 'incompatible previous image'):
                     release.isolated_verify('candidate', 'previous', root)
                 command.assert_not_called()
             self.assertEqual(events, ['upgrade', 'candidate', 'previous'])
+            # Candidate then previous image, in that order, on the media gate's own upgraded copy.
+            self.assertEqual(media_events, [('candidate', False), ('previous', True)])
+
+    def test_media_gate_failure_fails_isolated_verification_and_the_main_run_excludes_it(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / 'data').mkdir()
+            (root / 'deploy').mkdir()
+            (root / 'deploy/enable-incremental-vacuum.py').write_text(Path(__file__).with_name('enable-incremental-vacuum.py').read_text())
+            with closing(release.sqlite3.connect(root / 'data/arena.sqlite')) as db, db:
+                db.execute('CREATE TABLE example(id INTEGER)')
+            calls = []
+            def runtime(image, data, **kwargs):
+                calls.append((image, kwargs.get('skip_media'), callable(kwargs.get('quiet')) or None))
+                if kwargs.get('quiet'):
+                    kwargs['quiet']()  # the timing-sensitive gates wait for the media chain
+            def media(image, data, previous=False):
+                raise RuntimeError('media gate failed')
+            temp_directory = tempfile.TemporaryDirectory
+            with patch.object(release.tempfile, 'TemporaryDirectory', side_effect=lambda **kwargs: temp_directory()), \
+                    patch.object(release.os, 'chown'), patch.object(release, 'verify_upgrade', return_value={'version': 6}), \
+                    patch.object(release, 'isolated_runtime', side_effect=runtime), \
+                    patch.object(release, 'isolated_media_gate', side_effect=media), patch.object(release, 'command'):
+                with self.assertRaisesRegex(RuntimeError, 'media gate failed'):
+                    release.isolated_verify('candidate', 'previous', root)
+            self.assertEqual(calls[0], ('candidate', True, True))
 
     def test_cache_invalidation_gate_refuses_live_hosts(self):
         with self.assertRaisesRegex(RuntimeError, 'isolated loopback'):
