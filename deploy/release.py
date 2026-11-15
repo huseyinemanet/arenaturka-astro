@@ -38,6 +38,18 @@ INPUTS = ('src', 'public', 'scripts', 'deploy', 'package.json', 'package-lock.js
           'components.json', 'nginx.conf', 'docs')
 
 
+# Stage timing only: durations are recorded after each stage and never alter a gate.
+LAPS = []
+_LAP_CLOCK = [time.monotonic()]
+
+
+def lap(name):
+    now = time.monotonic()
+    LAPS.append({'stage': name, 'seconds': round(now - _LAP_CLOCK[0], 1)})
+    _LAP_CLOCK[0] = now
+    print('TIMING %-40s %7.1fs' % (name, LAPS[-1]['seconds']), flush=True)
+
+
 def command(*args, stream=False):
     result = subprocess.run(args, check=True, text=True,
                             stdout=None if stream else subprocess.PIPE)
@@ -1154,13 +1166,17 @@ def isolated_verify(image, previous, root):
                 maintenance['convert'](copy, converted)
                 converted.backup(copy)
             print('PASS incremental storage conversion preserves all values and schema', flush=True)
+        lap('isolated-db-copy-and-conversion')
         os.chmod(data, 0o755)
         os.chown(data, 1000, 1000)
         os.chown(data / 'arena.sqlite', 1000, 1000)
         summary = verify_upgrade(image, data)
+        lap('schema-upgrade-verification')
         fixtures = isolated_runtime(image, data)
+        lap('candidate-isolated-runtime-gates')
         # Same upgraded database, same auth/write/worker checks, immutable old ID.
         isolated_runtime(previous, data, core_tests=False, fixtures=fixtures)
+        lap('previous-image-runtime-gates')
         command('docker', 'run', '--rm', '-v', str(data) + ':/data', image,
                 'node', 'scripts/migrate.mjs', '--check')
         print('PASS previous image compatibility on the upgraded database', flush=True)
@@ -1252,9 +1268,13 @@ def scan_os_packages(image, report, block=True):
 def deploy(root, secret):
     lock = open('/tmp/arenaturka-deployment.lock', 'a')
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    LAPS.clear()
+    _LAP_CLOCK[0] = time.monotonic()
     commit = reviewed_commit(root)
+    lap('lock-and-source-review')
     command('python3', '-m', 'unittest', 'discover', '-s', str(root / 'deploy'),
             '-p', 'test_*.py', stream=True)
+    lap('python-release-unit-tests')
     initial = inspect('container', CONTAINER)
     previous = initial['Image']
     labels = initial['Config']['Labels']
@@ -1279,8 +1299,10 @@ def deploy(root, secret):
         raise RuntimeError('Build secret must exist and be readable only by its owner')
     if not secret.read_bytes().strip():
         raise RuntimeError('Empty Nucleo build secret')
+    lap('preflight-checks')
     smoke('http://127.0.0.1:14321')
     smoke('https://arenaturka.com')
+    lap('smoke-before-build')
     with tempfile.TemporaryDirectory(prefix='arenaturka-release-', dir='/opt') as temporary:
         stage = Path(temporary)
         for name in INPUTS:
@@ -1291,12 +1313,14 @@ def deploy(root, secret):
                 shutil.copy2(source, stage / name)
         if fingerprint(stage) != expected or fingerprint(root) != expected:
             raise RuntimeError('Source changed during snapshot; retry with reviewed source')
+        lap('source-snapshot')
         command('docker', 'build', '--pull', '--label', OWNER,
                 '--label', 'ai.arenaturka.release=' + release,
                 '--label', 'org.opencontainers.image.revision=' + commit,
                 '--secret', 'id=nucleo_license_key,src=' + str(secret),
                 '--build-arg', 'SITE_ENV=production', '--build-arg',
                 'PUBLIC_SITE_URL=https://arenaturka.com', '-t', image, str(stage), stream=True)
+        lap('docker-build')
         candidate = inspect('image', image)
         if len(candidate['RootFS']['Layers']) > 32:
             raise RuntimeError('Candidate has unexpected layer depth')
@@ -1304,8 +1328,11 @@ def deploy(root, secret):
                                      'console.log(JSON.stringify({node:process.version,sqlite:process.versions.sqlite}))'))
         if runtime['node'] != 'v24.22.3':
             raise RuntimeError('Candidate must run patched Node.js v24.22.3')
+        lap('candidate-runtime-check')
         npm_scan = scan_npm_packages(image)
+        lap('npm-security-scan')
         os_scan = scan_os_packages(image, stage / 'os-security-scan.json')
+        lap('os-security-scan')
         migration_summary = isolated_verify(image, previous, root)
         if (reviewed_commit(root) != commit or fingerprint(root) != expected
                 or (root / 'compose.yaml').read_text() != compose
@@ -1327,7 +1354,9 @@ def deploy(root, secret):
                 if db.execute('PRAGMA quick_check').fetchone()[0] != 'ok':
                     raise RuntimeError('Production SQLite check failed')
 
+        lap('concurrency-recheck')
         switch(root, compose, image, candidate['Id'], previous, verify)
+        lap('switch-and-production-verification')
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
@@ -1340,6 +1369,9 @@ def deploy(root, secret):
         atomic_write(root / 'deploy/os-security-scan.json', (stage / 'os-security-scan.json').read_text())
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')
         cleanup(candidate['Id'], previous)
+        lap('state-write-and-cleanup')
+        print('TIMING_SUMMARY ' + json.dumps({'total_seconds': round(sum(l['seconds'] for l in LAPS), 1),
+                                              'stages': LAPS}), flush=True)
         print(json.dumps({'status': 'verified', 'image': image,
                           'layers': len(candidate['RootFS']['Layers']), 'previous': previous,
                           'source_commit': commit}), flush=True)
