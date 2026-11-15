@@ -2,6 +2,7 @@
 """Run on the production host after reviewing/updating its source tree."""
 from contextlib import closing
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import base64
 import fcntl
 import hashlib
@@ -41,6 +42,7 @@ INPUTS = ('src', 'public', 'scripts', 'deploy', 'package.json', 'package-lock.js
 # Stage timing only: durations are recorded after each stage and never alter a gate.
 LAPS = []
 _LAP_CLOCK = [time.monotonic()]
+_RELEASE_START = [time.monotonic()]
 
 
 def lap(name):
@@ -1211,7 +1213,7 @@ def cleanup(current, previous):
             print('Image retained because Docker refused removal: ' + ref, flush=True)
     # BuildKit cache is independent of runtime image retention. In-use records
     # remain protected by BuildKit; --force only disables its interactive prompt.
-    output = command('docker', 'buildx', 'prune', '--force', '--max-used-space', '512MB')
+    output = command('docker', 'buildx', 'prune', '--force', '--max-used-space', '1GB')
     print('Build cache cleanup: ' + (output.splitlines()[-1] if output else 'complete'), flush=True)
 
 
@@ -1269,12 +1271,14 @@ def deploy(root, secret):
     lock = open('/tmp/arenaturka-deployment.lock', 'a')
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
     LAPS.clear()
-    _LAP_CLOCK[0] = time.monotonic()
+    _LAP_CLOCK[0] = _RELEASE_START[0] = time.monotonic()
+    pool = ThreadPoolExecutor(max_workers=3)
     commit = reviewed_commit(root)
     lap('lock-and-source-review')
-    command('python3', '-m', 'unittest', 'discover', '-s', str(root / 'deploy'),
-            '-p', 'test_*.py', stream=True)
-    lap('python-release-unit-tests')
+    # Independent of the image build: run them concurrently and require the
+    # result before any candidate verification or production switch.
+    unit_tests = pool.submit(command, 'python3', '-m', 'unittest', 'discover', '-s',
+                             str(root / 'deploy'), '-p', 'test_*.py', stream=True)
     initial = inspect('container', CONTAINER)
     previous = initial['Image']
     labels = initial['Config']['Labels']
@@ -1314,13 +1318,15 @@ def deploy(root, secret):
         if fingerprint(stage) != expected or fingerprint(root) != expected:
             raise RuntimeError('Source changed during snapshot; retry with reviewed source')
         lap('source-snapshot')
-        command('docker', 'build', '--pull', '--label', OWNER,
+        command('docker', 'build', '--pull', '--progress=plain', '--label', OWNER,
                 '--label', 'ai.arenaturka.release=' + release,
                 '--label', 'org.opencontainers.image.revision=' + commit,
                 '--secret', 'id=nucleo_license_key,src=' + str(secret),
                 '--build-arg', 'SITE_ENV=production', '--build-arg',
                 'PUBLIC_SITE_URL=https://arenaturka.com', '-t', image, str(stage), stream=True)
         lap('docker-build')
+        unit_tests.result()
+        lap('python-release-unit-tests (waited after build)')
         candidate = inspect('image', image)
         if len(candidate['RootFS']['Layers']) > 32:
             raise RuntimeError('Candidate has unexpected layer depth')
@@ -1329,11 +1335,14 @@ def deploy(root, secret):
         if runtime['node'] != 'v24.22.3':
             raise RuntimeError('Candidate must run patched Node.js v24.22.3')
         lap('candidate-runtime-check')
-        npm_scan = scan_npm_packages(image)
-        lap('npm-security-scan')
-        os_scan = scan_os_packages(image, stage / 'os-security-scan.json')
-        lap('os-security-scan')
+        # Read-only image scans share no state with the isolated database
+        # checks; start them together and require both results before the switch.
+        npm_future = pool.submit(scan_npm_packages, image)
+        os_future = pool.submit(scan_os_packages, image, stage / 'os-security-scan.json')
         migration_summary = isolated_verify(image, previous, root)
+        npm_scan = npm_future.result()
+        os_scan = os_future.result()
+        lap('security-scans (waited after isolated verification)')
         if (reviewed_commit(root) != commit or fingerprint(root) != expected
                 or (root / 'compose.yaml').read_text() != compose
                 or inspect('container', CONTAINER)['Id'] != initial['Id']):
@@ -1370,7 +1379,8 @@ def deploy(root, secret):
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')
         cleanup(candidate['Id'], previous)
         lap('state-write-and-cleanup')
-        print('TIMING_SUMMARY ' + json.dumps({'total_seconds': round(sum(l['seconds'] for l in LAPS), 1),
+        pool.shutdown()
+        print('TIMING_SUMMARY ' + json.dumps({'total_seconds': round(time.monotonic() - _RELEASE_START[0], 1),
                                               'stages': LAPS}), flush=True)
         print(json.dumps({'status': 'verified', 'image': image,
                           'layers': len(candidate['RootFS']['Layers']), 'previous': previous,
