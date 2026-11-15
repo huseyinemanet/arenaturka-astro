@@ -45,14 +45,18 @@ class Newsroom:
             finally:
                 if os.path.exists(tmp): os.unlink(tmp)
 
-    def run(self, action, token=None, event=None, now=None, manual_reason=None, reason=None):
+    def run(self, action, token=None, event=None, now=None, manual_reason=None, reason=None, apply=False):
         stamp = time.time() if now is None else now
         date = datetime.fromtimestamp(stamp, ZoneInfo('Europe/Istanbul'))
         slot = date.strftime('%Y-%m-%dT%H')
-        with self.locked(write=action not in ('status', 'plan', 'backlog')) as state:
+        with self.locked(write=action not in ('status', 'plan', 'backlog', 'prune')) as state:
             lease = state['lease']
             if action == 'status':
                 return {'ok':True, **state}
+            if action == 'prune':
+                # Held under the state lock so no checkpoint can reference a file mid-delete.
+                from newsroom_workflow import prune_runs
+                return {'ok':True, 'status':'prune', **prune_runs(state, self.root, date, apply=apply)}
             if action in ('plan', 'backlog'):
                 return {'ok':True, **resume_plan(state, self.root, date)}
             if action in ('start', 'manual-start'):
@@ -69,8 +73,11 @@ class Newsroom:
                 first_daily_start = not any(c.get('started_at','').startswith(date.date().isoformat()) for c in state['cycles'].values())
                 # Expiry is reconciled here; preserve prior attempts rather than leaving
                 # misleading running records or overwriting their history on retry.
-                if lease and state['cycles'].get(lease['slot'], {}).get('status') == 'running':
-                    state['cycles'][lease['slot']].update(status='interrupted', reason='ownership_expired', finished_at=date.isoformat())
+                # No live lease exists at this point, so every running record is stale,
+                # including ones whose lease was replaced before this reconciliation existed.
+                for stale in state['cycles'].values():
+                    if stale.get('status') == 'running':
+                        stale.update(status='interrupted', reason='ownership_expired', finished_at=date.isoformat())
                 previous = state['cycles'].get(slot)
                 attempts = list(previous.get('attempts', [])) if previous else []
                 if previous:
@@ -86,6 +93,10 @@ class Newsroom:
                         'first_daily_start':first_daily_start,'limits': {'new': 10, 'backlog': 3}}
             if not lease or not token or token != lease['token'] or lease['expires'] <= stamp:
                 raise ValueError('Missing or expired ownership. Stop all CMS writes.')
+            # Any authenticated command proves the owner is alive. Extending here keeps a
+            # working run from expiring between explicit renews; an idle or crashed run
+            # still expires, and a refused command rolls back with the transaction.
+            lease['expires'] = max(lease['expires'], stamp+LEASE)
             cycle = state['cycles'][lease['slot']]
             if action in ('record', 'checkpoint') and isinstance(event, dict):
                 key = event.get('event_key')
@@ -122,10 +133,21 @@ class Newsroom:
                     outcome['reason'] = reason.strip()[:1000]
                 state['cycles'][lease['slot']].update(outcome)
                 state['lease'] = None
+                from newsroom_workflow import archive_old, prune_runs
+                archived = archive_old(state, self.root, date, keep_slot=lease['slot'])
+                # Retention is housekeeping: a filesystem error is reported, never allowed
+                # to keep a finished run open.
+                try:
+                    pruned = prune_runs(state, self.root, date, apply=True)
+                except OSError as error:
+                    pruned = {'error': str(error)[:200]}
+                return {'ok':True, 'status':action, 'archived':archived, 'pruned':pruned}
             elif action == 'record':
                 if not isinstance(event, dict) or not isinstance(event.get('event_key'), str) or not event['event_key'].strip():
                     raise ValueError('A stable event_key is required.')
                 key = event['event_key']
+                if key in state.get('archived_events', {}):
+                    raise ValueError('This event is archived as finished; use a new development key.')
                 prior = state['events'].get(key)
                 status = event.get('status')
                 if status not in ('selected','rejected','pending','save_intent','draft','publish_intent','published'):
@@ -174,7 +196,8 @@ def main():
         from newsroom_draft import main as save_draft
         return save_draft(sys.argv[1:])
     parser=argparse.ArgumentParser(description=__doc__, epilog='Helpers: scan, albums, tags, internal-links, verify-anon, report, save-draft. Use COMMAND --help.')
-    parser.add_argument('action',choices=['start','manual-start','status','plan','backlog','renew','record','checkpoint','source','resources','complete','fail'])
+    parser.add_argument('action',choices=['start','manual-start','status','plan','backlog','renew','record','checkpoint','source','resources','complete','fail','prune'])
+    parser.add_argument('--apply', action='store_true', help='prune only: actually delete; without it prune reports what it would delete.')
     parser.add_argument('--manual-reason', help='Explicit user instruction for this one manual run; never use from a heartbeat.')
     parser.add_argument('--token')
     parser.add_argument('--reason', help='Required for fail: the specific technical cause or the unread source windows.')
@@ -187,7 +210,9 @@ def main():
             raise ValueError('--manual-reason is only valid for manual-start.')
         if args.reason and args.action != 'fail':
             raise ValueError('--reason is only valid for fail.')
-        result=Newsroom().run(args.action,args.token,event,manual_reason=args.manual_reason,reason=args.reason)
+        if args.apply and args.action != 'prune':
+            raise ValueError('--apply is only valid for prune.')
+        result=Newsroom().run(args.action,args.token,event,manual_reason=args.manual_reason,reason=args.reason,apply=args.apply)
         if args.action in ('plan', 'backlog') and not args.full:
             from newsroom_workflow import compact_plan
             result = compact_plan(result)

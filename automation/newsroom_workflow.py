@@ -119,7 +119,12 @@ def resume_plan(state, root, date):
                    if cycle.get('browser_resources')]
     last_resources = max(inventories, key=lambda entry: entry[0])[1] if inventories else None
     cycle = state['cycles'].get((state.get('lease') or {}).get('slot'), {})
+    # Scheduled hours today that never started (app closed or computer asleep).
+    day = date.strftime('%Y-%m-%d')
+    missed = [f'{hour:02d}:00' for hour in range(11, min(date.hour, 18))
+              if f'{day}T{hour:02d}' not in state['cycles']]
     return {'cycle_work': {k: cycle.get(k, []) for k in ('new_work', 'backlog_work')},
+            'missed_slots_today': missed,
             'mode': 'draft_only', 'resume': ready, 'reconcile': reconcile,
             'waiting': waiting, 'terminal_events': delivered,
             'sources': sources, 'source_resume':source_resume,
@@ -127,6 +132,110 @@ def resume_plan(state, root, date):
             'last_browser_resources': last_resources,
             'browser_inventory_must_be_refreshed': True,
             'note': 'One blocked event/source does not block independent work. CMS authentication, lease loss, corrupt state and exhausted browser capacity still stop dependent writes.'}
+
+
+ARCHIVE_AFTER = timedelta(days=30)
+TERMINAL = ('draft', 'published', 'rejected')
+
+
+def _merge_archive(path, records):
+    """Keyed merge, so a retried archive after a failed state write never duplicates."""
+    import json, os, tempfile
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    existing = json.loads(path.read_text()) if path.exists() else {}
+    if not isinstance(existing, dict):
+        raise ValueError(f'Invalid archive {path.name}; do not reset it.')
+    existing.update(records)
+    fd, temp = tempfile.mkstemp(dir=path.parent)
+    try:
+        with os.fdopen(fd, 'w') as out:
+            json.dump(existing, out, ensure_ascii=False, indent=1)
+            out.flush()
+            os.fsync(out.fileno())
+        os.replace(temp, path)
+    finally:
+        if os.path.exists(temp):
+            os.unlink(temp)
+
+
+def archive_old(state, root, date, keep_slot=None):
+    """Move old terminal events and finished cycles out of the hot state file.
+
+    Archives are written (and fsynced) before the caller rewrites state, so a crash
+    can only leave a record in both places, never in neither. Archived event keys
+    stay in state as tombstones so a key is never silently reopened."""
+    cutoff = (date - ARCHIVE_AFTER).isoformat()
+    events, cycles = {}, {}
+    for key, event in state['events'].items():
+        stamp = event.get('updated_at') or event.get('checked_at') or ''
+        if event.get('status') in TERMINAL and stamp and stamp < cutoff:
+            events.setdefault(stamp[:7], {})[key] = event
+    for slot, cycle in state['cycles'].items():
+        stamp = cycle.get('finished_at') or ''
+        if slot != keep_slot and cycle.get('status') != 'running' and stamp and stamp < cutoff:
+            cycles.setdefault(stamp[:7], {})[slot] = cycle
+    archive = Path(root) / 'archive'
+    for month, records in events.items():
+        _merge_archive(archive / f'events-{month}.json', records)
+    for month, records in cycles.items():
+        _merge_archive(archive / f'cycles-{month}.json', records)
+    tombstones = state.setdefault('archived_events', {})
+    for records in events.values():
+        for key, event in records.items():
+            tombstones[key] = event['status']
+            del state['events'][key]
+    for records in cycles.values():
+        for slot in records:
+            del state['cycles'][slot]
+    return {'events': sum(map(len, events.values())), 'cycles': sum(map(len, cycles.values()))}
+
+
+RUNS_RETENTION = timedelta(days=30)
+
+
+def _referenced_paths(value, found):
+    if isinstance(value, dict):
+        for item in value.values():
+            _referenced_paths(item, found)
+    elif isinstance(value, list):
+        for item in value:
+            _referenced_paths(item, found)
+    elif isinstance(value, str) and '/runs/' in value:
+        found.add(value)
+    return found
+
+
+def prune_runs(state, root, date, apply=False, retention=RUNS_RETENTION):
+    """Delete per-run evidence older than the retention window.
+
+    Every file still referenced from the live state (unfinished events, source
+    evidence, browser inventories) and the active run's folder are kept."""
+    runs = (Path(root) / 'runs').resolve()
+    if not runs.is_dir():
+        return {'apply': apply, 'files': 0, 'bytes': 0, 'kept_referenced': 0, 'folders_removed': 0}
+    keep = {str(Path(p).resolve()) for p in _referenced_paths(state, set())}
+    active = (state.get('lease') or {}).get('slot')
+    cutoff = (date - retention).strftime('%Y-%m-%d')
+    files = size = kept = removed = 0
+    for folder in sorted(runs.iterdir()):
+        if not folder.is_dir() or folder.is_symlink() or folder.name == active or folder.name[:10] >= cutoff:
+            continue
+        for path in sorted(folder.rglob('*'), reverse=True):
+            if path.is_symlink() or path.is_file():
+                if str(path.resolve()) in keep:
+                    kept += 1
+                    continue
+                files += 1
+                size += path.lstat().st_size
+                if apply:
+                    path.unlink()
+            elif path.is_dir() and apply and not any(path.iterdir()):
+                path.rmdir()
+        if apply and not any(folder.iterdir()):
+            folder.rmdir()
+            removed += 1
+    return {'apply': apply, 'cutoff': cutoff, 'files': files, 'bytes': size,
+            'kept_referenced': kept, 'folders_removed': removed}
 
 
 def resource_capacity(root, item):
@@ -188,6 +297,7 @@ def compact_plan(plan):
             'deferred_ready': len(plan['resume']) + len(plan['reconcile']) - len(jobs) - len(reconcile) - len(new_jobs),
             'waiting_counts': dict(Counter(j['blocker'] for j in plan['waiting'])),
             'source_resume': plan['source_resume'], 'source_waiting': plan['source_waiting'],
+            'missed_slots_today': plan.get('missed_slots_today', []),
             'next': 'scan; evaluate suitable new candidates up to remaining.new and process the listed continuation jobs',
             'read': ['automation/RESEARCH.md'],
             'browser_inventory_must_be_refreshed': True}

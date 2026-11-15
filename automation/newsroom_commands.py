@@ -19,6 +19,8 @@ BASE = Path(__file__).resolve().parent
 UA = 'ArenaTurkaNewsroom/1.0 (+https://arenaturka.com/iletisim)'
 SEEN_TTL = timedelta(days=7)
 QUEUE_TTL = timedelta(hours=72)
+DENIAL_RETRY = timedelta(hours=24)
+SHORTLIST = 12
 
 
 def write_private(path, data):
@@ -161,10 +163,13 @@ def scan(config, state, cache, now, get=fetch):
             outcomes.append({'source': name, 'status': 'policy_blocked'})
             continue
         prior = cache.get('sources', {}).get(name, {})
-        if prior.get('status') == 'access_denied':
+        # A denial is rechecked once a day with the same method and identity; it is
+        # never retried through another tool. Legacy denials without a date retry once.
+        denied_until = prior.get('retry_after') if prior.get('status') == 'access_denied' else None
+        if denied_until and now < datetime.fromisoformat(denied_until):
             outcomes.append(prior)
             continue
-        retry = recorded.get('retry_after') or prior.get('retry_after')
+        retry = recorded.get('retry_after') or (prior.get('retry_after') if prior.get('status') != 'access_denied' else None)
         if retry and now < datetime.fromisoformat(retry):
             outcomes.append({'source': name, 'status': 'cooldown', 'retry_after': retry})
             continue
@@ -231,9 +236,10 @@ def scan(config, state, cache, now, get=fetch):
                 outcomes.append({'source': name, 'status': 'coverage_current',
                                  'discovery_error': type(error).__name__})
             else:
-                outcomes.append({'source': name, 'status': 'access_denied' if code in (401,403,451) else 'transient',
+                denied = code in (401, 403, 451)
+                outcomes.append({'source': name, 'status': 'access_denied' if denied else 'transient',
                                  'error': type(error).__name__, 'detail': str(error)[:200],
-                                 'retry_after': (now+timedelta(hours=1)).isoformat()})
+                                 'retry_after': (now+(DENIAL_RETRY if denied else timedelta(hours=1))).isoformat()})
     return {'checked_at': now.isoformat(), 'candidates': candidates, 'sources': outcomes,
             'seen_urls': seen, 'coverage_complete': False}
 
@@ -265,11 +271,36 @@ def cms_search(action, term, cookie=None, get=fetch):
             'note': 'First public result page only; not a duplicate search across CMS drafts.'}
 
 
+def shortlist(items, config, size=SHORTLIST):
+    """Round-robin the newest item of each source, official sources first in each round.
+
+    One high-volume site can no longer fill the whole list; nothing is dropped from
+    the persistent queue, the order only decides what the model sees first."""
+    roles = {s['name']: s.get('role') for s in config.get('sources', [])}
+    rank = lambda name: 0 if roles.get(name) in ('primary', 'announcements') else 1
+    groups = {}
+    for item in sorted(items, key=lambda x: x['published_at'], reverse=True):
+        groups.setdefault(item.get('source'), []).append(item)
+    picked = []
+    while groups and len(picked) < size:
+        # Within a rank, the source with the newest pending item goes first.
+        heads = sorted(groups, key=lambda name: (
+            rank(name), -datetime.fromisoformat(groups[name][0]['published_at']).timestamp()))
+        for name in heads:
+            if len(picked) == size:
+                break
+            picked.append(groups[name].pop(0))
+            if not groups[name]:
+                del groups[name]
+    return picked
+
+
 def discover(room, state, token, now=None, get=fetch):
     now = now or datetime.now(timezone.utc)
     cache_path = room.root/'discovery.json'
     cache = json.loads(cache_path.read_text()) if cache_path.exists() else {}
-    result = scan(json.loads((BASE/'sources.json').read_text()), state, cache, now, get)
+    config = json.loads((BASE/'sources.json').read_text())
+    result = scan(config, state, cache, now, get)
     # Persist the entire discovery queue before returning a bounded candidate list.
     queue = {x['url']: x for x in cache.get('queue', [])}
     queue.update({x['url']: x for x in result['candidates']})
@@ -302,7 +333,7 @@ def discover(room, state, token, now=None, get=fetch):
                     raise
                 source.update(status='discovery_only', window_covered=False, record_error=str(error)[:200])
     result.pop('seen_urls')
-    result['candidates'] = sorted(queue.values(), key=lambda x: x['published_at'], reverse=True)[:12]
+    result['candidates'] = shortlist(queue.values(), config)
     result['queued_total'] = len(queue)
     result['writing_limit'] = 10
     return result
@@ -322,6 +353,7 @@ def brief(found, plan):
     blocked = [x for x in found['sources'] if x['status'] in ('policy_blocked', 'access_denied')]
     return {'ok': True, 'idle': not found['candidates'] and not work and not attention,
             'sources_manual': [x['source'] for x in manual],
+            'missed_slots_today': plan['missed_slots_today'],
             'candidates': found['candidates'], 'queued_total': found['queued_total'],
             'resume': plan['resume'], 'reconcile': plan['reconcile'], 'new_in_progress': plan['new_in_progress'],
             'remaining': plan['remaining'], 'waiting_counts': plan['waiting_counts'],

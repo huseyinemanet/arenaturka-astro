@@ -48,6 +48,9 @@ Otomasyon, ArenaTurka için oyun haberlerini araştırıp CMS'e yalnızca **tasl
 ## Sınırlar
 
 - **İş bütçesi:** Bir koşuda en fazla 10 yeni haber ve 3 yarım kalmış iş ele alınır. Fazlası silinmez ve "tamamlandı" sayılmaz; sonraki saate kalır. Limit yüzünden kuyrukta kalmak hata sayılmaz. Yalnızca keşifte elenen adaylar bütçeden düşmez.
-- **Sahiplik kilidi:** Koşu, kilidini yazım sırasında her 15 dakikada ve her CMS yazımından hemen önce yeniler. Kilidin süresi dolduysa yazma yapılmaz.
+- **Sahiplik kilidi:** Koşu, kilidini yazım sırasında her 15 dakikada ve her CMS yazımından hemen önce yeniler. Yetkili her komut da kilidi uzatır. Kilidin süresi dolduysa yazma yapılmaz; yarım kalmış eski koşu kayıtları bir sonraki başlangıçta kapatılır.
+- **Engelli kaynaklar:** 403 alan bir kaynak, aynı yöntemle günde bir kez yeniden denenir.
+- **Saklama:** 30 günden eski bitmiş haber ve koşu kayıtları aylık arşiv dosyalarına taşınır. Hâlâ kullanılmayan 30 günden eski kanıt dosyaları silinir.
+- **Kaçan saatler:** Bilgisayar ya da uygulama kapalı olduğu için çalışmayan saatler günlük raporda görünür.
 - **Tarayıcı:** Aynı anda tek gezinme olur ve en fazla 3 otomasyon sayfası açılır. Kullanıcının sekmelerine dokunulmaz. Açılan sayfalar her çıkışta kapatılır.
 - **Oturum güvenliği:** Oturum, CSRF, sürüm ve çakışma (409) denetimleri her yazımda korunur.

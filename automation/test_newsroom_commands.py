@@ -72,7 +72,8 @@ class HelpersTests(unittest.TestCase):
     def test_cached_denial_is_not_retried_next_hour(self):
         get = Mock(side_effect=AssertionError('Must not fetch'))
         source = {'name':'one','url':'https://example.com'}
-        cache = {'sources': {'one': {'source':'one','status':'access_denied'}}}
+        cache = {'sources': {'one': {'source':'one','status':'access_denied',
+                                     'retry_after':'2026-11-01T08:00:00+00:00'}}}
         self.assertEqual(scan({'sources':[source]}, {}, cache, NOW, get)['sources'][0]['status'], 'access_denied')
         get.assert_not_called()
 
