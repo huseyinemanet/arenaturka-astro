@@ -339,10 +339,11 @@ def discover(room, state, token, now=None, get=fetch):
     return result
 
 
-def brief(found, plan):
+def brief(found, plan, session=None):
     """One compact view of discovery and plan; idle means the run can close without reading docs."""
     from newsroom_workflow import compact_plan
     plan = compact_plan(plan)
+    session = session or {'status': 'not_checked'}
     work = plan['resume'] + plan['reconcile'] + plan['new_in_progress']
     attention = [x for x in found['sources'] if x['status'] in
                  ('discovery_only', 'listing_incomplete', 'transient')]
@@ -352,6 +353,8 @@ def brief(found, plan):
     waiting_sources = [x for x in found['sources'] if x['status'] == 'cooldown']
     blocked = [x for x in found['sources'] if x['status'] in ('policy_blocked', 'access_denied')]
     return {'ok': True, 'idle': not found['candidates'] and not work and not attention,
+            # Checked before any research so a dead session never costs a full run.
+            'cms_session': session,
             'sources_manual': [x['source'] for x in manual],
             'missed_slots_today': plan['missed_slots_today'],
             'candidates': found['candidates'], 'queued_total': found['queued_total'],
@@ -391,7 +394,8 @@ def dispatch(argv, room):
         if args.action == 'scan':
             result = discover(room, state, args.token)
         elif args.action == 'brief':
-            result = brief(discover(room, state, args.token), room.run('plan'))
+            from newsroom_draft import session_status
+            result = brief(discover(room, state, args.token), room.run('plan'), session_status(room))
         elif args.action == 'verify-anon':
             from anonymous_check import check
             result = check(args.query)

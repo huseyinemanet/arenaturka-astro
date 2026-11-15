@@ -184,3 +184,35 @@ class SaveDraftTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class SessionProbeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.room = Newsroom(self.tmp.name)
+        self.env = {'ARENATURKA_CMS_COOKIE': 'arena_admin=' + 'a' * 64}
+
+    def probe(self, response=None, error=None, env=None):
+        from newsroom_draft import session_status
+        class Client:
+            def __init__(self, cookie): self.cookie = cookie
+            def get(self, **query):
+                if error: raise error
+                return response
+        return session_status(self.room, Client, self.env if env is None else env)['status']
+
+    def test_classifies_session_without_writing(self):
+        self.assertEqual(self.probe((200, {'ok': True, 'csrf': 'x'})), 'ok')
+        self.assertEqual(self.probe((401, {'ok': False, 'reauthenticate': True})), 'expired')
+        self.assertEqual(self.probe((403, None)), 'unreachable')  # edge page, not the application
+        self.assertEqual(self.probe(error=TimeoutError()), 'unreachable')
+        self.assertEqual(self.probe(env={}), 'missing')
+        self.assertFalse((self.room.root / 'state.json').exists())
+
+    def test_brief_reports_session(self):
+        from newsroom_commands import brief
+        found = {'candidates': [], 'queued_total': 0, 'sources': []}
+        plan = self.room.run('plan')
+        self.assertEqual(brief(found, plan, {'status': 'expired'})['cms_session'], {'status': 'expired'})
+        self.assertEqual(brief(found, plan)['cms_session'], {'status': 'not_checked'})

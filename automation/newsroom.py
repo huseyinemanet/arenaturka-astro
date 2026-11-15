@@ -192,6 +192,12 @@ def main():
     from newsroom_commands import dispatch, COMMANDS
     if len(sys.argv) > 1 and sys.argv[1] in COMMANDS:
         return dispatch(sys.argv[1:], Newsroom())
+    if len(sys.argv) > 1 and sys.argv[1] == 'session':
+        # Read-only CMS session probe; needs no run ownership and writes nothing.
+        from newsroom_draft import session_status
+        result = session_status(Newsroom())
+        print(json.dumps({'ok': result['status'] == 'ok', 'cms_session': result}, ensure_ascii=False, indent=2))
+        return 0 if result['status'] == 'ok' else 1
     if len(sys.argv) > 1 and sys.argv[1] == 'save-draft':
         from newsroom_draft import main as save_draft
         return save_draft(sys.argv[1:])

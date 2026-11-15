@@ -194,6 +194,30 @@ def session_cookie(room, environ=os.environ):
     return value
 
 
+def session_status(room, client_factory=CmsClient, environ=os.environ):
+    """Read-only probe of the API session before any editorial work.
+
+    ok: the draft endpoint answered as an authenticated admin.
+    missing / invalid_file: no usable session was provided.
+    expired: the application rejected the session (401/403 JSON).
+    unreachable: network error or a non-application (edge) response."""
+    try:
+        cookie = session_cookie(room, environ)
+    except ValueError as error:
+        return {'status': 'invalid_file', 'detail': str(error)[:200]}
+    if not cookie:
+        return {'status': 'missing'}
+    try:
+        status, body = client_factory(cookie).get(event_key='session-probe')
+    except (OSError, ValueError) as error:
+        return {'status': 'unreachable', 'detail': type(error).__name__}
+    if status == 200 and isinstance(body, dict) and body.get('ok') and body.get('csrf'):
+        return {'status': 'ok'}
+    if status in (401, 403) and isinstance(body, dict):
+        return {'status': 'expired', 'http_status': status}
+    return {'status': 'unreachable', 'http_status': status}
+
+
 def main(argv=None):
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from newsroom import Newsroom
