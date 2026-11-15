@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 STAGES = ('research', 'media', 'prepared', 'reviewed', 'saved', 'preview', 'anonymous')
+# Upper bounds per run; a run may choose lower limits at start, never higher.
+DEFAULT_LIMITS = {'new': 10, 'backlog': 3}
 BLOCKERS = ('policy_blocked', 'full_text_required', 'human_action', 'transient')
 
 
@@ -124,6 +126,7 @@ def resume_plan(state, root, date):
     missed = [f'{hour:02d}:00' for hour in range(11, min(date.hour, 18))
               if f'{day}T{hour:02d}' not in state['cycles']]
     return {'cycle_work': {k: cycle.get(k, []) for k in ('new_work', 'backlog_work')},
+            'limits': cycle.get('limits') or DEFAULT_LIMITS,
             'missed_slots_today': missed,
             'mode': 'draft_only', 'resume': ready, 'reconcile': reconcile,
             'waiting': waiting, 'terminal_events': delivered,
@@ -280,8 +283,9 @@ def compact_plan(plan):
     from collections import Counter
     work = plan.get('cycle_work', {})
     new_keys, old_keys = work.get('new_work', []), work.get('backlog_work', [])
+    limits = plan.get('limits') or DEFAULT_LIMITS
     new_jobs = [j for j in plan['resume'] + plan['reconcile'] if j['event_key'] in new_keys]
-    available = max(0, 3-len(old_keys))
+    available = max(0, limits['backlog']-len(old_keys))
     candidates = plan['reconcile'] + plan['resume']
     selected = [j for j in candidates if j['event_key'] in old_keys]
     selected += [j for j in candidates if j['event_key'] not in old_keys + new_keys][:available]
@@ -291,9 +295,9 @@ def compact_plan(plan):
         job['read'] = STAGE_DOCS.get(job['next_action'], ['automation/CMS.md'])
     for job in reconcile:
         job['read'] = ['automation/CMS.md']
-    return {'ok': True, 'mode': 'draft_only', 'limits': {'new': 10, 'backlog': 3},
+    return {'ok': True, 'mode': 'draft_only', 'limits': limits,
             'resume': jobs, 'reconcile': reconcile, 'new_in_progress': new_jobs,
-            'remaining': {'new': max(0, 10-len(new_keys)), 'backlog': available},
+            'remaining': {'new': max(0, limits['new']-len(new_keys)), 'backlog': available},
             'deferred_ready': len(plan['resume']) + len(plan['reconcile']) - len(jobs) - len(reconcile) - len(new_jobs),
             'waiting_counts': dict(Counter(j['blocker'] for j in plan['waiting'])),
             'source_resume': plan['source_resume'], 'source_waiting': plan['source_waiting'],

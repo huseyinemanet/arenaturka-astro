@@ -157,3 +157,36 @@ class HardeningTests(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class LightRunTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.room = Newsroom(self.tmp.name)
+
+    def test_run_limits_are_chosen_at_start_and_enforced(self):
+        started = self.room.run('start', now=NOW.timestamp(), limits={'new': 2, 'backlog': 0})
+        self.assertEqual(started['limits'], {'new': 2, 'backlog': 0})
+        token = started['token']
+        for key in ('a', 'b'):
+            self.room.run('record', token, {'event_key': key, 'status': 'selected', 'reason': 'x'}, now=NOW.timestamp()+1)
+        with self.assertRaisesRegex(ValueError, 'limit'):
+            self.room.run('record', token, {'event_key': 'c', 'status': 'selected', 'reason': 'x'}, now=NOW.timestamp()+1)
+        from newsroom_workflow import compact_plan
+        plan = compact_plan(self.room.run('plan', now=NOW.timestamp()+2))
+        self.assertEqual((plan['limits'], plan['remaining']), ({'new': 2, 'backlog': 0}, {'new': 0, 'backlog': 0}))
+
+    def test_limits_can_never_exceed_defaults(self):
+        for limits in ({'new': 11}, {'backlog': 4}, {'new': -1}, {'other': 1}):
+            with self.assertRaises(ValueError):
+                self.room.run('start', now=NOW.timestamp(), limits=limits)
+
+    def test_noise_titles_are_filtered_but_news_is_kept(self):
+        from newsroom_commands import noise_title
+        for title in ('10 Best Soulslikes With Fluid Movement', 'How to raid other players in ROB RUN', 'Best players for FC 27 Evolution',
+                      'Weekend Discussion - November 14', 'Marvel Rivals event guide', 'All Heists Ranked in GTA Online', 'Annihilated review: chaos'):
+            self.assertTrue(noise_title(title), title)
+        for title in ('The Best Rainbow Six Game is Getting an Unexpected Sequel', "Xbox Insiders can finally move the 'Guide'",
+                      'Wolfenstein 3 is in production at MachineGames', 'Super Meat Boy Again+ remakes the platformer'):
+            self.assertFalse(noise_title(title), title)

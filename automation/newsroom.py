@@ -11,7 +11,7 @@ import secrets
 import tempfile
 import time
 from zoneinfo import ZoneInfo
-from newsroom_workflow import checkpoint, source_result, resume_plan, resource_capacity, BLOCKERS
+from newsroom_workflow import checkpoint, source_result, resume_plan, resource_capacity, BLOCKERS, DEFAULT_LIMITS
 
 ROOT = Path(__file__).resolve().parents[1] / '.editorial'
 LEASE = 2700
@@ -45,7 +45,7 @@ class Newsroom:
             finally:
                 if os.path.exists(tmp): os.unlink(tmp)
 
-    def run(self, action, token=None, event=None, now=None, manual_reason=None, reason=None, apply=False):
+    def run(self, action, token=None, event=None, now=None, manual_reason=None, reason=None, apply=False, limits=None):
         stamp = time.time() if now is None else now
         date = datetime.fromtimestamp(stamp, ZoneInfo('Europe/Istanbul'))
         slot = date.strftime('%Y-%m-%dT%H')
@@ -60,6 +60,11 @@ class Newsroom:
             if action in ('plan', 'backlog'):
                 return {'ok':True, **resume_plan(state, self.root, date)}
             if action in ('start', 'manual-start'):
+                chosen = dict(DEFAULT_LIMITS)
+                for name, value in (limits or {}).items():
+                    if name not in chosen or not isinstance(value, int) or not 0 <= value <= DEFAULT_LIMITS[name]:
+                        raise ValueError(f'Run limit {name} must be 0-{DEFAULT_LIMITS.get(name)}.')
+                    chosen[name] = value
                 if action == 'manual-start':
                     if not isinstance(manual_reason, str) or not manual_reason.strip():
                         raise ValueError('Manual start requires the explicit user instruction.')
@@ -84,13 +89,13 @@ class Newsroom:
                     attempts.append({k:v for k,v in previous.items() if k != 'attempts'})
                 token = secrets.token_hex(24)
                 state['lease'] = {'token':token,'slot':slot,'expires':stamp+LEASE}
-                state['cycles'][slot] = {'status':'running','started_at':date.isoformat(), 'attempts':attempts}
+                state['cycles'][slot] = {'status':'running','started_at':date.isoformat(), 'attempts':attempts, 'limits':chosen}
                 if action == 'manual-start':
                     state['cycles'][slot].update(trigger='explicit_user', manual_reason=manual_reason.strip())
                 evidence = self.root / 'runs' / slot
                 evidence.mkdir(parents=True, exist_ok=True, mode=0o700)
                 return {'ok':True,'status':'started','token':token,'slot':slot,'evidence_dir':str(evidence),
-                        'first_daily_start':first_daily_start,'limits': {'new': 10, 'backlog': 3}}
+                        'first_daily_start':first_daily_start,'limits': chosen}
             if not lease or not token or token != lease['token'] or lease['expires'] <= stamp:
                 raise ValueError('Missing or expired ownership. Stop all CMS writes.')
             # Any authenticated command proves the owner is alive. Extending here keeps a
@@ -108,7 +113,8 @@ class Newsroom:
                     old_keys = cycle.setdefault('backlog_work', [])
                     if key not in new_keys + old_keys:
                         is_new = prior is None or prior.get('created_slot') == lease['slot']
-                        bucket, limit = (new_keys, 10) if is_new else (old_keys, 3)
+                        limits_now = cycle.get('limits') or DEFAULT_LIMITS
+                        bucket, limit = (new_keys, limits_now['new']) if is_new else (old_keys, limits_now['backlog'])
                         if len(bucket) >= limit:
                             raise ValueError('Cycle work limit reached; retain remaining work for the next scheduled run.')
                         bucket.append(key)
@@ -217,6 +223,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__, epilog='Helpers: scan, albums, tags, internal-links, verify-anon, report, save-draft. Use COMMAND --help.')
     parser.add_argument('action',choices=['start','manual-start','status','plan','backlog','renew','record','checkpoint','source','resources','complete','fail','prune'])
     parser.add_argument('--apply', action='store_true', help='prune only: actually delete; without it prune reports what it would delete.')
+    parser.add_argument('--max-new', type=int, help='start/manual-start: new-story limit for this run (0-10, default 10).')
+    parser.add_argument('--max-backlog', type=int, help='start/manual-start: continuation limit for this run (0-3, default 3).')
     parser.add_argument('--manual-reason', help='Explicit user instruction for this one manual run; never use from a heartbeat.')
     parser.add_argument('--token')
     parser.add_argument('--reason', help='Required for fail: the specific technical cause or the unread source windows.')
@@ -231,7 +239,10 @@ def main():
             raise ValueError('--reason is only valid for fail.')
         if args.apply and args.action != 'prune':
             raise ValueError('--apply is only valid for prune.')
-        result=Newsroom().run(args.action,args.token,event,manual_reason=args.manual_reason,reason=args.reason,apply=args.apply)
+        limits = {k: v for k, v in (('new', args.max_new), ('backlog', args.max_backlog)) if v is not None}
+        if limits and args.action not in ('start', 'manual-start'):
+            raise ValueError('--max-new/--max-backlog are only valid when starting a run.')
+        result=Newsroom().run(args.action,args.token,event,manual_reason=args.manual_reason,reason=args.reason,apply=args.apply,limits=limits)
         if args.action in ('plan', 'backlog') and not args.full:
             from newsroom_workflow import compact_plan
             result = compact_plan(result)

@@ -16,11 +16,14 @@ CLAUDE=${ARENA_NEWSROOM_CLAUDE:-$(command -v claude)}
 DRY=${ARENA_NEWSROOM_DRY_RUN:-}
 json() { "$PY" -I -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1], {}, {'d': d}))" "$1"; }
 
+# Lightweight defaults: few stories per run and a cheaper model. Override per machine.
+LIMITS=(--max-new "${ARENA_NEWSROOM_MAX_NEW:-3}" --max-backlog "${ARENA_NEWSROOM_MAX_BACKLOG:-1}")
+MODEL=${ARENA_NEWSROOM_MODEL:-sonnet}
 if [[ -n ${ARENA_NEWSROOM_MANUAL_REASON:-} ]]; then
   # Only for an explicit user-requested run outside the schedule (e.g. a test).
-  start=$("$PY" automation/newsroom.py manual-start --manual-reason "$ARENA_NEWSROOM_MANUAL_REASON" 2>&1)
+  start=$("$PY" automation/newsroom.py manual-start --manual-reason "$ARENA_NEWSROOM_MANUAL_REASON" "${LIMITS[@]}" 2>&1)
 else
-  start=$("$PY" automation/newsroom.py start 2>&1)
+  start=$("$PY" automation/newsroom.py start "${LIMITS[@]}" 2>&1)
 fi
 st=$(print -r -- "$start" | json "d.get('status') or d.get('error')" 2>/dev/null || print parse_error)
 if [[ $st != started ]]; then
@@ -58,9 +61,8 @@ SLOT=$SLOT
 BRIEF=$BRIEF_FILE"
 EDITORIAL="//$ROOT/.editorial/**"
 MCP=$(mktemp); print '{"mcpServers":{}}' > "$MCP"
-model_args=()
-[[ -n ${ARENA_NEWSROOM_MODEL:-} ]] && model_args=(--model "$ARENA_NEWSROOM_MODEL")
-log "invoking model"
+model_args=(--model "$MODEL")
+log "invoking model $MODEL"
 # caffeinate keeps the Mac awake for the run; the watchdog bounds it below the 45-minute lease.
 caffeinate -i -s "$CLAUDE" -p "$PROMPT" "${model_args[@]}" \
   --strict-mcp-config --mcp-config "$MCP" --no-session-persistence --output-format json \
@@ -68,7 +70,7 @@ caffeinate -i -s "$CLAUDE" -p "$PROMPT" "${model_args[@]}" \
   --disallowedTools "WebFetch" "WebSearch" "Bash(git *)" "Bash(ssh *)" \
   > "$LOGDIR/$SLOT.model.json" 2>> "$LOG" &
 pid=$!
-deadline=$(( SECONDS + ${ARENA_NEWSROOM_MAX_SECONDS:-2400} ))
+deadline=$(( SECONDS + ${ARENA_NEWSROOM_MAX_SECONDS:-1200} ))
 while kill -0 $pid 2>/dev/null; do
   if (( SECONDS > deadline )); then log "watchdog: model exceeded time budget"; kill $pid; sleep 5; kill -9 $pid 2>/dev/null; break; fi
   sleep 10
@@ -85,7 +87,8 @@ if [[ $still == True ]]; then
   finish fail --reason "model koşuyu kapatmadan bitti (çıkış $code)"; notify "Koşu yarım kaldı; kayıtlar korundu."
 else
   result=$("$PY" -I -c "import json,sys; s=json.load(open(sys.argv[1])); c=s['cycles'][sys.argv[2]]; print(c['status'], len(c.get('new_work',[])))" "$ROOT/.editorial/state.json" "$SLOT")
-  log "closed: $result"
+  cost=$("$PY" -I -c "import json,sys; d=json.load(open(sys.argv[1])); print(d.get('total_cost_usd'), d.get('num_turns'))" "$LOGDIR/$SLOT.model.json" 2>/dev/null)
+  log "closed: $result | model cost_usd/turns: $cost"
   [[ ${result% *} == completed ]] || notify "Koşu sonucu: $result"
 fi
 exit 0

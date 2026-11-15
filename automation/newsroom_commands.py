@@ -21,6 +21,21 @@ SEEN_TTL = timedelta(days=7)
 QUEUE_TTL = timedelta(hours=72)
 DENIAL_RETRY = timedelta(hours=24)
 SHORTLIST = 12
+# Titles that are almost never news (lists, guides, rankings, deals, polls,
+# community threads, merch). They are dropped before the model sees the queue,
+# which keeps every run cheap; real news with such words is rare and recoverable.
+import re as _re
+NOISE = _re.compile(r"""^\s*(?:\d+\s+(?:best|games?|things|ways|most|great|underrated|essential|reasons|moments|times|open-world|jrpgs?|metroidvanias?|survival)\b
+    |best\s+(?:players|games|gifts|deals|builds?|settings|loadouts?)\b|how\s+to\b|every\b.*\branked\b|all\s+.*\branked\b|ranking\b|tier\s+list
+    |weekend\s+discussion|shack\s+chat|\[let.s\s+talk\]|are\s+you\s+more\b|do\s+you\s+(?:like|prefer)\b|what.s\s+your\s+favou?rite)
+    |\b(?:ranked\s+by|(?:event|gift|beginner.s|hater.s|complete)\s+guide|guide\s+to|walkthrough|tier\s+list|download\s+deals|black\s+friday
+    |sale\s+20\d\d|pre-order\s+updates|file\s+sizes|eshop\s+charts|maintenance\s+schedule|release\s+countdown
+    |plush|merch|manga|anime)\b
+    |\breview\s*[:–-]""", _re.I | _re.X)
+
+
+def noise_title(title):
+    return bool(NOISE.search(title or ''))
 
 
 def write_private(path, data):
@@ -324,7 +339,7 @@ class Readable(HTMLParser):
             self.parts.append(data)
 
 
-def read_article(url, config, state, get=fetch, limit=20000):
+def read_article(url, config, state, get=fetch, limit=8000):
     """Fetch one article for editorial reading. Policy-blocked sources are never fetched."""
     host = urllib.parse.urlsplit(url).netloc.lower()
     for source in config['sources']:
@@ -379,6 +394,10 @@ def discover(room, state, token, now=None, get=fetch):
     known = {e.get('source_url') for e in state['events'].values()}
     queue = {url: item for url, item in queue.items()
              if url not in known and datetime.fromisoformat(item['published_at']) >= now-QUEUE_TTL}
+    noise = [url for url, item in queue.items() if noise_title(item.get('title'))]
+    for url in noise:
+        del queue[url]
+    result['filtered_noise'] = len(noise)
     room.run('renew', token)
     write_private(cache_path, {'seen_urls': result['seen_urls'], 'queue': list(queue.values()),
                               'sources': {x['source']: {k: v for k, v in x.items() if k != 'items'}
@@ -485,7 +504,8 @@ def dispatch(argv, room):
         else:
             if not args.query:
                 raise ValueError('Search term is required')
-            result = cms_search(args.action, args.query, os.environ.get('ARENATURKA_CMS_COOKIE'))
+            from newsroom_draft import session_cookie
+            result = cms_search(args.action, args.query, session_cookie(room) or None)
         room.run('renew', args.token)
         write_private(output, result)
         print(json.dumps(result, ensure_ascii=False, indent=2))

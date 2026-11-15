@@ -13,7 +13,11 @@ case ${1:-status} in
     chmod 700 "$ROOT/automation/scheduled-run.sh"
     mkdir -p "$ROOT/.editorial/scheduled" "$HOME/Library/LaunchAgents"
     hours=""
-    for h in 11 12 13 14 15 16 17; do hours+="<dict><key>Hour</key><integer>$h</integer><key>Minute</key><integer>0</integer></dict>"; done
+    # Default three runs a day keeps model use low; idle hours never call the model anyway.
+    for h in ${=ARENA_NEWSROOM_HOURS:-11 14 17}; do
+      (( h >= 11 && h <= 17 )) || { print "Hour $h is outside the 11-17 schedule"; exit 2; }
+      hours+="<dict><key>Hour</key><integer>$h</integer><key>Minute</key><integer>0</integer></dict>"
+    done
     cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -30,7 +34,7 @@ EOF
     plutil -lint "$PLIST" >/dev/null
     launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
     launchctl bootstrap "$DOMAIN" "$PLIST"
-    print "Installed $LABEL (11:00-17:00 hourly). Disable the Codex task to avoid duplicate attempts."
+    print "Installed $LABEL at ${ARENA_NEWSROOM_HOURS:-11 14 17}:00. Disable the Codex task to avoid duplicate attempts."
     ;;
   uninstall)
     launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
