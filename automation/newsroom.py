@@ -242,7 +242,17 @@ def main():
         limits = {k: v for k, v in (('new', args.max_new), ('backlog', args.max_backlog)) if v is not None}
         if limits and args.action not in ('start', 'manual-start'):
             raise ValueError('--max-new/--max-backlog are only valid when starting a run.')
-        result=Newsroom().run(args.action,args.token,event,manual_reason=args.manual_reason,reason=args.reason,apply=args.apply,limits=limits)
+        if args.action == 'record' and isinstance(event, list):
+            # Batch decisions (e.g. many rejections) in one call; each item is validated on its own.
+            room, results = Newsroom(), []
+            for item in event:
+                try:
+                    results.append({'event_key': item.get('event_key'), **room.run('record', args.token, item)})
+                except (ValueError, TypeError, KeyError) as error:
+                    results.append({'event_key': item.get('event_key') if isinstance(item, dict) else None, 'ok': False, 'error': str(error)})
+            result = {'ok': all(r.get('ok') for r in results), 'results': results}
+        else:
+            result=Newsroom().run(args.action,args.token,event,manual_reason=args.manual_reason,reason=args.reason,apply=args.apply,limits=limits)
         if args.action in ('plan', 'backlog') and not args.full:
             from newsroom_workflow import compact_plan
             result = compact_plan(result)

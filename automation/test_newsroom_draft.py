@@ -254,3 +254,26 @@ class ImportImageTests(unittest.TestCase):
         self.assertEqual(calls, [])
         with self.assertRaisesRegex(ValueError, 'alt'):
             import_image(self.room, self.token, 'https://cdn.example.com/a.png', ' ', client)
+
+
+class WritingGuardTests(unittest.TestCase):
+    def test_ascii_turkish_and_circumflex_are_refused(self):
+        from newsroom_draft import check_turkish
+        ascii_text = '<p>' + ' '.join(['Capcom yarismanin kazananini acikladi ve tasarim oyunda yer alacak'] * 6) + '</p>'
+        with self.assertRaisesRegex(ValueError, 'Turkish letters'):
+            check_turkish({'title': 'Mega Man', 'content': ascii_text})
+        with self.assertRaisesRegex(ValueError, 'Circumflex'):
+            check_turkish({'title': 'Resmî açıklama', 'content': '<p>Kısa</p>'})
+        check_turkish({'title': 'Mega Man', 'content': ascii_text.replace('acikladi', 'açıkladı')})
+        check_turkish({'title': 'Kısa', 'content': '<p>Metin</p>'})
+
+    def test_source_denial_is_classified_and_not_retried(self):
+        from newsroom_draft import import_image
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        room = Newsroom(tmp.name); token = room.run('manual-start', manual_reason='t')['token']
+        class Client:
+            def get(self, **q): return 200, {'ok': True, 'csrf': 'c'}
+            def import_media(self, p): return 502, {'ok': False, 'code': 'fetch_failed', 'message': 'Kaynak görsel alınamadı (HTTP 403).'}
+        result = import_image(room, token, 'https://cdn.example.com/a.jpg', 'Alt', Client())
+        self.assertEqual(result['code'], 'source_denied')
+        self.assertIn('Do not retry', result['next'])

@@ -87,6 +87,15 @@ def write_evidence(room, slot, key, name, data):
     return str(path)
 
 
+def check_turkish(draft):
+    """Mechanical writing guard: real Turkish letters, no circumflex vowels."""
+    text = ' '.join(re.sub(r'<[^>]+>', ' ', str(draft.get(k) or '')) for k in ('title', 'excerpt', 'content'))
+    if re.search('[âîûÂÎÛ]', text):
+        raise ValueError('Circumflex letters are not allowed (use a, i, u).')
+    if len(text.split()) >= 40 and not re.search('[çğıöşüÇĞİÖŞÜ]', text):
+        raise ValueError('Turkish letters (ç, ğ, ı, ö, ş, ü, İ) are missing; rewrite the text in proper Turkish.')
+
+
 def load_spec(room, spec):
     if not isinstance(spec, dict) or not isinstance(spec.get('event_key'), str) or not spec['event_key'].strip():
         raise ValueError('A stable event_key is required.')
@@ -101,6 +110,7 @@ def load_spec(room, spec):
         if not path.is_relative_to(room.root.resolve()) or not path.is_file():
             raise ValueError('content_file must be an existing private .editorial file.')
         draft['content'] = path.read_text()
+    check_turkish(draft)
     unknown = set(draft) - FIELDS
     if unknown:
         raise ValueError('Unsupported draft fields: ' + ', '.join(sorted(unknown)))
@@ -215,8 +225,14 @@ def import_image(room, token, source_url, alt, client):
         raise ValueError('Image import endpoint is not deployed; use the media library upload dialog.')
     if status not in (200, 201) or not isinstance(body, dict) or not body.get('ok'):
         code = body.get('code') if isinstance(body, dict) else None
-        return {'ok': False, 'http_status': status, 'code': code,
-                'message': body.get('message') if isinstance(body, dict) else None}
+        message = body.get('message') if isinstance(body, dict) else None
+        # The publisher refused the server (hotlink/WAF). Never retry or work around it.
+        if code == 'fetch_failed' and re.search(r'HTTP (401|403|451)\b', message or ''):
+            code = 'source_denied'
+        return {'ok': False, 'http_status': status, 'code': code, 'message': message,
+                'next': {'source_denied': 'Do not retry this URL; use one official alternative or save the draft without a cover.',
+                         'blocked_address': 'Choose another image.', 'not_image': 'Choose another image.'}.get(code,
+                        'Do not retry more than once; otherwise save the draft without a cover.')}
     slot = room.run('status')['lease']['slot']
     item = body['item']
     evidence = write_evidence(room, slot, source_url, 'media-import',

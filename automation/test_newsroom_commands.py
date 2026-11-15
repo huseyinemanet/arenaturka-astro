@@ -338,3 +338,30 @@ class HeadlessHelperTests(unittest.TestCase):
         self.assertFalse(wrong['ok']); self.assertFalse(wrong['checks']['hero_is_saved_cover'])
         client.get.return_value = (401, {'ok': False})
         self.assertEqual(verify_preview(7, client, get, 'c')['status'], 'draft_unavailable')
+
+
+class BatchRecordTests(unittest.TestCase):
+    def test_batch_record_reports_each_item(self):
+        import subprocess, sys, os
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        # Run the CLI against a private root by importing main with a patched ROOT.
+        import newsroom
+        room = newsroom.Newsroom(tmp.name)
+        token = room.run('manual-start', manual_reason='t')['token']
+        batch = Path(tmp.name) / 'batch.json'
+        batch.write_text(json.dumps([{'event_key': 'r1', 'status': 'rejected', 'reason': 'liste'},
+                                     {'event_key': 'r2', 'status': 'bogus', 'reason': 'x'}]))
+        original = newsroom.Newsroom.__init__.__defaults__
+        newsroom.Newsroom.__init__.__defaults__ = (Path(tmp.name),)
+        self.addCleanup(setattr, newsroom.Newsroom.__init__, '__defaults__', original)
+        argv = sys.argv; sys.argv = ['newsroom.py', 'record', '--token', token, '--event', str(batch)]
+        self.addCleanup(setattr, sys, 'argv', argv)
+        from io import StringIO
+        from contextlib import redirect_stdout
+        out = StringIO()
+        with redirect_stdout(out):
+            newsroom.main()
+        result = json.loads(out.getvalue())
+        self.assertFalse(result['ok'])
+        self.assertEqual([r.get('ok') for r in result['results']], [True, False])
+        self.assertEqual(room.run('status')['events']['r1']['status'], 'rejected')
