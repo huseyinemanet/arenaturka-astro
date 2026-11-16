@@ -11,7 +11,7 @@ import {digest,safeEqual} from './core.mjs';
 const ROUTES={'/api/newsroom/drafts':['GET','POST'],'/api/newsroom/media':['POST'],'/api/tags':['GET'],'/api/albums':['GET']};
 export const NEWSROOM_TOKEN_ROUTES=ROUTES;
 export const newsroomTokenAllows=(pathname,method)=>Object.hasOwn(ROUTES,pathname)&&ROUTES[pathname].includes(method);
-export const NEWSROOM_TOKEN_DAYS=90;
+export const NEWSROOM_TOKEN_DAYS=365;
 const KEY='newsroom_token';
 const FORMAT=/^arn_[0-9a-f]{64}$/;
 
