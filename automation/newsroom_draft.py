@@ -103,6 +103,17 @@ def check_turkish(draft):
         raise ValueError('Circumflex letters are not allowed (use a, i, u).')
     if len(text.split()) >= 40 and not re.search('[çğıöşüÇĞİÖŞÜ]', text):
         raise ValueError('Turkish letters (ç, ğ, ı, ö, ş, ü, İ) are missing; rewrite the text in proper Turkish.')
+    found = [label for label, pattern in BANNED_PHRASES if re.search(pattern, text, re.IGNORECASE)]
+    if found:
+        raise ValueError('Banned phrasing (HEADLESS.md Yazım): ' + ', '.join(found) + '. Rewrite those sentences.')
+
+
+# House style bans checked mechanically so a model cannot forget them.
+BANNED_PHRASES = (
+    ('uzun çizgi (—)', '—'),
+    ('"anlamına gelmiyor/gelmez"', r'anlam[ıi]na gelm(iyor|ez|eyecek)'),
+    ('"demek değil"', r'demek de[ğg]il'),
+)
 
 
 def load_spec(room, spec):
