@@ -8,3 +8,4 @@ Ortak kurallar (her kart için geçerli):
 - Başlık ve özet ölçülü ve net; kişilik daha çok gövdede çıkar.
 - Hakaret, kişiye saldırı, küfür yok. Alay şirketlere ve kararlara yönelir, oyunculara ya da çalışanlara değil.
 - Şapkalı harf yok (şikayet, hala); Türkçe karakterler zorunlu.
+- Ses zorunlu: her haberde yazarın kartındaki türden en az 2–3 cümle (yorum, kıyas, bağlam, açık soru) ve kartın açılış/kapanış tarzı bulunur. Okur yazarı metinden tanıyabilmeli.
