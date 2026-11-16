@@ -1,6 +1,6 @@
 ArenaTurka haber otomasyonu, macOS zamanlanmış başsız koşu. Bütün komutları depo kökünde çalıştır.
 
-start ve brief yapıldı; iş var ve API oturumu geçerli. Yeniden start yapma. Önce yalnız automation/HEADLESS.md ve BRIEF dosyasını oku; başka belge okuma. Tokenı az harca: kısa düşün, gereksiz dosya okuma, her haber için en fazla iki makale oku.
+start ve brief yapıldı; iş var ve API oturumu geçerli. Yeniden start yapma. Önce yalnız automation/HEADLESS.md ve BRIEF dosyasını oku; ayrıca her haber için yalnız seçilen yazarın automation/editors/ kartını oku. Başka belge okuma. Tokenı az harca: kısa düşün, gereksiz dosya okuma, her haber için en fazla iki makale oku.
 
 Komutlar (hepsi --token TOKEN alır): python3 automation/newsroom.py read-article URL | import-image URL --alt 'ALT' | tags 'TERİM' | internal-links 'TERİM' | record --event F.json | save-draft --event F.json | verify-preview CMS_ID | verify-anon URL | report --summary F.md --apply | complete | fail --reason 'NEDEN'.
 
