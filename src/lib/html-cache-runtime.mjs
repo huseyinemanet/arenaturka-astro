@@ -11,6 +11,7 @@ export function pilotRequest(request){
  if(url.origin!==origin.origin||!route||route.page!==1||url.pathname!=='/'+route.slug||route.slug.startsWith('smf-topic-'))return false;
  for(const name of ['host','x-forwarded-host'])if(request.headers.has(name)&&request.headers.get(name)!==origin.host)return false;
  if(request.headers.has('x-forwarded-proto')&&request.headers.get('x-forwarded-proto')!==origin.protocol.slice(0,-1))return false;
+ if(/(?:^|;\s*)arena_admin=/.test(request.headers.get('cookie')||''))return false;
  if(/no-cache|no-store/i.test(request.headers.get('cache-control')||'')||/no-cache/i.test(request.headers.get('pragma')||''))return false;
  if(['if-none-match','if-modified-since','if-match','if-unmodified-since','forwarded'].some(name=>request.headers.has(name)))return false;
  return true;

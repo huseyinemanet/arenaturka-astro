@@ -9,6 +9,8 @@ import {one,run} from '../db.mjs';
 import {RESERVED_SLUGS} from '../urls.mjs';
 import {slugOwner,savePostWithHistory} from '../post-slugs.mjs';
 import {cleanHtml,plain,searchable,slugify} from '../core.mjs';
+import {decodeHTML} from 'entities';
+import {writingText} from '../writing-style.mjs';
 import type {PostRow} from '../db-types';
 import {newsroomDraftGuard,bindNewsroomDraft} from '../newsroom-drafts.mjs';
 import type {ManagementActionInput} from './types';
@@ -53,6 +55,25 @@ export async function savePost(form:FormData,{now,admin}:Pick<ManagementActionIn
  }));
 }
 
+const escapeText=(value:string)=>value.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const normalized=(value:string)=>writingText(decodeHTML(value)).replace(/\s+/g,' ').trim();
+// Applies plain-text block edits made on the public page to the stored HTML. Stored content separates
+// paragraphs with <br> or block tags, so a block is a text run bounded by tags or the content edges.
+// Rendered text is house-style normalized, so runs are compared after the same normalization and each
+// old text must match exactly one run.
+export function applyInlineTextEdits(content:string,edits:{from:string;to:string}[]):{content?:string;error?:string}{
+ let next=content;
+ for(const {from,to} of edits){
+  const target=normalized(from);
+  if(!target)return {error:'Boş metin bölümü değiştirilemez.'};
+  const runs=[...next.matchAll(/(?<=^|>)[^<>]+(?=<|$)/g)].filter(run=>normalized(run[0])===target);
+  if(runs.length!==1)return {error:runs.length?'Aynı metin birden fazla yerde var. Gelişmiş düzenleyiciyi kullan.':'Bir bölüm kayıtlı içerikle eşleşmedi. Gelişmiş düzenleyiciyi kullan.'};
+  const [run]=runs,lead=run[0].match(/^\s*/)?.[0]||'',tail=run[0].match(/\s*$/)?.[0]||'';
+  next=next.slice(0,run.index)+lead+escapeText(to.trim())+tail+next.slice(run.index!+run[0].length);
+ }
+ return {content:next};
+}
+
 export async function contentAction({request,redirect,form,action,now,admin}:ManagementActionInput,{restoring=false}={}):Promise<Response | undefined>{
  if(action==='save-post'){
   const result=await savePost(form,{now,admin},{restoring});
@@ -60,6 +81,21 @@ export async function contentAction({request,redirect,form,action,now,admin}:Man
   const location='/admin/duzenle/'+result.id+'?kaydedildi=1';
   if(request.headers.get('accept')?.includes('application/json'))return Response.json({saved:true,location,version:result.version});
   return redirect(location,303);
+ }
+ if(action==='inline-edit-post'){
+  const id=Number(form.get('id')),existing=Number.isSafeInteger(id)&&id>0?one<PostRow>('SELECT * FROM posts WHERE id=?',id):null;
+  if(!existing)return new Response('Haber bulunamadı',{status:404});
+  let edits:{from:string;to:string}[]=[];
+  try{edits=JSON.parse(String(form.get('edits')||'[]'));}catch{return new Response('Geçersiz düzenleme',{status:400});}
+  if(!Array.isArray(edits)||edits.length>200||edits.some(e=>typeof e?.from!=='string'||typeof e?.to!=='string'||e.to.length>5000))return new Response('Geçersiz düzenleme',{status:400});
+  const applied=applyInlineTextEdits(existing.content,edits);
+  if(applied.error)return new Response(applied.error,{status:409});
+  const next=new FormData();
+  const title=form.has('title')?String(form.get('title')):existing.title,excerpt=form.has('excerpt')?String(form.get('excerpt')):(existing.excerpt??'');
+  for(const [key,value] of Object.entries({id,title,slug:existing.slug,content:applied.content,excerpt,category_id:existing.category_id,author_id:existing.author_id,status:existing.status,cover:existing.cover||'',version:form.get('version')??''}))next.set(key,String(value));
+  const result=await savePost(next,{now,admin});
+  if(result.error)return contentErrorResponse(result);
+  return Response.json({saved:true,version:result.version});
  }
  if(action==='publish-post'){
   const id=Number(form.get('id'));

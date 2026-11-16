@@ -30,7 +30,12 @@ export const settingGroups=[
   {key:'comment_close_days',label:'Eski haberlerde yorumları kapat',type:'number',default:'0',min:0,max:3650,help:'İlk yayından itibaren gün sayısı. 0: otomatik kapatma yok. Mevcut yorumlar görünür kalır.'}
  ]}
 ];
-settingGroups.splice(2,0,{id:'writing',section:'yazma',title:'Haber varsayılanları',description:'Yalnız yeni haberler için geçerlidir.',fields:[
+settingGroups.splice(1,0,{id:'maintenance',section:'genel',title:'Bakım modu',description:'Açıldığında ziyaretçiler haberler yerine bakım sayfasını görür. Yönetici girişi yapmış oturumlar siteyi normal görür.',fields:[
+ {key:'maintenance_enabled',label:'Bakım modu',type:'checkbox',default:'0',checkboxLabel:'Bakım modunu etkinleştir',help:'İşaretliyken ziyaretçilere 503 bakım sayfası gösterilir.'},
+ {key:'maintenance_subject',label:'Görüntülenecek başlık',type:'text',default:'Bakım Modu',max:120,required:true},
+ {key:'maintenance_message',label:'Görüntülenecek mesaj',type:'textarea',default:'Sevgili okurlar... Veritabanının eski bir yedeğini geri yüklemeye çalışıyoruz. Her şey yeniden hazır olduğunda site tekrar yayında olacak ve yeniden sizlerle birlikte olacağız!',max:1000,required:true}
+]});
+settingGroups.splice(3,0,{id:'writing',section:'yazma',title:'Haber varsayılanları',description:'Yalnız yeni haberler için geçerlidir.',fields:[
  {key:'default_category_id',label:'Varsayılan haber kategorisi',type:'category',default:'0',help:'Yeni haberlerde seçili gelir; mevcut haberlerin kategorisi değişmez.'}
 ]});
 settingGroups.push({id:'media',section:'medya',title:'Medya tercihleri',description:'Medya kütüphanesi ve görsel yükleme kuralları.',fields:[
@@ -58,8 +63,9 @@ export function validateSettings(form,section=String(form.get('settings_section'
  const fields=sectionFields(section),values={},errors={},allowed=new Set(fields.map(field=>field.name||field.key));
  for(const key of form.keys())if(!['csrf','action','settings_section'].includes(key)&&!allowed.has(key))return {error:'Bu bölümün dışında bir ayar gönderildi.',errors:{}};
  for(const field of fields){
-  const name=field.name||field.key,value=String(form.get(name)??'').trim();values[field.key]=value;
-  if(form.getAll(name).length!==1)errors[field.key]='Bu alanı doldurun.';
+  const name=field.name||field.key,value=field.type==='checkbox'?(form.getAll(name).includes('1')?'1':'0'):String(form.get(name)??'').trim();values[field.key]=value;
+  if(field.type==='checkbox'){if(form.getAll(name).some(v=>!['0','1'].includes(v))||form.getAll(name).length>1)errors[field.key]='Geçersiz değer.';}
+  else if(form.getAll(name).length!==1)errors[field.key]='Bu alanı doldurun.';
   else if(field.required&&!value)errors[field.key]=field.label+' gerekli.';
   else if(['text','textarea'].includes(field.type)&&value.length>field.max)errors[field.key]='En fazla '+field.max+' karakter girin.';
   else if(field.type==='select'&&!field.options.some(option=>(Array.isArray(option)?option[0]:option)===value))errors[field.key]='Geçerli bir seçenek seçin.';
@@ -70,7 +76,7 @@ export function validateSettings(form,section=String(form.get('settings_section'
 }
 /** @returns {import('./db-types').SettingsResult} */
 export function submitSettings(form,admin,section){
- if(!admin||!safeEqual(String(form.get('csrf')||''),admin.csrf))return {error:'Oturum doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin.',errors:{},status:403,values:Object.fromEntries(sectionFields(section).map(field=>[field.key,String(form.get(field.name||field.key)??'')]))};
+ if(!admin||!safeEqual(String(form.get('csrf')||''),admin.csrf))return {error:'Oturum doğrulaması başarısız. Sayfayı yenileyip tekrar deneyin.',errors:{},status:403,values:Object.fromEntries(sectionFields(section).map(field=>[field.key,field.type==='checkbox'?(form.get(field.name||field.key)?'1':'0'):String(form.get(field.name||field.key)??'')]))};
  if(form.get('settings_section')!==section)return {error:'Geçersiz ayar bölümü.',errors:{},status:400};
  const result=validateSettings(form,section);if(result.error)return {...result,status:400};
  saveSettings(result.values);return {...result,saved:true,status:303};
@@ -87,4 +93,10 @@ export function saveSettings(values){
  db.exec('BEGIN IMMEDIATE');
  try{const put=db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value');for(const [key,value] of Object.entries(values))put.run(key,value);db.exec('COMMIT');}
  catch(error){db.exec('ROLLBACK');throw error;}
+}
+
+export function maintenanceState(){
+ const get=key=>db.prepare('SELECT value FROM settings WHERE key=?').get(key)?.value;
+ const field=key=>settingFields.find(f=>f.key===key).default;
+ return {enabled:get('maintenance_enabled')==='1',subject:String(get('maintenance_subject')||field('maintenance_subject')),message:String(get('maintenance_message')||field('maintenance_message'))};
 }

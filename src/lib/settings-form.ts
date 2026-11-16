@@ -7,10 +7,11 @@ export function initSettingsForm(){
  const revealActiveTab=()=>{if(!tabs||!activeTab)return;const parent=tabs.getBoundingClientRect(),active=activeTab.getBoundingClientRect();if(active.right>parent.right)tabs.scrollLeft+=active.right-parent.right;else if(active.left<parent.left)tabs.scrollLeft-=parent.left-active.left;};
  revealActiveTab();window.addEventListener('resize',revealActiveTab);
  let leaving=false;
- const dirty=()=>fields.some(field=>field.value!==field.dataset.saved);
+ const current=(field:HTMLInputElement|HTMLSelectElement|HTMLTextAreaElement)=>(field as HTMLInputElement).type==='checkbox'?((field as HTMLInputElement).checked?'1':'0'):field.value;
+ const dirty=()=>fields.some(field=>current(field)!==field.dataset.saved);
  const sync=()=>{leaving=false;feedback.textContent=dirty()?'Kaydedilmemiş değişiklikler var.':'Değişiklik yok.';};
  form.addEventListener('input',sync);form.addEventListener('change',sync);
- form.addEventListener('reset',event=>{event.preventDefault();const wasDirty=dirty();for(const field of fields){field.value=field.dataset.saved||'';field.removeAttribute('aria-invalid');}document.querySelector('#settings-error-summary')?.remove();form.querySelectorAll('.settings-field-error,[data-admin-field-error]').forEach(e=>e.remove());sync();feedback.textContent='Değişiklikler geri alındı.';if(wasDirty)notifyAdmin('Kaydedilmemiş değişiklikler geri alındı.');});
+ form.addEventListener('reset',event=>{event.preventDefault();const wasDirty=dirty();for(const field of fields){if((field as HTMLInputElement).type==='checkbox')(field as HTMLInputElement).checked=field.dataset.saved==='1';else field.value=field.dataset.saved||'';field.removeAttribute('aria-invalid');}document.querySelector('#settings-error-summary')?.remove();form.querySelectorAll('.settings-field-error,[data-admin-field-error]').forEach(e=>e.remove());sync();feedback.textContent='Değişiklikler geri alındı.';if(wasDirty)notifyAdmin('Kaydedilmemiş değişiklikler geri alındı.');});
  form.addEventListener('admin:result',event=>{const result=(event as CustomEvent).detail;leaving=!!result.ok&&!!result.location;});
  window.addEventListener('pageshow',()=>{leaving=false;});
  initUnsavedNavigation({isDirty:dirty,isLeaving:()=>leaving});

@@ -18,6 +18,8 @@ import {clearSoftwareVersionCache} from './lib/software-versions.mjs';
 import {DATA_DIR} from './lib/db.mjs';
 import { one } from './lib/db.mjs';
 import {readMemberSession,memberAdminSession,legacyGooglePath,memberCookieOptions} from './lib/member-auth.mjs';
+import {relativeLinkResponse,relativeLinks} from './lib/relative-links.mjs';
+import {maintenanceState} from './lib/site-settings.mjs';
 import {newsroomTokenAllows,newsroomPrincipal,newsroomTokenValid} from './lib/newsroom-token.mjs';
 let cacheGeneration='';
 const handleRequest:MiddlewareHandler=async(context,next)=>{
@@ -64,12 +66,28 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   response.headers.set('X-Robots-Tag',robotsForPage(url.pathname,response.status,url.searchParams.has('preview')));
   response.headers.set('X-Content-Type-Options','nosniff');
   if(!response.headers.has('Referrer-Policy'))response.headers.set('Referrer-Policy','strict-origin-when-cross-origin');
-  if(session||locals.member||/^\/(?:admin|api|auth|giris|kayit|parolami-unuttum|parola-sifirla|eposta-dogrula|hesabim)(?:\/|$)/.test(url.pathname)) response.headers.set('Cache-Control','private, no-store');
+  if(session||locals.member||/^\/(?:admin|api|auth|bakim-modu|giris|kayit|parolami-unuttum|parola-sifirla|eposta-dogrula|hesabim)(?:\/|$)/.test(url.pathname)) response.headers.set('Cache-Control','private, no-store');
   // Default browser privacy headers are applied after the internal cache boundary.
   return response;
 };
+// Maintenance mode runs before the HTML cache so cached articles are hidden too.
+async function maintenanceResponse(context){
+ const {url,request,cookies}=context;
+ if(!['GET','HEAD'].includes(request.method)||/^\/(?:admin|api|auth|bakim-modu|_astro|_theme|tema-servis|tema|media|avatar|emoji-images)(?:\/|$)|^\/(?:robots\.txt|favicon)/.test(url.pathname))return null;
+ const state=maintenanceState();if(!state.enabled)return null;
+ const raw=cookies.get('arena_admin')?.value;
+ if(raw&&one('SELECT 1 FROM sessions WHERE token_hash=? AND expires_at>?',digest(raw),Math.floor(Date.now()/1000)))return null;
+ const page=await context.rewrite('/bakim-modu');
+ // Header and footer links are made origin-relative so local and staging hosts stay on the same site.
+ const html=relativeLinks(await page.text());
+ const headers=new Headers(page.headers);headers.delete('content-length');
+ return new Response(request.method==='HEAD'?null:html,{status:page.status,headers});
+}
 export const onRequest=defineMiddleware(async(context,next)=>withRequestPerformance(context.url.pathname,async()=>{
- const response=securityHeaders(await withDatabaseRequest(context.request,()=>withErrorLogging(context,()=>withHtmlCache(context,async()=>writingResponse(await handleRequest(context,next))))));
+ const response=securityHeaders(await withDatabaseRequest(context.request,()=>withErrorLogging(context,async()=>{
+  const blocked=await maintenanceResponse(context);if(blocked)return blocked;
+  return withHtmlCache(context,async()=>relativeLinkResponse(await writingResponse(await handleRequest(context,next))));
+ })));
  // The internal pilot never enables shared HTTP/CDN caching.
  if(response.headers.get('content-type')?.includes('text/html')&&!response.headers.has('Cache-Control'))response.headers.set('Cache-Control',context.locals.htmlCacheHasPolls?'private, no-store':'private, no-cache');
  return enforceHtmlPrivacy(context.request,response,{setCookie:!context.cookies.headers().next().done});

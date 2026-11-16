@@ -15,6 +15,7 @@ import type {ManagementActionInput} from './types';
 
 // Explicit ownership keeps unknown actions on the existing 400 response path.
 export const managementActions = {
+ 'inline-edit-post': contentAction,
  'save-emoji': emojisAction,
  'delete-emoji': emojisAction,
  'reorder-emojis': emojisAction,

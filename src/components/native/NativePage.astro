@@ -18,16 +18,18 @@ import ArticleGameCard from './ArticleGameCard.astro';
 import {sponsorForPost,sponsoredHTML} from '../../lib/partnerships.mjs';
 import type {TagRow} from '../../lib/db-types';
 import {renderEmptyState} from '../SharedEmpty';
+import {contentVersion} from '../../lib/content-history.mjs';
 import {nativeImageAttributes} from '../../lib/native-images';
 import type {NativeRenderOptions,PostTemplateSource} from '../../lib/render-models';
 interface Props {page:'home'|'about'|'detail';posts?:PostTemplateSource[];options?:NativeRenderOptions;management?:boolean}
 const {page,posts=[],options={},management=false}=Astro.props;
 const chrome=loadChrome(),featured=options.featured||[];
+const inlineEdit=page==='detail'&&!management&&!!Astro.locals.admin&&!!options.post?.id&&!Astro.url.searchParams.has('preview');
 // The discovery sidebar replaces both legacy blocks. Keep fallback layouts intact.
 const games=page==='home'&&!options.sidebar?nativeGames():[],cheats=page==='home'&&!options.sidebar?nativeCheats():[];
 const visiblePosts=[...posts,...featured,...cheats,options.post,options.next,...(options.related||[]),...(options.talking||[]),...(options.sidebar?.related||[]),...(options.sidebar?.latest||[])];
 preloadMediaMetadata(visiblePosts.flatMap(post=>post?.cover?[post.cover]:[]));
-const values={...chrome.values,...(page==='detail'?postValues(options.post):{}),list_title:options.title||'Son Haberler',modified_iso:options.post?.updated_at>options.post?.created_at?new Date(options.post.updated_at*1000).toISOString():''};
+const values={...chrome.values,...(page==='detail'?postValues(options.post):{}),list_title:options.title||'Son Haberler',...(page==='detail'&&Astro.locals.admin&&!management?{edit_href:'/admin/duzenle/'+options.post.id}:{}),modified_iso:options.post?.updated_at>options.post?.created_at?new Date(options.post.updated_at*1000).toISOString():''};
 
 const tags=page==='detail'?all<TagRow>('SELECT t.* FROM tags t JOIN post_tags pt ON pt.tag_id=t.id WHERE pt.post_id=? ORDER BY t.normalized',options.post.id):[];
 const sponsor=page==='detail'?sponsorForPost(options.post.id):null;
@@ -40,11 +42,13 @@ const prefixUsesImage=optimizedCount(prefix)>optimizedCount(options.prefix||'');
 const firstOptimized=firstFeature||(!prefixUsesImage&&options.content===undefined&&!Astro.slots.has('rows')?posts.find(optimizable):undefined);
 ---
 {page==='about'?<AboutFrame values={values} chrome={chrome} management={management}><slot/><Fragment set:html={nativeRichImages(options.content||'',true)}/></AboutFrame>:page==='detail'?<ArticleFrame values={values} chrome={chrome} related={options.related} next={options.next} talking={options.talking} sidebar={options.sidebar} games={games}>
- <Fragment slot="body">{sponsor&&<aside class="article-sponsor-disclosure" aria-label="Ücretli iş birliği"><strong>Sponsorlu içerik</strong><span>Bu içerik {sponsor.brand} ile ücretli iş birliği kapsamında yayımlanmıştır.</span></aside>}<Fragment set:html={sponsor?sponsoredHTML(body):body}/><ArticleGameCard game={primaryGame(db,options.post.id)}/><ArticleTags tags={tags}/></Fragment>
+ <Fragment slot="body">{inlineEdit&&<span data-inline-body-start hidden></span>}{sponsor&&<aside class="article-sponsor-disclosure" aria-label="Ücretli iş birliği"><strong>Sponsorlu içerik</strong><span>Bu içerik {sponsor.brand} ile ücretli iş birliği kapsamında yayımlanmıştır.</span></aside>}<Fragment set:html={sponsor?sponsoredHTML(body):body}/><ArticleGameCard game={primaryGame(db,options.post.id)}/><ArticleTags tags={tags}/></Fragment>
  <Comments slot="comments" post={options.post} comments={options.comments} page={options.page} member={options.member} availability={options.availability}/>
 </ArticleFrame>:<HomeFrame sidebar={options.sidebar} values={values} chrome={chrome} featured={featured} priorityPost={firstOptimized} games={games} cheats={cheats}>
  <Fragment slot="rows"><slot name="prefix"/><Fragment set:html={prefix}/>{Astro.slots.has('rows')?<slot name="rows"/>:options.content!==undefined?<Fragment set:html={nativeRichImages(options.content,!firstFeature&&!prefixUsesImage)}/>:posts.length?posts.map(post=><PostCard post={post} heading={featured.length?'h3':'h2'} priority={!firstFeature&&post===firstOptimized}/>):!featured.length?<Fragment set:html={renderEmptyState({icon:'file',title:'Henüz haber yok',description:'Haberler yayımlandığında burada görünecek.'})}/>:null}</Fragment>
  <Fragment slot="more">{options.more&&posts.length?<LoadMore/>:<Fragment set:html={nativeRichImages(options.pagination||'')}/>}</Fragment>
 </HomeFrame>}
 
+{inlineEdit&&<div hidden data-inline-editor-root data-id={options.post.id} data-version={contentVersion('post',options.post.id)} data-csrf={Astro.locals.admin.csrf} data-title={options.post.title} data-excerpt={options.post.excerpt||''} data-excerpt-shown={(values as Record<string,string>).excerpt||''}></div>}
+{inlineEdit&&<script is:inline src="/arena-inline-editor.js" defer></script>}
 <style is:global>.article-sponsor-disclosure{display:flex;flex-direction:column;gap:6px;border-left:3px solid #c73c00;background:#fff5ee;padding:16px 20px;margin:0 0 24px;font:400 14px/1.7 Inter,Arial,sans-serif;color:#713317}.article-sponsor-disclosure strong{font-size:12px;text-transform:uppercase;letter-spacing:.04em}</style>

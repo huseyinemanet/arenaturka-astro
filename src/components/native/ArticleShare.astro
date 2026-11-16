@@ -2,12 +2,13 @@
 import Control from '../controls/Control.astro';
 import Icon from '../Icon.astro';
 import {articleShareLinks} from '../../lib/article-share';
-interface Props {title:string;url:string}
-const {title,url}=Astro.props;
+interface Props {title:string;url:string;editHref?:string}
+const {title,url,editHref}=Astro.props;
 const links=articleShareLinks(title,url);
 ---
 <nav class="article-share" aria-label="Haberi paylaş">
  {links.map(link=><span class="article-share-item"><Control tag="a" class="icon-button article-share-button" data-ui-variant="outline" data-ui-size="icon" href={link.href} target={link.external?'_blank':undefined} rel="external nofollow noopener noreferrer" aria-label={link.label} aria-description={link.external?'Yeni sekmede açılır':undefined}>
  <Icon name={link.icon} size={link.icon==='mail'?16:18}/>
  </Control><span class="article-share-tooltip" aria-hidden="true">{link.label}</span></span>)}
+{editHref&&<Control tag="a" parentClass="article-share" class="button secondary article-share-edit" href={editHref} data-admin-edit-link><Icon name="edit" size={16}/>Haberi Düzenle</Control>}
 </nav>

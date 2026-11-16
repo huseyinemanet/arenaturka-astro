@@ -8,7 +8,7 @@ if(!section)return new Response('Ayar bölümü bulunamadı',{status:404});
 import type {SettingsResult} from '../../../lib/db-types';
 let result:SettingsResult={},form:FormData;
 if(Astro.request.method==='POST'){
- try{form=await Astro.request.formData();result=await retryDatabaseWrite(()=>submitSettings(form,Astro.locals.admin,section.id),{signal:Astro.request.signal});}catch(error){const failure=databaseFailure(error);result={error:failure?.error||'Ayarlar kaydedilemedi. Tekrar deneyin.',status:failure?.status||500,values:form?Object.fromEntries(sectionFields(section.id).map(field=>[field.key,String(form.get(field.name||field.key)??'')])):undefined};}
+ try{form=await Astro.request.formData();result=await retryDatabaseWrite(()=>submitSettings(form,Astro.locals.admin,section.id),{signal:Astro.request.signal});}catch(error){const failure=databaseFailure(error);result={error:failure?.error||'Ayarlar kaydedilemedi. Tekrar deneyin.',status:failure?.status||500,values:form?Object.fromEntries(sectionFields(section.id).map(field=>[field.key,field.type==='checkbox'?(form.get(field.name||field.key)?'1':'0'):String(form.get(field.name||field.key)??'')])):undefined};}
  if(result.status===503)Astro.response.headers.set('Retry-After','1');
  if(Astro.request.headers.get('accept')?.includes('application/json'))return Response.json({...result,ok:!!result.saved,message:result.error||section.title+' ayarları kaydedildi.',location:result.saved?section.path:undefined},{status:result.saved?200:result.status||400,headers:result.status===503?{'Retry-After':'1'}:{}});
  if(result.saved)return Astro.redirect(section.path+'?kaydedildi=1',303);

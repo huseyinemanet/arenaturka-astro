@@ -1,0 +1,13 @@
+---
+import {renderEmptyState} from '../components/SharedEmpty';
+import Site from '../layouts/Site.astro';
+import NativePage from '../components/native/NativePage.astro';
+import {maintenanceState} from '../lib/site-settings.mjs';
+const state=maintenanceState();
+if(!state.enabled)return Astro.redirect('/',302);
+Astro.response.status=503;
+Astro.response.headers.set('Retry-After','3600');
+Astro.response.headers.set('Cache-Control','private, no-store');
+---
+<Site title={state.subject}><NativePage page="about" options={{title:state.subject,content:renderEmptyState({icon:'clock',title:state.subject,description:state.message,titleAs:'h2'})}}/></Site>
+<style is:global>.native-about-pane:has(.site-empty){min-height:60vh;display:flex;align-items:center;justify-content:center}.native-about-pane .site-empty{margin:0 auto;width:100%;max-width:560px;border:0!important;border-radius:0!important;padding:0!important;background:transparent!important;box-shadow:none!important}</style>
