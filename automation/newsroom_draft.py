@@ -220,6 +220,12 @@ def save_draft(room, token, spec, client, now=None, search=None):
         if not verdict['ok']:
             act('renew')
             return verdict
+        if verdict['candidates']:
+            # Keep the model's reasoning so a human can audit why a same-name story was not a copy.
+            slot_now = room.run('status')['lease']['slot']
+            write_evidence(room, slot_now, key, 'duplicate-review',
+                           {'title': draft.get('title'), 'candidates': verdict['candidates'],
+                            'review': {c['url']: spec['duplicate_review'][c['url']] for c in verdict['candidates']}})
     act('renew')
     state = room.run('status')
     slot, prior = state['lease']['slot'], state['events'].get(key) or {}
