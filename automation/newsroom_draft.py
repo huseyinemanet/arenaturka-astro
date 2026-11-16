@@ -111,6 +111,7 @@ def check_turkish(draft):
 # House style bans checked mechanically so a model cannot forget them.
 BANNED_PHRASES = (
     ('uzun çizgi (—)', '—'),
+    ('ara söz çizgisi (" - " ya da " -söz-")', r'(?:^|\s)[-–](?=\s|[^\W\d_])'),
     ('"anlamına gelmiyor/gelmez"', r'anlam[ıi]na gelm(iyor|ez|eyecek)'),
     ('"demek değil"', r'demek de[ğg]il'),
 )
