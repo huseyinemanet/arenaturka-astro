@@ -6,7 +6,7 @@ Bu dosya başsız koşunun tek kural belgesidir; RUNBOOK ve aşama belgelerini o
 - brief.candidates yalnız keşiftir. Başlıktan açıkça haber olmayanları (görüş, liste, rehber, inceleme, indirim, oyun dışı) okumadan `rejected` kaydet.
 - Kalan adaylara 0–2 puan ver: güncellik, oyuncuya etki, Türkiye ilgisi, somut yeni bilgi, doğrulanabilirlik. Toplam 7+ olanları seç; en fazla `remaining.new` kadar. Aynı olayı anlatan adaylardan birini seç.
 - Seçilen her haber için en fazla iki metin oku (`read-article`): asıl kaynak + bir doğrulayıcı (resmi kaynak tercih). Okuyamadığın veya doğrulayamadığın haberi `pending` bırak.
-- Tekrar kontrolü: `internal-links 'OYUN'` ile sitede aynı olay var mı bak; varsa `rejected`.
+- Tekrar kontrolü: seçmeden önce `internal-links 'OYUN'` ile sitede aynı olay var mı bak; varsa `rejected` (neden: "sitede var: URL"). `save-draft` ayrıca başlıktaki adlarla siteyi kendisi arar ve `duplicate_review_required` dönerse listelenen her başlığı değerlendir: aynı olaysa kaydetme, `rejected` yap; farklıysa her URL için kısa nedenle `"duplicate_review": {"URL": "neden farklı"}` ekleyip tekrar gönder. Aynı olayın Türkçe ya da farklı adla yazılmış halini de aynı say (ör. New Dawn = Yeni Başlangıç).
 
 ## Yazım
 - Doğru Türkçe yaz: ç, ğ, ı, ö, ş, ü, İ harflerini MUTLAKA kullan ("için", "açıkladı", "yarışma"). ASCII'ye çevrilmiş metin ("icin", "acikladi") save-draft tarafından reddedilir. Yasak olan yalnız şapkalı â, î, û (yerine a, i, u). Kayıt, özet ve rapor metinleri de Türkçe karakterlidir.
@@ -25,7 +25,7 @@ Bu dosya başsız koşunun tek kural belgesidir; RUNBOOK ve aşama belgelerini o
 ## Kayıt sırası (her haber)
 1. `record` → `{"event_key","status":"selected","reason","source_url","author","author_id"}`
 2. Gövdeyi `.editorial/runs/SLOT/KEY.html` dosyasına yaz.
-3. `save-draft --event DRAFT.json`: `{"event_key","reason","draft":{"title","excerpt","content_file","category_id","author_id","cover","tag_ids","new_tags"}}`. Başlık ≤ 90, özet ≤ 220 karakter.
+3. `save-draft --event DRAFT.json`: `{"event_key","reason","duplicate_review"?,"draft":{"title","excerpt","content_file","category_id","author_id","cover","tag_ids","new_tags"}}`. Başlık ≤ 90, özet ≤ 220 karakter.
 4. `verify-preview CMS_ID` ve `verify-anon https://arenaturka.com/SLUG`. İkisi de geçmezse sorunu raporla; taslağı silme.
 5. Elenen adayların hepsini TEK dosyada liste olarak kaydet: `record --event REJECTS.json` → `[{"event_key":"reject-...","status":"rejected","reason","source_url"}, ...]`.
 

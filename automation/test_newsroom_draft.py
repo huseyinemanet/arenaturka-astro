@@ -73,7 +73,7 @@ class SaveDraftTests(unittest.TestCase):
                      'draft': {'title': 'Taslak', 'content_file': str(body), 'category_id': 1, 'author_id': 1, 'tag_ids': [1]}}
 
     def save(self, spec=None):
-        return save_draft(self.room, self.token, spec or self.spec, self.cms, now=self.now)
+        return save_draft(self.room, self.token, spec or self.spec, self.cms, now=self.now, search=lambda *a: {'items': []})
 
     def event(self):
         return self.room.run('status')['events']['game:reveal']
@@ -354,3 +354,24 @@ class TokenCredentialTests(unittest.TestCase):
                                                    'content': '<p>a</p><p>b</p><p>c</p>'}})
         result = verify_preview(5, client, get, self.TOKEN)
         self.assertTrue(result['ok']); self.assertFalse(result['rendered'])
+
+
+class DuplicateGuardTests(unittest.TestCase):
+    def test_name_queries_follow_proper_names(self):
+        from newsroom_draft import name_queries
+        self.assertEqual(name_queries("Team Meat, Super Meat Boy'un yeniden yapımını duyurdu"), ['Super Meat Boy', 'Team Meat'])
+        self.assertIn('League of Legends', name_queries('Riot, League of Legends için New Dawn yenilemesini duyurdu'))
+        self.assertIn('Marvel Spider-Man', name_queries("Marvel's Spider-Man 2'ye QSSR geldi: PS5'te netlik artıyor"))
+
+    def test_every_same_name_article_needs_a_review(self):
+        from newsroom_draft import check_duplicates
+        site = {'items': [{'url': 'https://arenaturka.com/eski', 'title': 'Super Meat Boy Again+ duyurulduOyun Haberleri'},
+                          {'url': 'https://arenaturka.com/alakasiz', 'title': 'Shrek 2 Remastered geliyor'}]}
+        search = lambda action, q: site
+        draft = {'title': "Team Meat, Super Meat Boy'un yeniden yapımını duyurdu"}
+        refused = check_duplicates({}, draft, search)
+        self.assertEqual(refused['status'], 'duplicate_review_required')
+        self.assertEqual([c['url'] for c in refused['candidates']], ['https://arenaturka.com/eski'])
+        self.assertEqual(refused['candidates'][0]['title'], 'Super Meat Boy Again+ duyuruldu')
+        self.assertFalse(check_duplicates({'duplicate_review': {'https://arenaturka.com/eski': ' '}}, draft, search)['ok'])
+        self.assertTrue(check_duplicates({'duplicate_review': {'https://arenaturka.com/eski': 'eski haber duyuru, bu çıkış tarihi'}}, draft, search)['ok'])

@@ -138,11 +138,88 @@ def load_spec(room, spec):
     return spec['event_key'], draft
 
 
-def save_draft(room, token, spec, client, now=None):
+# Duplicate guard. A new draft may only be saved after the model has looked at every
+# site article that shares a name with its title and said why it is a new event.
+CONNECTORS = {'of', 'the', 'and', 'a', 'an', 'to', 'for', 'in', 'on', 'at', 'vs', '&', '+', '-', ':'}
+MAX_QUERIES, MAX_CANDIDATES = 4, 12
+
+
+def name_queries(title):
+    """Proper-name runs from a headline (game, studio, platform names) used as site searches."""
+    words = re.findall(r"[^\s:;,.!?()\[\]\"“”]+|[:;,.!?()\[\]\"“”]", title)
+    runs, run = [], []
+    for raw in words:
+        if re.fullmatch(r"[:;,.!?()\[\]\"“”]", raw):
+            if run:
+                runs.append(run)
+            run = []
+            continue
+        word = re.sub(r"['’].*$", '', raw)
+        named = bool(word) and (word[0].isupper() or word[0].isdigit())
+        if named or (run and word.lower() in CONNECTORS):
+            run.append(word)
+        else:
+            if run:
+                runs.append(run)
+            run = []
+    if run:
+        runs.append(run)
+    queries = []
+    for run in runs:
+        while run and run[-1].lower() in CONNECTORS:
+            run.pop()
+        # The first word of a Turkish headline is capitalised anyway; keep it only inside a run.
+        # A long name run also searches its head ("Marvel Spider-Man 2 QSSR" -> "Marvel Spider-Man").
+        for part in ([run, run[:2]] if len(run) >= 4 else [run]):
+            text = ' '.join(part)
+            if part and (len(part) > 1 or len(text) >= 4) and text.lower() not in (q.lower() for q in queries):
+                queries.append(text)
+    return sorted(queries, key=len, reverse=True)[:MAX_QUERIES]
+
+
+def strip_category(title):
+    # Site search titles carry the category label glued to the end (e.g. "...duyurduGTA 6").
+    return re.sub(r'(?<=[a-zçğıöşü0-9)\]!?.])(?=[A-ZÇĞİÖŞÜ][^ ]*( [^ ]+){0,3}$)[A-ZÇĞİÖŞÜ].*$', '', title).strip() or title
+
+
+def duplicate_candidates(title, search):
+    found = {}
+    for query in name_queries(title):
+        result = search('internal-links', query)
+        for item in (result or {}).get('items', []):
+            if query.lower() in item['title'].lower() and item['url'] not in found:
+                found[item['url']] = {'url': item['url'], 'title': strip_category(item['title']), 'matched': query}
+    return list(found.values())[:MAX_CANDIDATES]
+
+
+def check_duplicates(spec, draft, search):
+    """Refuse a new draft until every same-name site article is reviewed as a different event."""
+    candidates = duplicate_candidates(draft.get('title', ''), search)
+    review = spec.get('duplicate_review') or {}
+    if not isinstance(review, dict):
+        raise ValueError('duplicate_review must map each candidate url to why this is a different event.')
+    missing = [c for c in candidates if not str(review.get(c['url']) or '').strip()]
+    if missing:
+        return {'ok': False, 'status': 'duplicate_review_required', 'candidates': missing,
+                'next': ('Open each candidate title. If any reports the same event, do NOT save: record this '
+                         'event as rejected with reason "sitede var: URL". Otherwise resend save-draft with '
+                         '"duplicate_review": {"URL": "neden farklı olay (yeni gelişme, farklı duyuru)"} for every candidate.')}
+    return {'ok': True, 'candidates': candidates}
+
+
+def save_draft(room, token, spec, client, now=None, search=None):
     stamp = now or datetime.now(timezone.utc)
     clock = None if now is None else now.timestamp()
     act = lambda action, event=None: room.run(action, token, event, now=clock)
     key, draft = load_spec(room, spec)
+    prior_cms = spec.get('cms_id') or (room.run('status')['events'].get(key) or {}).get('cms_id')
+    if not prior_cms:
+        if search is None:
+            from newsroom_commands import cms_search as search
+        verdict = check_duplicates(spec, draft, search)
+        if not verdict['ok']:
+            act('renew')
+            return verdict
     act('renew')
     state = room.run('status')
     slot, prior = state['lease']['slot'], state['events'].get(key) or {}
@@ -200,7 +277,7 @@ def verified_receipt(act, room, client, key, reason, slot, prior, body, request_
                 'next': 'Re-read failed verification; reconcile in the CMS before any transition.'}
     reread = {k: v for k, v in reread.items() if k != 'csrf'}
     evidence = write_evidence(room, slot, key, 'receipt', {'request_sha256': request_hash, 'response': body, 'reread': reread})
-    receipt = {'event_key': key, 'status': 'draft', 'reason': reason, 'cms_id': identity,
+    receipt = {'event_key': key, 'status': 'draft', 'reason': reason, 'cms_id': identity, 'title': draft.get('title'),
                'cms_version': None if changed else draft['version'], 'cms_changed_after_write': changed,
                'preview_path': draft.get('preview'), 'verified_at': stamp.isoformat(),
                'verification_evidence': evidence, 'reconciliation_evidence': evidence}
