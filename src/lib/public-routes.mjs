@@ -76,7 +76,14 @@ export function resolvePublicRoute(path){
   if(parts.length===2){const tag=one('SELECT * FROM tags WHERE normalized=?',parts[1]);return tag?{kind:'tag',tag,page,base:tagPath(tag)}:null;}return null;
  }
  let category=null,q='',title='',base='',kind='archive';
- if(parts.length===1&&['haberler','hileler','incelemeler'].includes(parts[0])){title={haberler:'Haberler',hileler:'Oyun Hileleri',incelemeler:'İncelemeler'}[parts[0]];q={hileler:'hile',incelemeler:'inceleme'}[parts[0]]||'';base='/'+parts[0];}
+ if(parts.length===1&&['haberler','hileler','incelemeler'].includes(parts[0])){
+  title={haberler:'Haberler',hileler:'Oyun Hileleri',incelemeler:'İncelemeler'}[parts[0]];
+  if(parts[0]==='hileler'){
+   category=categories.find(c=>c.name==='Oyun Hileleri');
+   if(!category)return null;
+  }else q=parts[0]==='incelemeler'?'inceleme':'';
+  base='/'+parts[0];
+ }
  else if(parts[0]==='platform'&&parts.length===2){const platforms={pc:'PC',playstation:'PlayStation',xbox:'Xbox',nintendo:'Nintendo',mobil:'Mobil'};if(!platforms[parts[1]])return null;q=platforms[parts[1]];title=q+' Haberleri';base='/platform/'+parts[1];}
  else if(parts[0]==='arama'&&parts.length===2){q=parts[1].replace(/-/g,' ').slice(0,150);title='Arama: '+q;base=searchPath(q);}
  else if(parts[0]==='kategori'&&[2,4].includes(parts.length)){category=categories.find(c=>categoryPath(c)==='/kategori/'+parts[1]);if(!category)return null;if(parts.length===4){if(parts[2]!=='arama')return null;q=parts[3].replace(/-/g,' ').slice(0,150);}title=category.name+(q?' · '+q:'');base=archivePath(q,category);}
