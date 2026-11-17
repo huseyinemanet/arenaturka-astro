@@ -1,0 +1,73 @@
+---
+import '../../styles/game-profile.css';
+import Icon from '../Icon.astro';
+import Control from '../controls/Control.astro';
+import PostCard from './PostCard.astro';
+import {gameDetails,gameCompanies,storeLinks,localizedGenres,localizedPlatform} from '../../lib/game-card-presentation';
+import {searchPath} from '../../lib/urls.mjs';
+import {profileFacts,releaseTimeline,money,youtubeThumb,igdbImage,type ProfileMetadata} from '../../lib/game-profile-presentation';
+interface Props{game:any;profile:{summary:string;note:string;hero:string;translated:{summary:string;storyline:string}|null;price:{free:boolean;final?:number;initial?:number;discount:number;at:number}|null};posts:any[];similar:any[];saved?:boolean}
+const {game,profile,posts,similar,saved=false}=Astro.props;
+const metadata:ProfileMetadata=game.metadata||{};
+const details=gameDetails(metadata);
+const companies=gameCompanies(metadata);
+const stores=storeLinks(metadata.websites);
+const genres=localizedGenres(metadata.genres);
+const platforms=(metadata.platforms||[]).map(localizedPlatform);
+const ratings=(metadata.ratings||[]).filter((r:any)=>r.organization==='PEGI'||r.organization==='ESRB');
+const scores=[{label:'IGDB oyuncu',score:metadata.userScore},{label:'Eleştirmen',score:metadata.criticScore}].filter(x=>x.score);
+const detailIcons:Record<string,string>={'İlk çıkış':'calendar','Tür':'gamepad','Tema':'tag','Oyun modu':'users','Platform':'laptop','Türkçe desteği':'globe','Yaş sınırı':'shield',"ArenaTurka'da":'news'};
+const facts=profileFacts(metadata),timeline=releaseTimeline(metadata);
+const aboutSummary=profile.summary||profile.translated?.summary||'',autoSummary=!profile.summary&&!!profile.translated?.summary;
+const storyline=profile.translated?.storyline||'';
+const trailer=(metadata.videos||[])[0],shots=metadata.screenshots||[];
+const hasPrice=!!profile.price&&(profile.price.free||typeof profile.price.final==='number');
+const cover=(id:string,size='t_cover_big')=>'https://images.igdb.com/igdb/image/upload/'+size+'/'+id+'.jpg';
+const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'}).format(new Date(seconds*1000));
+---
+<article class="game-profile">
+ <nav aria-label={"Sayfa yolu"} class={"at-1p2bleo hidden-1j6ry8 article-breadcrumb gp-crumbs"}><ol class={"breadcrumb-list"}><li><Control tag="a" aria-label={"Anasayfa"} class={"at-1fmt7o9 at-1pypo2y"} href="/"><div class={"at-mbuqhx-container"}><div style={"display:contents"}><svg style={"display:inline-block;flex-shrink:0;color:inherit;"} height={"100%"} width={"100%"} xmlns={"http://www.w3.org/2000/svg"} viewBox={"0 0 12 12"} aria-hidden={"true"} focusable={"false"} data-nucleo={"home"} data-icon-family={"ui-outline-12"}><path d={"m1.685,3.5L5.435.934c.34-.233.789-.233,1.129,0l3.75,2.566c.272.186.435.495.435.825v4.425c0,1.105-.895,2-2,2H3.25c-1.105,0-2-.895-2-2v-4.425c0-.33.163-.639.435-.825Z"} fill={"none"} stroke={"currentColor"} stroke-linecap={"round"} stroke-linejoin={"round"} stroke-width={"1"}></path></svg></div></div><div class={"at-1vf8hbg"} style={"transform:none"}><p class={"at-text at-styles-preset-1ypslry"}>{"ArenaTurka"}</p></div></Control></li><li><div class={"at-1gustub-container"}><div style={"display:contents"}><svg style={"display:inline-block;flex-shrink:0;color:inherit;"} height={"100%"} width={"100%"} xmlns={"http://www.w3.org/2000/svg"} viewBox={"0 0 12 12"} aria-hidden={"true"} focusable={"false"} data-nucleo={"chevron"} data-icon-family={"ui-outline-12"}><polyline points={"4.25 10.25 8.5 6 4.25 1.75"} fill={"none"} stroke={"currentColor"} stroke-linecap={"round"} stroke-linejoin={"round"} stroke-width={"1"}></polyline></svg></div></div><div class={"at-18bpe2z"} style={"transform:none"}><p class={"at-text at-styles-preset-1ypslry"}><Control tag="a" parentClass={"at-text at-styles-preset-1ypslry"} class={"at-text at-styles-preset-evfgg7"} href="/oyunlar">{"Oyunlar"}</Control></p></div></li><li aria-current={"page"}><div class={"at-1l89srk-container"}><div style={"display:contents"}><svg style={"display:inline-block;flex-shrink:0;color:inherit;"} height={"100%"} width={"100%"} xmlns={"http://www.w3.org/2000/svg"} viewBox={"0 0 12 12"} aria-hidden={"true"} focusable={"false"} data-nucleo={"chevron"} data-icon-family={"ui-outline-12"}><polyline points={"4.25 10.25 8.5 6 4.25 1.75"} fill={"none"} stroke={"currentColor"} stroke-linecap={"round"} stroke-linejoin={"round"} stroke-width={"1"}></polyline></svg></div></div><div class={"at-1d39uph"} style={"transform:none"}><p class={"at-text at-styles-preset-1ypslry"} style={"--at-text-color:var(--token-253584e7-0142-4561-ba9b-5f01ede1a8df, rgb(74, 86, 97))"}>{game.name}</p></div></li></ol></nav>
+ <header class:list={['gp-hero',{'gp-hero--image':!!profile.hero}]} style={profile.hero?`--gp-hero-image:url("${profile.hero.replace(/"/g,'%22')}")`:undefined}>
+  <div class="gp-cover">{game.cover_id?<img src={cover(game.cover_id)} alt={game.name+' kapak görseli'} width="264" height="352" decoding="async" fetchpriority="high" draggable="false"/>:<span aria-hidden="true">{game.name.slice(0,1)}</span>}</div>
+  <div class="gp-heading">
+   <h1>{game.name}</h1>
+   {companies.length>0&&<p class="gp-companies">{companies.map((c:any,i:number)=><Fragment>{i>0&&' · '}<span>{c.label}:</span> <a href={searchPath(c.value)}>{c.value}</a></Fragment>)}</p>}
+   {genres.length>0&&<ul class="gp-chips" aria-label="Türler">{genres.map((g:string)=><li>{g}</li>)}</ul>}
+   {platforms.length>0&&<ul class="gp-platforms" aria-label="Platformlar">{platforms.map((p:string)=><li>{p}</li>)}</ul>}
+  </div>
+  {scores.length>0&&<div class="gp-scores">{scores.map(({label,score})=><div data-score-tone={score.value>=75?'good':score.value>=50?'mixed':'low'} title={score.count+' değerlendirme'}><strong>{score.value}</strong><span>{label}</span></div>)}</div>}
+ </header>
+ {saved&&<p class="gp-saved" role="status">Oyun profili kaydedildi.</p>}
+ <div class="gp-layout">
+  <div class="gp-main">
+   {(aboutSummary||profile.note||storyline)&&<section class="gp-section" aria-labelledby="gp-about"><h2 id="gp-about">Hakkında</h2>{aboutSummary&&<p class="gp-summary">{aboutSummary}</p>}{profile.note&&<aside class="gp-note"><strong>ArenaTurka notu</strong><p>{profile.note}</p></aside>}{storyline&&<div class="gp-story"><h3>Hikâye</h3><p>{storyline}</p></div>}{(autoSummary||storyline)&&!profile.summary&&<p class="gp-source">Metin IGDB açıklamasından otomatik olarak Türkçeye çevrilmiştir.</p>}</section>}
+   {(trailer||shots.length>0)&&<section class="gp-section" aria-labelledby="gp-media"><h2 id="gp-media">Medya</h2>
+    {trailer&&<button type="button" class="gp-trailer" data-video={trailer.id} aria-label={`${game.name} fragmanını oynat`}><img src={youtubeThumb(trailer.id)} alt="" width="480" height="360" loading="lazy" decoding="async" draggable="false"/><span class="gp-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="gp-trailer-title">{trailer.name||'Fragman'}</span></button>}
+    {shots.length>0&&<ul class="gp-shots">{shots.map((id:string,i:number)=><li><a href={igdbImage(id,'t_1080p')} target="_blank" rel="noopener noreferrer" aria-label={`${game.name} ekran görüntüsü ${i+1}`}><img src={igdbImage(id,'t_screenshot_big')} alt="" width="889" height="500" loading="lazy" decoding="async" draggable="false"/></a></li>)}</ul>}
+   </section>}
+   <section class="gp-news" aria-labelledby="gp-news">
+    <div class="at-rtj0lu"><div class="ssr-variant hidden-j3t4qb"><div class="at-1keg20v-container"><div class="at-PwhVZ at-irDxr at-12fmbqp at-v-12fmbqp" style="width: 100%; opacity: 1;"><div class="at-1tpzb70" style="--at-link-text-color: rgb(0, 153, 255); --at-link-text-decoration: underline; transform: none; opacity: 1;"><h2 id="gp-news" class="at-text at-styles-preset-18m46jt">{game.name} haberleri</h2></div></div></div></div>
+     <div class="at-jg0xf2 arena-native-news">{posts.map((post:any)=><PostCard post={post} heading="h3"/>)}</div>
+     <a class="gp-news-more" href={searchPath(game.name)}>Tüm {game.name} haberleri</a>
+    </div>
+   </section>
+   {similar.length>0&&<section class="gp-section" aria-labelledby="gp-similar"><h2 id="gp-similar">Benzer oyunlar</h2><ul class="gp-similar">{similar.map((other:any)=><li><a href={'/oyun/'+other.slug}><span class="gp-mini-cover">{other.cover_id?<img src={cover(other.cover_id,'t_cover_small')} alt="" width="90" height="128" loading="lazy" decoding="async" draggable="false"/>:null}</span><strong>{other.name}</strong><small>{other.count} haber</small></a></li>)}</ul></section>}
+  </div>
+  <aside class="gp-side" aria-label="Oyun künyesi">
+   <section class="gp-card"><h2>Künye</h2>
+    <dl>{details.map((d:any)=><div><Icon name={detailIcons[d.label]||'tag'} size={20}/><div><dt>{d.label}</dt><dd>{d.value}{d.label==='İlk çıkış'&&timeline.upcoming&&<span class="gp-soon">Yakında</span>}</dd></div></div>)}{ratings.length>0&&<div><Icon name="shield" size={20}/><div><dt>Yaş sınırı</dt><dd>{ratings.map((r:any)=>r.organization+' '+r.rating).join(' · ')}</dd></div></div>}{facts.map((f:any)=><div><Icon name={f.icon} size={20}/><div><dt>{f.label}</dt><dd>{f.value}</dd></div></div>)}<div><Icon name="news" size={20}/><div><dt>ArenaTurka'da</dt><dd>{game.count} haber</dd></div></div></dl>
+   </section>
+   {timeline.list.length>1&&<section class="gp-card"><h2>Çıkış tarihleri</h2><ul class="gp-dates">{timeline.list.map((d:any)=><li><span>{d.platform}{d.region&&<small>{d.region}</small>}</span><time>{d.date}{d.upcoming&&<span class="gp-soon">Yakında</span>}</time></li>)}</ul></section>}
+   {(stores.length>0||hasPrice)&&<section class="gp-card"><h2>Mağazalar</h2>{hasPrice&&<p class="gp-price">{profile.price.free?<strong>Ücretsiz</strong>:<Fragment>{profile.price.discount>0&&<span class="gp-discount">-%{profile.price.discount}</span>}{profile.price.discount>0&&<s>{money(profile.price.initial)}</s>}<strong>{money(profile.price.final)}</strong></Fragment>}<small>Steam, TL</small></p>}{stores.length>0&&<div class="gp-stores">{stores.map((store:any)=><Control tag="a" class="button" data-ui-variant="outline" data-ui-class="h-10" href={store.url} target="_blank" rel="noopener noreferrer nofollow">{store.name}<Icon name="arrow" size={14}/></Control>)}</div>}</section>}
+  </aside>
+ </div>
+</article>
+<script>
+ // Lite embed: the YouTube player loads only after a click.
+ document.querySelectorAll<HTMLButtonElement>('.gp-trailer').forEach(button=>button.addEventListener('click',()=>{
+  const frame=document.createElement('iframe');
+  frame.src='https://www.youtube-nocookie.com/embed/'+encodeURIComponent(button.dataset.video||'')+'?autoplay=1&rel=0';
+  frame.title='Fragman';frame.allow='autoplay; encrypted-media; picture-in-picture';frame.allowFullscreen=true;frame.className='gp-trailer-frame';
+  button.replaceWith(frame);
+ }));
+</script>

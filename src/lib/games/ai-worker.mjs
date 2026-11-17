@@ -51,3 +51,5 @@ export async function runAI(job,{queue,now=Date.now(),client}={}){
  });
  return true;
 }
+
+export {available as aiAvailable};

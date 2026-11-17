@@ -1,0 +1,46 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {mkdtempSync,rmSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+const dir=mkdtempSync(join(tmpdir(),'arena-game-profile-'));process.env.DATA_DIR=dir;
+const {db,run,one}=await import('../src/lib/db.mjs');
+const {publicGames,gameBySlug,gamePosts,similarGames,readProfile,profileKey}=await import('../src/lib/games/profiles.mjs');
+const {POST:manage}=await import('../src/pages/api/manage.ts');
+const origin='https://arenaturka.com';
+const form=values=>{const f=new FormData();for(const [k,v] of Object.entries(values))f.set(k,v);return f;};
+run("INSERT INTO members(id,login,display_name,registered_at) VALUES(1,'t','T',1)");run("INSERT INTO categories VALUES(1,'Oyun','','oyun')");
+const post=(id,title)=>run("INSERT INTO posts(id,title,slug,content,category_id,author_id,created_at,updated_at,status) VALUES(?,?,?,?,1,1,?,?,'published')",id,title,'p'+id,'Body '+id,100+id,100+id);
+const game=(id,igdb,name,genres)=>run("INSERT INTO games(id,igdb_id,name,url,cover_id,metadata) VALUES(?,?,?,?,?,?)",id,igdb,name,'https://www.igdb.com/games/x','cv'+id,JSON.stringify({genres}));
+const link=(postId,gameId,mode='manual')=>{run("INSERT INTO game_match_state(post_id,mode,status) VALUES(?,?,?) ON CONFLICT(post_id) DO UPDATE SET mode=excluded.mode,status=excluded.status",postId,mode,mode==='manual'?'manual':'matched');run("INSERT OR REPLACE INTO post_games VALUES(?,?,?,0,0)",postId,gameId,mode==='manual'?'manual':'auto');};
+post(1,'Bir');post(2,'Iki');post(3,'Uc');post(4,'Gizli');
+game(1,11,'Half Life',['Shooter']);game(2,22,'Half-Life',['Shooter']);game(3,33,'Portal',['Puzzle']);game(4,44,'Hiç haber yok',['Shooter']);
+link(1,1);link(2,1);link(3,2);run("INSERT INTO game_match_state(post_id,mode,status) VALUES(4,'hidden','matched') ON CONFLICT(post_id) DO UPDATE SET mode='hidden',status='matched'");run("INSERT INTO post_games VALUES(4,3,'auto',0,0)");
+test('profiles list only games with visible published articles and keep slugs unique',()=>{
+ const games=publicGames(db);
+ assert.deepEqual(games.map(g=>g.name),['Half Life','Half-Life']);
+ assert.deepEqual(games.map(g=>g.slug).sort(),['half-life','half-life-22']);
+ assert.equal(gameBySlug(db,'portal'),null);
+ assert.equal(gameBySlug(db,'half-life').count,2);
+});
+test('profile posts, similar games and editorial fields',()=>{
+ const g=gameBySlug(db,'half-life');
+ assert.deepEqual(gamePosts(db,g.id,10).map(p=>p.title),['Iki','Bir']);
+ assert.equal(similarGames(db,g).length,1);
+ assert.deepEqual(readProfile(db,g.id),{summary:'',note:'',hero:'',translated:null,price:null});
+});
+test('save-game-profile requires CSRF/session and stores bounded editorial fields',async()=>{
+ const admin={csrf:'ok',username:'a'};
+ const g=gameBySlug(db,'half-life');
+ const call=(values,locals={admin})=>manage({request:new Request(origin+'/api/manage',{method:'POST',headers:{Origin:origin},body:form({action:'save-game-profile',csrf:'ok',game_id:g.id,slug:g.slug,...values})}),locals,redirect:(path,status)=>new Response(null,{status,headers:{Location:path}}),cookies:{get(){return undefined;}}});
+ assert.equal((await call({summary:'x'},{admin:null})).status,403);
+ assert.equal((await call({summary:'x'.repeat(1501)})).status,400);
+ assert.equal((await call({hero:'javascript:alert(1)'})).status,400);
+ const saved=await call({summary:'Ozet',note:'Not'});
+ assert.equal(saved.status,303);
+ assert.equal(saved.headers.get('Location'),'/oyun/half-life?kaydedildi=1');
+ assert.deepEqual(readProfile(db,g.id),{summary:'Ozet',note:'Not',hero:'',translated:null,price:null});
+ await call({summary:'',note:'',hero:''});
+ assert.equal(one('SELECT 1 FROM settings WHERE key=?',profileKey(g.id)),undefined);
+});
+test.after(()=>rmSync(dir,{recursive:true,force:true}));

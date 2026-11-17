@@ -70,3 +70,14 @@
 
 /* Haber satiri basliklari tek satirda kesilmez; ozet metni mevcut kirpmayi korur. */
 .arena-native-site .at-UNWb7 div.at-17l76e1{-webkit-line-clamp:unset;display:block;overflow:visible}
+
+/* Logolar secilemez ve surukle-birak ile tasinamaz; baglanti tiklamasi calismaya devam eder. */
+.arena-native-site img[src^="/tema/assets/logo"],.arena-native-site a.site-footer-logo{-webkit-user-select:none;user-select:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+.arena-native-site img[src^="/tema/assets/logo"]{pointer-events:none}
+
+/* "Yukari git" dugmesi: renk degisimi yumusak gecisle olur. */
+.arena-native-site a.at-EiEp1[href="#top"]{transition:background-color .25s ease,box-shadow .25s ease,transform .25s ease}
+.arena-native-site a.at-EiEp1[href="#top"] .at-11phqzw{transition:filter .25s ease}
+.arena-native-site a.at-EiEp1[href="#top"]:hover,.arena-native-site a.at-EiEp1[href="#top"]:focus-visible{background-color:rgb(66,66,66)!important}
+.arena-native-site a.at-EiEp1[href="#top"]:hover .at-11phqzw,.arena-native-site a.at-EiEp1[href="#top"]:focus-visible .at-11phqzw{filter:brightness(1.25) saturate(1.1)}
+@media(prefers-reduced-motion:reduce){.arena-native-site a.at-EiEp1[href="#top"],.arena-native-site a.at-EiEp1[href="#top"] .at-11phqzw{transition:none}}

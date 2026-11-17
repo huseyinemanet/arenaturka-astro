@@ -11,11 +11,13 @@ import {deletionsAction} from './deletions';
 import {contentAction} from './content';
 import {sessionAction} from './session';
 import {settingsAction} from './settings';
+import {gamesAction} from './games';
 import type {ManagementActionInput} from './types';
 
 // Explicit ownership keeps unknown actions on the existing 400 response path.
 export const managementActions = {
  'inline-edit-post': contentAction,
+ 'save-game-profile': gamesAction,
  'save-emoji': emojisAction,
  'delete-emoji': emojisAction,
  'reorder-emojis': emojisAction,
