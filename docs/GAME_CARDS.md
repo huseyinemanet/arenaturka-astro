@@ -140,3 +140,10 @@ while real IGDB HTTP calls remain separated by at least 550 ms.
 The weekly IGDB fetch also stores first release date, modes, themes, Turkish language support types, store URLs and separate player/critic scores with sample counts. Company roles combine when their sets match. Missing Turkish entries mean unverified information, never proof of no support. Prices, monetization, cross-play and current patch versions are not inferred. Store actions accept HTTPS product URLs on exact known store hosts; readers check current pricing and platform-specific language support there. Existing catalog rows acquire the extra fields on refresh.
 
 The local content summary counts only published, non-hidden, currently valid automatic or manual primary assignments. It links the latest three matches (excluding the current article in presentation). It is a count of matched content, not the entire tag archive, and does not guess news/guide types from headlines. No network requests or hydration were added to article reads. Scores retain provider attribution and sample counts. No schema changes or new secrets are required.
+
+## Game profile enrichment (translation and Steam price)
+
+`/oyun/{slug}` shows IGDB media, release dates and facts. Two bounded worker phases enrich it, storing small JSON records in `settings` (no schema change):
+
+- `game_tr:{id}`: Turkish translation of the IGDB description. **Off by default.** It runs only when `settings.game_translation_enabled='1'`, the game AI switch is on, `OPENAI_API_KEY` reaches the worker and the budget ledger allows it. With the switch off nothing is translated and stored translations are not rendered. Records are kept, so turning it on later shows them again. `UPDATE`/`INSERT` the setting to `'1'` to enable, delete it to disable.
+- `game_price:{id}`: Steam TRY price, one request per worker cycle, refreshed daily per game with 3 second global spacing, failure backoff keeps the previous price. Only `store.steampowered.com/app/{id}` links are used.

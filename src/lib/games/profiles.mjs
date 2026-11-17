@@ -1,6 +1,6 @@
 import {slugify} from '../core.mjs';
 import {all,cardSelect} from '../db.mjs';
-import {readRecord,trKey,priceKey} from './enrichment.mjs';
+import {readRecord,trKey,priceKey,translationEnabled} from './enrichment.mjs';
 // Public game profiles: catalog games that currently have at least one visible published article.
 // Slugs derive from the name; a colliding name gets its IGDB id appended so URLs stay unique.
 const VISIBLE=`FROM post_games pg JOIN posts p ON p.id=pg.post_id JOIN game_match_state s ON s.post_id=p.id JOIN content_versions v ON v.kind='post' AND v.entity_id=p.id WHERE p.status='published' AND s.mode<>'hidden' AND (s.mode='manual' OR (pg.content_version=v.version AND pg.generation=s.generation AND s.status='matched'))`;
@@ -13,7 +13,7 @@ export function readProfile(db,gameId){
  return {
   summary:String(value.summary||''),note:String(value.note||''),hero:String(value.hero||''),
   // Auto translation is shown only for the exact source text it was made from; an editor summary always wins.
-  translated:tr.done?{hash:String(tr.hash||''),summary:String(tr.summary||''),storyline:String(tr.storyline||'')}:null,
+  translated:tr.done&&translationEnabled(db)?{hash:String(tr.hash||''),summary:String(tr.summary||''),storyline:String(tr.storyline||'')}:null,
   price:price.at&&(price.free||Number.isSafeInteger(price.final))?{free:!!price.free,final:price.final,initial:price.initial,discount:Number(price.discount||0),at:price.at}:null
  };
 }

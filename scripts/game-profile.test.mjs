@@ -6,6 +6,7 @@ import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'arena-game-profile-'));process.env.DATA_DIR=dir;
 const {db,run,one}=await import('../src/lib/db.mjs');
 const {publicGames,gameBySlug,gamePosts,similarGames,readProfile,profileKey}=await import('../src/lib/games/profiles.mjs');
+const {trKey}=await import('../src/lib/games/enrichment.mjs');
 const {POST:manage}=await import('../src/pages/api/manage.ts');
 const origin='https://arenaturka.com';
 const form=values=>{const f=new FormData();for(const [k,v] of Object.entries(values))f.set(k,v);return f;};
@@ -28,6 +29,14 @@ test('profile posts, similar games and editorial fields',()=>{
  assert.deepEqual(gamePosts(db,g.id,10).map(p=>p.title),['Iki','Bir']);
  assert.equal(similarGames(db,g).length,1);
  assert.deepEqual(readProfile(db,g.id),{summary:'',note:'',hero:'',translated:null,price:null});
+});
+test('stored translations are hidden unless the translation switch is on',()=>{
+ const g=gameBySlug(db,'half-life');
+ run("INSERT INTO settings(key,value) VALUES(?,?)",trKey(g.id),JSON.stringify({hash:'h',done:true,summary:'Ozet',storyline:'Hikaye'}));
+ assert.equal(readProfile(db,g.id).translated,null);
+ run("INSERT INTO settings(key,value) VALUES('game_translation_enabled','1')");
+ assert.deepEqual(readProfile(db,g.id).translated,{hash:'h',summary:'Ozet',storyline:'Hikaye'});
+ run("DELETE FROM settings WHERE key IN ('game_translation_enabled',?)",trKey(g.id));
 });
 test('save-game-profile requires CSRF/session and stores bounded editorial fields',async()=>{
  const admin={csrf:'ok',username:'a'};

@@ -1,5 +1,5 @@
 import {nextAI,runAI,withAI,aiAvailable} from './ai-worker.mjs';
-import {nextTranslation,runTranslate,nextPrice,runPrice} from './enrichment.mjs';
+import {nextTranslation,runTranslate,nextPrice,runPrice,translationEnabled} from './enrichment.mjs';
 import {ENGINE_VERSION,ruleDetector,validateDetection,normalize} from './detection.mjs';
 import {atomic,loadArticle,putGame,bumpCatalog} from './repository.mjs';
 import {createIGDB,selectExact,decodeGame,exactRows,gameAliases} from './igdb.mjs';
@@ -14,7 +14,7 @@ export function scheduleGames(queue,now=Date.now()){
  const runtime=db.prepare('SELECT * FROM game_runtime WHERE id=1').get();
  const due=db.prepare("SELECT 1 FROM game_match_state WHERE status='pending' AND next_at<=? LIMIT 1").get(now);
  const network=!runtime.auth_error&&runtime.next_api_at<=now&&(process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET)&& (db.prepare("SELECT 1 FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) LIMIT 1").get(now)||db.prepare('SELECT 1 FROM games WHERE next_at<=? LIMIT 1').get(now));
- if(!due&&!network&&!(process.env.OPENAI_API_KEY&&nextAI(db,now))&&!(process.env.OPENAI_API_KEY&&aiAvailable(db,now)&&nextTranslation(db,now))&&!nextPrice(db,now)&&runtime.backfill_after>=runtime.backfill_max&&(runtime.catalog_epoch===runtime.applied_epoch||(!runtime.catalog_target_epoch&&runtime.catalog_due_at>now))&&runtime.engine===ENGINE_VERSION)return false;
+ if(!due&&!network&&!(process.env.OPENAI_API_KEY&&nextAI(db,now))&&!(translationEnabled(db)&&process.env.OPENAI_API_KEY&&aiAvailable(db,now)&&nextTranslation(db,now))&&!nextPrice(db,now)&&runtime.backfill_after>=runtime.backfill_max&&(runtime.catalog_epoch===runtime.applied_epoch||(!runtime.catalog_target_epoch&&runtime.catalog_due_at>now))&&runtime.engine===ENGINE_VERSION)return false;
  queue.enqueue('maintenance','game-cycle');return true;
  });
 }

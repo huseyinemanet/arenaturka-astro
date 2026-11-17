@@ -14,6 +14,9 @@ const writeRecord=(db,key,value)=>db.prepare('INSERT INTO settings(key,value) VA
 const games=db=>db.prepare('SELECT id,name,metadata FROM games ORDER BY id').all().map(row=>({...row,meta:parse(row.metadata)}));
 
 // ---- Turkish translation -------------------------------------------------
+// Off unless an administrator sets settings.game_translation_enabled='1'; the OpenAI key and the game AI
+// switch alone never start paid translation or show stored translations.
+export const translationEnabled=db=>db.prepare("SELECT value FROM settings WHERE key='game_translation_enabled'").get()?.value==='1';
 export function nextTranslation(db,now=Date.now()){
  for(const row of games(db)){
   const game={name:row.name,summary:row.meta.summary,storyline:row.meta.storyline};
@@ -26,7 +29,8 @@ export function nextTranslation(db,now=Date.now()){
  return null;
 }
 export async function runTranslate(job,{queue,now=Date.now(),client}={}){
- const db=queue.db,api=client||(provider??=createOpenAI());if(!api.configured)return false;
+ const db=queue.db;if(!translationEnabled(db))return false;
+ const api=client||(provider??=createOpenAI());if(!api.configured)return false;
  if(!aiAvailable(db,now))return false;
  const next=nextTranslation(db,now);if(!next)return false;
  const reserve=translationReservation(next.game);
