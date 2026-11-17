@@ -3,6 +3,8 @@ import '../../styles/game-profile.css';
 import Icon from '../Icon.astro';
 import Control from '../controls/Control.astro';
 import PostCard from './PostCard.astro';
+import {createHash} from 'node:crypto';
+import {albumHtml} from '../../lib/album-html.mjs';
 import {gameDetails,gameCompanies,storeLinks,localizedGenres,localizedPlatform} from '../../lib/game-card-presentation';
 import {searchPath} from '../../lib/urls.mjs';
 import {profileFacts,releaseTimeline,money,youtubeThumb,igdbImage,type ProfileMetadata} from '../../lib/game-profile-presentation';
@@ -18,9 +20,11 @@ const ratings=(metadata.ratings||[]).filter((r:any)=>r.organization==='PEGI'||r.
 const scores=[{label:'IGDB oyuncu',score:metadata.userScore},{label:'Eleştirmen',score:metadata.criticScore}].filter(x=>x.score);
 const detailIcons:Record<string,string>={'İlk çıkış':'calendar','Tür':'gamepad','Tema':'tag','Oyun modu':'users','Platform':'laptop','Türkçe desteği':'globe','Yaş sınırı':'shield',"ArenaTurka'da":'news'};
 const facts=profileFacts(metadata),timeline=releaseTimeline(metadata);
-const aboutSummary=profile.summary||profile.translated?.summary||'',autoSummary=!profile.summary&&!!profile.translated?.summary;
+const aboutSummary=profile.summary||profile.translated?.summary||'';
 const storyline=profile.translated?.storyline||'';
 const trailer=(metadata.videos||[])[0],shots=metadata.screenshots||[];
+// Same album markup and lightbox as the news detail gallery (BaseLayout hydrates .arena-album).
+const gallery=shots.length?albumHtml({id:createHash('md5').update('game-shots:'+game.id).digest('hex'),name:'Ekran görüntüleri',items:shots.map((id:string,i:number)=>({url:igdbImage(id,'t_1080p'),thumbnail:igdbImage(id,'t_screenshot_big'),alt:`${game.name} ekran görüntüsü ${i+1}`,caption:''}))},{runtime:true}):'';
 const hasPrice=!!profile.price&&(profile.price.free||typeof profile.price.final==='number');
 const cover=(id:string,size='t_cover_big')=>'https://images.igdb.com/igdb/image/upload/'+size+'/'+id+'.jpg';
 const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'}).format(new Date(seconds*1000));
@@ -40,10 +44,10 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
  {saved&&<p class="gp-saved" role="status">Oyun profili kaydedildi.</p>}
  <div class="gp-layout">
   <div class="gp-main">
-   {(aboutSummary||profile.note||storyline)&&<section class="gp-section" aria-labelledby="gp-about"><h2 id="gp-about">Hakkında</h2>{aboutSummary&&<p class="gp-summary">{aboutSummary}</p>}{profile.note&&<aside class="gp-note"><strong>ArenaTurka notu</strong><p>{profile.note}</p></aside>}{storyline&&<div class="gp-story"><h3>Hikâye</h3><p>{storyline}</p></div>}{(autoSummary||storyline)&&!profile.summary&&<p class="gp-source">Metin IGDB açıklamasından otomatik olarak Türkçeye çevrilmiştir.</p>}</section>}
+   {(aboutSummary||profile.note||storyline)&&<section class="gp-section" aria-labelledby="gp-about"><h2 id="gp-about">Hakkında</h2>{aboutSummary&&<p class="gp-summary">{aboutSummary}</p>}{profile.note&&<aside class="gp-note"><strong>ArenaTurka notu</strong><p>{profile.note}</p></aside>}{storyline&&<div class="gp-story"><h3>Hikâye</h3><p>{storyline}</p></div>}</section>}
    {(trailer||shots.length>0)&&<section class="gp-section" aria-labelledby="gp-media"><h2 id="gp-media">Medya</h2>
     {trailer&&<button type="button" class="gp-trailer" data-video={trailer.id} aria-label={`${game.name} fragmanını oynat`}><img src={youtubeThumb(trailer.id)} alt="" width="480" height="360" loading="lazy" decoding="async" draggable="false"/><span class="gp-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="gp-trailer-title">{trailer.name||'Fragman'}</span></button>}
-    {shots.length>0&&<ul class="gp-shots">{shots.map((id:string,i:number)=><li><a href={igdbImage(id,'t_1080p')} target="_blank" rel="noopener noreferrer" aria-label={`${game.name} ekran görüntüsü ${i+1}`}><img src={igdbImage(id,'t_screenshot_big')} alt="" width="889" height="500" loading="lazy" decoding="async" draggable="false"/></a></li>)}</ul>}
+    {gallery&&<Fragment set:html={gallery}/>}
    </section>}
    <section class="gp-news" aria-labelledby="gp-news">
     <div class="at-rtj0lu"><div class="ssr-variant hidden-j3t4qb"><div class="at-1keg20v-container"><div class="at-PwhVZ at-irDxr at-12fmbqp at-v-12fmbqp" style="width: 100%; opacity: 1;"><div class="at-1tpzb70" style="--at-link-text-color: rgb(0, 153, 255); --at-link-text-decoration: underline; transform: none; opacity: 1;"><h2 id="gp-news" class="at-text at-styles-preset-18m46jt">{game.name} haberleri</h2></div></div></div></div>
