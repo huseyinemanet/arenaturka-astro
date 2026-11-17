@@ -674,7 +674,9 @@ def media_editor_version(base, identity, cookie):
 
 
 def wait_media_job(data, identity):
-    for attempt in range(160):
+    # The propagation job scans the whole content library and grows with it (about 45 s on the 2026-11-17
+    # production copy, for the deployed image too). Allow 120 s: a hung or failed worker is still detected.
+    for attempt in range(480):
         with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
             row = db.execute("SELECT status,result FROM background_jobs WHERE kind='media' AND resource_id=? ORDER BY id DESC LIMIT 1", (identity,)).fetchone()
         if row and row[0] == 'failed':
