@@ -72,7 +72,7 @@
 /* Size the layout by available content width, including long Turkish labels. */
 .admin-surface :is(.management-menu,.management-sidebar,.editor-main,.editor-aside,.panel,.editor-settings,.filterbar,.search-field,.media-card,.comment-card){min-width:0;max-width:100%}
 .admin-surface :is(.visual-editor,.source-editor,.prose,.report-details dd){min-width:0;max-width:100%;overflow-wrap:anywhere}
-.admin-surface .visual-editor :is(table,pre){display:block;max-width:100%;overflow:auto}
+.admin-surface .visual-editor pre{display:block;max-width:100%;overflow:auto}
 .admin-surface .visual-editor :is(img,video,iframe){max-width:100%;height:auto}
 .admin-surface .media-card strong{overflow-wrap:anywhere}
 @media(min-width:810px) and (max-width:1023.98px){.management-menu .management-divider{margin:0 24px}.management-caption{margin-left:24px}
@@ -486,7 +486,7 @@
 /* Keep paragraph breaks visibly distinct from Shift+Enter line breaks. */
 .admin-surface .pell .visual-editor p{margin:0 0 1em}
 .admin-surface .pell .visual-editor :is(h1,h2,h3,h4,h5,h6){margin:1.5em 0 .75em}
-.admin-surface .pell .visual-editor :is(ul,ol,blockquote,pre){margin:0 0 1em}
+.admin-surface .pell .visual-editor :is(ul,ol,pre){margin:0 0 1em}
 .admin-surface .pell .visual-editor :is(ul,ol){padding-inline-start:1.5em}
 .admin-surface .pell .visual-editor ul{list-style:disc}
 .admin-surface .pell .visual-editor ol{list-style:decimal}

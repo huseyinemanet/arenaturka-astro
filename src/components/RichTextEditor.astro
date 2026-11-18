@@ -2,6 +2,7 @@
 import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
 import RelativeTime from './RelativeTime.astro';
+import '../styles/article-content-blocks.css';
 import pellIcons from '../lib/pell-icons.json';
 interface Props { content?: string; updatedAt?: string | number | null; }
 const {content='',updatedAt}=Astro.props;
