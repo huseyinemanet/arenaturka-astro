@@ -1,0 +1,75 @@
+.admin-surface .pell:has(.editor-table-controls) {
+ position:relative;
+}
+.admin-surface .pell .visual-editor:has(table) {
+ padding-inline-end:22px;
+}
+.admin-surface .editor-table-controls {
+ position:absolute;
+ z-index:2;
+ inset:0;
+ pointer-events:none;
+}
+.admin-surface .editor-table-append {
+ position:absolute;
+ display:grid;
+ place-items:center;
+ padding:0;
+ border:0;
+ background:transparent;
+ color:#fff;
+ cursor:pointer;
+ pointer-events:auto;
+ --editor-table-accent:#007fc5;
+}
+.admin-surface .editor-table-append-row {
+ height:24px;
+ transform:translateY(-4px);
+}
+.admin-surface .editor-table-append-column {
+ width:24px;
+ transform:translateX(-4px);
+}
+.admin-surface .editor-table-append::before,
+.admin-surface .editor-table-append > span {
+ opacity:0;
+ pointer-events:none;
+}
+.admin-surface .editor-table-append::before {
+ position:absolute;
+ content:"";
+ background:var(--editor-table-accent);
+}
+.admin-surface .editor-table-append-row::before {
+ inset:3px 0 auto;
+ height:2px;
+}
+.admin-surface .editor-table-append-column::before {
+ inset:0 auto 0 3px;
+ width:2px;
+}
+.admin-surface .editor-table-append > span {
+ z-index:1;
+ display:grid;
+ place-items:center;
+ width:24px;
+ height:24px;
+ border-radius:50%;
+ background:var(--editor-table-accent);
+ font:600 21px/1 Inter,Arial,sans-serif;
+}
+.admin-surface .editor-table-append-row > span {transform:translateY(-8px)}
+.admin-surface .editor-table-append-column > span {
+ position:absolute;
+ left:4px;
+ top:clamp(12px,var(--table-handle-y,50%),calc(100% - 12px));
+ transform:translate(-50%,-50%);
+}
+.admin-surface .editor-table-append:is(:hover,:focus-visible)::before,
+.admin-surface .editor-table-append:is(:hover,:focus-visible) > span {
+ opacity:1;
+}
+.admin-surface .editor-table-append:is(:hover,:focus-visible) > span {pointer-events:auto}
+@media (hover:none) {
+ .admin-surface .editor-table-append > span {opacity:1; pointer-events:auto}
+}

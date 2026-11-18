@@ -1,3 +1,4 @@
+import {initEditorTables} from './editor-tables';
 import {initEditorTooltips} from './editor-tooltips';
 import {initEditorAlbums,serializeEditorAlbums} from './editor-albums';
 import {initEditorMedia} from './editor-media-controls';
@@ -70,6 +71,7 @@ export function initPostEditor(){
   if(next==='source'){source.value=editorHtml();source.hidden=false;visual.hidden=true;}else{visual.innerHTML=source.value;visual.hidden=false;source.hidden=true;}
   mode=next;resizeSource();tools.querySelectorAll<HTMLButtonElement>('button').forEach(b=>b.disabled=mode==='source');form!.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(b=>{const selected=b.dataset.mode===mode;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));});count();
  }));
+ initEditorTables(visual,changed);
  initEditorAlbums(visual,changed);
  initEditorPreviews(visual);
  initEditorMedia({visual,source,getMode:()=>mode,onChange:changed});
