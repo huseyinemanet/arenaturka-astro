@@ -11,6 +11,42 @@ export function loadTwitter(){
  }).catch(error=>{twitter=undefined;throw error;});
  return twitter;
 }
+function createVideoFrame(src:string,title:string,allow:string){
+ const frame=document.createElement('iframe');
+ frame.src=src;
+ frame.title=title;
+ frame.allow=allow;
+ frame.allowFullscreen=true;
+ frame.referrerPolicy='strict-origin-when-cross-origin';
+ return frame;
+}
+
+function prepareYouTube(figure:HTMLElement,id:string,src:string){
+ const link=figure.querySelector('a');
+ const title=link?.textContent?.trim()||'YouTube videosu';
+ const button=document.createElement('button');
+ button.type='button';
+ button.className='arena-youtube-play';
+ const poster=document.createElement('img');
+ poster.src=`https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+ poster.alt='';
+ poster.loading='lazy';
+ poster.decoding='async';
+ const label=document.createElement('span');
+ label.textContent='▶ '+title+' · Oynat';
+ button.append(poster,label);
+ button.addEventListener('click',()=>{
+  const player=document.createElement('div');
+  player.className='arena-embed-player';
+  const frame=createVideoFrame(src+'?autoplay=1',title,'autoplay; fullscreen; picture-in-picture; encrypted-media');
+  player.append(frame);
+  button.replaceWith(player);
+  frame.focus({preventScroll:true});
+ },{once:true});
+ figure.classList.add('arena-embed-youtube');
+ figure.prepend(button);
+}
+
 export function initArticleMedia(){
  initAlbumLightboxes();
  // Never hydrate editable HTML: runtime iframe/widgets must not enter saved content.
@@ -18,9 +54,14 @@ export function initArticleMedia(){
   if(figure.closest('form,[contenteditable],#visual-editor')||figure.dataset.mediaReady)return;
   const media=parseMediaUrl(figure.dataset.mediaUrl);if(!media)return;
   figure.dataset.mediaReady='true';
+  // A provider iframe can move focus as soon as it loads. Mount YouTube only after activation.
+  if(media.provider==='youtube'&&media.src){
+   prepareYouTube(figure,media.id,media.src);
+   return;
+  }
   const slot=document.createElement('div');slot.className='arena-embed-player';figure.prepend(slot);
   if(media.src){
-   const frame=document.createElement('iframe');frame.src=media.src;frame.title=media.provider==='youtube'?'YouTube videosu':'Vimeo videosu';frame.allow='fullscreen; picture-in-picture; encrypted-media';frame.allowFullscreen=true;frame.referrerPolicy='strict-origin-when-cross-origin';slot.append(frame);
+   slot.append(createVideoFrame(media.src,'Vimeo videosu','fullscreen; picture-in-picture; encrypted-media'));
   }else{
    void (async()=>{
     let timeout:ReturnType<typeof setTimeout>|undefined;
