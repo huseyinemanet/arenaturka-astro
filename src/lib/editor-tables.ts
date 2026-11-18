@@ -1,5 +1,3 @@
-import '../styles/editor-tables.css';
-
 type TableAction = 'row' | 'column';
 
 // Track occupied grid slots separately from DOM cell counts, including merged cells.
