@@ -26,7 +26,7 @@ test('built SEO opportunity HTTP validates authorization, CSRF, versions and ref
   for(const cookie of ['',`arena_member=${member}`,`arena_member=${elevated}`,'arena_admin=invalid'])for(const kind of ['content-opportunities','content-opportunities?post=1']){const r=await fetch(base+'/api/'+kind,{headers:{cookie},redirect:'manual'});assert.equal(r.status,401);assert.equal(r.headers.get('cache-control'),'private, no-store');}
   const headers={cookie:'arena_admin=ga4-admin','Content-Type':'application/json','X-CSRF-Token':'fixture',Origin:'https://arenaturka.com',Host:'arenaturka.com','X-Forwarded-Proto':'https'};
   const get=await fetch(base+'/api/content-opportunities',{headers});assert.equal(get.status,200);assert.equal(get.headers.get('cache-control'),'private, no-store');assert.deepEqual((await get.json()).items,[]);
-  const page=await fetch(base+'/admin/icerik-firsatlari',{headers});assert.equal(page.status,200);assert.match(await page.text(),/İçerik fırsatları/);
+  const page=await fetch(base+'/admin/icerik-firsatlari',{headers});assert.equal(page.status,200);assert.ok((await page.text()).includes('İçerik Fırsatları'), 'Expected the content opportunities page title');
   const post=(body,extra={})=>fetch(base+'/api/content-opportunities',{method:'POST',headers:{...headers,...extra},body:JSON.stringify(body)});
   assert.equal((await post({action:'refresh'},{'X-CSRF-Token':'invalid'})).status,403);
   assert.equal((await post({action:'refresh'},{Origin:'https://evil.test'})).status,403);
