@@ -1,7 +1,7 @@
 ---
 import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
-interface Column {label:string;placeholder:string;type?:string;min?:number;max?:number}
+interface Column {label:string;placeholder:string;type?:string;min?:number;max?:number;step?:number}
 interface Props {name:string;label:string;serialized:string;mode:string;rows:string[][];columns:Column[];single?:boolean;images?:boolean}
 const {name,label,serialized,mode,rows,columns,single=false,images=false}=Astro.props;
 const labelId='game-structured-'+name;
@@ -24,7 +24,7 @@ const entries=rows.length?rows:[columns.map(()=>'')];
      {images&&<img data-row-image alt="" loading="lazy" class="structured-image max-h-28 w-full rounded object-cover" hidden/>}
      {columns.map((column,i)=><label class="grid min-w-0 gap-1 small">
       {column.label}
-      <Control tag="input" type={column.type||'text'} min={column.min} max={column.max} readonly={mode!=='manual'} value={row?.[i]||''} placeholder={column.placeholder} data-structured-part/>
+      <Control tag="input" type={column.type||'text'} min={column.min} max={column.max} step={column.step} readonly={mode!=='manual'} value={row?.[i]||''} placeholder={column.placeholder} data-structured-part/>
      </label>)}
     </div>
     {!single&&<Control tag="button" type="button" class="button secondary" data-ui-size="icon" aria-label="Satırı kaldır" initiallyHidden={mode!=='manual'} data-remove-row><Icon name="close" size={14}/></Control>}

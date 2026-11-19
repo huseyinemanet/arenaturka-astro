@@ -90,6 +90,8 @@ const infoFields={
  platforms:'Ör. PlayStation 5',themes:'Ör. Açık dünya',gameModes:'Ör. Tek oyunculu',
  turkishSupport:'Ör. Altyazı',franchises:'Ör. Red Dead',perspectives:'Ör. Üçüncü şahıs',engines:'Ör. RAGE',
 } as const;
+const releaseDate=record?.metadata?.firstReleaseDate;
+const displayedReleaseDate=releaseDate??source.firstReleaseDate;
 const price=selected?readProfile(db,selected.id).price:null;
 const structured={
  videos:{label:'Fragmanlar',columns:[{label:'YouTube bağlantısı',placeholder:'https://www.youtube.com/watch?v=…'},{label:'Başlık',placeholder:'Ör. Çıkış fragmanı'}],rows:(values:{id:string;name:string}[])=>values.map(row=>['https://www.youtube.com/watch?v='+row.id,row.name])},
@@ -145,7 +147,10 @@ const fieldProps=(name:keyof typeof structured)=>{
       </div>
       <div class="game-edit-group">
        <h2 class="admin-section-title">Çıkış ve yaş sınırı</h2>
-       <GameField name="firstReleaseDate" field={metadataFields.firstReleaseDate} value={record?.metadata?.firstReleaseDate} fallback={source.firstReleaseDate} placeholder="Ör. 2026-11-19"/>
+       <StructuredField name="firstReleaseDate" label={metadataFields.firstReleaseDate.label} single
+        columns={[{label:'Tarih',placeholder:'',type:'date'}]} mode={mode(releaseDate)}
+        serialized={releaseDate===null?'—':formatProfileField(metadataFields.firstReleaseDate,releaseDate)}
+        rows={displayedReleaseDate?[[metadataFields.firstReleaseDate.format(displayedReleaseDate)]]:[]}/>
        <StructuredField {...fieldProps('releaseDates')}/>
        <StructuredField {...fieldProps('ratings')}/>
       </div>
@@ -169,9 +174,9 @@ const fieldProps=(name:keyof typeof structured)=>{
      <section id="edit-panel-stores" data-game-panel aria-label="Mağazalar" class="game-edit-section">
       <StructuredField {...fieldProps('websites')}/>
       <div class="game-edit-group">
-       <StructuredField name="price" label={priceField.label} single columns={[{label:'Fiyat',placeholder:'Ör. 499,90 veya Ücretsiz'}]}
+       <StructuredField name="price" label={priceField.label} single columns={[{label:'Fiyat',placeholder:'Ücretsizse 0',type:'number',min:0,max:9999999.99,step:0.01}]}
         serialized={record?.price===null?'—':formatProfileField(priceField,record?.price)} mode={mode(record?.price)}
-        rows={price?[[formatProfileField(priceField,price)]]:[]}/>
+        rows={price?[[String(price.free?0:price.final/100)]]:[]}/>
       </div>
      </section>
     </div>
