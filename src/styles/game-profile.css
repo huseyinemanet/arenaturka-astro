@@ -5,8 +5,8 @@
 .gp-hero{position:relative;isolation:isolate;overflow:clip;margin-block-start:calc(-1 * var(--gp-top));margin-inline:calc(-1 * var(--gp-gutter));border-bottom:1px solid var(--gp-rule)}
 .gp-hero-surface{position:relative;isolation:isolate;display:grid;grid-template-columns:200px minmax(0,1fr) auto;gap:20px 28px;align-items:center;padding:var(--gp-gutter)}
 @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
- .gp-hero-surface{transition:transform 240ms ease-out}
- .gp-hero[data-tilting] .gp-hero-surface{transform:perspective(900px) rotateX(var(--gp-tilt-x)) rotateY(var(--gp-tilt-y)) scale(1.015);transition-duration:100ms}
+ .gp-cover[data-game-tilt] img{transition:transform 240ms ease-out}
+ .gp-cover[data-tilting] img{transform:perspective(900px) rotateX(var(--gp-tilt-x)) rotateY(var(--gp-tilt-y)) scale(1.04);transition-duration:100ms}
 }
 .gp-hero-backdrop{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:center 35%;opacity:.30;filter:blur(1px);transform:scale(1.02);mask-image:linear-gradient(#000,transparent);pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
 .gp-cover{aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#ececec;display:grid;place-items:center;box-shadow:0 1px 2px rgba(0,0,0,.12),0 12px 28px -8px rgba(0,0,0,.28);user-select:none;-webkit-user-select:none}.gp-cover img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none;pointer-events:none}.gp-cover span{font:700 56px/1 var(--gp-display);color:#a8a8a8}
@@ -46,10 +46,19 @@
 
 /* Künye extras, release list and price */
 .gp-soon{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:#fff1e8;color:#9b2f00;font:600 11px/1.4 Inter,Arial,sans-serif;vertical-align:middle}
-.gp-dates{list-style:none;margin:0;padding:0;display:grid}.gp-dates li{display:grid;grid-template-columns:16px minmax(0,1fr) auto;align-items:start;gap:8px;padding:8px 0}.gp-dates li:first-child{padding-top:0}.gp-dates li:last-child{padding-bottom:0}.gp-dates li>:is(img,svg){margin-top:2px}.gp-release-platform{display:grid;overflow-wrap:anywhere;font:400 16px/22px var(--gp-medium)}.gp-dates small{font:400 12px/1.3 Inter,Arial,sans-serif;color:var(--gp-soft)}.gp-dates time{font:400 14px/1.3 Inter,Arial,sans-serif;color:var(--gp-muted);text-align:right}
+.gp-dates{list-style:none;margin:0;padding:0;display:grid}
+.gp-dates li{display:grid;grid-template-columns:32px minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 0}
+.gp-dates li+li{border-block-start:1px solid var(--gp-rule)}
+.gp-dates li:first-child{padding-top:0}.gp-dates li:last-child{padding-bottom:0}
+.gp-release-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:7px;background:#f4f4f4}
+.gp-release-platform{display:grid;gap:2px;overflow-wrap:anywhere;font:600 14px/1.35 Inter,Arial,sans-serif}
+.gp-dates small{font:400 12px/1.3 Inter,Arial,sans-serif;color:var(--gp-soft)}
+.gp-dates time{max-width:9ch;font:500 12px/1.35 Inter,Arial,sans-serif;color:var(--gp-muted);text-align:end;cursor:help}
+.gp-release-platform a,.gp-card dd a{color:inherit;text-decoration:underline;text-decoration-color:var(--gp-rule);text-underline-offset:3px}
+.gp-release-platform a:is(:hover,:focus-visible),.gp-card dd a:is(:hover,:focus-visible){color:var(--gp-accent);text-decoration-color:currentColor}
 .gp-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 10px;margin:0 0 14px}.gp-price strong{font:400 28px/1 var(--gp-display);letter-spacing:-.6px}.gp-price s{font:400 15px/1 Inter,Arial,sans-serif;color:var(--gp-soft)}.gp-price small{flex-basis:100%;font:400 12px/1.3 Inter,Arial,sans-serif;color:var(--gp-soft)}.gp-discount{padding:3px 8px;border-radius:6px;background:#18733c;color:#fff;font:700 13px/1.2 Inter,Arial,sans-serif}
 /* Similar games */
-.gp-similar{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:24px 20px}.gp-similar a{display:grid;gap:8px;color:inherit;text-decoration:none}.gp-mini-cover{display:block;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#ececec;transition:transform .2s,box-shadow .2s}.gp-similar a:hover .gp-mini-cover{transform:translateY(-3px);box-shadow:0 10px 22px -6px rgba(0,0,0,.3)}.gp-mini-cover img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}.gp-similar strong{font:400 16px/1.25 var(--gp-medium)}.gp-similar small{font:400 12px/1.3 Inter,Arial,sans-serif;color:var(--gp-soft)}.gp-similar a:hover strong{color:var(--gp-accent)}
+.gp-similar{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 20px}.gp-similar a{display:grid;gap:3px;color:inherit;text-decoration:none}.gp-mini-cover{display:block;margin-bottom:5px;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#ececec;transition:transform .2s,box-shadow .2s}.gp-similar a:hover .gp-mini-cover{transform:translateY(-3px);box-shadow:0 10px 22px -6px rgba(0,0,0,.3)}.gp-mini-cover img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}.gp-similar strong{font:600 15px/1.25 Inter,Arial,sans-serif;overflow-wrap:anywhere}.gp-similar small{font:400 12px/1.3 Inter,Arial,sans-serif;color:var(--gp-soft)}.gp-similar a:hover strong{color:var(--gp-accent)}
 /* Künye */
 .gp-side>.gp-card+.gp-card{border-top:1px solid var(--gp-rule);padding-top:24px}
 .gp-card dl{display:grid;gap:16px;margin:0}.gp-card dl>div{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:14px;align-items:start}.gp-card dl>div>svg{grid-column:1;margin-top:2px;color:var(--gp-accent)}.gp-card dl>div>div{display:grid;gap:1px;min-width:0}.gp-card dt{font:400 14px/1.3 Inter,Arial,sans-serif;color:var(--gp-soft)}.gp-card dd{margin:0;font:400 14px/21px Inter,Arial,sans-serif;overflow-wrap:anywhere}
@@ -60,3 +69,5 @@
 @media(min-width:1000.01px){.gp-layout::before{content:"";position:absolute;inset-block:calc(-1 * var(--gp-content-top)) calc(-1 * var(--gp-bottom));inset-inline-end:calc(var(--gp-sidebar-width) + var(--gp-layout-gap) / 2);border-inline-start:1px solid var(--gp-rule);pointer-events:none}}
 @media(max-width:1000px){.gp-layout{grid-template-columns:1fr;gap:40px}.gp-side{position:static;grid-template-columns:1fr;gap:18px}.gp-hero-surface{grid-template-columns:160px minmax(0,1fr);gap:20px 24px}.gp-hero-side{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-end}.gp-edit-link{margin-block:0}.gp-scores>div:first-child{padding-left:0}}
 @media(max-width:640px){.game-profile{--gp-top:16px;--gp-gutter:20px;--gp-bottom:48px}.gp-hero-surface{grid-template-columns:1fr}.gp-cover{width:150px}.gp-heading h1{font-size:32px;line-height:1.15;letter-spacing:-.7px}.gp-posts a{grid-template-columns:104px minmax(0,1fr);gap:14px}.gp-post-text strong{font-size:17px;line-height:22px}.gp-scores strong{font-size:44px}}
+
+@media(max-width:640px){.gp-similar{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));column-gap:14px}}

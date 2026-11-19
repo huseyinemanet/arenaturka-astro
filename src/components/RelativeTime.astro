@@ -1,8 +1,8 @@
 ---
 import RelativeTimeRuntime from './RelativeTimeRuntime.astro';
 import {timeDate,relativeTime,absoluteTime} from '../lib/relative-time.mjs';
-const {value,dayOnly=false}=Astro.props;
+const {value,dayOnly=false,exactTitle}=Astro.props;
 const date=timeDate(value);
 ---
-{date?<time datetime={date.toISOString()} title={absoluteTime(date)} data-relative-time data-day-only={dayOnly?'true':undefined}>{relativeTime(date,Date.now(),dayOnly)}</time>:<span>Henüz ölçülmedi</span>}
+{date?<time datetime={date.toISOString()} title={exactTitle??absoluteTime(date)} data-relative-time data-day-only={dayOnly?'true':undefined}>{relativeTime(date,Date.now(),dayOnly)}</time>:<span>Henüz ölçülmedi</span>}
 <RelativeTimeRuntime/>

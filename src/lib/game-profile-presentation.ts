@@ -28,7 +28,7 @@ export function releaseTimeline(metadata: ProfileMetadata, now = Date.now() / 10
   const rows = (metadata.releaseDates || []).filter(x => Number.isFinite(x.date));
   const seen = new Set<string>();
   const list = rows.filter(x => { const key = x.platform + '|' + x.date; if (seen.has(key)) return false; seen.add(key); return true; })
-    .map(x => ({platform: localizedPlatform(x.platform) || 'Platform belirtilmemiş', date: date(x.date), region: Object.hasOwn(regions,x.region)?regions[x.region]:x.region, upcoming: x.date > now}));
+    .map(x => ({platform: localizedPlatform(x.platform) || 'Platform belirtilmemiş', date: date(x.date), timestamp:x.date, region: Object.hasOwn(regions,x.region)?regions[x.region]:x.region, upcoming: x.date > now}));
   const first = rows.length ? Math.min(...rows.map(x => x.date)) : (typeof metadata.firstReleaseDate === 'number' ? metadata.firstReleaseDate : 0);
   return {list, upcoming: !!first && first > now, firstDate: first ? date(first) : ''};
 }

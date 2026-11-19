@@ -1,6 +1,7 @@
 ---
 import '../../styles/game-profile.css';
 import Icon from '../Icon.astro';
+import RelativeTime from '../RelativeTime.astro';
 import Control from '../controls/Control.astro';
 import PostCard from './PostCard.astro';
 import {createHash} from 'node:crypto';
@@ -56,10 +57,10 @@ const heroSrcset=igdbBackdropId?`${heroImage} 1x, ${igdbImage(igdbBackdropId,'t_
 const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'}).format(new Date(seconds*1000));
 ---
 <article class="game-profile">
- <header class="gp-hero" data-game-tilt>
+ <header class="gp-hero">
   <div class="gp-hero-surface">
   {heroImage&&<img class="gp-hero-backdrop" src={heroImage} srcset={heroSrcset} alt="" width="960" height="360" decoding="async" draggable="false"/>}
-  <div class="gp-cover">{coverImage?<img src={coverImage} alt={game.name+' kapak görseli'} width="264" height="352" decoding="async" fetchpriority="high" draggable="false"/>:<span aria-hidden="true">{game.name.slice(0,1)}</span>}</div>
+  <div class="gp-cover" data-game-tilt={coverImage?'':undefined}>{coverImage?<img src={coverImage} alt={game.name+' kapak görseli'} width="264" height="352" decoding="async" fetchpriority="high" draggable="false"/>:<span aria-hidden="true">{game.name.slice(0,1)}</span>}</div>
   <div class="gp-heading">
    {companies.length>0&&<p class="gp-companies">{companies.map((company,index)=><Fragment>{index>0&&' · '}<a href={searchPath(company.value)} title={company.label}>{company.value}</a></Fragment>)}</p>}
    <h1>{game.name}</h1>
@@ -96,16 +97,18 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
   </div>
   <aside class="gp-side" aria-label="Oyun künyesi">
    <section class="gp-card"><h2>Künye</h2>
-    <dl>{details.map((d:any)=><div><Icon name={detailIcons[d.label]||'tag'} size={20}/><div><dt>{d.label}</dt><dd>{d.value}{d.label==='İlk çıkış'&&timeline.upcoming&&<span class="gp-soon">Yakında</span>}</dd></div></div>)}{ratings.length>0&&<div><Icon name="shield" size={20}/><div><dt>Yaş sınırı</dt><dd>{ratings.map((r:any)=>r.organization+' '+r.rating).join(' · ')}</dd></div></div>}{facts.map((f:any)=><div><Icon name={f.icon} size={20}/><div><dt>{f.label}</dt><dd>{f.value}</dd></div></div>)}{game.count>0&&<div><Icon name="news" size={20}/><div><dt>ArenaTurka'da</dt><dd>{game.count} haber</dd></div></div>}</dl>
+    <dl>{details.map((d:any)=><div><Icon name={detailIcons[d.label]||'tag'} size={20}/><div><dt>{d.label}</dt><dd>{d.label==='Tür'||d.label==='Platform'?(d.label==='Tür'?genres:platforms).map((item,index)=><Fragment>{index>0&&' · '}<a href={d.label==='Tür'?searchPath(item):platformHref(item)}>{item}</a></Fragment>):d.value}{d.label==='İlk çıkış'&&timeline.upcoming&&<span class="gp-soon">Yakında</span>}</dd></div></div>)}{ratings.length>0&&<div><Icon name="shield" size={20}/><div><dt>Yaş sınırı</dt><dd>{ratings.map((r:any)=>r.organization+' '+r.rating).join(' · ')}</dd></div></div>}{facts.map((f:any)=><div><Icon name={f.icon} size={20}/><div><dt>{f.label}</dt><dd>{f.label==='Seri'?(metadata.franchises||[]).map((item,index)=><Fragment>{index>0&&' · '}<a href={searchPath(item)}>{item}</a></Fragment>):f.value}</dd></div></div>)}{game.count>0&&<div><Icon name="news" size={20}/><div><dt>ArenaTurka'da</dt><dd><a href="#gp-news">{game.count} haber</a></dd></div></div>}</dl>
    </section>
    {timeline.list.length>0&&<section class="gp-card"><h2>Çıkış tarihleri</h2><ul class="gp-dates">{timeline.list.map(d=>{
     const section=platformSection(d.platform);
     return <li>
-     {section==='playstation'||section==='xbox'
-      ?<img class="gp-store-logo" src={'/tema/icons/stores/'+section+'.svg'} width="16" height="16" alt=""/>
-      :<Icon name={section==='pc'?'laptop':section==='mobil'?'mobile':'gamepad'} size={16}/>}
-     <span class="gp-release-platform">{d.platform}{d.region&&<small>{d.region}</small>}</span>
-     <time>{d.date}{d.upcoming&&<span class="gp-soon">Yakında</span>}</time>
+     <span class="gp-release-icon">
+      {section==='playstation'||section==='xbox'
+       ?<img class="gp-store-logo" src={'/tema/icons/stores/'+section+'.svg'} width="16" height="16" alt=""/>
+       :<Icon name={section==='pc'?'laptop':section==='mobil'?'mobile':'gamepad'} size={16}/>}
+     </span>
+     <span class="gp-release-platform">{section?<a href={platformHref(d.platform)}>{d.platform}</a>:d.platform}{d.region&&<small>{d.region}</small>}</span>
+     <RelativeTime value={d.timestamp} dayOnly exactTitle={d.date}/>
     </li>;
    })}</ul></section>}
    {(stores.length>0||hasPrice)&&<section class="gp-card"><h2>Mağazalar</h2>{hasPrice&&<p class="gp-price">{profile.price.free?<strong>Ücretsiz</strong>:<Fragment>{profile.price.discount>0&&<span class="gp-discount">-%{profile.price.discount}</span>}{profile.price.discount>0&&<s>{money(profile.price.initial)}</s>}<strong>{money(profile.price.final)}</strong></Fragment>}<small>Steam, TL</small></p>}{stores.length>0&&<div class="gp-stores">{stores.map(store=><Control tag="a" class="button" data-ui-variant="outline" data-ui-class="h-10" href={store.url} target="_blank" rel="noopener noreferrer nofollow">{storeLogo[store.name]&&<img class="gp-store-logo" src={'/tema/icons/stores/'+storeLogo[store.name]+'.svg'} width="16" height="16" alt=""/>}{store.name}</Control>)}</div>}</section>}
@@ -114,19 +117,19 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
 </article>
 <script>
  const canTilt=matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
- for(const hero of document.querySelectorAll<HTMLElement>('[data-game-tilt]')){
-  const reset=()=>hero.removeAttribute('data-tilting');
-  hero.addEventListener('pointermove',event=>{
+ for(const cover of document.querySelectorAll<HTMLElement>('[data-game-tilt]')){
+  const reset=()=>cover.removeAttribute('data-tilting');
+  cover.addEventListener('pointermove',event=>{
    if(!canTilt.matches||event.pointerType==='touch')return;
-   const rect=hero.getBoundingClientRect();
+   const rect=cover.getBoundingClientRect();
    const x=(event.clientX-rect.left)/rect.width-.5;
    const y=(event.clientY-rect.top)/rect.height-.5;
-   hero.style.setProperty('--gp-tilt-x',`${-y*6}deg`);
-   hero.style.setProperty('--gp-tilt-y',`${x*6}deg`);
-   hero.setAttribute('data-tilting','');
+   cover.style.setProperty('--gp-tilt-x',`${-y*6}deg`);
+   cover.style.setProperty('--gp-tilt-y',`${x*6}deg`);
+   cover.setAttribute('data-tilting','');
   },{passive:true});
-  hero.addEventListener('pointerleave',reset);
-  hero.addEventListener('pointercancel',reset);
+  cover.addEventListener('pointerleave',reset);
+  cover.addEventListener('pointercancel',reset);
  }
  // Lite embed: the YouTube player loads only after a click.
  document.querySelectorAll<HTMLButtonElement>('.gp-trailer').forEach(button=>button.addEventListener('click',()=>{
