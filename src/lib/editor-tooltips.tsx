@@ -16,8 +16,18 @@ function EditorTooltip({button}:{button:HTMLButtonElement}){
  useEffect(()=>{if(open)button.setAttribute('aria-describedby',id);else button.removeAttribute('aria-describedby');return ()=>button.removeAttribute('aria-describedby');},[button,id,open]);
  return <Tooltip open={open} onOpenChange={setOpen}><TooltipContent id={id} anchor={button}>{label}</TooltipContent></Tooltip>;
 }
-export function initEditorTooltips(toolbar:HTMLElement,selector='button'){
+export function initEditorTooltips(toolbar:HTMLElement,selector='button',{observeRows=false}={}){
  const mount=document.createElement('span');toolbar.after(mount);
  const root=createRoot(mount);
- root.render(<TooltipProvider>{Array.from(toolbar.querySelectorAll<HTMLButtonElement>(selector)).map((button,index)=><EditorTooltip key={index} button={button}/>)}</TooltipProvider>);
+ const keys=new WeakMap<HTMLButtonElement,number>();
+ let nextKey=0;
+ function render(){
+  const buttons=Array.from(toolbar.querySelectorAll<HTMLButtonElement>(selector));
+  root.render(<TooltipProvider>{buttons.map(button=>{
+   if(!keys.has(button))keys.set(button,nextKey++);
+   return <EditorTooltip key={keys.get(button)} button={button}/>;
+  })}</TooltipProvider>);
+ }
+ render();
+ if(observeRows)new MutationObserver(render).observe(toolbar,{childList:true,subtree:true});
 }

@@ -27,7 +27,7 @@ const entries=rows.length?rows:[columns.map(()=>'')];
       <Control tag="input" type={column.type||'text'} min={column.min} max={column.max} readonly={mode!=='manual'} value={row?.[i]||''} placeholder={column.placeholder} data-structured-part/>
      </label>)}
     </div>
-    {!single&&<Control tag="button" type="button" class="button secondary" data-ui-size="icon" aria-label="Satırı kaldır" title="Satırı kaldır" initiallyHidden={mode!=='manual'} data-remove-row><Icon name="close" size={14}/></Control>}
+    {!single&&<Control tag="button" type="button" class="button secondary" data-ui-size="icon" aria-label="Satırı kaldır" initiallyHidden={mode!=='manual'} data-remove-row><Icon name="close" size={14}/></Control>}
    </div>;
    return row===null?<template data-structured-template>{body}</template>:body;
   })}
@@ -50,12 +50,15 @@ const entries=rows.length?rows:[columns.map(()=>'')];
 </style>
 
 <script>
+import {initEditorTooltips} from '../lib/editor-tooltips';
+
 for(const field of document.querySelectorAll<HTMLElement>('[data-structured-field]')){
  const mode=field.querySelector<HTMLSelectElement>('[data-structured-mode]')!;
  const input=field.querySelector<HTMLInputElement>('[data-structured-value]')!;
  const rows=field.querySelector<HTMLElement>('[data-structured-rows]')!;
  const add=field.querySelector<HTMLButtonElement>('[data-add-row]');
  const template=field.querySelector<HTMLTemplateElement>('template')!;
+ if(add)initEditorTooltips(rows,'[data-remove-row]',{observeRows:true});
  function sync(){
   const manual=mode.value==='manual';
   rows.hidden=mode.value==='hide';
