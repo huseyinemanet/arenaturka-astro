@@ -12,9 +12,14 @@
 .admin-surface .comment-bulk-actions [data-slot=native-select-wrapper]{width:200px}
 .admin-surface .comment-signals{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 14px}
 .admin-surface .comment-moderation{display:flex;align-items:center;gap:12px;flex-shrink:0}
-.admin-surface .comment-moderation>.text-link{display:inline-flex;align-items:center;gap:3px;font-size:12px}
 .admin-surface .comment-analytics{margin-top:24px}
-.admin-surface .comment-analytics .category-bar-row a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.admin-surface .comment-ranking{display:grid;gap:12px;list-style:none;margin:0;padding:0 var(--admin-card-padding) var(--admin-card-padding)}
+.admin-surface .comment-ranking-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:baseline;gap:10px;font-size:13px;line-height:1.4}
+.admin-surface .comment-ranking-row a{min-width:0;overflow-wrap:anywhere}
+.admin-surface .comment-ranking-row a:hover{text-decoration:underline}
+.admin-surface .comment-ranking-row strong{font-variant-numeric:tabular-nums}
+.admin-surface .comment-ranking-track{height:4px;margin-top:5px;border-radius:4px;background:#f0f0f0;overflow:hidden}
+.admin-surface .comment-ranking-track>span{display:block;height:100%;border-radius:inherit}
 .admin-surface .comment-analytics .chart{gap:6px}
 .admin-surface .comment-detail-grid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}
 .admin-surface .comment-detail-main,.admin-surface .comment-detail-aside{display:grid;gap:20px;min-width:0}
