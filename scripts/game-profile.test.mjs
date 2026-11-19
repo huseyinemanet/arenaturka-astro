@@ -94,12 +94,21 @@ test('IGDB background options are separate from the saved profile and require an
  assert.equal(readProfile(db,3).hero,'');
  assert.ok(one('SELECT next_at FROM games WHERE id=3').next_at<0);
  assert.deepEqual((await (await readImages({locals:{admin},url})).json()).images,result.images);
+ const fillUrl=new URL(url);
+ fillUrl.searchParams.set('fields','1');
+ const snapshot=await (await readImages({locals:{admin},url:fillUrl})).json();
+ assert.equal(snapshot.fields.name,'Portal');
+ assert.equal(snapshot.fields.cover,'https://images.igdb.com/igdb/image/upload/t_cover_big/cv3.jpg');
+ assert.equal(snapshot.fields.hero,result.images[0]);
+ assert.equal(snapshot.fields.screenshots,'artwork42\ncapture42');
+ assert.equal(readProfileRecord(db,3).cover,undefined);
  const response=await manage({request:new Request(origin+'/api/manage',{method:'POST',body:form({
-  action:'save-game-profile',csrf:'ok',game_id:3,profile_revision:'',hero:result.images[1],
+  action:'save-game-profile',csrf:'ok',game_id:3,profile_revision:'',cover:snapshot.fields.cover,hero:result.images[1],
   videos:'https://youtu.be/dQw4w9WgXcQ | Fragman',screenshots:result.images[0],turkishSupport:'Altyazı',
  })}),locals:{admin},redirect:(path,status)=>new Response(null,{status,headers:{Location:path}})});
  assert.equal(response.status,303);
  assert.equal(readProfile(db,3).hero,result.images[1]);
+ assert.equal(readProfileRecord(db,3).cover,snapshot.fields.cover);
  assert.deepEqual(readProfileRecord(db,3).metadata,{turkishSupport:['Subtitles'],videos:[{id:'dQw4w9WgXcQ',name:'Fragman'}],screenshots:['artwork42']});
 });
 test('admin can search IGDB through the worker and import a selected result once',async()=>{

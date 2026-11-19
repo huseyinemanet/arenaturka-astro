@@ -21,9 +21,9 @@ const list = (label, parseItem = value => value, formatItem = String, hint = 'He
  format: value => value.map(formatItem).join('\n'),
 });
 const parts = value => value.split('|').map(part => part.trim());
-const image = (label, allowIGDB=false) => ({
+const image = (label, validIGDB=(_value)=>false) => ({
  label, hint: 'Medya kütüphanesi yolu veya Cloudinary bağlantısı.',
- parse(value) { if (!validCover(value) && !(allowIGDB&&validIGDBBackdrop(value))) throw new Error(); return value; },
+ parse(value) { if (!validCover(value) && !validIGDB(value)) throw new Error(); return value; },
 });
 const score = label => ({
  label, hint: 'Puan | Oy sayısı (ör. 82 | 140).',
@@ -40,8 +40,8 @@ export const editorialFields = {
  summary: text('Oyun açıklaması', 8000, true),
  storyline: text('Hikaye', 8000, true),
  note: text('ArenaTurka notu', 1000, true),
- cover: image('Kapak görseli'),
- hero: image('Başlık arka planı',true),
+ cover: image('Kapak görseli', value=>/^https:\/\/images\.igdb\.com\/igdb\/image\/upload\/t_cover_big\/[A-Za-z0-9_]+\.jpg$/.test(value)),
+ hero: image('Başlık arka planı',validIGDBBackdrop),
 };
 
 export const priceField = {

@@ -93,10 +93,12 @@ const fieldProps=(name:keyof typeof structured)=>{
     <h1>{record?.name||selected.name}</h1>
    </div>
    <div class="game-edit-actions">
+    <Control tag="button" type="button" class="button secondary" data-game-fill><Icon name="refresh" size={16}/> IGDB’den boş alanları doldur</Control>
     {preview&&<Control tag="a" class="button secondary" href={'/oyun/'+preview.slug} target="_blank" rel="noopener"><Icon name="eye" size={16}/> Oyun sayfasını aç</Control>}
     <Control tag="button" type="submit" form="game-profile-form" class="button primary">Değişiklikleri kaydet</Control>
    </div>
   </header>
+  <p class="small muted" data-game-fill-status role="status" hidden></p>
   {Astro.url.searchParams.has('kaydedildi')&&<AdminAlert data-admin-result tone="success" message="Oyun profili kaydedildi."/>}
   <form id="game-profile-form" method="post" action="/api/manage" class="editor-layout game-edit-form">
    <input type="hidden" name="csrf" value={Astro.locals.admin.csrf}/>
@@ -157,7 +159,8 @@ const fieldProps=(name:keyof typeof structured)=>{
      <h2 id="game-cover-title" class="admin-section-title">Kapak görseli</h2>
      <div class="editor-metabox-body">
       <div class="game-image-frame game-image-frame--cover">
-       {coverPreview?<img src={coverPreview} alt="" decoding="async"/>:<Icon name="image" size={24}/>}
+       <img data-game-cover-preview src={coverPreview||undefined} hidden={!coverPreview} alt="" decoding="async"/>
+       <span data-game-cover-empty hidden={!!coverPreview}><Icon name="image" size={24}/></span>
       </div>
       <GameDialog id="game-cover-url" title="Kapak bağlantısı" label="Kapak bağlantısı" icon="link">
        <Control tag="input" management name="cover" type="text" value={record?.cover||''} aria-label="Kapak bağlantısı" placeholder="Medya yolu veya Cloudinary bağlantısı"/>
@@ -284,5 +287,69 @@ const fieldProps=(name:keyof typeof structured)=>{
   },true);
   toolbar.hidden=false;
   select(0);
+ }
+</script>
+
+<script>
+ const fill=document.querySelector<HTMLButtonElement>('[data-game-fill]');
+ const status=document.querySelector<HTMLElement>('[data-game-fill-status]');
+ const editor=document.querySelector<HTMLFormElement>('#game-profile-form');
+ if(fill&&status&&editor){
+  const id=editor.querySelector<HTMLInputElement>('input[name=game_id]')!.value;
+  const csrf=editor.querySelector<HTMLInputElement>('input[name=csrf]')!.value;
+  const endpoint='/api/game-profile-images?fields=1&oyun='+encodeURIComponent(id);
+  const cover=editor.querySelector<HTMLInputElement>('input[name=cover]')!;
+  const coverPreview=editor.querySelector<HTMLImageElement>('[data-game-cover-preview]')!;
+  const coverEmpty=editor.querySelector<HTMLElement>('[data-game-cover-empty]')!;
+  cover.addEventListener('change',()=>{
+   try{
+    const url=new URL(cover.value,location.origin);
+    if(!cover.value||!(url.origin===location.origin&&url.pathname.startsWith('/media/')||
+     url.protocol==='https:'&&['images.igdb.com','res.cloudinary.com'].includes(url.hostname)))return;
+    coverPreview.src=url.href;
+    coverPreview.hidden=false;
+    coverEmpty.hidden=true;
+   }catch{/* The save handler validates the address. */}
+  });
+  fill.addEventListener('click',async()=>{
+   fill.disabled=true;
+   status.hidden=false;
+   status.textContent='IGDB verileri getiriliyor…';
+   try{
+    const response=await fetch(endpoint,{method:'POST',headers:{'x-csrf-token':csrf}});
+    if(!response.ok)throw new Error();
+    const initial=await response.json();
+    let snapshot=initial;
+    if(initial.queued){
+     for(let attempt=0;attempt<10;attempt++){
+      await new Promise(resolve=>setTimeout(resolve,1000));
+      const poll=await fetch(endpoint);
+      if(!poll.ok)break;
+      const current=await poll.json();
+      if(current.updatedAt!==initial.updatedAt){snapshot=current;break;}
+     }
+    }
+    let count=0;
+    for(const [name,value] of Object.entries(snapshot.fields||{})){
+     if(typeof value!=='string'||!value.trim())continue;
+     const field=editor.elements.namedItem(name);
+     if(!(field instanceof HTMLInputElement||field instanceof HTMLTextAreaElement))continue;
+     const group=field.closest('[data-structured-field]');
+     if(group){
+      const applied=!group.dispatchEvent(new CustomEvent('game-source-fill',{detail:value,cancelable:true}));
+      if(applied)count++;
+     }else if(!field.value.trim()){
+      field.value=value;
+      field.dispatchEvent(new Event('change',{bubbles:true}));
+      count++;
+     }
+    }
+    const cached=initial.unavailable||(initial.queued&&snapshot===initial);
+    status.textContent=count
+     ? count+' boş alan '+(cached?'mevcut IGDB verisiyle':'IGDB verisiyle')+' dolduruldu. Uygulamak için değişiklikleri kaydet.'
+     : 'Doldurulabilecek boş alan bulunamadı.';
+   }catch{status.textContent='IGDB verileri getirilemedi. Tekrar dene.';}
+   finally{fill.disabled=false;}
+  });
  }
 </script>

@@ -43,3 +43,7 @@ export function createIGDB({clientId=process.env.IGDB_CLIENT_ID,clientSecret=pro
  try{return await request('https://api.igdb.com/v4/games',{method:'POST',headers:{'Client-ID':clientId,Authorization:`Bearer ${token}`,'Content-Type':'text/plain'},body:`fields ${IGDB_FIELDS}; ${typeof query==='number'?`where id = ${query};`:exact?`where name ~ ${JSON.stringify(String(query).slice(0,120))} | alternative_names.name ~ ${JSON.stringify(String(query).slice(0,120))};`:`search ${JSON.stringify(String(query).slice(0,120))};`} limit 20;`});}catch(error){if(error.status===401){token='';expires=0;}throw error;}
  }};
 }
+
+export function providerAvailable(){
+ return process.env.ARENA_IGDB_AVAILABLE==='1'||(process.env.ARENA_IGDB_AVAILABLE!=='0'&&!!process.env.IGDB_CLIENT_ID&&!!process.env.IGDB_CLIENT_SECRET);
+}

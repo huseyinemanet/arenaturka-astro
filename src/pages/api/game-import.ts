@@ -1,3 +1,4 @@
+import {providerAvailable} from '../../lib/games/igdb.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import type {APIRoute} from 'astro';
 import {db} from '../../lib/db.mjs';
@@ -30,9 +31,7 @@ function catalogResults(query:string){
    ...result(row.id,row.name,row.cover_id,JSON.parse(row.metadata||'{}')),location:'/admin/oyunlar?oyun='+row.id,
   }));
 }
-function providerAvailable(){
- return process.env.ARENA_IGDB_AVAILABLE==='1'||(process.env.ARENA_IGDB_AVAILABLE!=='0'&&!!process.env.IGDB_CLIENT_ID&&!!process.env.IGDB_CLIENT_SECRET);
-}
+
 export const GET:APIRoute=({locals,url})=>{
  if(!locals.admin)return failure('Oturum doğrulanamadı.',403);
  const search=readSearch(url.searchParams.get('id')||'',locals.admin.token_hash,Date.now());

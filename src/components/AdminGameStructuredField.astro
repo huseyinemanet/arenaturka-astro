@@ -61,6 +61,24 @@ for(const field of document.querySelectorAll<HTMLElement>('[data-structured-fiel
   const formatted=values.filter(parts=>parts.some(Boolean)).map(parts=>parts.join(' | ')).join('\n');
   input.value=mode.value==='hide'?'—':manual?(formatted||'—'):'';
  }
+ field.addEventListener('game-source-fill',event=>{
+  if(!(event instanceof CustomEvent)||mode.value==='hide')return;
+  if(mode.value==='manual'&&[...rows.querySelectorAll<HTMLInputElement>('[data-structured-part]')].some(part=>part.value.trim()))return;
+  const value=event.detail;
+  if(typeof value!=='string'||!value.trim())return;
+  const next=document.createDocumentFragment();
+  const single=field.dataset.single==='1';
+  for(const line of value.split('\n').slice(0,single?1:50)){
+   const row=template.content.cloneNode(true) as DocumentFragment;
+   const parts=line.split(' | ');
+   row.querySelectorAll<HTMLInputElement>('[data-structured-part]').forEach((part,index)=>{part.value=parts[index]||'';});
+   next.append(row);
+  }
+  rows.replaceChildren(next);
+  mode.value='manual';
+  sync();
+  event.preventDefault();
+ });
  mode.addEventListener('change',sync);
  rows.addEventListener('input',sync);
  rows.addEventListener('click',event=>{
