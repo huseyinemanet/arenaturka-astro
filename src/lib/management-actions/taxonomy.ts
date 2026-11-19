@@ -3,6 +3,8 @@ import {retryDatabaseWrite} from '../database-admission.mjs';
 import {reorderCategories,ensureCategoryOrder} from '../category-order.mjs';
 import {saveTag,deleteTags} from '../tags.mjs';
 import {db,one,run} from '../db.mjs';
+import {categoryCoverSuggestions,categoryCoverUrl} from '../category-cover-suggestions';
+import {fetchRemoteImage,RemoteImageError} from '../remote-image.mjs';
 import {uploadLimitMB} from '../site-settings.mjs';
 import {MediaStoreError,storeImage} from '../media-store.mjs';
 import {slugify} from '../core.mjs';
@@ -34,6 +36,18 @@ export async function taxonomyAction({redirect,form,action,now}:ManagementAction
    if(file.size>uploadLimitMB()*1024*1024)return new Response('Kapak görseli en fazla '+uploadLimitMB()+' MB olabilir.',{status:400});
    try{coverId=(await storeImage(Buffer.from(await file.arrayBuffer()),{alt:name,now})).item.id;}
    catch(error){if(error instanceof MediaStoreError)return new Response(error.message,{status:error.status});throw error;}
+  }
+  else if(form.get('cover_suggestion')){
+   const suggestion=String(form.get('cover_suggestion'));
+   const existingCategory=id?one<{name:string}>('SELECT name FROM categories WHERE id=?',id):null;
+   if(!existingCategory||!categoryCoverSuggestions(existingCategory.name).includes(suggestion))return new Response('Kapak önerisi artık kullanılamıyor.',{status:409});
+   try{
+    const image=await fetchRemoteImage(categoryCoverUrl(suggestion),{maxBytes:uploadLimitMB()*1024*1024,maxRedirects:0});
+    coverId=(await storeImage(image.bytes,{alt:name,now})).item.id;
+   }catch(error){
+    if(error instanceof MediaStoreError||error instanceof RemoteImageError)return new Response(error.message,{status:error.status});
+    throw error;
+   }
   }
   const result=await retryDatabaseWrite(()=>{
    db.exec('BEGIN IMMEDIATE');

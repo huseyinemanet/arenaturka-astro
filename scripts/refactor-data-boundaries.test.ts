@@ -113,3 +113,18 @@ test('Category image uses the media store, updates the public route and guards d
  assert.ok(generation()>before);
  assert.equal(deleteMedia(mediaId).deleted,true);
 });
+
+test('IGDB category cover suggestions require a unique matching game and reject unrelated image IDs',async()=>{
+ const {categoryCoverSuggestions}=await import('../src/lib/category-cover-suggestions');
+ run("INSERT INTO games(id,igdb_id,name,url,cover_id,metadata) VALUES(901,901,'Oyun','https://www.igdb.com/games/oyun','coCover',?)",JSON.stringify({screenshots:['scFirst','scOther','scFirst','../../invalid']}));
+ run("INSERT INTO game_aliases(game_id,name,normalized,source) VALUES(901,'Oyun','oyun','igdb')");
+ assert.deepEqual(categoryCoverSuggestions('Oyun'),['scFirst','scOther','coCover']);
+ assert.deepEqual(categoryCoverSuggestions('Eşleşmeyen kategori'),[]);
+ const form=new FormData();
+ for(const [key,value] of Object.entries({action:'save-category',csrf:admin.csrf,id:'1',name:'Oyun',cover_suggestion:'unrelated'}))form.set(key,value);
+ const response=await POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form}),locals:{admin},redirect:(location,status=302)=>new Response(null,{status,headers:{location}})});
+ assert.equal(response.status,409);
+ run("INSERT INTO games(id,igdb_id,name,url,cover_id) VALUES(902,902,'Başka Oyun','https://www.igdb.com/games/baska-oyun','coOther')");
+ run("INSERT INTO game_aliases(game_id,name,normalized,source) VALUES(902,'Oyun','oyun','igdb')");
+ assert.deepEqual(categoryCoverSuggestions('Oyun'),[]);
+});
