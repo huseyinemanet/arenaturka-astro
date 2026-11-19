@@ -3,25 +3,27 @@ import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
 const {gameId,value,preview,automatic}=Astro.props;
 ---
-<section class="game-image-editor" aria-labelledby="game-background-title" data-game-background={gameId} data-automatic={automatic}>
+<section class="panel editor-settings editor-metabox" aria-labelledby="game-background-title" data-game-background={gameId} data-automatic={automatic}>
  <h2 id="game-background-title" class="admin-section-title">Başlık arka planı</h2>
- <div class="game-image-frame">
-  <img data-background-preview src={preview||undefined} hidden={!preview} alt="Başlık arka planı önizlemesi"/>
-  <span data-background-empty hidden={!!preview}><Icon name="image" size={24}/></span>
- </div>
- <div class="game-image-tools">
-  <Control tag="button" type="button" class="button secondary" data-background-fetch><Icon name="refresh" size={16}/> IGDB’den görsel getir</Control>
-  <div class="game-image-tools" data-background-actions hidden>
-   <Control tag="button" type="button" class="button secondary" data-background-next>Sonraki <Icon name="chevron" size={14}/></Control>
-   <Control tag="button" type="button" class="button secondary" data-background-use>Bu görseli seç</Control>
-   <Control tag="button" type="button" class="button secondary" data-background-cancel>Vazgeç</Control>
+ <div class="editor-metabox-body">
+  <div class="game-image-frame">
+   <img data-background-preview src={preview||undefined} hidden={!preview} alt="Başlık arka planı önizlemesi"/>
+   <span data-background-empty hidden={!!preview}><Icon name="image" size={24}/></span>
   </div>
-  <p class="small muted" role="status" data-background-status hidden></p>
+  <div class="game-image-tools">
+   <Control tag="button" type="button" class="button secondary" data-background-fetch><Icon name="refresh" size={16}/> IGDB’den görsel getir</Control>
+   <div class="game-image-tools" data-background-actions hidden>
+    <Control tag="button" type="button" class="button secondary" data-background-next>Sonraki <Icon name="chevron" size={14}/></Control>
+    <Control tag="button" type="button" class="button secondary" data-background-use>Bu görseli seç</Control>
+    <Control tag="button" type="button" class="button secondary" data-background-cancel>Vazgeç</Control>
+   </div>
+   <p class="small muted" role="status" data-background-status hidden></p>
+  </div>
+  <details class="admin-disclosure admin-disclosure--inline">
+   <summary><Icon name="link" size={15}/> Arka plan bağlantısı <Icon name="chevron" size={14} class="admin-disclosure-chevron"/></summary>
+   <Control tag="input" management id="game-profile-hero" name="hero" type="text" value={value||''} aria-label="Arka plan bağlantısı" placeholder="Görsel bağlantısını yapıştır"/>
+  </details>
  </div>
- <details class="admin-disclosure admin-disclosure--inline">
-  <summary><Icon name="link" size={15}/> Arka plan bağlantısı <Icon name="chevron" size={14} class="admin-disclosure-chevron"/></summary>
-  <Control tag="input" management id="game-profile-hero" name="hero" type="text" value={value||''} aria-label="Arka plan bağlantısı" placeholder="Görsel bağlantısını yapıştır"/>
- </details>
 </section>
 
 <script>
