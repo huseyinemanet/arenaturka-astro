@@ -341,6 +341,9 @@ const fieldProps=(name:keyof typeof structured)=>{
 
 <script>
  import {notifyAdmin} from '../../lib/admin-toast';
+ import {initEditorTooltips} from '../../lib/editor-tooltips';
+ const actions=document.querySelector<HTMLElement>('.game-edit-actions');
+ if(actions)initEditorTooltips(actions,'[title]');
  const fill=document.querySelector<HTMLButtonElement>('[data-game-fill]');
  const editor=document.querySelector<HTMLFormElement>('#game-profile-form');
  if(fill&&editor){

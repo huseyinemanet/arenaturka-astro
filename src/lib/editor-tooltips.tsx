@@ -1,12 +1,12 @@
 import {useEffect,useState,useId} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Tooltip,TooltipContent,TooltipProvider} from '../components/ui/tooltip';
-function EditorTooltip({button}:{button:HTMLButtonElement}){
+function EditorTooltip({button}:{button:HTMLElement}){
  const [open,setOpen]=useState(false),id=useId();
  const [label]=useState(()=>button.title||button.getAttribute('aria-label')||'');
  useEffect(()=>{
   button.removeAttribute('title');
-  const show=()=>{if(!button.disabled)setOpen(true);},hide=()=>setOpen(false);
+  const show=()=>{if(!button.matches(':disabled'))setOpen(true);},hide=()=>setOpen(false);
   const key=(event:KeyboardEvent)=>{if(event.key==='Escape')hide();};
   button.addEventListener('pointerenter',show);button.addEventListener('pointerleave',hide);
   button.addEventListener('focus',show);button.addEventListener('blur',hide);button.addEventListener('click',hide);
@@ -19,10 +19,10 @@ function EditorTooltip({button}:{button:HTMLButtonElement}){
 export function initEditorTooltips(toolbar:HTMLElement,selector='button',{observeRows=false}={}){
  const mount=document.createElement('span');toolbar.after(mount);
  const root=createRoot(mount);
- const keys=new WeakMap<HTMLButtonElement,number>();
+ const keys=new WeakMap<HTMLElement,number>();
  let nextKey=0;
  function render(){
-  const buttons=Array.from(toolbar.querySelectorAll<HTMLButtonElement>(selector));
+  const buttons=Array.from(toolbar.querySelectorAll<HTMLElement>(selector));
   root.render(<TooltipProvider>{buttons.map(button=>{
    if(!keys.has(button))keys.set(button,nextKey++);
    return <EditorTooltip key={keys.get(button)} button={button}/>;
