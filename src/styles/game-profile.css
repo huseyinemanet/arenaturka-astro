@@ -15,8 +15,8 @@
 .gp-hero-meta dt{display:flex;align-items:center;gap:6px;color:var(--gp-muted)}
 .gp-hero-meta dt svg{flex:none}
 .gp-hero-meta dd{margin:0;overflow-wrap:anywhere}
-.gp-hero-meta a{text-decoration:underline;text-underline-offset:3px;color:var(--gp-ink)}
-.gp-hero-meta a:hover{color:var(--gp-accent)}
+.gp-hero-meta a{text-decoration:none;text-underline-offset:3px;color:var(--gp-ink)}
+.gp-hero-meta a:is(:hover,:focus-visible){text-decoration:underline;color:var(--gp-accent)}
 
 .gp-hero-side{display:flex;flex-direction:column;align-items:flex-end;align-self:stretch;gap:16px}
 .gp-edit-link{margin-top:auto}
