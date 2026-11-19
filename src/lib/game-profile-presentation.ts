@@ -2,7 +2,7 @@
 import type {GameMetadata} from './game-card-presentation';
 import {localizedPlatform} from './game-card-presentation';
 export interface ProfileMetadata extends GameMetadata {
-  summary?: string; storyline?: string; artworks?: string[]; screenshots?: string[]; videos?: {id: string; name: string}[];
+  summary?: string; storyline?: string; artworks?: string[]; galleryArtworks?: string[]; screenshots?: string[]; videos?: {id: string; name: string}[];
   releaseDates?: {date: number; platform: string; region: string; status: string}[];
   engines?: string[]; franchises?: string[]; perspectives?: string[];
 }
