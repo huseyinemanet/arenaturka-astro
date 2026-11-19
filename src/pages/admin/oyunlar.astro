@@ -234,7 +234,7 @@ const fieldProps=(name:keyof typeof structured)=>{
     </form>
     {list.length?<div class="table-scroll">
      <table class="admin-table posts-table game-catalog-table">
-      <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">IGDB ID</th><th scope="col">OYUNCU PUANI</th><th scope="col">ELEŞTİRMEN PUANI</th><th scope="col" class="game-catalog-row-actions">İŞLEMLER</th></tr></thead>
+      <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">OYUNCU PUANI</th><th scope="col">ELEŞTİRMEN PUANI</th><th scope="col" class="game-catalog-row-actions">İŞLEMLER</th></tr></thead>
       <tbody>{list.map(game=>{
        const editHref=adminListUrl(path,search,page,{oyun:game.id});
        const cover=game.custom_cover||(game.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+game.cover_id+'.jpg':'');
@@ -245,7 +245,6 @@ const fieldProps=(name:keyof typeof structured)=>{
          {cover?<Control tag="img" src={cover} width="55" height="43" decoding="async" loading="lazy" alt=""/>:<span class="image-placeholder"><Icon name="gamepad" size={19}/></span>}
          <span>{game.display_name}<small>{genres||'Tür belirtilmemiş'}</small></span>
         </Control></td>
-        <td class="small muted nowrap">#{game.igdb_id}</td>
         <td class="small nowrap tabular-nums">{game.user_score??'—'}</td>
         <td class="small nowrap tabular-nums">{game.critic_score??'—'}</td>
         <td class="game-catalog-row-actions"><GameRowActions client:load id={game.id} igdbId={game.igdb_id} updatedAt={game.updated_at} revision={game.profile_revision}
