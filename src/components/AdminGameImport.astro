@@ -10,23 +10,25 @@ const {csrf}=Astro.props;
   <Control tag="button" type="submit" class="button secondary">IGDB’de ara</Control>
  </form>
  <p class="small muted game-import-status" role="status" hidden><span class="game-import-spinner" aria-hidden="true" hidden></span><span data-status-text></span></p>
- <div class="table-scroll" hidden>
-  <table class="admin-table">
-   <thead><tr><th scope="col">OYUN ADI</th><th scope="col">ÇIKIŞ YILI</th><th scope="col">PLATFORMLAR</th><th scope="col"><span class="sr-only">İşlem</span></th></tr></thead>
-   <tbody></tbody>
-  </table>
- </div>
+ <ul id="game-import-options" class="game-import-options" role="listbox" aria-label="Oyun önerileri" hidden></ul>
  <template>
-  <tr>
-   <td><span class="table-title"><img width="55" height="43" alt="" hidden/><span class="image-placeholder"><Icon name="gamepad" size={19}/></span><span data-name></span></span></td>
-   <td data-year></td><td data-platforms></td>
-   <td><Control tag="button" type="button" class="button secondary">Ekle</Control></td>
-  </tr>
+  <li class="game-import-option" role="option" aria-selected="false">
+   <img width="40" height="52" alt="" hidden/>
+   <span class="image-placeholder"><Icon name="gamepad" size={19}/></span>
+   <span class="game-import-details"><strong data-name></strong><small class="muted" data-details></small></span>
+   <span class="small muted" data-action></span>
+  </li>
  </template>
 </section>
 <style>
  .game-import-status{display:flex;align-items:center;gap:8px;padding:var(--admin-card-padding);margin:0}
  .game-import-spinner{width:14px;height:14px;flex:none;border:2px solid var(--admin-card-border);border-top-color:currentColor;border-radius:50%}
+ .game-import-options{list-style:none;padding:0;margin:0;max-height:360px;overflow:auto;border-top:1px solid var(--admin-card-border)}
+ .game-import-option{display:grid;grid-template-columns:40px minmax(0,1fr) auto;align-items:center;gap:12px;padding:8px var(--admin-card-padding);cursor:pointer}
+ .game-import-option+.game-import-option{border-top:1px solid var(--admin-card-border)}
+ .game-import-option:is(:hover,[aria-selected=true]){background:var(--admin-state-hover)}
+ .game-import-option :is(img,.image-placeholder){width:40px;height:52px;object-fit:cover;border-radius:6px}
+ .game-import-details{display:grid;gap:3px;overflow-wrap:anywhere}
  @media(prefers-reduced-motion:no-preference){.game-import-spinner{animation:game-import-spin .7s linear infinite}}
  @keyframes game-import-spin{to{transform:rotate(360deg)}}
 </style>
@@ -35,77 +37,148 @@ const {csrf}=Astro.props;
  if(form){
   const panel=form.closest('section')!;
   const status=panel.querySelector<HTMLElement>('[role=status]')!;
-  const table=panel.querySelector<HTMLElement>('.table-scroll')!;
-  const body=table.querySelector('tbody')!;
+  const list=panel.querySelector<HTMLUListElement>('[role=listbox]')!;
   const template=panel.querySelector('template')!;
-  const submit=form.querySelector<HTMLButtonElement>('button[type=submit]')!;
+  const input=form.querySelector<HTMLInputElement>('input[name=query]')!;
   const endpoint='/api/game-import';
-  const post=async(data:FormData)=>{
-   const response=await fetch(endpoint,{method:'POST',headers:{'x-csrf-token':form.dataset.csrf||''},body:data});
+  type Result={id:number;name:string;coverId:string;year:number|null;platforms:string[];genres:string[];location?:string};
+  let results:Result[]=[];
+  let searchId='';
+  let active=-1;
+  let timer:number|undefined;
+  let request:AbortController|undefined;
+  let importing=false;
+
+  input.setAttribute('role','combobox');
+  input.setAttribute('aria-autocomplete','list');
+  input.setAttribute('aria-controls',list.id);
+  input.setAttribute('aria-expanded','false');
+  const expanded=(open:boolean)=>{
+   list.hidden=!open;
+   input.setAttribute('aria-expanded',String(open));
+   if(!open)input.removeAttribute('aria-activedescendant');
+  };
+  const text=status.querySelector<HTMLElement>('[data-status-text]')!;
+  const spinner=status.querySelector<HTMLElement>('.game-import-spinner')!;
+  const message=(value:string,searching=false)=>{
+   spinner.hidden=!searching;
+   text.textContent=value;
+   status.hidden=!value;
+  };
+  const post=async(data:FormData,signal?:AbortSignal)=>{
+   const response=await fetch(endpoint,{method:'POST',headers:{'x-csrf-token':form.dataset.csrf||''},body:data,signal});
    const result=await response.json();
    if(!response.ok)throw new Error(result.error||'İşlem tamamlanamadı.');
    return result;
   };
-  const statusText=status.querySelector<HTMLElement>('[data-status-text]')!;
-  const spinner=status.querySelector<HTMLElement>('.game-import-spinner')!;
-  const message=(value:string,searching=false)=>{
-   spinner.hidden=!searching;
-   statusText.textContent=value;
-   status.hidden=!value;
-  };
-  type Result={id:number;name:string;coverId:string;year:number|null;platforms:string[]};
-  function render(results:Result[],id:string){
-   for(const game of results){
+  async function choose(index:number){
+   const game=results[index];
+   if(!game||importing)return;
+   if(game.location){window.location.assign(game.location);return;}
+   importing=true;
+   input.readOnly=true;
+   try{
+    const data=new FormData();
+    data.set('operation','import');data.set('id',searchId);data.set('game',String(game.id));
+    const result=await post(data);
+    window.location.assign(result.location);
+   }catch(error){
+    importing=false;
+    input.readOnly=false;
+    message(error instanceof Error?error.message:'Oyun eklenemedi.');
+   }
+  }
+  function render(options:Result[],catalogOnly:boolean){
+   results=options;
+   active=-1;
+   list.replaceChildren();
+   input.removeAttribute('aria-activedescendant');
+   for(const [index,game] of options.entries()){
     const row=template.content.cloneNode(true) as DocumentFragment;
+    const option=row.querySelector('li')!;
+    option.id='game-import-option-'+index;
     row.querySelector('[data-name]')!.textContent=game.name;
-    row.querySelector('[data-year]')!.textContent=game.year?String(game.year):'—';
-    row.querySelector('[data-platforms]')!.textContent=game.platforms.join(' · ')||'—';
+    row.querySelector('[data-details]')!.textContent=[game.year,...game.genres,...game.platforms].filter(Boolean).join(' · ');
+    row.querySelector('[data-action]')!.textContent=game.location?'Aç':'Ekle';
     if(game.coverId){
      const image=row.querySelector('img')!;
      image.src='https://images.igdb.com/igdb/image/upload/t_cover_small/'+game.coverId+'.jpg';
      image.hidden=false;
      row.querySelector<HTMLElement>('.image-placeholder')!.hidden=true;
     }
-    const choose=row.querySelector('button')!;
-    choose.setAttribute('aria-label',game.name+' oyununu ekle');
-    choose.addEventListener('click',async()=>{
-     const buttons=[...body.querySelectorAll('button')];
-     buttons.forEach(button=>button.disabled=true);
-     try{
-      const data=new FormData();
-      data.set('operation','import');data.set('id',id);data.set('game',String(game.id));
-      const result=await post(data);
-      window.location.assign(result.location);
-     }catch(error){
-      message(error instanceof Error?error.message:'Oyun eklenemedi.');
-      buttons.forEach(button=>button.disabled=false);
-     }
-    });
-    body.append(row);
+    option.addEventListener('pointerdown',event=>event.preventDefault());
+    option.addEventListener('click',()=>void choose(index));
+    list.append(row);
    }
-   table.hidden=!results.length;
-   message(results.length?'':'IGDB’de sonuç bulunamadı.');
+   expanded(options.length>0&&document.activeElement===input);
+   message(catalogOnly?'IGDB bağlantısı bu ortamda kullanılamıyor. '+(options.length?'Yerel katalog sonuçları gösteriliyor.':'Yerel katalogda sonuç yok.'):options.length?'':'IGDB’de sonuç bulunamadı.');
   }
-  form.addEventListener('submit',async event=>{
-   event.preventDefault();
-   const data=new FormData(form);
-   data.set('operation','search');
-   submit.disabled=true;
-   body.replaceChildren();
-   table.hidden=true;
+  async function search(){
+   if(importing)return;
+   const query=input.value.trim();
+   if(query.length<2)return;
+   const controller=new AbortController();
+   request=controller;
+   const data=new FormData();
+   data.set('operation','search');data.set('query',query);
    message('IGDB’de aranıyor…',true);
    try{
-    const {id}=await post(data);
-    for(let count=0;count<20;count++){
-     const response=await fetch(endpoint+'?id='+encodeURIComponent(id));
+    const initial=await post(data,controller.signal);
+    if(controller.signal.aborted)return;
+    if(initial.status==='ready'){render(initial.results,initial.catalogOnly);return;}
+    searchId=initial.id;
+    for(let count=0;count<20&&!controller.signal.aborted;count++){
+     const response=await fetch(endpoint+'?id='+encodeURIComponent(searchId),{signal:controller.signal});
      const result=await response.json();
+     if(controller.signal.aborted)return;
      if(!response.ok||result.status==='error')throw new Error(result.error||'IGDB’ye şu anda ulaşılamıyor.');
-     if(result.status==='ready'){render(result.results,id);return;}
+     if(result.status==='ready'){render(result.results,false);return;}
      await new Promise(resolve=>setTimeout(resolve,1000));
     }
-    message('IGDB yanıtı gecikti. Biraz sonra tekrar ara.');
-   }catch(error){message(error instanceof Error?error.message:'Arama tamamlanamadı.');}
-   finally{submit.disabled=false;}
+    if(!controller.signal.aborted)message('IGDB yanıtı gecikti. Tekrar deneyebilirsin.');
+   }catch(error){
+    if(!controller.signal.aborted)message(error instanceof Error?error.message:'Arama tamamlanamadı.');
+   }
+  }
+  function reset(){
+   window.clearTimeout(timer);
+   request?.abort();
+   results=[];
+   active=-1;
+   expanded(false);
+   message('');
+  }
+  input.addEventListener('input',()=>{
+   reset();
+   if(input.value.trim().length>=2)timer=window.setTimeout(search,350);
   });
+  form.addEventListener('submit',event=>{
+   event.preventDefault();
+   if(importing)return;
+   reset();
+   input.focus();
+   void search();
+  });
+  input.addEventListener('keydown',event=>{
+   if(event.key==='Escape'){
+    reset();
+    return;
+   }
+   if(event.key==='Enter'&&!list.hidden&&active>=0){
+    event.preventDefault();
+    void choose(active);
+    return;
+   }
+   if(!results.length||!['ArrowDown','ArrowUp'].includes(event.key))return;
+   event.preventDefault();
+   expanded(true);
+   active=event.key==='ArrowDown'?(active+1)%results.length:active<=0?results.length-1:active-1;
+   [...list.children].forEach((option,index)=>option.setAttribute('aria-selected',String(index===active)));
+   const option=list.children[active];
+   input.setAttribute('aria-activedescendant',option.id);
+   option.scrollIntoView({block:'nearest'});
+  });
+  input.addEventListener('blur',()=>expanded(false));
+  input.addEventListener('focus',()=>{if(results.length){active=-1;expanded(true);}});
  }
 </script>

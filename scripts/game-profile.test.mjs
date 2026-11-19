@@ -111,6 +111,14 @@ test('admin can search IGDB through the worker and import a selected result once
  const url=new URL(origin+'/api/game-import');
  const call=(values,csrf='ok')=>POST({locals:{admin},request:new Request(url,{method:'POST',headers:{'x-csrf-token':csrf},body:form(values)})});
  assert.equal((await call({operation:'search',query:'Fixture'},'bad')).status,403);
+ process.env.ARENA_IGDB_AVAILABLE='0';
+ const fallback=await (await call({operation:'search',query:'Half'})).json();
+ assert.equal(fallback.catalogOnly,true);
+ assert.equal(fallback.results.length,2);
+ assert.match(fallback.results[0].location,/^\/admin\/oyunlar\?oyun=/);
+ assert.equal((await call({operation:'search',query:'%_'})).status,200);
+ process.env.ARENA_IGDB_AVAILABLE='1';
+ jobs.heartbeat();
  const request=await call({operation:'search',query:'Fixture'});
  assert.equal(request.status,202);
  const {id}=await request.json();
@@ -124,11 +132,12 @@ test('admin can search IGDB through the worker and import a selected result once
  assert.equal(job.id,queued.id);
  await runGameChunk(job,{queue:jobs,client:{configured:true,games:async query=>{
   assert.equal(query,'Fixture');
-  return [{id:891,name:'Fixture Game',url:'https://www.igdb.com/games/fixture',summary:'Provider summary',cover:{image_id:'fixturecover'}}];
+  return [{id:891,name:'Fixture Game',url:'https://www.igdb.com/games/fixture',summary:'Provider summary',genres:[{name:'Shooter'}],cover:{image_id:'fixturecover'}}];
  }}});
  assert.equal(jobs.get(queued.id).status,'succeeded');
  const result=await (await GET({url,locals:{admin}})).json();
  assert.equal(result.results[0].name,'Fixture Game');
+ assert.deepEqual(result.results[0].genres,['Nişancı']);
  assert.equal((await call({operation:'import',id,game:'999'})).status,404);
  const chosen={operation:'import',id,game:'891'};
  const first=await (await call(chosen)).json();
