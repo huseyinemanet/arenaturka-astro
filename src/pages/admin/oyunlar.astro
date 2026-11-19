@@ -98,7 +98,6 @@ const fieldProps=(name:keyof typeof structured)=>{
     <Control tag="button" type="submit" form="game-profile-form" class="button primary">Değişiklikleri kaydet</Control>
    </div>
   </header>
-  <p class="small muted" data-game-fill-status role="status" hidden></p>
   {Astro.url.searchParams.has('kaydedildi')&&<AdminAlert data-admin-result tone="success" message="Oyun profili kaydedildi."/>}
   <form id="game-profile-form" method="post" action="/api/manage" class="editor-layout game-edit-form">
    <input type="hidden" name="csrf" value={Astro.locals.admin.csrf}/>
@@ -291,10 +290,10 @@ const fieldProps=(name:keyof typeof structured)=>{
 </script>
 
 <script>
+ import {notifyAdmin} from '../../lib/admin-toast';
  const fill=document.querySelector<HTMLButtonElement>('[data-game-fill]');
- const status=document.querySelector<HTMLElement>('[data-game-fill-status]');
  const editor=document.querySelector<HTMLFormElement>('#game-profile-form');
- if(fill&&status&&editor){
+ if(fill&&editor){
   const id=editor.querySelector<HTMLInputElement>('input[name=game_id]')!.value;
   const csrf=editor.querySelector<HTMLInputElement>('input[name=csrf]')!.value;
   const endpoint='/api/game-profile-images?fields=1&oyun='+encodeURIComponent(id);
@@ -313,8 +312,7 @@ const fieldProps=(name:keyof typeof structured)=>{
   });
   fill.addEventListener('click',async()=>{
    fill.disabled=true;
-   status.hidden=false;
-   status.textContent='IGDB verileri getiriliyor…';
+   fill.setAttribute('aria-busy','true');
    try{
     const response=await fetch(endpoint,{method:'POST',headers:{'x-csrf-token':csrf}});
     if(!response.ok)throw new Error();
@@ -345,11 +343,11 @@ const fieldProps=(name:keyof typeof structured)=>{
      }
     }
     const cached=initial.unavailable||(initial.queued&&snapshot===initial);
-    status.textContent=count
+    notifyAdmin(count
      ? count+' boş alan '+(cached?'mevcut IGDB verisiyle':'IGDB verisiyle')+' dolduruldu. Uygulamak için değişiklikleri kaydet.'
-     : 'Doldurulabilecek boş alan bulunamadı.';
-   }catch{status.textContent='IGDB verileri getirilemedi. Tekrar dene.';}
-   finally{fill.disabled=false;}
+     : 'Doldurulabilecek boş alan bulunamadı.');
+   }catch{notifyAdmin('IGDB verileri getirilemedi. Tekrar dene.','error');}
+   finally{fill.disabled=false;fill.removeAttribute('aria-busy');}
   });
  }
 </script>
