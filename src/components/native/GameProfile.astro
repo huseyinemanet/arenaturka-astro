@@ -44,14 +44,14 @@ const hasPrice=!!profile.price&&(profile.price.free||typeof profile.price.final=
 const cover=(id:string,size='t_cover_big')=>'https://images.igdb.com/igdb/image/upload/'+size+'/'+id+'.jpg';
 const coverImage=game.cover||(game.cover_id?cover(game.cover_id):'');
 const backdropAsset=[...(metadata.artworks||[]),...shots].find(id=>id!==game.cover_id&&id!==coverImage);
-const heroImage=profile.hero||(backdropAsset
- ? (/^[a-zA-Z0-9_]+$/.test(backdropAsset)?igdbImage(backdropAsset,'t_1080p'):backdropAsset)
- : coverImage);
+const igdbBackdropId=!profile.hero&&backdropAsset&&/^[a-zA-Z0-9_]+$/.test(backdropAsset)?backdropAsset:'';
+const heroImage=profile.hero||(igdbBackdropId?igdbImage(igdbBackdropId,'t_1080p'):backdropAsset)||coverImage;
+const heroSrcset=igdbBackdropId?`${heroImage} 1x, ${igdbImage(igdbBackdropId,'t_1080p_2x')} 2x`:undefined;
 const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'}).format(new Date(seconds*1000));
 ---
 <article class="game-profile">
  <header class="gp-hero">
-  {heroImage&&<img class="gp-hero-backdrop" src={heroImage} alt="" width="960" height="360" decoding="async" draggable="false"/>}
+  {heroImage&&<img class="gp-hero-backdrop" src={heroImage} srcset={heroSrcset} alt="" width="960" height="360" decoding="async" draggable="false"/>}
   <div class="gp-cover">{coverImage?<img src={coverImage} alt={game.name+' kapak görseli'} width="264" height="352" decoding="async" fetchpriority="high" draggable="false"/>:<span aria-hidden="true">{game.name.slice(0,1)}</span>}</div>
   <div class="gp-heading">
    {companies.length>0&&<p class="gp-companies">{companies.map((company,index)=><Fragment>{index>0&&' · '}<a href={searchPath(company.value)} title={company.label}>{company.value}</a></Fragment>)}</p>}
