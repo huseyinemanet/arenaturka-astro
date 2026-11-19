@@ -17,9 +17,10 @@ const stores=storeLinks(metadata.websites);
 const storeLogo: Record<string,string> = {'Steam':'steam','Xbox':'xbox','PlayStation Store':'playstation','Epic Games':'epicgames'};
 const genres=localizedGenres(metadata.genres);
 const platforms=[...new Set((metadata.platforms||[]).map(localizedPlatform))];
+const platformSections:[RegExp,string][]=[[/^Xbox/i,'xbox'],[/^(PlayStation|PS\d|PSP)/i,'playstation'],[/^(PC|Windows|Linux|Mac)\b/i,'pc'],[/^(Nintendo|Switch|Wii)/i,'nintendo'],[/^(Android|iOS)/i,'mobil']];
+const platformSection=(label:string)=>platformSections.find(([pattern])=>pattern.test(label))?.[1];
 const platformHref=(label:string)=>{
- const sections:[RegExp,string][]=[[/^Xbox/i,'xbox'],[/^(PlayStation|PS\d|PSP)/i,'playstation'],[/^(PC|Windows|Linux|Mac)\b/i,'pc'],[/^(Nintendo|Switch|Wii)/i,'nintendo'],[/^(Android|iOS)/i,'mobil']];
- const section=sections.find(([pattern])=>pattern.test(label))?.[1];
+ const section=platformSection(label);
  return section?'/platform/'+section:searchPath(label);
 };
 const heroMetadata=[
@@ -55,7 +56,8 @@ const heroSrcset=igdbBackdropId?`${heroImage} 1x, ${igdbImage(igdbBackdropId,'t_
 const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'}).format(new Date(seconds*1000));
 ---
 <article class="game-profile">
- <header class="gp-hero">
+ <header class="gp-hero" data-game-tilt>
+  <div class="gp-hero-surface">
   {heroImage&&<img class="gp-hero-backdrop" src={heroImage} srcset={heroSrcset} alt="" width="960" height="360" decoding="async" draggable="false"/>}
   <div class="gp-cover">{coverImage?<img src={coverImage} alt={game.name+' kapak görseli'} width="264" height="352" decoding="async" fetchpriority="high" draggable="false"/>:<span aria-hidden="true">{game.name.slice(0,1)}</span>}</div>
   <div class="gp-heading">
@@ -73,6 +75,7 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
    {scores.length>0&&<div class="gp-scores">{scores.map(({label,score})=><div data-score-tone={score.value>=75?'good':score.value>=50?'mixed':'low'} title={score.count>0?score.count+' değerlendirme':undefined}><strong>{score.value}</strong><span>{label}</span></div>)}</div>}
    {scores.length===0&&<div class="gp-score-empty"><Icon name="star" size={16}/><span>IGDB puanı yok</span></div>}
    {Astro.locals.admin&&<Control tag="a" class="button secondary gp-edit-link" href={'/admin/oyunlar?oyun='+game.id}><Icon name="edit" size={16}/> Sayfayı düzenle</Control>}
+  </div>
   </div>
  </header>
  {saved&&<p class="gp-saved" role="status">Oyun profili kaydedildi.</p>}
@@ -95,12 +98,36 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
    <section class="gp-card"><h2>Künye</h2>
     <dl>{details.map((d:any)=><div><Icon name={detailIcons[d.label]||'tag'} size={20}/><div><dt>{d.label}</dt><dd>{d.value}{d.label==='İlk çıkış'&&timeline.upcoming&&<span class="gp-soon">Yakında</span>}</dd></div></div>)}{ratings.length>0&&<div><Icon name="shield" size={20}/><div><dt>Yaş sınırı</dt><dd>{ratings.map((r:any)=>r.organization+' '+r.rating).join(' · ')}</dd></div></div>}{facts.map((f:any)=><div><Icon name={f.icon} size={20}/><div><dt>{f.label}</dt><dd>{f.value}</dd></div></div>)}{game.count>0&&<div><Icon name="news" size={20}/><div><dt>ArenaTurka'da</dt><dd>{game.count} haber</dd></div></div>}</dl>
    </section>
-   {timeline.list.length>0&&<section class="gp-card"><h2>Çıkış tarihleri</h2><ul class="gp-dates">{timeline.list.map((d:any)=><li><span>{d.platform}{d.region&&<small>{d.region}</small>}</span><time>{d.date}{d.upcoming&&<span class="gp-soon">Yakında</span>}</time></li>)}</ul></section>}
+   {timeline.list.length>0&&<section class="gp-card"><h2>Çıkış tarihleri</h2><ul class="gp-dates">{timeline.list.map(d=>{
+    const section=platformSection(d.platform);
+    return <li>
+     {section==='playstation'||section==='xbox'
+      ?<img class="gp-store-logo" src={'/tema/icons/stores/'+section+'.svg'} width="16" height="16" alt=""/>
+      :<Icon name={section==='pc'?'laptop':section==='mobil'?'mobile':'gamepad'} size={16}/>}
+     <span class="gp-release-platform">{d.platform}{d.region&&<small>{d.region}</small>}</span>
+     <time>{d.date}{d.upcoming&&<span class="gp-soon">Yakında</span>}</time>
+    </li>;
+   })}</ul></section>}
    {(stores.length>0||hasPrice)&&<section class="gp-card"><h2>Mağazalar</h2>{hasPrice&&<p class="gp-price">{profile.price.free?<strong>Ücretsiz</strong>:<Fragment>{profile.price.discount>0&&<span class="gp-discount">-%{profile.price.discount}</span>}{profile.price.discount>0&&<s>{money(profile.price.initial)}</s>}<strong>{money(profile.price.final)}</strong></Fragment>}<small>Steam, TL</small></p>}{stores.length>0&&<div class="gp-stores">{stores.map(store=><Control tag="a" class="button" data-ui-variant="outline" data-ui-class="h-10" href={store.url} target="_blank" rel="noopener noreferrer nofollow">{storeLogo[store.name]&&<img class="gp-store-logo" src={'/tema/icons/stores/'+storeLogo[store.name]+'.svg'} width="16" height="16" alt=""/>}{store.name}</Control>)}</div>}</section>}
   </aside>
  </div>
 </article>
 <script>
+ const canTilt=matchMedia('(hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)');
+ for(const hero of document.querySelectorAll<HTMLElement>('[data-game-tilt]')){
+  const reset=()=>hero.removeAttribute('data-tilting');
+  hero.addEventListener('pointermove',event=>{
+   if(!canTilt.matches||event.pointerType==='touch')return;
+   const rect=hero.getBoundingClientRect();
+   const x=(event.clientX-rect.left)/rect.width-.5;
+   const y=(event.clientY-rect.top)/rect.height-.5;
+   hero.style.setProperty('--gp-tilt-x',`${-y*6}deg`);
+   hero.style.setProperty('--gp-tilt-y',`${x*6}deg`);
+   hero.setAttribute('data-tilting','');
+  },{passive:true});
+  hero.addEventListener('pointerleave',reset);
+  hero.addEventListener('pointercancel',reset);
+ }
  // Lite embed: the YouTube player loads only after a click.
  document.querySelectorAll<HTMLButtonElement>('.gp-trailer').forEach(button=>button.addEventListener('click',()=>{
   const frame=document.createElement('iframe');
