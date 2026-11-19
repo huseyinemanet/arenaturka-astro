@@ -60,12 +60,15 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
  <header class="gp-hero">
   <div class="gp-hero-surface">
   {heroImage&&<img class="gp-hero-backdrop" src={heroImage} srcset={heroSrcset} alt="" width="960" height="360" decoding="async" draggable="false"/>}
-  <div class="gp-cover" data-game-tilt={coverImage?'':undefined}>{coverImage?<img src={coverImage} alt={game.name+' kapak görseli'} width="264" height="352" decoding="async" fetchpriority="high" draggable="false"/>:<span aria-hidden="true">{game.name.slice(0,1)}</span>}</div>
+  <div class="gp-cover" data-game-tilt={coverImage?'':undefined}>{coverImage?<div class="gp-cover-art"><img src={coverImage} alt={game.name+' kapak görseli'} width="264" height="352" decoding="async" fetchpriority="high" draggable="false"/></div>:<span aria-hidden="true">{game.name.slice(0,1)}</span>}</div>
   <div class="gp-heading">
-   {companies.length>0&&<p class="gp-companies">{companies.map((company,index)=><Fragment>{index>0&&' · '}<a href={searchPath(company.value)} title={company.label}>{company.value}</a></Fragment>)}</p>}
    <h1>{game.name}</h1>
    {bioPreview&&<p class="gp-bio" lang={untranslatedBio?'en':undefined}>{bioPreview}</p>}
-   {heroMetadata.some(row=>row.items.length>0)&&<dl class="gp-hero-meta">
+   {(companies.length>0||heroMetadata.some(row=>row.items.length>0))&&<dl class="gp-hero-meta">
+    {companies.length>0&&<div>
+     <dt><Icon name="partnership" size={16}/>Şirketler</dt>
+     <dd>{companies.map((company,index)=><Fragment>{index>0&&' · '}<a href={searchPath(company.value)} title={company.label}>{company.value}</a></Fragment>)}</dd>
+    </div>}
     {heroMetadata.filter(row=>row.items.length>0).map(({label,icon,items,href})=><div>
      <dt><Icon name={icon} size={16}/>{label}</dt>
      <dd>{items.map((item,index)=><Fragment>{index>0&&<span aria-hidden="true"> · </span>}<a href={href(item)}>{item}</a></Fragment>)}</dd>
@@ -126,6 +129,8 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
    const y=(event.clientY-rect.top)/rect.height-.5;
    cover.style.setProperty('--gp-tilt-x',`${-y*6}deg`);
    cover.style.setProperty('--gp-tilt-y',`${x*6}deg`);
+   cover.style.setProperty('--gp-shine-x',`${(x+.5)*100}%`);
+   cover.style.setProperty('--gp-shine-y',`${(y+.5)*100}%`);
    cover.setAttribute('data-tilting','');
   },{passive:true});
   cover.addEventListener('pointerleave',reset);
