@@ -4,8 +4,9 @@ import Control from './controls/Control.astro';
 import {formatProfileField} from '../lib/games/profile-fields.mjs';
 const {name,field,value,fallback,preview,rows=3,placeholder:example,showSource=false}=Astro.props;
 const id='game-profile-'+name;
-const input=value===null?'—':formatProfileField(field,value);
 const source=formatProfileField(field,fallback);
+const useSource=showSource&&value===undefined&&source;
+const input=useSource?source:value===null?'—':formatProfileField(field,value);
 const placeholder=showSource?example:(source||example);
 const hintId=field.hint?id+'-hint':undefined;
 ---
@@ -14,6 +15,7 @@ const hintId=field.hint?id+'-hint':undefined;
   <Control tag="label" for={id} class="admin-field-label">{field.label}</Control>
   {showSource&&source&&<GameSourceText client:load label={field.label} source={source}/>}
  </div>
+ {useSource&&<input type="hidden" name={name+'_source'} value={source}/>}
  {preview&&<Control tag="img" class="game-field-preview w-full max-h-44 rounded-md object-contain" src={preview} alt="" decoding="async"/>}
  {field.multiline
   ?<Control tag="textarea" management id={id} name={name} rows={rows} placeholder={placeholder||undefined} aria-describedby={hintId}>{input}</Control>

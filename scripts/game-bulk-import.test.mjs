@@ -23,6 +23,7 @@ test('Top 500 preview and queued import enforce eligibility, preserve existing g
   const send=(body,csrf='fixture')=>POST({locals,request:new Request(url,{method:'POST',headers:{'X-CSRF-Token':csrf},body:JSON.stringify(body)})});
   const read=()=>GET({locals,url}).json();
   const row=id=>({id,name:'Oyun '+id,url:'https://www.igdb.com/games/fixture-'+id,game_type:{type:id===5?'DLC':'Main Game'},first_release_date:1000,
+   summary:'Source summary '+id,storyline:'Source storyline '+id,
    themes:id===2?[{id:42,name:'Erotic'}]:[],keywords:id===3?[{name:'pornography'}]:[]});
   const rank=Array.from({length:600},(_,index)=>index+1);
   rank[105]=4; // A duplicate across popularity pages must not affect the target.
@@ -91,6 +92,9 @@ test('Top 500 preview and queued import enforce eligibility, preserve existing g
   assert.equal(done.status,'done');
   assert.equal(done.added,498);
   assert.equal(done.skipped,1);
+  const imported=JSON.parse(one('SELECT metadata FROM games WHERE igdb_id=7').metadata);
+  assert.equal(imported.summary,'Source summary 7');
+  assert.equal(imported.storyline,'Source storyline 7');
   assert.equal(one('SELECT name FROM games WHERE igdb_id=4').name,'Existing edit');
   assert.equal(one('SELECT COUNT(*) n FROM games WHERE igdb_id IN (2,3,5,6)').n,0);
   assert.equal((await send({operation:'preview',source:'catalog',target:75})).status,400);
@@ -105,6 +109,9 @@ test('Top 500 preview and queued import enforce eligibility, preserve existing g
   assert.equal(catalog.candidates.at(-1).id,cursor);
   assert.equal((await send({operation:'import',id:catalog.id,ids:[6]})).status,202);
   await cycle();
+  const catalogGame=JSON.parse(one('SELECT metadata FROM games WHERE igdb_id=6').metadata);
+  assert.equal(catalogGame.summary,'Source summary 6');
+  assert.equal(catalogGame.storyline,'Source storyline 6');
   assert.equal((await send({operation:'preview',source:'catalog',target:250})).status,202);
   assert.equal(readBulkImport(db).cursor,cursor);
   await cycle();

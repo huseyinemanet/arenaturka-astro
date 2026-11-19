@@ -54,6 +54,23 @@ test('save-game-profile requires CSRF/session and stores bounded editorial field
  await call({summary:'',note:'',hero:''});
  assert.equal(one('SELECT 1 FROM settings WHERE key=?',profileKey(g.id)),undefined);
 });
+test('saving prefilled IGDB text preserves source tracking and stores only edited text',async()=>{
+ const gameId=4;
+ run('UPDATE games SET metadata=? WHERE id=?',JSON.stringify({summary:'Refreshed description',storyline:'Source story'}),gameId);
+ const response=await manage({
+  request:new Request(origin+'/api/manage',{method:'POST',body:form({
+   action:'save-game-profile',csrf:'ok',game_id:gameId,profile_revision:'',
+   summary:'Original description',summary_source:'Original description',
+   storyline:'Editörün hikayesi',storyline_source:'Source story',
+  })}),
+  locals:{admin:{csrf:'ok',username:'a'}},redirect:(path,status)=>new Response(null,{status,headers:{Location:path}}),
+ });
+ assert.equal(response.status,303);
+ const record=readProfileRecord(db,gameId);
+ assert.equal(record.summary,undefined);
+ assert.equal(record.storyline,'Editörün hikayesi');
+ assert.equal(gameBySlug(db,'hic-haber-yok').sourceMetadata.summary,'Refreshed description');
+});
 test('catalog edits override refreshed provider data, preserve the public URL and reject stale saves',async()=>{
  const admin={csrf:'ok',username:'a'};
  const call=values=>manage({

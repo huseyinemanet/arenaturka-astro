@@ -32,6 +32,11 @@ export async function gamesAction({form,action,redirect,request}:ManagementActio
   let fields;
   let metadata;
   try {
+   // Unchanged source text stays linked to IGDB, even if a refresh ran after rendering.
+   for(const name of ['summary','storyline']){
+    const baseline=form.get(name+'_source');
+    if(typeof baseline==='string'&&String(form.get(name)||'').trim()===baseline.trim())form.delete(name);
+   }
    fields=parseProfileFields(form,{...editorialFields,price:priceField});
    metadata=parseProfileFields(form,metadataFields);
    if(metadata.websites?.some(url=>!storeLinks([url]).length))throw new Error('Geçerli bir mağaza ürün bağlantısı girin.');
