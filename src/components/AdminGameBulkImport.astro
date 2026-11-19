@@ -15,54 +15,55 @@ const {csrf}=Astro.props;
   </div>
   <p class="bulk-status small muted" role="status" data-bulk-status>Aktarım durumu yükleniyor…</p>
   <progress class="bulk-progress" data-bulk-progress aria-label="Toplu işlem ilerlemesi" hidden></progress>
-  <dl class="bulk-counts" data-bulk-counts hidden>
-   <div><dt>Eklenebilir</dt><dd data-count="eligible">0</dd></div>
-   <div><dt>Zaten katalogda</dt><dd data-count="existing">0</dd></div>
-   <div><dt>Filtrelenen</dt><dd data-count="filtered">0</dd></div>
-   <div><dt>İnceleme gereken</dt><dd data-count="review">0</dd></div>
-  </dl>
  </section>
- <section class="panel" data-bulk-list hidden aria-labelledby="bulk-list-title">
-  <div class="bulk-toolbar">
-   <div>
-    <h2 class="admin-section-title" id="bulk-list-title">Aktarılacak oyunlar</h2>
-    <p class="admin-section-description" data-bulk-selection></p>
+ <dl class="stat-grid" aria-label="Önizleme özeti" data-bulk-counts hidden>
+  {[
+   ['eligible','Eklenebilir','check'],
+   ['existing','Zaten katalogda','archive'],
+   ['filtered','Filtrelenen','shield'],
+   ['review','İnceleme gereken','search'],
+  ].map(([key,label,icon])=><div class="stat-card">
+   <dt class="stat-top"><span>{label}</span><Icon name={icon} size={20}/></dt>
+   <dd class="stat-value" data-count={key}>0</dd>
+  </div>)}
+ </dl>
+ <section class="panel" data-bulk-list hidden aria-label="Aktarılacak oyunlar">
+  <div class="draft-bulk">
+   <div class="draft-bulk-toolbar">
+    <label class="draft-bulk-select"><Control tag="input" type="checkbox" aria-label="Tüm eklenebilir oyunları seç" data-bulk-select-all/><span data-bulk-selection></span></label>
+    <div class="draft-bulk-actions">
+     <Control tag="button" type="button" class="button primary" data-ui-size="sm" data-bulk-import>Seçili oyunları ekle</Control>
+    </div>
    </div>
-   <Control tag="button" type="button" class="button primary" data-bulk-import>Seçili oyunları ekle</Control>
   </div>
   <div class="table-scroll">
-   <table class="admin-table posts-table">
+   <table class="admin-table posts-table draft-selection-table">
     <thead><tr>
-     <th scope="col"><Control tag="input" type="checkbox" aria-label="Tüm eklenebilir oyunları seç" data-bulk-select-all/></th>
-     <th scope="col">Oyun adı</th><th scope="col">Çıkış yılı</th><th scope="col">Platformlar</th>
+     <th scope="col" class="draft-selection-cell"><span class="sr-only">Seç</span></th>
+     <th scope="col" class="title-col">OYUN ADI</th><th scope="col">ÇIKIŞ YILI</th><th scope="col">PLATFORMLAR</th>
     </tr></thead>
     <tbody data-bulk-rows></tbody>
    </table>
   </div>
-  <div class="bulk-toolbar" data-bulk-pagination>
-   <Control tag="button" type="button" class="button secondary" data-bulk-previous>Önceki</Control>
-   <span class="small muted" data-bulk-page></span>
-   <Control tag="button" type="button" class="button secondary" data-bulk-next>Sonraki</Control>
-  </div>
  </section>
+ <div data-bulk-pagination hidden></div>
  <template data-bulk-template>
   <tr>
-   <td><Control tag="input" type="checkbox" data-select-game/></td>
-   <td><div class="table-title"><img width="36" height="48" alt="" loading="lazy" hidden/><span class="image-placeholder" aria-hidden="true"><Icon name="gamepad" size={19}/></span><div><span data-game-name></span><small data-game-review hidden>İnceleme gerekiyor</small></div></div></td>
-   <td data-game-year></td><td data-game-platforms></td>
+   <td class="draft-selection-cell"><Control tag="input" type="checkbox" data-select-game/></td>
+   <td><div class="table-title"><img width="55" height="43" alt="" decoding="async" loading="lazy" hidden/><span class="image-placeholder" aria-hidden="true"><Icon name="gamepad" size={19}/></span><div><span data-game-name></span><small data-game-review hidden>İnceleme gerekiyor</small></div></div></td>
+   <td class="small muted nowrap" data-game-year></td><td data-game-platforms></td>
   </tr>
  </template>
 </div>
 
 <style>
  .bulk-games{display:grid;gap:var(--admin-space);min-width:0}
- .bulk-toolbar,.bulk-counts{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:var(--admin-card-padding);margin:0}
+ .bulk-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:var(--admin-card-padding);margin:0}
  .bulk-toolbar h2,.bulk-toolbar p{margin:0}
  .bulk-status{padding:0 var(--admin-card-padding);margin:0 0 var(--admin-card-padding)}
  .bulk-progress{display:block;width:calc(100% - var(--admin-card-padding) * 2);margin:0 var(--admin-card-padding) var(--admin-card-padding);accent-color:var(--primary)}
- .bulk-counts{justify-content:flex-start;gap:12px 24px;border-top:1px solid var(--admin-card-border)}
- .bulk-counts dd{margin:2px 0 0;font-weight:600;font-variant-numeric:tabular-nums}
- .bulk-games .table-title img{object-fit:cover}
+ .bulk-games>.stat-grid,.bulk-games .stat-value{margin:0}
+ .bulk-games :global(.admin-list-pagination){margin-top:0}
 </style>
 
 <script>
@@ -71,17 +72,16 @@ const {csrf}=Astro.props;
  type Candidate={id:number;name:string;coverId:string;year:number;platforms:string[];review:boolean};
  type Job={id:string;status:'previewing'|'ready'|'importing'|'done'|'error';target:number;total:number;
   seen:number;processed:number;eligible:number;existing:number;filtered:number;review:number;added:number;skipped:number;candidates?:Candidate[]};
- type Snapshot={job:Job|null;provider:boolean;worker:boolean;authError:boolean;nextApiAt:number};
+ type Snapshot={job:Job|null;provider:boolean;worker:boolean;authError:boolean;nextApiAt:number;page?:number;limit?:number;pagination?:string};
  const root=document.querySelector<HTMLElement>('[data-bulk-games]');
  if(root){
  const find=<T extends HTMLElement>(key:string)=>root.querySelector<T>('[data-bulk-'+key+']')!;
  const preview=find<HTMLButtonElement>('preview'),submit=find<HTMLButtonElement>('import');
  const all=find<HTMLInputElement>('select-all'),list=find('list'),rows=find('rows');
- const previous=find<HTMLButtonElement>('previous'),next=find<HTMLButtonElement>('next');
+ const paging=find('pagination');
  const template=find<HTMLTemplateElement>('template'),status=find('status'),progress=find<HTMLProgressElement>('progress');
  const chosen=new Set<number>();
- const pageSize=25;
- let job:Job|null=null,candidates:Candidate[]=[],shownId='',page=0,busy=false,connected=false;
+ let job:Job|null=null,candidates:Candidate[]=[],shownId='',page=1,pageSize=25,busy=false,connected=false;
  const endpoint='/api/game-bulk-import';
  const format=(count:number)=>count.toLocaleString('tr-TR');
 
@@ -96,7 +96,7 @@ const {csrf}=Astro.props;
  }
  function renderRows(){
   const fragment=document.createDocumentFragment();
-  for(const game of candidates.slice(page*pageSize,(page+1)*pageSize)){
+  for(const game of candidates.slice((page-1)*pageSize,page*pageSize)){
    const row=template.content.cloneNode(true) as DocumentFragment;
    const checkbox=row.querySelector<HTMLInputElement>('[data-select-game]')!;
    checkbox.checked=chosen.has(game.id);
@@ -125,15 +125,36 @@ const {csrf}=Astro.props;
    fragment.append(row);
   }
   rows.replaceChildren(fragment);
-  const pages=Math.max(1,Math.ceil(candidates.length/pageSize));
-  find('pagination').hidden=pages===1;
-  previous.disabled=page===0;
-  next.disabled=page+1>=pages;
-  find('page').textContent=(page+1)+' / '+pages;
   selection();
  }
- previous.addEventListener('click',()=>{page--;renderRows();});
- next.addEventListener('click',()=>{page++;renderRows();});
+ let pageRequest=0;
+ paging.addEventListener('click',async event=>{
+  const link=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a[href]'):null;
+  if(!link||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();
+  if(busy||job?.status!=='ready')return;
+  const requestId=++pageRequest;
+  const requested=new URL(link.href).searchParams.get('sayfa')||'1';
+  try{
+   const snapshot:Snapshot=await read(endpoint+'?sayfa='+encodeURIComponent(requested));
+   if(requestId!==pageRequest||busy||snapshot.job?.status!=='ready'||snapshot.job.id!==shownId)return;
+   renderPage(snapshot);
+   list.scrollIntoView({block:'start'});
+   paging.querySelector<HTMLElement>('[aria-current="page"]')?.focus({preventScroll:true});
+  }catch{if(requestId===pageRequest)showStatus('Sayfa yüklenemedi. Tekrar dene.');}
+ });
+ function renderPage(snapshot:Snapshot){
+  page=snapshot.page||1;
+  pageSize=snapshot.limit||25;
+  paging.innerHTML=snapshot.pagination||'';
+  const current=paging.querySelector<HTMLElement>('[aria-current="page"]');
+  if(current)current.tabIndex=-1;
+  renderRows();
+ }
+ function showStatus(message:string){
+  if(status.textContent!==message)status.textContent=message;
+  status.hidden=!message;
+ }
  all.addEventListener('change',()=>{
   chosen.clear();
   if(all.checked)for(const game of candidates)if(!game.review)chosen.add(game.id);
@@ -152,6 +173,7 @@ const {csrf}=Astro.props;
   connected=snapshot.provider&&snapshot.worker&&!snapshot.authError;
   find('counts').hidden=!job;
   list.hidden=job?.status!=='ready'||!candidates.length;
+  paging.hidden=list.hidden;
   progress.hidden=!active;
   if(!job||job.status==='error')status.textContent=!connected?'IGDB bağlantısını ve arka plan worker’ını kontrol et.':job?'Önizleme tamamlanamadı. Tekrar deneyebilirsin.':'Önizleme oluşturduğunda oyunları seçebilirsin.';
   else{
@@ -166,8 +188,9 @@ const {csrf}=Astro.props;
     progress.value=job.processed;
     status.textContent=format(job.processed)+' / '+format(job.total)+' oyun işlendi'+(snapshot.worker?'.':' · Arka plan worker’ı bekleniyor.');
    }else if(job.status==='done')status.textContent=format(job.added)+' oyun eklendi, '+format(job.skipped)+' oyun atlandı.';
-   else status.textContent=job.eligible?'Önizleme hazır. Listeyi inceleyip aktarımı başlatabilirsin.':'Eklenebilir oyun bulunamadı.';
+   else status.textContent=job.eligible?'':'Eklenebilir oyun bulunamadı.';
   }
+  status.hidden=!status.textContent;
   selection();
  }
  let timer:number|undefined;
@@ -177,15 +200,15 @@ const {csrf}=Astro.props;
   let snapshot:Snapshot=await read(endpoint);
   if(version!==refreshVersion)return;
   if(snapshot.job?.status==='ready'&&snapshot.job.id!==shownId){
-   snapshot=await read(endpoint+'?adaylar=1');
+   const requested=new URL(location.href).searchParams.get('sayfa')||'1';
+   snapshot=await read(endpoint+'?adaylar=1&sayfa='+encodeURIComponent(requested));
    if(version!==refreshVersion)return;
    if(snapshot.job?.status==='ready'){
     candidates=snapshot.job.candidates||[];
     shownId=snapshot.job.id;
-    page=0;
     chosen.clear();
     for(const game of candidates)if(!game.review)chosen.add(game.id);
-    renderRows();
+    renderPage(snapshot);
    }
   }
   render(snapshot);
@@ -194,7 +217,7 @@ const {csrf}=Astro.props;
   window.clearTimeout(timer);
   timer=window.setTimeout(async()=>{
    if(!busy&&!document.hidden){
-    try{await refresh();}catch{status.textContent='Aktarım durumu okunamadı. Tekrar deneniyor.';}
+    try{await refresh();}catch{showStatus('Aktarım durumu okunamadı. Tekrar deneniyor.');}
    }
    poll();
   },2500);
@@ -209,7 +232,7 @@ const {csrf}=Astro.props;
    await read(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':root.dataset.csrf||''},body:JSON.stringify(payload)});
    await refresh();
   }catch(error){
-   status.textContent=error instanceof Error?error.message:'İşlem tamamlanamadı.';
+   showStatus(error instanceof Error?error.message:'İşlem tamamlanamadı.');
   }finally{
    busy=false;
    selection();
@@ -218,6 +241,6 @@ const {csrf}=Astro.props;
  }
  preview.addEventListener('click',()=>void send({operation:'preview'}));
  submit.addEventListener('click',()=>void send({operation:'import',id:job?.id,ids:[...chosen]}));
- void refresh().catch(()=>{status.textContent='Aktarım durumu okunamadı. Tekrar deneniyor.';}).finally(poll);
+ void refresh().catch(()=>{showStatus('Aktarım durumu okunamadı. Tekrar deneniyor.');}).finally(poll);
  }
 </script>

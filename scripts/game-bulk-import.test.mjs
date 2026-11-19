@@ -65,6 +65,10 @@ test('Top 500 preview and queued import enforce eligibility, preserve existing g
   const {job:preview}=await read();
   assert.equal(preview.status,'ready');
   assert.equal(preview.eligible,500);
+  const paging=await GET({locals,url:new URL('?sayfa=2',url)}).json();
+  assert.equal(paging.page,2);
+  assert.match(paging.pagination,/501 kayıttan 26–50 arası/);
+  assert.match(paging.pagination,/class="page-numbers current" aria-current="page" aria-label="2\. sayfa/);
   assert.equal(preview.existing,1);
   assert.equal(preview.filtered,2);
   assert.equal(preview.review,1);

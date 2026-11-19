@@ -1,4 +1,6 @@
 import type {APIRoute} from 'astro';
+import {adminPage,adminListUrl} from '../../lib/admin-pagination.mjs';
+import {renderAdminPagination} from '../../lib/admin-pagination-markup.mjs';
 import {db} from '../../lib/db.mjs';
 import {writeDatabase} from '../../lib/db-write.mjs';
 import {safeEqual} from '../../lib/core.mjs';
@@ -10,8 +12,16 @@ export const GET:APIRoute=({locals,url})=>{
  if(!locals.admin)return failure('Oturum doğrulanamadı.',403);
  const runtime=db.prepare('SELECT auth_error,next_api_at FROM game_runtime WHERE id=1').get();
  const worker=db.prepare('SELECT heartbeat FROM background_worker_state WHERE id=1').get();
+ const requestedPage=url.searchParams.get('sayfa');
+ const job=bulkPublicState(db,readBulkImport(db),url.searchParams.get('adaylar')==='1');
+ const total=job?.status==='ready'?job.eligible+job.review:0;
+ const limit=25,page=adminPage(requestedPage,total,limit);
+ const paging=requestedPage===null?{}:{page,limit,pagination:renderAdminPagination({
+  total,limit,page,label:'Aktarılacak oyunların sayfaları',
+  hrefForPage:number=>adminListUrl('/admin/oyunlar',{toplu:'1'},number),
+ })};
  return Response.json({
-  job:bulkPublicState(db,readBulkImport(db),url.searchParams.get('adaylar')==='1'),
+  job,...paging,
   provider:providerAvailable(),worker:!!worker&&Date.now()-Number(worker.heartbeat)<20_000,
   authError:!!runtime?.auth_error,nextApiAt:Number(runtime?.next_api_at||0),
  },{headers:{'Cache-Control':'no-store'}});
