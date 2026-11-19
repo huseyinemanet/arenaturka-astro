@@ -1,4 +1,5 @@
 ---
+import GameDialog from './AdminGameDialog.astro';
 import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
 const {gameId,value,preview,automatic}=Astro.props;
@@ -22,10 +23,9 @@ const {gameId,value,preview,automatic}=Astro.props;
    </div>
    <p class="small muted" role="status" data-background-status hidden><span class="background-spinner" aria-hidden="true" hidden></span><span data-background-message></span></p>
   </div>
-  <details class="admin-disclosure admin-disclosure--inline">
-   <summary><Icon name="link" size={15}/> Arka plan bağlantısı <Icon name="chevron" size={14} class="admin-disclosure-chevron"/></summary>
+  <GameDialog id="game-background-url" title="Arka plan bağlantısı" label="Arka plan bağlantısı" icon="link">
    <Control tag="input" management id="game-profile-hero" name="hero" type="text" value={value||''} aria-label="Arka plan bağlantısı" placeholder="Görsel bağlantısını yapıştır"/>
-  </details>
+  </GameDialog>
  </div>
 </section>
 

@@ -1,0 +1,37 @@
+---
+import Control from './controls/Control.astro';
+import Icon from './Icon.astro';
+const {id,title,label,icon}=Astro.props;
+---
+<Control tag="button" type="button" class="button secondary" aria-haspopup="dialog" aria-controls={id} data-game-dialog-open>
+ {icon&&<Icon name={icon} size={15}/>} {label}
+</Control>
+<dialog id={id} class="ui-native-dialog admin-modal game-dialog" data-slot="dialog-content" aria-labelledby={id+'-title'}>
+ <div class="admin-modal-shell">
+  <header class="admin-modal-header" data-slot="dialog-header">
+   <h2 id={id+'-title'} data-slot="dialog-title">{title}</h2>
+   <Control tag="button" type="button" class="button secondary" data-game-dialog-close>Kapat</Control>
+  </header>
+  <div class="game-dialog-body"><slot/></div>
+ </div>
+</dialog>
+<style>
+ .game-dialog{--dialog-width:34rem}
+ .game-dialog-body{min-height:0;overflow:auto;overflow-wrap:anywhere}
+ :global(.admin-surface) .game-dialog .admin-modal-shell>.game-dialog-body{flex-shrink:1}
+</style>
+<script>
+ for(const trigger of document.querySelectorAll<HTMLButtonElement>('[data-game-dialog-open]')){
+  const dialog=document.getElementById(trigger.getAttribute('aria-controls')||'');
+  if(!(dialog instanceof HTMLDialogElement))continue;
+  trigger.addEventListener('click',()=>dialog.showModal());
+  dialog.querySelector('[data-game-dialog-close]')?.addEventListener('click',()=>dialog.close());
+  dialog.addEventListener('close',()=>trigger.focus());
+  dialog.addEventListener('keydown',event=>{
+   if(event.key==='Enter'&&event.target instanceof HTMLInputElement){
+    event.preventDefault();
+    dialog.close();
+   }
+  });
+ }
+</script>

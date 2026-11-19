@@ -1,4 +1,5 @@
 ---
+import GameDialog from './AdminGameDialog.astro';
 import Control from './controls/Control.astro';
 import {formatProfileField} from '../lib/games/profile-fields.mjs';
 const {name,field,value,fallback,preview,rows=3,placeholder:example,showSource=false}=Astro.props;
@@ -14,6 +15,10 @@ const hintId=field.hint?id+'-hint':undefined;
  {field.multiline
   ?<Control tag="textarea" management id={id} name={name} rows={rows} placeholder={placeholder||undefined} aria-describedby={hintId}>{input}</Control>
   :<Control tag="input" management id={id} name={name} type="text" value={input} placeholder={placeholder||undefined} aria-describedby={hintId}/>}
- {showSource&&source&&<details class="admin-disclosure admin-disclosure--inline"><summary><span class="small">IGDB metnini gör</span></summary><p class="small whitespace-pre-wrap">{source}</p></details>}
+ {showSource&&source&&<div>
+  <GameDialog id={id+'-source'} title={field.label+' · IGDB'} label="IGDB metnini gör" icon="eye">
+   <p class="small whitespace-pre-wrap">{source}</p>
+  </GameDialog>
+ </div>}
  {field.hint&&<small class="muted" id={hintId}>{field.hint}</small>}
 </div>

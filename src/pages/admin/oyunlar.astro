@@ -1,4 +1,5 @@
 ---
+import GameDialog from '../../components/AdminGameDialog.astro';
 import Admin from '../../layouts/Admin.astro';
 import Control from '../../components/controls/Control.astro';
 import AdminGameImport from '../../components/AdminGameImport.astro';
@@ -158,10 +159,9 @@ const fieldProps=(name:keyof typeof structured)=>{
       <div class="game-image-frame game-image-frame--cover">
        {coverPreview?<img src={coverPreview} alt="" decoding="async"/>:<Icon name="image" size={24}/>}
       </div>
-      <details class="admin-disclosure admin-disclosure--inline">
-       <summary><Icon name="link" size={15}/> Kapak bağlantısı <Icon name="chevron" size={14} class="admin-disclosure-chevron"/></summary>
+      <GameDialog id="game-cover-url" title="Kapak bağlantısı" label="Kapak bağlantısı" icon="link">
        <Control tag="input" management name="cover" type="text" value={record?.cover||''} aria-label="Kapak bağlantısı" placeholder="Medya yolu veya Cloudinary bağlantısı"/>
-      </details>
+      </GameDialog>
      </div>
     </section>
     <GameBackground gameId={selected.id} value={record?.hero} preview={record?.hero||automaticHero} automatic={automaticHero}/>
@@ -242,7 +242,6 @@ const fieldProps=(name:keyof typeof structured)=>{
  .game-edit-images :global(.game-image-frame img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
  .game-edit-images :global(.game-image-frame--cover){aspect-ratio:4/3;border:1px solid var(--admin-card-border)}
  .game-edit-images :global(.game-image-frame--cover img){object-fit:contain}
- .game-edit-images :global(.editor-metabox-body details input){margin-top:8px}
  .game-edit-images :global(.game-image-tools){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
  .game-edit-images :global(.game-image-tools p){margin:0;flex-basis:100%}
  .game-edit-form .tabs{flex-wrap:nowrap;overflow-x:auto}
