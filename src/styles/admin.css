@@ -425,7 +425,7 @@
 .admin-surface{--admin-icon-size:16px;--admin-icon-context-size:18px;--admin-icon-muted:#525252}
 .admin-surface svg[data-nucleo]{display:block;width:var(--admin-icon-size);height:var(--admin-icon-size);flex:none;vertical-align:middle;pointer-events:none}
 .admin-surface :is(.nav-link,.management-label,.stat-top,.panel-header,.category-icon,.maintenance-icon){--admin-icon-size:var(--admin-icon-context-size)}
-.admin-surface :is([data-slot="button"],.text-link,.panel-bottom-link,.overview-details,.admin-disclosure-chevron){--admin-icon-size:16px}
+.admin-surface :is([data-slot="button"],.text-link,.panel-bottom-link,.admin-disclosure-chevron){--admin-icon-size:16px}
 .admin-surface :is(.stat-top,.panel-header,.category-icon,.maintenance-icon,.overview-system,.filterbar .search-field)>svg[data-nucleo],.admin-surface .recent-row>svg[data-nucleo],.admin-surface .nav-link>svg[data-nucleo]{color:var(--admin-icon-muted)}
 /* Management interaction states. Registry controls retain their shared focus/disabled primitives. */
 .admin-surface{--admin-state-hover:#f5f5f5;--admin-state-pressed:#ededed;--admin-state-selected:#f5f5f5;--admin-focus-ring:color-mix(in srgb,var(--ring) 50%,transparent)}
@@ -439,7 +439,7 @@
 @media(hover:hover){
  .arena-management .static-page .admin-surface .nav-link:hover{background:var(--admin-state-hover);color:#141617}
  .arena-management .static-page .admin-surface .tab:hover{color:#141617}
- .arena-management .static-page .admin-surface :is(.text-link,.table-title,.panel-bottom-link,.overview-details,.comment-card-foot>a,.management-label):hover{color:var(--primary)}
+ .arena-management .static-page .admin-surface :is(.text-link,.table-title,.panel-bottom-link,.comment-card-foot>a,.management-label):hover{color:var(--primary)}
  .arena-management .static-page .admin-surface :is(.stat-card,.recent-row):hover{background:var(--admin-state-hover)}
  .admin-surface .admin-disclosure>summary:hover{background:var(--admin-state-hover)}
  .admin-surface .admin-disclosure--inline>summary:hover{color:var(--primary);background:transparent}

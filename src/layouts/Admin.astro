@@ -23,7 +23,7 @@ const activeIcon=groups.flatMap(group=>group.items).find(([key])=>key===active)?
   <aside class="management-sidebar" id="sidebar">
    <details class="admin-disclosure admin-disclosure--menu management-menu" open>
     <summary>Yönetim menüsü <Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary>
-    <Control tag="a" parentClass={"admin-disclosure admin-disclosure--menu management-menu"} href="/admin/duzenle/yeni" class="button primary management-create" data-ui-size="wrap"><Icon name="write" size={16}/> Yeni Haber</Control>
+    <Control tag="a" parentClass={"admin-disclosure admin-disclosure--menu management-menu"} href="/admin/duzenle/yeni" class="button primary management-create" data-ui-size="wrap">Yeni Haber</Control>
     {groups.map((group,index)=><>
      {index>0&&<div class="management-divider"></div>}
      <span class="management-caption">{group.label}</span>

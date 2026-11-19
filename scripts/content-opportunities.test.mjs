@@ -42,6 +42,22 @@ test('durable collection preserves good snapshot on errors, leases, cooldown and
   run("INSERT INTO categories(id,name,slug) VALUES(900001,'Fixture','fixture')");run("INSERT INTO members(id,login,display_name,registered_at) VALUES(900001,'fixture','Fixture',1)");
   run("INSERT INTO posts(id,title,slug,content,category_id,author_id,created_at,updated_at) VALUES(1,?,?, 'fixture',900001,900001,1,1)",post.title,post.slug);
   const service={opportunityReport:async()=>fixture()};assert(await collectOpportunities(service,'first'));assert.equal(opportunitySnapshot().items.length,5);
+  const legacy='/yazi/'+post.slug;
+  const mixed=fixture();
+  mixed.current_page=[
+   metric(canonicalPost(post.slug),{impressions:60,clicks:2,position:8}),
+   metric('https://arenaturka.com'+legacy+'/',{impressions:40,clicks:1,position:13}),
+   metric('https://arenaturka.com/unknown/'+post.slug),
+   metric('https://elsewhere.test'+legacy),
+  ];
+  mixed.previous_page=[metric('https://arenaturka.com'+legacy,{clicks:40})];
+  run('UPDATE seo_opportunity_snapshot SET payload=?',JSON.stringify(mixed));
+  const snapshot=opportunitySnapshot();
+  assert.deepEqual(snapshot.counts,{pages:4,queries:1,matched:2,redirected:1});
+  const ranking=snapshot.items.find(item=>item.type==='ranking');
+  assert.deepEqual(ranking.current,metric(canonicalPost(post.slug),{impressions:100,clicks:3,ctr:.03,position:10}));
+  assert.equal(snapshot.items.find(item=>item.type==='decline').previous.clicks,40);
+  run('UPDATE seo_opportunity_snapshot SET payload=?',JSON.stringify(fixture()));
   assert.equal(await collectOpportunities(service,'second'),false);assert.equal(await requestOpportunityRefresh(),false);
   const item=opportunitySnapshot().items[0];assert.deepEqual(await reviewOpportunity(item.key,'planned',0,'editor'),{ok:true,version:1});assert.equal((await reviewOpportunity(item.key,'ignored',0,'stale')).status,409);assert.equal(opportunitySnapshot().items.find(i=>i.key===item.key).state,'planned');
   const before=one('SELECT payload FROM seo_opportunity_snapshot WHERE id=1').payload;

@@ -1,3 +1,4 @@
+import {icon} from '../src/lib/icons.mjs';
 import {renderArticleTables} from '../src/lib/article-tables';
 import {enhanceControls} from '../src/lib/ui-controls';
 import test,{after} from 'node:test';
@@ -37,7 +38,7 @@ const normalize=(html,discovery=false)=>{
  };
  return visit(parseDocument(html.replace(/(name="token" value=")[^"]+/g,'$1TOKEN')));
 };
-const hosts=(html,member)=>html.replace(/(<nav class="latest-news"[^>]*>[\s\S]*?)(<\/nav>)/g,(_,content,end)=>content+(member?'<span data-header-member-menu class="member-menu-slot"><a class="member-entry" href="/hesabim"><img class="member-entry-avatar" src="'+escape(avatarURL(member.member_id,true))+'" width="20" height="20" alt=""/><span class="member-entry-name">'+escape(member.display_name)+'</span></a></span>':'<a class="member-entry" href="/giris?sonraki=%2F">Giriş yap</a>')+end);
+const hosts=(html,member)=>html.replace(/(<nav class="latest-news"[^>]*>[\s\S]*?)(<\/nav>)/g,(_,content,end)=>content+(member?'<span data-header-member-menu class="member-menu-slot"><a class="member-entry" href="/hesabim"><img class="member-entry-avatar" src="'+escape(avatarURL(member.member_id,true))+'" width="20" height="20" alt=""/><span class="member-entry-name">'+escape(member.display_name)+'</span></a></span>':'<a class="member-entry" href="/giris?sonraki=%2F">'+icon('login',{size:16})+'Giriş yap</a>')+end);
 async function compare(page,rows,options={},member=null){
  const actual=await renderer.render('src/components/native/NativePage.astro',{page,posts:rows,options},{},{locals:{member}});
  const legacy=hosts(nativePage(page,rows,options),member);

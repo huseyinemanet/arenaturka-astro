@@ -2,6 +2,46 @@ import {createHash} from 'node:crypto';
 export const OPPORTUNITY_TYPES={ctr:'Düşük CTR',ranking:'Sıralama fırsatı',decline:'Trafik düşüşü',refresh:'Güncellik kontrolü',rising:'Yükselen sorgu'};
 const fmt=n=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).format(n);
 export const canonicalPost=slug=>'https://arenaturka.com/'+encodeURIComponent(slug);
+const siteOrigin=new URL(canonicalPost('')).origin;
+
+export function matchOpportunityPages(rows,canonicalUrls,redirect){
+ const pages=new Map();
+ let matched=0,redirected=0;
+ for(const row of rows){
+  const source=row.keys[0];
+  let canonical=source;
+  if(!canonicalUrls.has(source)){
+   let url;
+   try{url=new URL(source);}catch{continue;}
+   if(url.origin!==siteOrigin||url.username||url.password)continue;
+   canonical=null;
+   for(let hop=0;hop<8;hop++){
+    const target=redirect(url);
+    if(!target)break;
+    const next=new URL(target,url);
+    if(next.origin!==siteOrigin||next.username||next.password||next.href===url.href)break;
+    url=next;
+    if(canonicalUrls.has(url.origin+url.pathname)){
+     canonical=url.origin+url.pathname;
+     break;
+    }
+   }
+   if(!canonical)continue;
+   redirected++;
+  }
+  matched++;
+  const existing=pages.get(canonical);
+  if(!existing){
+   pages.set(canonical,{...row,keys:[canonical]});
+   continue;
+  }
+  const impressions=existing.impressions+row.impressions;
+  const clicks=existing.clicks+row.clicks;
+  const position=impressions?(existing.position*existing.impressions+row.position*row.impressions)/impressions:0;
+  pages.set(canonical,{keys:[canonical],clicks,impressions,ctr:impressions?clicks/impressions:0,position});
+ }
+ return {rows:[...pages.values()],matched,redirected};
+}
 const keyFor=(type,id)=>createHash('sha256').update(type+':'+id).digest('hex');
 export function detectOpportunities(report,posts,now=Date.now()){
  const previous=new Map(report.previous_page.map(r=>[r.keys[0],r]));

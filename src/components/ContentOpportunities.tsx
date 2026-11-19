@@ -23,7 +23,7 @@ const fmt=(n:number)=>new Intl.NumberFormat('tr-TR',{maximumFractionDigits:1}).f
 const date=(v:string)=>new Date(v+'T12:00:00Z').toLocaleDateString('tr-TR');
 type Metric={clicks:number;impressions:number;ctr:number;position:number;keys:string[]};
 type Item={key:string;type:string;title:string;postId:number|null;reason:string;action:string;score:number;impact:number;confidence:number;effort:number;current:Metric;previous:Metric|null;state:string;version:number};
-type Report={items:Item[];current:{startDate:string;endDate:string}|null;previous:{startDate:string;endDate:string}|null;updatedAt:number;error:string;collecting:boolean;queued:boolean;workerOnline:boolean;limited:string[];counts:{pages:number;queries:number;matched:number}|null};
+type Report={items:Item[];current:{startDate:string;endDate:string}|null;previous:{startDate:string;endDate:string}|null;updatedAt:number;error:string;collecting:boolean;queued:boolean;workerOnline:boolean;limited:string[];counts:{pages:number;queries:number;matched:number;redirected:number}|null};
 const errors:Record<string,string>={setup:'Google servis hesabı yapılandırılmamış.',access:'Search Console API ve mülk izinlerini kontrol edin.',quota:'Google istek kotası doldu. Daha sonra tekrar deneyin.',busy:'Google rapor servisi meşgul.',unavailable:'Google verileri alınamadı. Son başarılı rapor korunuyor.'};
 async function api(url:string,options:RequestInit={}){const r=await fetch(url,options);const data=await r.json();if(!r.ok)throw Error(r.status===401?'Yönetici oturumunu yenileyin.':r.status===409?'Bu fırsat başka bir oturumda değişti. Liste yenilendi; yeni durumu kontrol edin.':errors[data.code]||'İşlem tamamlanamadı. Yeniden deneyin.');return data;}
 const iconProps={width:16,height:16,strokeWidth:NUCLEO_STROKE_WIDTH,'aria-hidden':true as const,'data-icon-family':'ui-outline-12'};
@@ -68,6 +68,25 @@ export default function ContentOpportunities({csrf,postId}:{csrf:string;postId?:
   {items.map(item=><div className="seo-editor-item" key={item.key}><span className="admin-badge">{types[item.type]}</span><p>{item.action}</p><details><summary>Neden bu fırsat?</summary><Evidence item={item}/></details><div className="seo-editor-actions"><span className="small muted">{states[item.state]}</span>{stateMenu(item)}</div></div>)}
   <Button type="button" asChild variant="outline" size="sm"><a href="/admin/icerik-firsatlari" target="_blank" rel="noopener">İçerik fırsatlarını incele</a></Button>
  </div>;
+ let emptyTitle='Henüz içerik fırsatı yok';
+ let emptyDescription='Eşleşen haber ve arama sorgusu verileri bu dönemde fırsat kurallarının eşiklerini karşılamadı.';
+ if(error&&!report){
+  emptyTitle='Fırsatlar yüklenemedi';
+  emptyDescription='Raporu yeniden açarak tekrar dene.';
+ }else if(!report){
+  emptyTitle='Fırsatlar yükleniyor';
+  emptyDescription='Kayıtlı rapor alınıyor.';
+ }else if(!report.current){
+  emptyTitle='Henüz arama raporu yok';
+  emptyDescription=report.error?'Son veri toplama denemesi başarısız oldu. Toplama durumunu aşağıda görebilirsin.':'Google Search Console’dan ilk başarılı rapor bekleniyor.';
+ }else if(items.length){
+  emptyTitle='Bu görünümde fırsat yok';
+  emptyDescription=search||type!=='all'?'Aramanı veya fırsat türünü değiştirerek tekrar dene.':'Diğer durumları görmek için Tümü sekmesini aç.';
+ }else if(!report.counts?.pages&&!report.counts?.queries){
+  emptyDescription='Google Search Console bu dönem için sayfa veya sorgu verisi döndürmedi.';
+ }else if(!report.counts?.matched){
+  emptyDescription='Raporlanan URL’lerin hiçbiri yayındaki bir haberle eşleşmedi. Arama sorguları da fırsat eşiklerini karşılamadı.';
+ }
  const summaries=[
   {label:'Açık fırsat',value:open.length,note:'İncelemeni bekliyor',Icon:IconChartActivityOutline12,icon:'activity'},
   {label:'Yüksek öncelik',value:open.filter(i=>i.score>=75).length,note:'75 ve üzeri fırsat puanı',Icon:IconClockOutline12,icon:'clock'},
@@ -82,11 +101,11 @@ export default function ContentOpportunities({csrf,postId}:{csrf:string;postId?:
   <section className="panel seo-list-panel" aria-label="İçerik fırsatları listesi">
    <div className="table-toolbar"><nav className="tabs" aria-label="Fırsat durumu">{[['open','Açık'],['planned','Planlanan'],['reviewed','İncelenen'],['ignored','Yok sayılan'],['all','Tümü']].map(([key,label])=><a href={'?durum='+key} className={'tab'+(state===key?' selected':'')} aria-pressed={state===key} key={key} onClick={e=>{e.preventDefault();setState(key);setLimit(20);}}>{label}<span className="admin-badge admin-count">{items.filter(i=>key==='all'||i.state===key).length}</span></a>)}</nav></div>
    <form className="filterbar filterbar--filters" role="search" aria-label="Fırsatları filtrele" onSubmit={e=>{e.preventDefault();setSearch(query);setLimit(20);}}><div className="search-field"><SearchIcon/><Input className="pl-9" type="search" aria-label="Başlık veya sorgu ara" placeholder="Başlık veya sorguda ara..." value={query} onChange={e=>setQuery(e.target.value)}/></div><NativeSelect className="w-full" aria-label="Fırsat türü" value={type} onChange={e=>{setType(e.target.value);setLimit(20);}}><option value="all">Tüm fırsat türleri</option>{Object.entries(types).map(([key,label])=><option key={key} value={key}>{label}</option>)}</NativeSelect><Button type="submit" variant="outline">Filtrele</Button></form>
-   <div className="seo-data-caption"><span>{report?.current?<><ReportPeriod period={report.current}/> · Google arama performansı</>:'Google arama performansı hazırlanıyor…'}</span><span>{filtered.length} fırsat</span></div>
+   <div className="seo-data-caption"><span>{report?.current?<><ReportPeriod period={report.current}/> · Google arama performansı</>:'Google arama performansı hazırlanıyor…'}</span><span>{report?.counts&&<>{fmt(report.counts.pages)} URL’den {fmt(report.counts.matched)} eşleşti ({fmt(report.counts.redirected)} yönlendirme ile) · </>}{filtered.length} fırsat</span></div>
    {filtered.length>0?<Table className="seo-table"><TableHeader><TableRow><TableHead>İÇERİK / SORGU</TableHead><TableHead>FIRSAT</TableHead><TableHead>PERFORMANS</TableHead><TableHead>ÖNCELİK</TableHead><TableHead><span className="sr-only">İşlem</span></TableHead></TableRow></TableHeader><TableBody>{filtered.slice(0,limit).map(item=><Fragment key={item.key}>
     <TableRow><TableCell className="seo-title-cell"><div className="seo-title">{item.postId?<a href={'/admin/duzenle/'+item.postId}>{item.title}</a>:<span>{item.title}</span>}<small>{item.action}</small></div></TableCell><TableCell><span className="admin-badge subtle-pill">{types[item.type]}</span>{item.state!=='open'&&<small className="seo-cell-note">{states[item.state]}</small>}</TableCell><TableCell className="seo-performance"><span>{fmt(item.current.impressions)} gösterim</span><small>{fmt(item.current.clicks)} tıklama · %{fmt(item.current.ctr*100)} CTR</small><small>Konum {fmt(item.current.position)}</small></TableCell><TableCell><span className={'admin-badge '+(item.score>=75?'status-warning':'')}>{item.score>=75?'Yüksek':item.score>=55?'Orta':'Düşük'}</span><small className="seo-cell-note">{item.score} / 100</small></TableCell><TableCell><ButtonGroup><Button type="button" variant="outline" size="sm" aria-expanded={expanded===item.key} aria-controls={'seo-detail-'+item.key} onClick={()=>setExpanded(v=>v===item.key?null:item.key)}>İncele</Button>{stateMenu(item)}</ButtonGroup></TableCell></TableRow>
     {expanded===item.key&&<TableRow className="seo-detail-row" id={'seo-detail-'+item.key}><TableCell colSpan={5}><h3 className="admin-section-title">Neden bu fırsat?</h3><Evidence item={item}/>{<Button asChild variant="outline" size="sm"><a href={item.postId?'/admin/duzenle/'+item.postId:'/admin/haberler?q='+encodeURIComponent(item.title)}>{item.postId?'Haberi düzenle':'Mevcut haberleri ara'}</a></Button>}</TableCell></TableRow>}
-   </Fragment>)}</TableBody></Table>:<Empty className="site-empty"><EmptyHeader><EmptyMedia variant="icon"><SearchIcon/></EmptyMedia><EmptyTitle>{!report?'Fırsatlar yükleniyor':search||type!=='all'||state!=='open'?'Fırsat bulunamadı':'Henüz içerik fırsatı yok'}</EmptyTitle><EmptyDescription>{!report?'Google raporu hazırlanıyor.':search||type!=='all'||state!=='open'?'Aramanı veya filtreleri değiştirerek tekrar dene.':'Veri eşikleri karşılandığında geliştirebileceğin haberler burada listelenecek.'}</EmptyDescription></EmptyHeader></Empty>}
+   </Fragment>)}</TableBody></Table>:<Empty className="site-empty"><EmptyHeader><EmptyMedia variant="icon"><SearchIcon/></EmptyMedia><EmptyTitle>{emptyTitle}</EmptyTitle><EmptyDescription>{emptyDescription}</EmptyDescription></EmptyHeader></Empty>}
    {filtered.length>limit&&<div className="seo-list-footer"><span className="small muted">{limit} / {filtered.length} fırsat</span><Button variant="outline" size="sm" onClick={()=>setLimit(n=>n+20)}>Daha fazla göster</Button></div>}
   </section>
   <div className="seo-source-line"><span className="small muted">{report?.updatedAt?<>Son toplama: <RelativeTimestamp value={new Date(report.updatedAt)}/></>:'Henüz veri toplanmadı'}</span></div>
@@ -94,8 +113,8 @@ export default function ContentOpportunities({csrf,postId}:{csrf:string;postId?:
   <Accordion className="panel seo-method"><AccordionItem value="method"><AccordionTrigger className="px-4 max-[700px]:px-3"><span>Veri kapsamı ve fırsat puanı</span></AccordionTrigger><AccordionContent className="px-4 max-[700px]:px-3">
    <p>Son 28 gün, önceki 28 günle karşılaştırılır. Günlük toplama kesinleşmiş verileri kullanır; dönem Pasifik saatine göre üç gün önce biter. Manuel toplama en erken 15 dakika sonra yinelenebilir.</p>
    {report?.current&&<p>Önceki dönem: <ReportPeriod period={report.previous!}/>.</p>}
-   {report?.counts&&<p>{fmt(report.counts.pages)} sayfa ve {fmt(report.counts.queries)} sorgu alındı. {fmt(report.counts.matched)} sayfa güncel haber adresleriyle eşleşti.{report.limited.length>0?' En az bir rapor satır sınırına ulaştı.':''}</p>}
-   <p>Her dönem için en fazla 5.000 sayfa ve 5.000 sorgu okunur. Dönmeyen satırlar sıfır sayılmaz. Eski adreslerin verileri birleştirilmez. En yüksek puanlı 500 fırsat gösterilir. Bulgular eksiksiz bir anahtar kelime envanteri değildir.</p>
+   {report?.counts&&<p>{fmt(report.counts.pages)} sayfa ve {fmt(report.counts.queries)} sorgu alındı. {fmt(report.counts.matched)} URL yayındaki haberlerle eşleşti.{report.limited.length>0?' En az bir rapor satır sınırına ulaştı.':''}</p>}
+   <p>Her dönem için en fazla 5.000 sayfa ve 5.000 sorgu okunur. Dönmeyen satırlar sıfır sayılmaz. Yayındaki habere yönlenen eski adreslerin gösterimleri ve tıklamaları güncel adresle birleştirilir. Ortalama konum gösterim sayısıyla ağırlıklandırılır. En yüksek puanlı 500 fırsat gösterilir. Bulgular eksiksiz bir anahtar kelime envanteri değildir.</p>
    <p>Planlandı, editoryal kuyruk durumudur; haber oluşturmaz veya yayımlamaz. Kararlar bir yıl saklanır. GA4 etkileşimleri ve yapay zeka önerileri ilk sürümün puanına dahil değildir.</p>
    <a className="text-link" href="https://developers.google.com/webmaster-tools/v1/searchanalytics/query" target="_blank" rel="noopener">Google Search Analytics veri kapsamı</a>
   </AccordionContent></AccordionItem></Accordion>

@@ -1,5 +1,6 @@
 ---
 
+import Icon from '../Icon.astro';
 import Control from "../controls/Control.astro";
 import type {NativeChromeData} from '../../lib/render-models';
 interface Props{data:NativeChromeData}
@@ -10,4 +11,4 @@ import {avatarURL} from '../../lib/native-page-data';
 const {data}=Astro.props;
 const member=Astro.locals.member;
 ---
-<nav class="latest-news" aria-label="Son içerikler">{Astro.url.pathname!=='/bakim-modu'&&<span class="latest-news-prefix">Son Haberler:</span>}<span class="latest-news-items">{(Astro.url.pathname==='/bakim-modu'?[]:data.latest).map((p,i)=><Control tag="a" parentClass={"latest-news-items"} class="latest-news-link" href={SITE+postPath(p)} hidden={i>0}>{p.title}</Control>)}</span>{member?<span data-header-member-menu class="member-menu-slot"><Control tag="a" parentClass={"member-menu-slot"} class="member-entry" href="/hesabim"><Control tag="img" class="member-entry-avatar" src={avatarURL(member.member_id,true)} width="20" height="20" alt=""/><span class="member-entry-name">{member.display_name}</span></Control></span>:<Control tag="a" parentClass={"latest-news"} class="member-entry" href={memberLoginHref(Astro.url)}>Giriş yap</Control>}</nav>
+<nav class="latest-news" aria-label="Son içerikler">{Astro.url.pathname!=='/bakim-modu'&&<span class="latest-news-prefix">Son Haberler:</span>}<span class="latest-news-items">{(Astro.url.pathname==='/bakim-modu'?[]:data.latest).map((p,i)=><Control tag="a" parentClass={"latest-news-items"} class="latest-news-link" href={SITE+postPath(p)} hidden={i>0}>{p.title}</Control>)}</span>{member?<span data-header-member-menu class="member-menu-slot"><Control tag="a" parentClass={"member-menu-slot"} class="member-entry" href="/hesabim"><Control tag="img" class="member-entry-avatar" src={avatarURL(member.member_id,true)} width="20" height="20" alt=""/><span class="member-entry-name">{member.display_name}</span></Control></span>:<Control tag="a" parentClass={"latest-news"} class="member-entry" href={memberLoginHref(Astro.url)}><Icon name="login" size={16}/>Giriş yap</Control>}</nav>

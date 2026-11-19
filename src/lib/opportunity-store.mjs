@@ -1,13 +1,16 @@
 import {all,one,run} from './db.mjs';
 import {writeDatabase} from './db-write.mjs';
-import {detectOpportunities,canonicalPost} from './content-opportunities.mjs';
+import {detectOpportunities,canonicalPost,matchOpportunityPages} from './content-opportunities.mjs';
+import {legacyPath} from './legacy-path.mjs';
 export function opportunitySnapshot(){
  const row=one('SELECT * FROM seo_opportunity_snapshot WHERE id=1');
  const report=JSON.parse(row.payload);const posts=all("SELECT id,title,slug,created_at,updated_at FROM posts WHERE status='published'");
  const urls=new Set(posts.map(post=>canonicalPost(post.slug)));
  const reviews=new Map(all('SELECT key,state,version FROM seo_opportunity_reviews').map(r=>[r.key,r]));
- const items=report.current?detectOpportunities(report,posts).map(item=>({...item,state:reviews.get(item.key)?.state||'open',version:reviews.get(item.key)?.version||0})):[];
- return {items,current:report.current||null,previous:report.previous||null,updatedAt:row.updated_at,error:row.error,collecting:row.lease_until>Date.now(),queued:row.requested_at>row.attempted_at,workerOnline:row.worker_at>Date.now()-120000,limited:report.current?['current_page','previous_page','current_query','previous_query'].filter(k=>report[k].length>=report.limit):[],counts:report.current?{pages:report.current_page.length,queries:report.current_query.length,matched:report.current_page.filter(row=>urls.has(row.keys[0])).length}:null};
+ const current=report.current?matchOpportunityPages(report.current_page,urls,legacyPath):null;
+ const previous=current?matchOpportunityPages(report.previous_page,urls,legacyPath):null;
+ const items=current&&previous?detectOpportunities({...report,current_page:current.rows,previous_page:previous.rows},posts).map(item=>({...item,state:reviews.get(item.key)?.state||'open',version:reviews.get(item.key)?.version||0})):[];
+ return {items,current:report.current||null,previous:report.previous||null,updatedAt:row.updated_at,error:row.error,collecting:row.lease_until>Date.now(),queued:row.requested_at>row.attempted_at,workerOnline:row.worker_at>Date.now()-120000,limited:report.current?['current_page','previous_page','current_query','previous_query'].filter(k=>report[k].length>=report.limit):[],counts:current?{pages:report.current_page.length,queries:report.current_query.length,matched:current.matched,redirected:current.redirected}:null};
 }
 export async function requestOpportunityRefresh(){return writeDatabase(()=>{
  const row=one('SELECT attempted_at,lease_until FROM seo_opportunity_snapshot WHERE id=1');

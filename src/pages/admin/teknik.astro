@@ -48,7 +48,6 @@ const serverFacts = [
    <div class="hx-hero-head">
     <span class="hx-hero-icon"><Icon name={state==='ok'?'shield':state==='unknown'?'activity':'warning'} size={22}/></span>
     <div class="hx-hero-copy">
-     <span class="hx-eyebrow">Sistem durumu</span>
      <strong>{headline}</strong>
      <span class="hx-hero-sub"><span class:list={['hx-status','is-'+state]}>{stateLabels[state]}</span><span class="hx-sep">·</span><Icon name="clock" size={13}/><RelativeTime value={host?.collectedAt}/><span class="hx-sep">·</span>Dakikalık ölçüm</span>
     </div>
@@ -101,7 +100,6 @@ const serverFacts = [
 .hx-hero-icon{display:flex;align-items:center;justify-content:center;width:46px;height:46px;flex-shrink:0;border-radius:13px;background:#eef4e6;color:#59752f}
 .is-warning .hx-hero-icon{background:#fdf3df;color:#956515}.is-error .hx-hero-icon{background:#fdecea;color:#b3362b}.is-unknown .hx-hero-icon{background:#f2f2f0;color:#6b6f66}
 .hx-hero-copy{min-width:0}
-.hx-eyebrow{display:block;font-size:10.5px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:var(--hx-soft)}
 .hx-hero-copy strong{display:block;margin:3px 0 5px;font:400 21px/1.2 "OA Bold",Inter,sans-serif;letter-spacing:-.025em;color:#141617}
 .hx-hero-sub{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12px;color:var(--hx-muted)}
 .hx-sep{color:#c9ccc4}
