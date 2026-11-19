@@ -68,7 +68,7 @@ const submit=(action:string,session:AdminSession|null=admin,csrf='valid',accept=
  return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',headers:{accept},body:form}),locals:{admin:session},redirect:(location,status=302)=>new Response(null,{status,headers:{location}})});
 };
 test('Every registered management action stays behind session and CSRF validation',async()=>{
- assert.equal(Object.keys(managementActions).length,52);
+ assert.equal(Object.keys(managementActions).length,53);
  for(const action of Object.keys(managementActions)){
   assert.equal((await submit(action,null)).status,403,action);
   const response=await submit(action,admin,'wrong','application/json');assert.equal(response.status,403,action);assert.equal((await response.json()).ok,false);
@@ -81,4 +81,35 @@ test('Unknown and inherited object names retain the negotiated invalid-action re
   const json=await submit(action,admin,'valid','application/json');assert.equal(json.status,400);assert.equal(json.headers.get('cache-control'),'private, no-store');
   assert.deepEqual(await json.json(),{ok:false,message:'Geçersiz işlem'});
  }
+});
+
+test('Missing covers filter shares the same row, count and draft selection scope',()=>{
+ run("UPDATE posts SET cover='/media/fixture.png' WHERE id=2");
+ const url=new URL('https://arenaturka.com/admin/haberler?kapak=yok&kategori=1&q=oyun');
+ const listing=loadManagementSection('haberler',url);
+ assert.deepEqual(listing.rows.map(p=>p.id),[1]);
+ assert.equal(listing.total,1);
+ url.searchParams.set('durum','draft');
+ assert.deepEqual(loadManagementSection('haberler',url).draftSelection.map(p=>p.id),[3]);
+});
+
+test('Category image uses the media store, updates the public route and guards deletion until removed',async()=>{
+ const {digest}=await import('../src/lib/core.mjs');
+ const {deleteMedia}=await import('../src/lib/delete-media.mjs');
+ const bytes=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/WZkAAAAASUVORK5CYII=','base64');
+ const url='https://res.cloudinary.com/dr0lghkx2/image/upload/category-fixture.png';
+ const mediaId=Number(run("INSERT INTO media(filename,sha256,mime,size,created_at,alt,cloudinary_url) VALUES(?,?,'image/png',?,1,'',?)",'category-fixture.png',digest(bytes),bytes.length,url).lastInsertRowid);
+ const form=new FormData();
+ for(const [key,value] of Object.entries({action:'save-category',csrf:admin.csrf,id:'1',name:'Oyun',description:'Kategori arşivi'}))form.set(key,value);
+ form.set('cover_file',new Blob([Uint8Array.from(bytes)],{type:'image/png'}),'category-fixture.png');
+ const submit=()=>POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form}),locals:{admin},redirect:(location,status=302)=>new Response(null,{status,headers:{location}})});
+ const generation=()=>db.prepare('SELECT generation FROM html_invalidation').get().generation;
+ assert.equal((await submit()).status,303);
+ assert.equal(resolvePublicRoute('/kategori/oyun')?.category?.cover_url,url);
+ assert.equal(deleteMedia(mediaId).status,409);
+ const before=generation();form.delete('cover_file');form.set('remove_cover','1');
+ assert.equal((await submit()).status,303);
+ assert.equal(resolvePublicRoute('/kategori/oyun')?.category?.cover_url,null);
+ assert.ok(generation()>before);
+ assert.equal(deleteMedia(mediaId).deleted,true);
 });

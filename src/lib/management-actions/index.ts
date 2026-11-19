@@ -34,6 +34,7 @@ export const managementActions = {
  'save-poll': pollsAction,
  'copy-poll': pollsAction,
  'close-poll': pollsAction,
+ 'reopen-poll': pollsAction,
  'trash-poll': pollsAction,
  'restore-poll': pollsAction,
  'delete-poll': pollsAction,

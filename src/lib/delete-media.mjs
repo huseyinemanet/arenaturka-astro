@@ -12,6 +12,7 @@ export function deleteMedia(id){
   const media=one('SELECT * FROM media WHERE id=?',id);
   if(!media)return reject('Görsel bulunamadı.',404);
   if(one('SELECT 1 FROM media_album_items WHERE media_id=?',id))return reject('Görsel bir albümde kullanılıyor. Önce albümden çıkarın.',409);
+  if(one('SELECT 1 FROM category_covers WHERE media_id=?',id))return reject('Görsel kategori kapağı olarak kullanılıyor. Önce kapağı kaldırın.',409);
   const keys=new Set(['/media/'+media.filename,media.original_url,media.cloudinary_url].filter(Boolean).map(mediaReferenceKey));
   // Different library records can resolve to the same delivery asset.
   for(const alias of all('SELECT filename,original_url,cloudinary_url FROM media')){

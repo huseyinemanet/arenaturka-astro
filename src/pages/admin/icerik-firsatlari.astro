@@ -3,6 +3,6 @@ import Admin from '../../layouts/Admin.astro';
 import Opportunities from '../../components/ContentOpportunities';
 import '../../styles/content-opportunities.css';
 ---
-<Admin title="İçerik fırsatları" active="opportunities">
+<Admin title="İçerik Fırsatları" active="opportunities">
  <Opportunities client:load csrf={Astro.locals.admin.csrf}/>
 </Admin>

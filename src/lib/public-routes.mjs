@@ -15,7 +15,7 @@ export function resolvePublicRoute(path){
   const author=one('SELECT id,login,display_name FROM members WHERE login=? COLLATE NOCASE',parts[1]);
   return author?{kind:'author',author,tab,page,base:authorPath(author)+(tab==='comments'?'/yorumlar':'')}:null;
  }
- const categories=all('SELECT c.* FROM categories c ORDER BY '+categoryOrderClause);
+ const categories=all('SELECT c.*,m.cloudinary_url AS cover_url FROM categories c LEFT JOIN category_covers cc ON cc.category_id=c.id LEFT JOIN media m ON m.id=cc.media_id ORDER BY '+categoryOrderClause);
  if(parts[0]==='konu-etiketleri'){
   if(parts.length===1)return {kind:'tag-directory',q:'',letter:'',page,base:'/konu-etiketleri'};
   if(parts.length===3&&['arama','harf'].includes(parts[1])){const q=parts[1]==='arama'?parts[2].replace(/-/g,' '):'',letter=parts[1]==='harf'?parts[2]:'';return {kind:'tag-directory',q,letter,page,base:tagDirectoryPath(q,letter)};}

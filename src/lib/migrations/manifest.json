@@ -150,6 +150,12 @@
       "name": "0025-html-invalidation.mjs",
       "checksum": "93b3d315c5676d2936684119d8e450cb8472cbfaf9dd10cee470053dc2b7c64a",
       "minimumReaderVersion": 15
+    },
+    {
+      "version": 26,
+      "name": "0026-category-covers.mjs",
+      "checksum": "45dd1d3aff9d6535c9866e9fc2d2fbc91c59481a86374f7b983e46bee3dad036",
+      "minimumReaderVersion": 25
     }
   ]
 }

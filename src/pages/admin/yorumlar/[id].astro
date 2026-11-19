@@ -28,7 +28,7 @@ const badge=state=>state==='approved'?'status-ok':state==='pending'?'status-warn
 ---
 
 <Admin title="Yorum detayı" active="comments">
- <div class="page-heading"><div><h1>Yorum detayı<span class="accent">.</span></h1><p class="muted">Yorum #{comment.id} · İçerik, kullanıcı ve işlem geçmişi.</p></div><Control tag="a" parentClass="page-heading" class="button secondary" href="/admin/yorumlar"><Icon name="left" size={16}/>Yorumlara dön</Control></div>
+ <div class="page-heading"><div><h1>Yorum detayı</h1><p class="muted">Yorum #{comment.id} · İçerik, kullanıcı ve işlem geçmişi.</p></div><Control tag="a" parentClass="page-heading" class="button secondary" href="/admin/yorumlar"><Icon name="left" size={16}/>Yorumlara dön</Control></div>
  <div class="comment-detail-grid"><div class="comment-detail-main">
  <article class="panel comment-card">
  <header class="comment-card-head"><Control tag="img" class="avatar comment-avatar" src={avatarURL(comment.author_id,true)} width="36" height="36" alt=""/><div class="comment-identity"><div class="comment-author-line"><strong>{comment.author_name}</strong><span class="comment-date"><RelativeTime value={comment.created_at}/></span></div></div><span class={'admin-badge comment-status '+badge(comment.moderation_state)}>{stateLabels[comment.moderation_state]}</span></header>

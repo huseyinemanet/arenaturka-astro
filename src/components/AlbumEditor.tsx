@@ -41,7 +41,7 @@ export default function AlbumEditor({album,csrf}:{album:Album|null;csrf:string})
  };
  const usage=album?.usage||[];
  return <div className="album-editor">
-  <div className="album-editor-toolbar sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 bg-white"><h1>{album?'Albümü düzenle':'Albüm oluştur'}<span className="accent">.</span></h1><div className="flex flex-wrap items-center gap-3">{album&&<Button type="button" variant="secondary" disabled={busy||!ready||usage.length>0} onClick={()=>setConfirm(true)}>Albümü sil</Button>}<Button type="submit" form="album-editor-form" disabled={busy||!ready||!name.trim()||items.length>200}>{busy?'Kaydediliyor…':'Kaydet'}</Button></div></div>
+  <div className="album-editor-toolbar sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 bg-white"><h1>{album?'Albümü düzenle':'Albüm oluştur'}</h1><div className="flex flex-wrap items-center gap-3">{album&&<Button type="button" variant="secondary" disabled={busy||!ready||usage.length>0} onClick={()=>setConfirm(true)}>Albümü sil</Button>}<Button type="submit" form="album-editor-form" disabled={busy||!ready||!name.trim()||items.length>200}>{busy?'Kaydediliyor…':'Kaydet'}</Button></div></div>
   {error&&<div role="alert" className="panel p-4 mb-4">{error}</div>}
   {conflict&&<p className="mb-4">Yazdıkların korunuyor. <a className="text-link" href={location.pathname} target="_blank" rel="noopener">Güncel albümü yeni sekmede aç</a></p>}
   <form id="album-editor-form" data-field-feedback-ready="true" className="p-5 grid gap-5" onSubmit={event=>{event.preventDefault();void save();}} aria-busy={busy}>

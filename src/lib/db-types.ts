@@ -1,6 +1,6 @@
 // SQL projection contracts. node:sqlite returns numbers unless bigint reads are enabled;
 // this application does not enable them. A query must select the declared fields.
-export type CategoryRow = {id:number; name:string; description:string; slug:string};
+export type CategoryRow = {id:number; name:string; description:string; slug:string; cover_url?:string|null};
 export type MemberRow = {
  id:number; login:string; display_name:string; email:string; registered_at:number;
  role:string; source_active:number; assigned_group_id:number|null;

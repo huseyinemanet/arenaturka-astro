@@ -15,7 +15,7 @@ if(Astro.request.method==='POST'){
  Astro.response.status=result.status||400;
 }
 ---
-<Admin title="Site ayarları" active="settings">
- <div class="page-heading"><div><h1>Site ayarları</h1><p class="muted">Sitenin temel tercihlerini ve içerik ayarlarını yönet.</p></div></div>
+<Admin title="Site Ayarları" active="settings">
+ <div class="page-heading"><div><h1>Site Ayarları</h1><p class="muted">Sitenin temel tercihlerini ve içerik ayarlarını yönet.</p></div></div>
  <SiteSettings csrf={Astro.locals.admin.csrf} section={section} result={result}/>
 </Admin>

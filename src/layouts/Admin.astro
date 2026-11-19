@@ -7,13 +7,13 @@ import {readSoftwareVersions} from '../lib/software-versions.mjs';
 import {readHostStatus} from '../lib/technical-status.mjs';
 import {db, DATA_DIR} from '../lib/db.mjs';
 const software = await readSoftwareVersions(DATA_DIR, await readHostStatus(DATA_DIR), db.prepare('SELECT sqlite_version() version').get().version);
-const {title='Genel bakış',active='dashboard'}=Astro.props;
+const {title='Genel Bakış',active='dashboard'}=Astro.props;
 const groups=[
- {label:'Genel',items:[['dashboard','/admin','grid','Genel bakış']]},
- {label:'İçerik',items:[['posts','/admin/haberler','news','Haberler'],['pages','/admin/sayfalar','file','Sayfalar'],['media','/admin/medya','image','Medya kütüphanesi'],['categories','/admin/kategoriler','folder','Kategoriler'],['tags','/admin/etiketler','tag','Etiketler']]},
+ {label:'Genel',items:[['dashboard','/admin','grid','Genel Bakış']]},
+ {label:'İçerik',items:[['posts','/admin/haberler','news','Haberler'],['pages','/admin/sayfalar','file','Sayfalar'],['media','/admin/medya','image','Medya Kütüphanesi'],['categories','/admin/kategoriler','folder','Kategoriler'],['tags','/admin/etiketler','tag','Etiketler']]},
  {label:'Topluluk',items:[['comments','/admin/yorumlar','chat','Yorumlar'],['polls','/admin/anketler','poll','Anketler'],['members','/admin/uyeler','users','Üyeler']]},
- {label:'Analiz ve büyüme',items:[['analytics','/admin/analytics','chart-column','Analytics'],['search-console','/admin/search-console','search','Search Console'],['opportunities','/admin/icerik-firsatlari','activity','İçerik fırsatları']]},
- {label:'Yönetim',items:[['partnerships','/admin/is-birlikleri','partnership','İş birlikleri'],['technical','/admin/teknik','heart','Site Sağlığı'],['settings','/admin/ayarlar','settings','Site ayarları']]},
+ {label:'Analiz ve Büyüme',items:[['analytics','/admin/analytics','chart-column','Analytics'],['search-console','/admin/search-console','search','Search Console'],['opportunities','/admin/icerik-firsatlari','activity','İçerik Fırsatları']]},
+ {label:'Yönetim',items:[['partnerships','/admin/is-birlikleri','partnership','İş Birlikleri'],['technical','/admin/teknik','heart','Site Sağlığı'],['settings','/admin/ayarlar','settings','Site Ayarları']]},
 ];
 const activeIcon=groups.flatMap(group=>group.items).find(([key])=>key===active)?.[2]||'grid';
 ---

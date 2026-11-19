@@ -19,7 +19,7 @@ const {q,status,sort,canReorder,total,limit,page,rows,counts}=data;
 const hrefForPage=n=>adminListUrl('/admin/sayfalar',params,n);
 ---
 <Admin title="Sayfalar" active="pages">
- <div class="page-heading"><div><h1>Sayfalar<span class="accent">.</span></h1><p class="muted">Statik sayfaları ve footer bağlantılarını yönet.</p></div><Control tag="a" parentClass={"page-heading"} class="button primary" href="/admin/sayfalar/yeni"><Icon name="plus" size={16}/>Yeni sayfa ekle</Control></div>
+ <div class="page-heading"><div><h1>Sayfalar</h1><p class="muted">Statik sayfaları ve footer bağlantılarını yönet.</p></div><Control tag="a" parentClass={"page-heading"} class="button primary" href="/admin/sayfalar/yeni"><Icon name="plus" size={16}/>Yeni sayfa ekle</Control></div>
 
  <section class="panel">
   <div class="table-toolbar"><nav class="tabs" aria-label="Sayfa durumları">{[['','Tümü',(counts.published||0)+(counts.draft||0)],['published','Yayında',counts.published||0],['draft','Taslak',counts.draft||0],['trash','Çöp',counts.trash||0]].map(([value,label,count])=><Control tag="a" parentClass={"tabs"} class:list={['tab',{selected:status===value}]} aria-current={status===value?'page':undefined} href={adminListUrl('/admin/sayfalar',params,1,{durum:value||null})}>{label}{' '}<span class="admin-badge admin-count">{number(count)}</span></Control>)}</nav></div>

@@ -104,7 +104,10 @@ test('real admin endpoint requires session and CSRF and provides shared JSON con
  assert.equal((await admin({action:'save-poll',...base},null)).status,403);assert.equal((await admin({action:'save-poll',...base,csrf:'bad'})).status,403);
  const response=await admin({action:'save-poll',...base}),data=await response.json();assert.equal(data.ok,true,JSON.stringify(data));assert.match(data.location,/^\/admin\/anketler\/\d+/);
  const id=Number(data.location.match(/\/(\d+)/)[1]);assert.equal((await admin({action:'delete-poll',id})).status,400);
- assert.equal((await admin({action:'close-poll',id})).status,200);assert.equal((await admin({action:'copy-poll',id})).status,200);
+ assert.equal((await admin({action:'close-poll',id})).status,200);
+ assert.equal((await admin({action:'reopen-poll',id,csrf:'bad'})).status,403);
+ assert.equal((await admin({action:'reopen-poll',id})).status,200);
+ assert.equal((await admin({action:'reopen-poll',id})).status,409);assert.equal((await admin({action:'copy-poll',id})).status,200);
 });
 test('sidebar is inserted once above games only when a canonical sidebar and open polls exist',()=>{
  const input='<main><aside class="at-htyw"><section id="games">Oyunlar</section></aside></main>',slot=pollSidebarData(input);assert.ok(slot);
@@ -123,4 +126,22 @@ test('an already ended poll can retain its original end time when metadata is sa
  const id=create({duration_seconds:60});
  assert.equal(savePoll({...base,id,duration_seconds:60,ends_at:now+60},now+120).id,id);
  assert.equal(pollState(getPoll(id),now+120),'ended');
+});
+
+test('Reopening expired and manually closed polls retains votes and restarts the original duration',()=>{
+ for(const mode of ['expired','manual','unlimited']){
+  const id=create(mode==='unlimited'?{unlimited:'1'}:{duration_seconds:60});
+  const before=getPoll(id),option=before.options[0].id;
+  assert.equal(publicPoll(id,null,now).total,0);
+  votePoll(id,option,visitor,'reopen-fixture',now);
+  assert.equal(getPoll(id).total,1);
+  if(mode!=='expired')assert.equal(changePoll(id,'close-poll',now).id,id);
+  assert.equal(changePoll(id,'reopen-poll',now+120).id,id);
+  const reopened=getPoll(id);
+  assert.equal(reopened.ends_at,mode==='unlimited'?null:now+180);
+  assert.equal(reopened.closed_at,null);
+  assert.equal(reopened.total,1);
+  assert.equal(reopened.options[0].id,option);
+  assert.equal(votePoll(id,option,visitor,'reopen-fixture',now+121).status,409);
+ }
 });

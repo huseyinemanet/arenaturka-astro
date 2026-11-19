@@ -18,7 +18,7 @@ const {q,sort,total,limit,page,rows,tag,editId}=data;
 const hrefForPage=n=>adminListUrl('/admin/etiketler',params,n,{duzenle:null});
 ---
 <Admin title="Etiketler" active="tags">
- <div class="page-heading"><div><h1>Etiketler<span class="accent">.</span></h1><p class="muted">Haberlerin konu etiketlerini yönet.</p></div><div class="tag-heading-actions"><TaxonomyCreateDialog client:load kind="tag" csrf={csrf} records={rows.map(t=>({id:t.id,name:t.name,normalized:t.normalized,description:t.description}))} initialRecord={tag}/><Control tag="a" parentClass={"tag-heading-actions"} class="button secondary" href="/konu-etiketleri" target="_blank" rel="noopener">Etiket dizinini gör</Control></div></div>
+ <div class="page-heading"><div><h1>Etiketler</h1><p class="muted">Haberlerin konu etiketlerini yönet.</p></div><div class="tag-heading-actions"><TaxonomyCreateDialog client:load kind="tag" csrf={csrf} records={rows.map(t=>({id:t.id,name:t.name,normalized:t.normalized,description:t.description}))} initialRecord={tag}/><Control tag="a" parentClass={"tag-heading-actions"} class="button secondary" href="/konu-etiketleri" target="_blank" rel="noopener">Etiket dizinini gör</Control></div></div>
  {params.has('kaydedildi')&&<AdminAlert data-admin-result tone="success" message="Etiket kaydedildi."/>}
  {params.has('silindi')&&<AdminAlert data-admin-result tone="success" message="Seçilen etiketler silindi. Haberler korundu."/>}
  {!!editId&&!tag&&<AdminAlert tone="error" message="Düzenlenecek etiket bulunamadı."/>}

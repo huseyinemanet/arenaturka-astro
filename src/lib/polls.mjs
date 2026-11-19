@@ -36,7 +36,7 @@ export function savePoll(input,now=nowSeconds()){
    endsAt=Number(input.ends_at);
    if(!Number.isSafeInteger(endsAt)||endsAt<=now&&endsAt!==existing.ends_at){db.exec('ROLLBACK');return fail('Bitiş zamanı gelecekte olmalı.');}
   }
-  // A manually ended poll remains ended. Reusing it requires a fresh copy.
+  // Editing an ended poll keeps its manual closure. Reopening is an explicit action.
   let target=id;
   if(existing)run('UPDATE polls SET question=?,status=?,duration_seconds=?,published_at=?,ends_at=?,updated_at=? WHERE id=?',question,status,duration,publishedAt,endsAt,now,id);
   else target=Number(run('INSERT INTO polls(question,status,duration_seconds,published_at,ends_at,created_at,updated_at) VALUES(?,?,?,?,?,?,?)',question,status,duration,publishedAt,endsAt,now,now).lastInsertRowid);
@@ -57,6 +57,10 @@ export function changePoll(id,action,now=nowSeconds()){
    const copy=Number(run("INSERT INTO polls(question,status,duration_seconds,created_at,updated_at) VALUES(?,'draft',?,?,?)",poll.question,poll.duration_seconds,now,now).lastInsertRowid);
    poll.options.forEach(o=>run('INSERT INTO poll_options(poll_id,label,position) VALUES(?,?,?)',copy,o.label,o.position));result={id:copy};
   }else if(action==='close-poll'&&pollOpen(poll,now))run('UPDATE polls SET closed_at=?,updated_at=? WHERE id=?',now,now,id);
+  else if(action==='reopen-poll'&&pollState(poll,now)==='ended'){
+   const endsAt=poll.duration_seconds===null?null:now+poll.duration_seconds;
+   run('UPDATE polls SET closed_at=NULL,ends_at=?,updated_at=? WHERE id=?',endsAt,now,id);
+  }
   else if(action==='trash-poll'&&poll.status!=='trash')run("UPDATE polls SET status='trash',updated_at=? WHERE id=?",now,id);
   else if(action==='restore-poll'&&poll.status==='trash')run("UPDATE polls SET status='draft',updated_at=? WHERE id=?",now,id);
   else if(action==='delete-poll'&&poll.status==='trash')run('DELETE FROM polls WHERE id=?',id);

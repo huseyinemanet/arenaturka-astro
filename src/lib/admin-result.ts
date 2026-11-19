@@ -7,6 +7,7 @@ export function actionMessage(data: FormData) {
   case 'delete-album': return 'Albüm silindi. Görseller kütüphanede korundu.';
   case 'save-poll': return 'Anket kaydedildi.';
   case 'copy-poll': return 'Anket yeni taslak olarak kopyalandı.';
+  case 'reopen-poll': return 'Anket yeniden yayında.';
   case 'close-poll': return 'Anket bitirildi.';
   case 'trash-poll': return 'Anket çöpe taşındı.';
   case 'restore-poll': return 'Anket taslak olarak geri alındı.';

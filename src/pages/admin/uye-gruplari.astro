@@ -19,7 +19,7 @@ const sections=[
 ];
 ---
 <Admin title="Üyeler" active="members">
- <div class="page-heading"><div><h1>Üyeler<span class="accent">.</span></h1><p class="muted">Üyeleri ve üye gruplarını yönet.</p></div><div class="flex flex-wrap items-center gap-2"><MemberGroupCreateDialog client:load csrf={csrf}/></div></div>
+ <div class="page-heading"><div><h1>Üyeler</h1><p class="muted">Üyeleri ve üye gruplarını yönet.</p></div><div class="flex flex-wrap items-center gap-2"><MemberGroupCreateDialog client:load csrf={csrf}/></div></div>
  {Astro.url.searchParams.has('kaydedildi')&&<AdminAlert data-admin-result tone="success" message="Üye grupları güncellendi."/>}
 
  <div class="member-groups-grid">
