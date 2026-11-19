@@ -29,7 +29,7 @@ const heroMetadata=[
  {label:'Platform',icon:'laptop',items:platforms,href:platformHref},
 ];
 const ratings=(metadata.ratings||[]).filter((r:any)=>r.organization==='PEGI'||r.organization==='ESRB');
-const scores=[{label:'Oyuncular',score:metadata.userScore},{label:'Eleştirmen',score:metadata.criticScore}].filter(x=>x.score);
+const scores=[{label:'Oyuncular',score:metadata.userScore},{label:'Eleştirmenler',score:metadata.criticScore}].filter(x=>x.score);
 const detailIcons:Record<string,string>={'İlk çıkış':'calendar','Tema':'tag','Oyun modu':'users','Türkçe desteği':'globe','Yaş sınırı':'shield',"ArenaTurka'da":'news'};
 const facts=profileFacts(metadata),timeline=releaseTimeline(metadata);
 const aboutSummary=profile.summary||profile.translated?.summary||'';
