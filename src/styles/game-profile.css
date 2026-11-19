@@ -31,6 +31,7 @@
 .gp-section-head{display:flex;align-items:baseline;justify-content:space-between;gap:16px;margin-bottom:20px}.gp-section-head h2{margin:0}.gp-section-head a{white-space:nowrap;font:600 14px/1 Inter,Arial,sans-serif;color:var(--gp-accent);text-decoration:none}.gp-section-head a:hover{text-decoration:underline}
 .gp-summary{margin:0;font:400 16px/1.55 Inter,Arial,sans-serif;color:var(--gp-muted)}.gp-note{margin:24px 0 0;padding:2px 0 2px 20px;border-left:3px solid var(--gp-accent)}.gp-note strong{font:700 12px/1 Inter,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:var(--gp-accent)}.gp-note p{margin:8px 0 0;font:400 19px/29.45px var(--gp-book);color:var(--gp-ink)}
 /* The news block reuses the home "Son Haberler" markup; only the outer padding is dropped because the profile column already has gutters. */
+.gp-section[aria-labelledby="gp-media"]+.gp-news{border-top:1px solid var(--gp-rule);margin-block-start:-24px;padding-block-start:24px}
 .gp-news .at-rtj0lu{padding:0}.gp-news-more{display:inline-flex;align-items:center;gap:8px;margin-top:20px;font:600 14px/1 Inter,Arial,sans-serif;color:var(--gp-accent);text-decoration:none}.gp-news-more:hover{text-decoration:underline}
 /* News rows reuse the home PostCard inside the same .arena-native-news wrapper; no extra card styling here. */
 /* About: translated text, storyline, source note */
