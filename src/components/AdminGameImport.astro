@@ -9,7 +9,7 @@ const {csrf}=Astro.props;
   <AdminSearchField name="query" label="Oyun adı" placeholder="Oyun adı ara..."/>
   <Control tag="button" type="submit" class="button secondary">IGDB’de ara</Control>
  </form>
- <p class="small muted game-import-status" role="status" hidden></p>
+ <p class="small muted game-import-status" role="status" hidden><span class="game-import-spinner" aria-hidden="true" hidden></span><span data-status-text></span></p>
  <div class="table-scroll" hidden>
   <table class="admin-table">
    <thead><tr><th scope="col">OYUN ADI</th><th scope="col">ÇIKIŞ YILI</th><th scope="col">PLATFORMLAR</th><th scope="col"><span class="sr-only">İşlem</span></th></tr></thead>
@@ -25,7 +25,10 @@ const {csrf}=Astro.props;
  </template>
 </section>
 <style>
- .game-import-status{padding:var(--admin-card-padding);margin:0}
+ .game-import-status{display:flex;align-items:center;gap:8px;padding:var(--admin-card-padding);margin:0}
+ .game-import-spinner{width:14px;height:14px;flex:none;border:2px solid var(--admin-card-border);border-top-color:currentColor;border-radius:50%}
+ @media(prefers-reduced-motion:no-preference){.game-import-spinner{animation:game-import-spin .7s linear infinite}}
+ @keyframes game-import-spin{to{transform:rotate(360deg)}}
 </style>
 <script>
  const form=document.querySelector<HTMLFormElement>('[data-game-import]');
@@ -43,7 +46,13 @@ const {csrf}=Astro.props;
    if(!response.ok)throw new Error(result.error||'İşlem tamamlanamadı.');
    return result;
   };
-  const message=(value:string)=>{status.textContent=value;status.hidden=!value;};
+  const statusText=status.querySelector<HTMLElement>('[data-status-text]')!;
+  const spinner=status.querySelector<HTMLElement>('.game-import-spinner')!;
+  const message=(value:string,searching=false)=>{
+   spinner.hidden=!searching;
+   statusText.textContent=value;
+   status.hidden=!value;
+  };
   type Result={id:number;name:string;coverId:string;year:number|null;platforms:string[]};
   function render(results:Result[],id:string){
    for(const game of results){
@@ -84,7 +93,7 @@ const {csrf}=Astro.props;
    submit.disabled=true;
    body.replaceChildren();
    table.hidden=true;
-   message('IGDB’de aranıyor…');
+   message('IGDB’de aranıyor…',true);
    try{
     const {id}=await post(data);
     for(let count=0;count<20;count++){
