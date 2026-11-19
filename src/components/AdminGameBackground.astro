@@ -15,7 +15,7 @@ const {gameId,value,preview,automatic}=Astro.props;
    </div>
   </div>
   <div class="game-image-tools">
-   <Control tag="button" type="button" class="button secondary" data-background-fetch><Icon name="refresh" size={16}/> IGDB’den görsel getir</Control>
+   <Control tag="button" type="button" class="button secondary" data-ui-class="w-full" data-background-fetch><Icon name="refresh" size={16}/> IGDB’den görsel getir</Control>
    <div class="background-actions" data-background-actions hidden>
     <Control tag="button" type="button" class="button secondary" aria-label="Bu görseli seç" title="Bu görseli seç" data-background-use><Icon name="check" size={16}/></Control>
     <Control tag="button" type="button" class="button secondary" aria-label="Vazgeç" title="Vazgeç" data-background-cancel><Icon name="close" size={16}/></Control>
