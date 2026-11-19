@@ -1,9 +1,9 @@
 ---
 import MediaTabs from './MediaTabs.astro';
-interface Props {albums?:boolean;editor?:boolean}
-const {albums=false,editor=false}=Astro.props;
+interface Props {albums?:boolean;editor?:boolean;total?:number}
+const {albums=false,editor=false,total}=Astro.props;
 ---
 <section class:list={['panel media-library-panel',{'album-library-editor':editor}]}>
- <div class="table-toolbar"><MediaTabs albums={albums} framed/></div>
+ <div class="table-toolbar"><MediaTabs albums={albums} total={total} framed/></div>
  <slot/>
 </section>

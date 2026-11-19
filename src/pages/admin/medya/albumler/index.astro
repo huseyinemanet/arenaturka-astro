@@ -12,7 +12,7 @@ const href=(page:number)=>'?'+new URLSearchParams({q,sayfa:String(page)});
 ---
 <Admin title="Albümler" active="media">
  <div class="page-heading"><div><h1>Albümler</h1><p class="muted">Görsellerini bir araya getir, haberlerinde tekrar kullan.</p></div><Control tag="a" class="button primary" href="/admin/medya/albumler/yeni">Albüm oluştur</Control></div>
- <MediaLibraryPanel albums>
+ <MediaLibraryPanel albums total={data.total}>
  <form class="filterbar filterbar--search" role="search" aria-label="Albümlerde ara"><AdminSearchField value={q} label="Albümlerde ara" placeholder="Albüm adına göre ara…"/><Control tag="button" parentClass="filterbar filterbar--search" class="button secondary" type="submit">Ara</Control></form>
  <div class="media-grid media-library-content">{data.items.map(album=><AlbumAttachmentCard id={album.id} name={album.name} cover={album.cover} count={album.count} usageCount={album.usage_count}/>)}</div>
  {!data.items.length&&<AdminEmpty title="Albüm bulunamadı" description="Yeni bir albüm oluştur veya aramanı değiştir."/>}

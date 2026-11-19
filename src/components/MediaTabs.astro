@@ -1,5 +1,6 @@
 ---
 import Control from './controls/Control.astro';
-const {albums=false,framed=false}=Astro.props;
+const {albums=false,framed=false,total}=Astro.props;
+const count=typeof total==='number'?total.toLocaleString('tr-TR'):undefined;
 ---
-<nav class:list={['tabs', {'mb-5':!framed}]} aria-label="Medya kütüphanesi bölümleri"><Control tag="a" parentClass="tabs" class:list={['tab',{selected:!albums}]} aria-current={!albums?'page':undefined} href="/admin/medya">Tüm görseller</Control><Control tag="a" parentClass="tabs" class:list={['tab',{selected:albums}]} aria-current={albums?'page':undefined} href="/admin/medya/albumler">Albümler</Control></nav>
+<nav class:list={['tabs', {'mb-5':!framed}]} aria-label="Medya kütüphanesi bölümleri"><Control tag="a" parentClass="tabs" class:list={['tab',{selected:!albums}]} aria-current={!albums?'page':undefined} href="/admin/medya">Tüm görseller{!albums&&count!==undefined&&<span class="admin-badge admin-count">{count}</span>}</Control><Control tag="a" parentClass="tabs" class:list={['tab',{selected:albums}]} aria-current={albums?'page':undefined} href="/admin/medya/albumler">Albümler{albums&&count!==undefined&&<span class="admin-badge admin-count">{count}</span>}</Control></nav>
