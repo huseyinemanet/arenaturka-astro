@@ -18,17 +18,18 @@ const link=(postId,gameId,mode='manual')=>{run("INSERT INTO game_match_state(pos
 post(1,'Bir');post(2,'Iki');post(3,'Uc');post(4,'Gizli');
 game(1,11,'Half Life',['Shooter']);game(2,22,'Half-Life',['Shooter']);game(3,33,'Portal',['Puzzle']);game(4,44,'Hiç haber yok',['Shooter']);
 link(1,1);link(2,1);link(3,2);run("INSERT INTO game_match_state(post_id,mode,status) VALUES(4,'hidden','matched') ON CONFLICT(post_id) DO UPDATE SET mode='hidden',status='matched'");run("INSERT INTO post_games VALUES(4,3,'auto',0,0)");
-test('profiles list only games with visible published articles and keep slugs unique',()=>{
+test('catalog profiles are public without visible articles and keep unique slugs',()=>{
  const games=publicGames(db);
- assert.deepEqual(games.map(g=>g.name),['Half Life','Half-Life']);
- assert.deepEqual(games.map(g=>g.slug).sort(),['half-life','half-life-22']);
- assert.equal(gameBySlug(db,'portal'),null);
+ assert.deepEqual(games.map(g=>g.name),['Half Life','Half-Life','Hiç haber yok','Portal']);
+ assert.deepEqual(games.map(g=>g.slug).sort(),['half-life','half-life-22','hic-haber-yok','portal']);
+ assert.equal(gameBySlug(db,'portal').count,0);
+ assert.deepEqual(gamePosts(db,3),[]);
  assert.equal(gameBySlug(db,'half-life').count,2);
 });
 test('profile posts, similar games and editorial fields',()=>{
  const g=gameBySlug(db,'half-life');
  assert.deepEqual(gamePosts(db,g.id,10).map(p=>p.title),['Iki','Bir']);
- assert.equal(similarGames(db,g).length,1);
+ assert.equal(similarGames(db,g).length,2);
  assert.deepEqual(readProfile(db,g.id),{summary:'',note:'',hero:'',storyline:'',translated:null,price:null});
 });
 test('stored translations are hidden unless the translation switch is on',()=>{

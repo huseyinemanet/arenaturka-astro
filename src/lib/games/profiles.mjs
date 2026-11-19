@@ -1,7 +1,7 @@
 import {slugify} from '../core.mjs';
 import {all,cardSelect} from '../db.mjs';
 import {readRecord,trKey,priceKey,translationEnabled} from './enrichment.mjs';
-// Public game profiles: catalog games that currently have at least one visible published article.
+// Every catalog game has a public profile. Only eligible articles contribute to its coverage.
 // Slugs derive from the name; a colliding name gets its IGDB id appended so URLs stay unique.
 const VISIBLE=`FROM post_games pg JOIN posts p ON p.id=pg.post_id JOIN game_match_state s ON s.post_id=p.id JOIN content_versions v ON v.kind='post' AND v.entity_id=p.id WHERE p.status='published' AND s.mode<>'hidden' AND (s.mode='manual' OR (pg.content_version=v.version AND pg.generation=s.generation AND s.status='matched'))`;
 const parse=value=>{try{return JSON.parse(value||'{}');}catch{return {};}};
@@ -24,11 +24,11 @@ export function publicGames(db){
  const rows=db.prepare(`SELECT g.id,g.igdb_id,g.name,g.url,g.cover_id,g.metadata, profile.value profile_record,
   (SELECT COUNT(*) ${VISIBLE} AND pg.game_id=g.id) count,
   (SELECT MAX(p.created_at) ${VISIBLE} AND pg.game_id=g.id) latest_at
-  FROM games g LEFT JOIN settings profile ON profile.key='game_profile:'||g.id WHERE EXISTS(SELECT 1 ${VISIBLE} AND pg.game_id=g.id) ORDER BY count DESC,latest_at DESC,g.name`).all();
+  FROM games g LEFT JOIN settings profile ON profile.key='game_profile:'||g.id ORDER BY count DESC,latest_at DESC,g.name,g.id`).all();
  const used=new Map();
  for(const row of [...rows].sort((a,b)=>a.id-b.id)){
   let slug=slugify(row.name)||'oyun';
-  if(used.has(slug))slug=slug+'-'+row.igdb_id;
+  while(used.has(slug))slug=slug+'-'+row.igdb_id;
   used.set(slug,row.id);row.slug=slug;
  }
  return rows.map(({profile_record,...row})=>{
