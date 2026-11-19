@@ -72,7 +72,8 @@ const page=adminPage(search.get('sayfa'),total,limit);
 type CatalogGame={id:number;igdb_id:number;display_name:string;cover_id:string;custom_cover:string;genres:string;updated_at:number;profile_revision:string;user_score:number|null;critic_score:number|null};
 const list:CatalogGame[]=!showCatalog?[]:db.prepare(`${catalog} SELECT * FROM catalog ${filters}
  ORDER BY ${sort.order} LIMIT ? OFFSET ?`).all(...params,limit,(page-1)*limit);
-const publicSlugs=list.length?new Map(publicGames(db).map(game=>[game.id,game.slug])):new Map();
+const publicGameById=new Map((list.length?publicGames(db):[]).map(game=>[game.id,game]));
+const formatCount=new Intl.NumberFormat('tr-TR');
 const catalogCount=selected?0:Number(db.prepare('SELECT COUNT(*) total FROM games').get()?.total||0);
 const pageHref=(number:number)=>adminListUrl(path,search,number,{oyun:null,kapak:null});
 const listHref=pageHref(adminPage(search.get('sayfa'),Number.MAX_SAFE_INTEGER,limit));
@@ -235,11 +236,11 @@ const fieldProps=(name:keyof typeof structured)=>{
     </form>
     {list.length?<div class="table-scroll">
      <table class="admin-table posts-table game-catalog-table">
-      <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">PUAN</th><th scope="col" class="game-catalog-row-actions">İŞLEMLER</th></tr></thead>
+      <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">PUAN</th><th scope="col">HABER SAYISI</th><th scope="col" class="game-catalog-row-actions">İŞLEMLER</th></tr></thead>
       <tbody>{list.map(game=>{
        const editHref=adminListUrl(path,search,page,{oyun:game.id});
        const cover=game.custom_cover||(game.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+game.cover_id+'.jpg':'');
-       const publicSlug=publicSlugs.get(game.id);
+       const publicGame=publicGameById.get(game.id);
        const genres=localizedGenres(JSON.parse(game.genres)||[]).join(' · ');
        return <tr>
         <td><Control tag="a" class="table-title" href={editHref}>
@@ -247,8 +248,9 @@ const fieldProps=(name:keyof typeof structured)=>{
          <span>{game.display_name}<small>{genres||'Tür belirtilmemiş'}</small></span>
         </Control></td>
         <td class="small nowrap tabular-nums" title={game.user_score!=null?'Oyuncu puanı':game.critic_score!=null?'Eleştirmen puanı':undefined}>{game.user_score??game.critic_score??'—'}</td>
+        <td class="small nowrap tabular-nums">{formatCount.format(publicGame?.count??0)}</td>
         <td class="game-catalog-row-actions"><GameRowActions client:load id={game.id} igdbId={game.igdb_id} updatedAt={game.updated_at} revision={game.profile_revision}
-         name={game.display_name} editHref={editHref} publicHref={publicSlug?'/oyun/'+publicSlug:undefined} csrf={Astro.locals.admin.csrf}/></td>
+         name={game.display_name} editHref={editHref} publicHref={publicGame?'/oyun/'+publicGame.slug:undefined} csrf={Astro.locals.admin.csrf}/></td>
        </tr>;
       })}</tbody>
      </table>
