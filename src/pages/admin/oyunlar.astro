@@ -38,11 +38,12 @@ const sortOptions=[
  {value:'son-eklenen',label:'Son eklenenler',order:'id DESC'},
  {value:'ad-az',label:'Oyun adı (A–Z)',order:'display_name COLLATE NOCASE ASC,id ASC'},
  {value:'ad-za',label:'Oyun adı (Z–A)',order:'display_name COLLATE NOCASE DESC,id ASC'},
- {value:'oyuncu-puani',label:'Oyuncu puanı',order:'user_score DESC NULLS LAST,id DESC'},
- {value:'elestirmen-puani',label:'Eleştirmen puanı',order:'critic_score DESC NULLS LAST,id DESC'},
+ {value:'puan',label:'Puana göre',order:'COALESCE(user_score,critic_score) DESC NULLS LAST,id DESC'},
  {value:'ilk-eklenen',label:'İlk eklenenler',order:'id ASC'},
 ];
-const sort=sortOptions.find(option=>option.value===search.get('sirala'))??sortOptions[0];
+const requestedSort=search.get('sirala');
+const sortValue=requestedSort==='oyuncu-puani'||requestedSort==='elestirmen-puani'?'puan':requestedSort;
+const sort=sortOptions.find(option=>option.value===sortValue)??sortOptions[0];
 const limit=20;
 const pattern='%'+q.replace(/[\\%_]/g,'\\$&')+'%';
 const catalog=`WITH catalog AS (
@@ -234,7 +235,7 @@ const fieldProps=(name:keyof typeof structured)=>{
     </form>
     {list.length?<div class="table-scroll">
      <table class="admin-table posts-table game-catalog-table">
-      <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">OYUNCU PUANI</th><th scope="col">ELEŞTİRMEN PUANI</th><th scope="col" class="game-catalog-row-actions">İŞLEMLER</th></tr></thead>
+      <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">PUAN</th><th scope="col" class="game-catalog-row-actions">İŞLEMLER</th></tr></thead>
       <tbody>{list.map(game=>{
        const editHref=adminListUrl(path,search,page,{oyun:game.id});
        const cover=game.custom_cover||(game.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+game.cover_id+'.jpg':'');
@@ -245,8 +246,7 @@ const fieldProps=(name:keyof typeof structured)=>{
          {cover?<Control tag="img" src={cover} width="55" height="43" decoding="async" loading="lazy" alt=""/>:<span class="image-placeholder"><Icon name="gamepad" size={19}/></span>}
          <span>{game.display_name}<small>{genres||'Tür belirtilmemiş'}</small></span>
         </Control></td>
-        <td class="small nowrap tabular-nums">{game.user_score??'—'}</td>
-        <td class="small nowrap tabular-nums">{game.critic_score??'—'}</td>
+        <td class="small nowrap tabular-nums" title={game.user_score!=null?'Oyuncu puanı':game.critic_score!=null?'Eleştirmen puanı':undefined}>{game.user_score??game.critic_score??'—'}</td>
         <td class="game-catalog-row-actions"><GameRowActions client:load id={game.id} igdbId={game.igdb_id} updatedAt={game.updated_at} revision={game.profile_revision}
          name={game.display_name} editHref={editHref} publicHref={publicSlug?'/oyun/'+publicSlug:undefined} csrf={Astro.locals.admin.csrf}/></td>
        </tr>;
