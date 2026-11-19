@@ -3,7 +3,9 @@ import {useMemo, useState} from 'react';
 import {createColumnHelper, useTable, tableFeatures, rowSortingFeature, createSortedRowModel, sortFn_text} from '@tanstack/react-table';
 import {IconCheckOutline12} from 'nucleo-ui-outline-12/components/IconCheckOutline12';
 import {Table,TableBody,TableCell,TableHead,TableHeader,TableRow} from './ui/table';
-import {IconBoltLightningOutline12} from 'nucleo-ui-outline-12/components/IconBoltLightningOutline12';
+import {IconCircleInfoOutline12} from 'nucleo-ui-outline-12/components/IconCircleInfoOutline12';
+import {IconTriangleWarningOutline12} from 'nucleo-ui-outline-12/components/IconTriangleWarningOutline12';
+import {NUCLEO_STROKE_WIDTH} from '../lib/nucleo-manifest.mjs';
 import {Button} from './ui/button';
 import {Empty} from './ui/empty';
 import {buildSoftwareUpdatePrompt,pendingUpdates} from '../lib/software-update-prompt.mjs';
@@ -23,6 +25,7 @@ export default function SoftwareUpdates({rows}:{rows:SoftwareRow[]}) {
  const updates=useMemo(()=>pendingUpdates(rows),[rows]);
  const securityRows=rows.filter(row=>row.securityStatus==='vulnerable');
  const unknown=rows.filter(row=>row.state==='unknown'||row.securityStatus==='unknown');
+ const StatusIcon=securityRows.length?IconTriangleWarningOutline12:unknown.length?IconCircleInfoOutline12:IconCheckOutline12;
  const prompt=useMemo(()=>buildSoftwareUpdatePrompt(rows),[rows]);
  const [copyState,setCopyState]=useState<'idle'|'copied'|'failed'>('idle');
  const table=useTable({features,data:updates,columns});
@@ -36,7 +39,7 @@ export default function SoftwareUpdates({rows}:{rows:SoftwareRow[]}) {
  }
  return <div data-software-updates>
   <p className="software-updates-note small muted">npm güvenlik taraması 24 saat geçerli.</p>
-  {securityRows.length>0?<section className="software-security-alert" role="alert"><IconBoltLightningOutline12 aria-hidden="true"/><div><strong>Bilinen güvenlik açığı</strong><p>İncelenecek yazılımlar</p><ul>{securityRows.map(row=><li key={row.key}>{row.label}</li>)}</ul></div></section>:null}
+  {securityRows.length>0?<section className="software-security-alert" role="alert"><IconTriangleWarningOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/><div><strong>Bilinen güvenlik açığı</strong><p>İncelenecek yazılımlar</p><ul>{securityRows.map(row=><li key={row.key}>{row.label}</li>)}</ul></div></section>:null}
   {updates.length ? <>
    <div className="panel-header">
     <h3 className="admin-subsection-title">Uygulanabilir güncellemeler</h3>
@@ -46,6 +49,6 @@ export default function SoftwareUpdates({rows}:{rows:SoftwareRow[]}) {
    <div>
     {renderTable(table,'Uygulanabilir güncellemeler')}
    </div>
-  </> : <Empty className="software-update-status">{unknown.length||securityRows.length?<IconBoltLightningOutline12 aria-hidden="true"/>:<IconCheckOutline12 aria-hidden="true"/>}<div><h3>{unknown.length?'Doğrulanmış güncelleme yok':'Uygulanabilir güncelleme yok'}</h3><p>{unknown.length?'Bazı sürümler doğrulanamadı.':'Son kontrolde yeni sürüm bulunmadı.'}</p></div></Empty>}
+  </> : <Empty className="software-update-status"><StatusIcon strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/><div><h3>{unknown.length?'Doğrulanmış güncelleme yok':'Uygulanabilir güncelleme yok'}</h3><p>{unknown.length?'Bazı sürümler doğrulanamadı.':'Son kontrolde yeni sürüm bulunmadı.'}</p></div></Empty>}
  </div>;
 }
