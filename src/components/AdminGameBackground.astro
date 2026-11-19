@@ -1,5 +1,4 @@
 ---
-import GameDialog from './AdminGameDialog.astro';
 import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
 const {gameId,value,preview,automatic}=Astro.props;
@@ -23,9 +22,7 @@ const {gameId,value,preview,automatic}=Astro.props;
    </div>
    <p class="small muted" role="status" data-background-status hidden><span class="background-spinner" aria-hidden="true" hidden></span><span data-background-message></span></p>
   </div>
-  <GameDialog id="game-background-url" title="Arka plan bağlantısı" label="Arka plan bağlantısı" icon="link">
-   <Control tag="input" management id="game-profile-hero" name="hero" type="text" value={value||''} aria-label="Arka plan bağlantısı" placeholder="Görsel bağlantısını yapıştır"/>
-  </GameDialog>
+  <input type="hidden" name="hero" value={value||''}/>
  </div>
 </section>
 
@@ -86,7 +83,6 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]
    if(hadFetchFocus)use.focus();
   }
  }
- input.addEventListener('change',()=>{interaction++;showChoices(false);show(input.value||root.dataset.automatic||'');message('');});
  cancel.addEventListener('click',()=>{
   interaction++;
   showChoices(false);

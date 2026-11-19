@@ -17,7 +17,9 @@ function EditorTooltip({button}:{button:HTMLElement}){
  return <Tooltip open={open} onOpenChange={setOpen}><TooltipContent id={id} anchor={button}>{label}</TooltipContent></Tooltip>;
 }
 export function initEditorTooltips(toolbar:HTMLElement,selector='button',{observeRows=false}={}){
- const mount=document.createElement('span');toolbar.after(mount);
+ const mount=document.createElement('span');
+ mount.hidden=true;
+ toolbar.after(mount);
  const root=createRoot(mount);
  const keys=new WeakMap<HTMLElement,number>();
  let nextKey=0;
