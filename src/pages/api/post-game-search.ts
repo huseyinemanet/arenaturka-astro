@@ -8,17 +8,16 @@ export const GET:APIRoute=({locals,url})=>{
  const query=(url.searchParams.get('q')||'').trim().slice(0,120);
  const like=(value:string)=>value.replace(/[\\%_]/g,'\\$&');
  const normalized=normalize(query);
- const games=query.length>=2&&normalized?db.prepare(`
+ const games=db.prepare(`
   SELECT g.id,
    COALESCE(NULLIF(json_extract(s.value,'$.name'),''),g.name) name,
    COALESCE(NULLIF(json_extract(s.value,'$.cover'),''),'') cover,
    g.cover_id,COALESCE(json_extract(s.value,'$.metadata.genres'),json_extract(g.metadata,'$.genres'),'[]') genres
   FROM games g LEFT JOIN settings s ON s.key='game_profile:'||g.id
-  WHERE g.name LIKE ? ESCAPE '\\' OR json_extract(s.value,'$.name') LIKE ? ESCAPE '\\'
-   OR EXISTS(SELECT 1 FROM game_aliases a WHERE a.game_id=g.id AND a.normalized LIKE ? ESCAPE '\\')
-  ORDER BY EXISTS(SELECT 1 FROM game_aliases a WHERE a.game_id=g.id AND a.normalized=?) DESC,
-   g.name LIKE ? ESCAPE '\\' DESC,name COLLATE NOCASE,g.id LIMIT 12
- `).all('%'+like(query)+'%','%'+like(query)+'%','%'+like(normalized)+'%',normalized,like(query)+'%')
- .map(({id,name,cover,cover_id,genres})=>({id,name,cover:cover||(cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+cover_id+'.jpg':''),genres:localizedGenres(JSON.parse(genres)).slice(0,3)})):[];
+  WHERE ?='' OR g.name LIKE ? ESCAPE '\\' OR json_extract(s.value,'$.name') LIKE ? ESCAPE '\\'
+   OR (?<>'' AND EXISTS(SELECT 1 FROM game_aliases a WHERE a.game_id=g.id AND a.normalized LIKE ? ESCAPE '\\'))
+  ORDER BY g.id DESC LIMIT 12
+ `).all(query,'%'+like(query)+'%','%'+like(query)+'%',normalized,'%'+like(normalized)+'%')
+ .map(({id,name,cover,cover_id,genres})=>({id,name,cover:cover||(cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+cover_id+'.jpg':''),genres:localizedGenres(JSON.parse(genres)).slice(0,3)}));
  return Response.json({games},{headers:{'Cache-Control':'no-store'}});
 };

@@ -2,6 +2,8 @@ import {useEffect,useRef,useState} from 'react';
 import {Combobox} from '@base-ui/react/combobox';
 import {Input} from './ui/input';
 import {Button} from './ui/button';
+import {IconMagnifierOutline12} from 'nucleo-ui-outline-12/components/IconMagnifierOutline12';
+import {NUCLEO_STROKE_WIDTH} from '../lib/nucleo-manifest.mjs';
 import {IconGamepadOutline12} from 'nucleo-ui-outline-12/components/IconGamepadOutline12';
 import {IconXmarkOutline12} from 'nucleo-ui-outline-12/components/IconXmarkOutline12';
 
@@ -20,6 +22,7 @@ function GameLabel({game}:{game:Game}){
 export default function PostGamePicker({initialGame,version}:{initialGame:Game|null;version:number}){
  const [selected,choose]=useState(initialGame);
  const [query,setQuery]=useState(''),[games,setGames]=useState<Game[]>([]);
+ const [open,setOpen]=useState(false);
  const [loading,setLoading]=useState(false),[error,setError]=useState(false);
  const host=useRef<HTMLDivElement>(null);
  const dirty=selected?.id!==initialGame?.id;
@@ -35,7 +38,7 @@ export default function PostGamePicker({initialGame,version}:{initialGame:Game|n
  }
  useEffect(()=>{
   const term=query.trim();
-  if(term.length<2){setGames([]);setLoading(false);setError(false);return;}
+  if(!open)return;
   const controller=new AbortController();
   setGames([]);setLoading(true);setError(false);
   const timer=window.setTimeout(async()=>{
@@ -46,22 +49,25 @@ export default function PostGamePicker({initialGame,version}:{initialGame:Game|n
     if(!controller.signal.aborted)setGames(data.games);
    }catch{if(!controller.signal.aborted)setError(true);}
    finally{if(!controller.signal.aborted)setLoading(false);}
-  },180);
+  },term?180:0);
   return ()=>{window.clearTimeout(timer);controller.abort();};
- },[query]);
+ },[query,open]);
  return <div ref={host} className="grid min-w-0 gap-2">
   {dirty&&<><input type="hidden" name="post_game_id" value={selected?.id??''}/><input type="hidden" name="game_control_version" value={version}/></>}
   {selected&&<div className="flex min-w-0 items-center gap-2 rounded-md border border-border p-2">
    <GameLabel game={selected}/>
    <Button type="button" className="ml-auto shrink-0" variant="ghost" size="icon-xs" aria-label="Otomatik eşleşmeye dön" title="Otomatik eşleşmeye dön" onClick={()=>change(null)}><IconXmarkOutline12/></Button>
   </div>}
-  <Combobox.Root<Game> items={games} value={null} inputValue={query} onInputValueChange={setQuery}
+  <Combobox.Root<Game> items={games} value={null} inputValue={query} onInputValueChange={setQuery} onOpenChange={setOpen}
    filter={null} itemToStringLabel={game=>game.name} onValueChange={game=>{if(game)change(game);}}>
-   <Combobox.Input render={<Input data-admin-field="" autoComplete="off" aria-label="Oyun ara" placeholder="Oyun ara…"/>} maxLength={120}/>
+   <div className="search-field">
+    <IconMagnifierOutline12 data-nucleo="search" strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/>
+    <Combobox.Input render={<Input className="pl-9" data-admin-field="" autoComplete="off" aria-label="Oyun ara" placeholder="Oyun ara…"/>} maxLength={120}/>
+   </div>
    <Combobox.Portal>
     <Combobox.Positioner sideOffset={5} className="z-50">
      <Combobox.Popup data-slot="combobox-popup" className="w-[var(--anchor-width)] max-w-[var(--available-width)] overflow-hidden p-1">
-      <Combobox.Empty className="px-2 py-1 text-xs text-muted-foreground">{error?'Oyunlar aranamadı.':loading?'Oyunlar aranıyor…':query.trim().length<2?'En az iki karakter yaz.':'Oyun bulunamadı.'}</Combobox.Empty>
+      <Combobox.Empty className="px-2 py-1 text-xs text-muted-foreground">{error?'Oyunlar aranamadı.':loading?'Oyunlar aranıyor…':'Oyun bulunamadı.'}</Combobox.Empty>
       <Combobox.List className="max-h-64 overflow-auto">
        {(game:Game)=><Combobox.Item key={game.id} value={game} className="flex min-w-0 cursor-pointer items-center gap-2 rounded-sm p-2 outline-none data-highlighted:bg-accent"><GameLabel game={game}/></Combobox.Item>}
       </Combobox.List>
