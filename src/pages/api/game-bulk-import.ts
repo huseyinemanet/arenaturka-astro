@@ -5,8 +5,9 @@ import {db} from '../../lib/db.mjs';
 import {writeDatabase} from '../../lib/db-write.mjs';
 import {safeEqual} from '../../lib/core.mjs';
 import {providerAvailable} from '../../lib/games/igdb.mjs';
-import {bulkPublicState,bulkTarget,confirmBulkImport,readBulkImport,startBulkPreview} from '../../lib/games/bulk-import.mjs';
+import {bulkPublicState,bulkTarget,bulkSizes,bulkSources,confirmBulkImport,readBulkImport,startBulkPreview} from '../../lib/games/bulk-import.mjs';
 
+const bulkProviderAvailable=()=>process.env.ARENA_LOCAL_IGDB_BULK_AVAILABLE==='1'||providerAvailable();
 const failure=(error:string,status:number)=>Response.json({error},{status});
 export const GET:APIRoute=({locals,url})=>{
  if(!locals.admin)return failure('Oturum doğrulanamadı.',403);
@@ -22,7 +23,7 @@ export const GET:APIRoute=({locals,url})=>{
  })};
  return Response.json({
   job,...paging,
-  provider:providerAvailable(),worker:!!worker&&Date.now()-Number(worker.heartbeat)<20_000,
+  provider:bulkProviderAvailable(),worker:!!worker&&Date.now()-Number(worker.heartbeat)<20_000,
   authError:!!runtime?.auth_error,nextApiAt:Number(runtime?.next_api_at||0),
  },{headers:{'Cache-Control':'no-store'}});
 };
@@ -33,6 +34,8 @@ export const POST:APIRoute=async({locals,request})=>{
  if(!payload||!['preview','import'].includes(payload.operation))return failure('Geçersiz işlem.',400);
  if(payload.operation==='import'&&(!Array.isArray(payload.ids)||payload.ids.length>bulkTarget||
   payload.ids.some(id=>!Number.isSafeInteger(id)||id<=0)))return failure('Geçersiz oyun seçimi.',400);
+ const source=payload.source??'popular',target=payload.target??bulkTarget;
+ if(payload.operation==='preview'&&(!bulkSources.includes(source)||!bulkSizes.includes(target)))return failure('Geçersiz parti ayarı.',400);
  return writeDatabase(()=>{
   const state=readBulkImport(db);
   if(payload.operation==='import'){
@@ -43,8 +46,8 @@ export const POST:APIRoute=async({locals,request})=>{
   if(state?.status==='previewing'||state?.status==='importing')return failure('Devam eden toplu işlem var.',409);
   const worker=db.prepare('SELECT heartbeat FROM background_worker_state WHERE id=1').get();
   const runtime=db.prepare('SELECT auth_error FROM game_runtime WHERE id=1').get();
-  if(!providerAvailable()||runtime?.auth_error||!worker||Date.now()-Number(worker.heartbeat)>=20_000)
+  if(!bulkProviderAvailable()||runtime?.auth_error||!worker||Date.now()-Number(worker.heartbeat)>=20_000)
    return failure('IGDB bağlantısı ve arka plan worker’ı gerekli.',503);
-  return Response.json({job:bulkPublicState(db,startBulkPreview(db))},{status:202});
+  return Response.json({job:bulkPublicState(db,startBulkPreview(db,{source,target}))},{status:202});
  },{signal:request.signal});
 };

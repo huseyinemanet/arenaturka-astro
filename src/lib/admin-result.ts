@@ -12,6 +12,7 @@ export function actionMessage(data: FormData) {
   case 'close-poll': return 'Anket bitirildi.';
   case 'trash-poll': return 'Anket çöpe taşındı.';
   case 'restore-poll': return 'Anket taslak olarak geri alındı.';
+  case 'delete-game': return 'Oyun katalogdan silindi.';
   case 'delete-poll': return 'Anket kalıcı olarak silindi.';
   case 'trash-page': return 'Sayfa çöpe taşındı.';
   case 'restore-page': return 'Sayfa taslak olarak geri alındı.';

@@ -3,7 +3,7 @@ import {nextAdminSearch,finishAdminSearch,decodeAdminResults} from './admin-sear
 import {nextAI,runAI,withAI,aiAvailable} from './ai-worker.mjs';
 import {nextTranslation,runTranslate,nextPrice,runPrice,translationEnabled} from './enrichment.mjs';
 import {ENGINE_VERSION,ruleDetector,validateDetection,normalize} from './detection.mjs';
-import {atomic,loadArticle,putGame,bumpCatalog} from './repository.mjs';
+import {atomic,loadArticle,putGame,bumpCatalog,isCatalogGameExcluded} from './repository.mjs';
 import {createIGDB,selectExact,decodeGame,exactRows,gameAliases} from './igdb.mjs';
 const DAY=86400000;
 let provider;
@@ -16,7 +16,8 @@ export function scheduleGames(queue,now=Date.now()){
  const runtime=db.prepare('SELECT * FROM game_runtime WHERE id=1').get();
  const due=db.prepare("SELECT 1 FROM game_match_state WHERE status='pending' AND next_at<=? LIMIT 1").get(now);
  const bulk=readBulkImport(db);
- const network=!runtime.auth_error&&runtime.next_api_at<=now&&(process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET)&& (bulk?.status==='previewing'||nextAdminSearch(db,now)||db.prepare("SELECT 1 FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) LIMIT 1").get(now)||db.prepare('SELECT 1 FROM games WHERE next_at<=? LIMIT 1').get(now));
+ const bulkOnly=process.env.ARENA_LOCAL_IGDB_BULK_ONLY==='1';
+ const network=!runtime.auth_error&&runtime.next_api_at<=now&&(process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET)&& (bulk?.status==='previewing'||(!bulkOnly&&(nextAdminSearch(db,now)||db.prepare("SELECT 1 FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) LIMIT 1").get(now)||db.prepare('SELECT 1 FROM games WHERE next_at<=? LIMIT 1').get(now))));
  if(bulk?.status!=='importing'&&!due&&!network&&!(process.env.OPENAI_API_KEY&&nextAI(db,now))&&!(translationEnabled(db)&&process.env.OPENAI_API_KEY&&aiAvailable(db,now)&&nextTranslation(db,now))&&!nextPrice(db,now)&&runtime.backfill_after>=runtime.backfill_max&&(runtime.catalog_epoch===runtime.applied_epoch||(!runtime.catalog_target_epoch&&runtime.catalog_due_at>now))&&runtime.engine===ENGINE_VERSION)return false;
  queue.enqueue('maintenance','game-cycle');return true;
  });
@@ -71,9 +72,10 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  if(await runPrice(job,{queue,now,fetcher:priceFetcher}))return;
  // Network work is one bounded request, outside all transactions and below the lease deadline.
  const api=client||(provider??=createIGDB({onRequest:status=>{const day=new Date().toISOString().slice(0,10);db.prepare('INSERT INTO game_api_usage(day,requests,errors,limited) VALUES(?,1,?,?) ON CONFLICT(day) DO UPDATE SET requests=requests+1,errors=errors+excluded.errors,limited=limited+excluded.limited').run(day,Number(status<200||status>=300),Number(status===429));db.prepare("DELETE FROM game_api_usage WHERE day<date('now','-30 days')").run();}}));
- const refresh=db.prepare('SELECT * FROM games WHERE next_at<=? ORDER BY next_at,id LIMIT 1').get(now);
- const candidate=refresh?.next_at<0?null:db.prepare("SELECT * FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) ORDER BY next_at,id LIMIT 1").get(now);
- const search=nextAdminSearch(db,now);
+ const bulkOnly=process.env.ARENA_LOCAL_IGDB_BULK_ONLY==='1';
+ const refresh=bulkOnly?null:db.prepare('SELECT * FROM games WHERE next_at<=? ORDER BY next_at,id LIMIT 1').get(now);
+ const candidate=bulkOnly||refresh?.next_at<0?null:db.prepare("SELECT * FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) ORDER BY next_at,id LIMIT 1").get(now);
+ const search=bulkOnly?null:nextAdminSearch(db,now);
  const previewBulk=!search&&bulk?.status==='previewing';
  if(api.configured&&!runtime.auth_error&&runtime.next_api_at<=now&&(search||previewBulk||candidate||refresh)){
  // Reserve a persistent global API slot under the current job's lease.
@@ -106,6 +108,11 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  }):[];
 
  return commit(()=>{
+ if(!candidate&&!db.prepare('SELECT 1 FROM games WHERE id=? AND igdb_id=?').get(refresh.id,refresh.igdb_id))return;
+ if(game&&isCatalogGameExcluded(db,game.id)){
+  if(candidate)db.prepare("UPDATE game_candidates SET status='context_rejected',error='',exact_search=0,next_at=? WHERE id=?").run(now+7*DAY,candidate.id);
+  return;
+ }
  if(game&&candidate&&supporting.length&&!supporting.some(a=>db.prepare("SELECT 1 FROM content_versions v JOIN game_match_state s ON s.post_id=v.entity_id JOIN game_candidate_posts cp ON cp.post_id=s.post_id WHERE v.kind='post' AND v.entity_id=? AND v.version=? AND v.deleted=0 AND s.mode='auto' AND s.generation=? AND s.control_version=? AND cp.candidate_id=?").get(a.id,a.version,a.generation,a.controlVersion,candidate.id)))return;
  if(game&&(!candidate||supporting.length)){const id=putGame(db,game,now);if(candidate){db.prepare("UPDATE game_candidates SET status='resolved',exact_search=0,game_id=?,error='',failures=0 WHERE id=?").run(id,candidate.id);db.prepare("UPDATE game_match_state SET generation=generation+1,status='pending',priority=1 WHERE mode='auto' AND post_id IN (SELECT post_id FROM game_candidate_posts WHERE candidate_id=?)").run(candidate.id);}}
  else if(candidate){const matches=exactRows(response,candidate.query);const status=game?'context_rejected':matches.length>1?'ambiguous':matches.length?'context_rejected':'not_found';const days=status==='not_found'?[7,30,90][Math.min(candidate.attempts,2)]:status==='ambiguous'?30:90;const reason=status==='not_found'?'no-exact-result':status==='ambiguous'?'conflicting-provider-records':'context-unverified';db.prepare("UPDATE game_candidates SET status=?,exact_search=0,attempts=attempts+1,next_at=?,error=?,failures=0 WHERE id=?").run(status,now+days*DAY,reason,candidate.id);}

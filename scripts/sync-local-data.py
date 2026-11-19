@@ -106,7 +106,19 @@ def download(directory):
    if process.poll() is None:process.terminate();process.wait(timeout=10)
    process.stdout.close()
 
-def local_environment(directory,root=ROOT):
+def local_igdb_environment(root):
+ path=Path(root)/'data/.local-igdb.env'
+ if not path.exists():return {}
+ if path.is_symlink() or path.stat().st_mode&0o077:raise RuntimeError('Local IGDB configuration must be a private file')
+ result=subprocess.run(['node','--env-file',str(path),'-e',
+  "process.stdout.write(JSON.stringify(Object.fromEntries(['IGDB_CLIENT_ID','IGDB_CLIENT_SECRET'].map(k=>[k,process.env[k]||'']))))"],
+  env={key:value for key,value in os.environ.items() if key=='PATH'},capture_output=True,text=True)
+ if result.returncode:raise RuntimeError('Could not read local IGDB configuration')
+ credentials=json.loads(result.stdout)
+ if not all(credentials.values()):raise RuntimeError('Local IGDB configuration is incomplete')
+ return credentials
+
+def local_environment(directory,root=ROOT,worker=False):
  directory=Path(directory)
  key_file=directory/'.local-preview-key'
  if not key_file.exists():key_file.write_text(secrets.token_hex(32));key_file.chmod(0o600)
@@ -122,6 +134,9 @@ def local_environment(directory,root=ROOT):
  for key in ['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM','GOOGLE_OAUTH_CLIENT_ID','GOOGLE_OAUTH_CLIENT_SECRET','CLOUDINARY_API_KEY','CLOUDINARY_API_SECRET','CLOUDINARY_CLOUD_NAME','OPENAI_API_KEY']:
   env[key]=''
  env.update(ARENA_LOCAL_PREVIEW='1',NODE_ENV='development',DATA_DIR=str(directory),SITE_ENV='staging',PUBLIC_SITE_URL='http://127.0.0.1:4345',SERVER_BACKUPS='off',MEMBER_MAIL_AVAILABLE='0',MEMBER_MAIL_QUEUE_KEY=key_file.read_text().strip(),ARENA_SCHEMA_PREPARED='1',ASTRO_TELEMETRY_DISABLED='1')
+ credentials=local_igdb_environment(root)
+ env.update(IGDB_CLIENT_ID='',IGDB_CLIENT_SECRET='',ARENA_IGDB_AVAILABLE='0',ARENA_LOCAL_IGDB_BULK_AVAILABLE='1' if credentials else '0',ARENA_LOCAL_IGDB_BULK_ONLY='1')
+ if worker:env.update(credentials)
  return env
 
 def prepare_local_copy(directory,previous=None):
@@ -134,6 +149,7 @@ def prepare_local_copy(directory,previous=None):
   tables={row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
   for table in CLEAR_TABLES:
    if table in tables:db.execute('DELETE FROM '+table)
+  db.execute("DELETE FROM settings WHERE key IN ('game_bulk_import','game_bulk_catalog_cursor') OR key GLOB 'game_bulk_candidate:*'")
   # Production passwords and OAuth links are not used for local preview authentication.
   db.execute("UPDATE admins SET password_hash='disabled'")
   db.execute('INSERT INTO admins(username,password_hash) VALUES(?,?)',(PREVIEW_ADMIN,'disabled'))
@@ -182,10 +198,10 @@ def stop_content_worker():
 def start_content_worker(directory):
  stop_content_worker()
  path,state=worker_registry();log=Path(directory)/'content-worker.log'
- with log.open('ab') as output:process=subprocess.Popen(['node','scripts/background-worker.mjs'],cwd=ROOT,env=local_environment(directory),stdout=output,stderr=output,start_new_session=True)
+ with log.open('ab') as output:process=subprocess.Popen(['node','scripts/background-worker.mjs'],cwd=ROOT,env=local_environment(directory,worker=True),stdout=output,stderr=output,start_new_session=True)
  log.chmod(0o600)
  created=subprocess.run(['ps','-p',str(process.pid),'-o','lstart='],text=True,capture_output=True).stdout.strip()
- state.setdefault('processes',[]).append({'pid':process.pid,'startedAt':created,'owned':True,'type':'content-worker','keepRunning':True,'dataDir':str(directory),'reason':'Credential-free local content jobs; no mail worker'})
+ state.setdefault('processes',[]).append({'pid':process.pid,'startedAt':created,'owned':True,'type':'content-worker','keepRunning':True,'dataDir':str(directory),'reason':'Local content jobs; IGDB limited to bulk previews; no mail worker'})
  save_worker_registry(path,state)
  deadline=time.monotonic()+10
  while time.monotonic()<deadline:

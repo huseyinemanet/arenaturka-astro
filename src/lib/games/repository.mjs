@@ -5,6 +5,23 @@ export function bumpCatalog(db,now=Date.now()){
  const start=r.catalog_changed_at||now;
  db.prepare('UPDATE game_runtime SET catalog_epoch=catalog_epoch+1,catalog_changed_at=?,catalog_due_at=? WHERE id=1').run(start,Math.min(now+30000,start+120000));
 }
+const excludedGameKey=id=>'game_catalog_excluded:'+id;
+export const isCatalogGameExcluded=(db,id)=>!!db.prepare('SELECT 1 FROM settings WHERE key=?').get(excludedGameKey(id));
+export function allowCatalogGame(db,id){
+ db.prepare('DELETE FROM settings WHERE key=?').run(excludedGameKey(id));
+}
+export function removeCatalogGame(db,id,igdbId,now=Date.now()){
+ db.prepare("INSERT OR IGNORE INTO settings(key,value) VALUES(?,'1')").run(excludedGameKey(igdbId));
+ db.prepare(`UPDATE game_match_state SET mode=CASE WHEN mode='manual' THEN 'auto' ELSE mode END,
+  status=CASE WHEN mode='hidden' THEN 'hidden' ELSE 'pending' END, reason='',generation=generation+1,
+  control_version=control_version+1,next_at=0
+  WHERE post_id IN (SELECT post_id FROM post_games WHERE game_id=?)`).run(id);
+ db.prepare('DELETE FROM post_games WHERE game_id=?').run(id);
+ db.prepare("UPDATE game_candidates SET game_id=NULL,status='context_rejected',error='',exact_search=0,next_at=? WHERE game_id=?").run(now+7*86400000,id);
+ db.prepare('DELETE FROM settings WHERE key IN (?,?,?)').run('game_profile:'+id,'game_tr:'+id,'game_price:'+id);
+ db.prepare('DELETE FROM games WHERE id=? AND igdb_id=?').run(id,igdbId);
+ bumpCatalog(db,now);
+}
 export function putGame(db,game,now=Date.now()){
  const existing=db.prepare('SELECT id,name,metadata FROM games WHERE igdb_id=?').get(game.id);
  db.prepare(`INSERT INTO games(igdb_id,name,url,cover_id,metadata,updated_at,next_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(igdb_id) DO UPDATE SET name=excluded.name,url=excluded.url,cover_id=excluded.cover_id,metadata=excluded.metadata,updated_at=excluded.updated_at,next_at=excluded.next_at`).run(game.id,game.name,game.url,game.coverId||'',JSON.stringify(game.metadata||{}),now,now+7*86400000);

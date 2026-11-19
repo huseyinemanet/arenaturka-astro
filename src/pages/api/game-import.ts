@@ -4,7 +4,7 @@ import type {APIRoute} from 'astro';
 import {db} from '../../lib/db.mjs';
 import {safeEqual} from '../../lib/core.mjs';
 import {writeDatabase} from '../../lib/db-write.mjs';
-import {putGame} from '../../lib/games/repository.mjs';
+import {putGame,allowCatalogGame} from '../../lib/games/repository.mjs';
 import {localizedGenres} from '../../lib/game-card-presentation';
 import {searchPrefix} from '../../lib/games/admin-search.mjs';
 
@@ -48,6 +48,7 @@ export const POST:APIRoute=async({locals,request})=>{
    const search=readSearch(String(data.get('id')||''),admin.token_hash,now);
    const game=search?.status==='ready'&&search.results?.find(game=>game.id===Number(data.get('game')));
    if(!game)return failure('Oyun bulunamadı. Tekrar ara.',404);
+   allowCatalogGame(db,game.id);
    const id=db.prepare('SELECT id FROM games WHERE igdb_id=?').get(game.id)?.id??putGame(db,game,now);
    return Response.json({location:'/admin/oyunlar?oyun='+id});
   }

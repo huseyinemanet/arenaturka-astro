@@ -4,6 +4,7 @@ import Admin from '../../layouts/Admin.astro';
 import Control from '../../components/controls/Control.astro';
 import AdminGameMatches from '../../components/AdminGameMatches.astro';
 import AdminGameBulkImport from '../../components/AdminGameBulkImport.astro';
+import GameRowActions from '../../components/GameRowActions';
 import AdminGameImport from '../../components/AdminGameImport.astro';
 import AdminAlert from '../../components/AdminAlert';
 import GameBackground from '../../components/AdminGameBackground.astro';
@@ -44,7 +45,8 @@ const sort=sortOptions.find(option=>option.value===search.get('sirala'))??sortOp
 const limit=20;
 const pattern='%'+q.replace(/[\\%_]/g,'\\$&')+'%';
 const catalog=`WITH catalog AS (
- SELECT g.id,g.igdb_id,g.name,g.cover_id,
+ SELECT g.id,g.igdb_id,g.name,g.cover_id,g.updated_at,
+  COALESCE(json_extract(s.value,'$.revision'),'') profile_revision,
   COALESCE(NULLIF(json_extract(s.value,'$.name'),''),g.name) display_name,
   COALESCE(NULLIF(json_extract(s.value,'$.cover'),''),'') custom_cover,
   COALESCE(json_extract(s.value,'$.metadata.genres'),json_extract(g.metadata,'$.genres'),'[]') genres
@@ -55,9 +57,10 @@ const filters=`WHERE (name LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\'
 const params=[pattern,pattern,Number(missingCover)] as const;
 const total=!showCatalog?0:Number(db.prepare(`${catalog} SELECT COUNT(*) total FROM catalog ${filters}`).get(...params)?.total||0);
 const page=adminPage(search.get('sayfa'),total,limit);
-type CatalogGame={id:number;igdb_id:number;display_name:string;cover_id:string;custom_cover:string;genres:string};
+type CatalogGame={id:number;igdb_id:number;display_name:string;cover_id:string;custom_cover:string;genres:string;updated_at:number;profile_revision:string};
 const list:CatalogGame[]=!showCatalog?[]:db.prepare(`${catalog} SELECT * FROM catalog ${filters}
  ORDER BY ${sort.order} LIMIT ? OFFSET ?`).all(...params,limit,(page-1)*limit);
+const publicSlugs=list.length?new Map(publicGames(db).map(game=>[game.id,game.slug])):new Map();
 const catalogCount=selected?0:Number(db.prepare('SELECT COUNT(*) total FROM games').get()?.total||0);
 const pageHref=(number:number)=>adminListUrl(path,search,number,{oyun:null});
 const listHref=pageHref(adminPage(search.get('sayfa'),Number.MAX_SAFE_INTEGER,limit));
@@ -196,6 +199,7 @@ const fieldProps=(name:keyof typeof structured)=>{
     <Control tag="a" href={path+'?yeni=1'} class="button primary"><Icon name="plus" size={18}/> Yeni oyun</Control>
    </div>
   </header>
+  {search.get('silindi')==='1'&&<AdminAlert data-admin-result tone="success" message="Oyun katalogdan silindi."/>}
   <section class:list={['panel',{'game-matches-tabs':matching}]} aria-label={matching?'Oyun yönetimi':'Oyun listesi'}>
    <div class="table-toolbar">
     <nav class="tabs" aria-label="Oyun yönetimi">
@@ -223,6 +227,7 @@ const fieldProps=(name:keyof typeof structured)=>{
       <tbody>{list.map(game=>{
        const editHref=adminListUrl(path,search,page,{oyun:game.id});
        const cover=game.custom_cover||(game.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+game.cover_id+'.jpg':'');
+       const publicSlug=publicSlugs.get(game.id);
        const genres=localizedGenres(JSON.parse(game.genres)||[]).join(' · ');
        return <tr>
         <td><Control tag="a" class="table-title" href={editHref}>
@@ -230,7 +235,8 @@ const fieldProps=(name:keyof typeof structured)=>{
          <span>{game.display_name}<small>{genres||'Tür belirtilmemiş'}</small></span>
         </Control></td>
         <td class="small muted nowrap">#{game.igdb_id}</td>
-        <td><Control tag="a" class="button secondary small" href={editHref} aria-label={game.display_name+' oyununu düzenle'}>Düzenle</Control></td>
+        <td><GameRowActions client:load id={game.id} igdbId={game.igdb_id} updatedAt={game.updated_at} revision={game.profile_revision}
+         name={game.display_name} editHref={editHref} publicHref={publicSlug?'/oyun/'+publicSlug:undefined} csrf={Astro.locals.admin.csrf}/></td>
        </tr>;
       })}</tbody>
      </table>

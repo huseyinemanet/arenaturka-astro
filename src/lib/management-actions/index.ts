@@ -18,6 +18,7 @@ import type {ManagementActionInput} from './types';
 export const managementActions = {
  'inline-edit-post': contentAction,
  'save-game-profile': gamesAction,
+ 'delete-game': gamesAction,
  'save-emoji': emojisAction,
  'delete-emoji': emojisAction,
  'reorder-emojis': emojisAction,

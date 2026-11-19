@@ -51,6 +51,9 @@ export function createIGDB({clientId=process.env.IGDB_CLIENT_ID,clientSecret=pro
   popularGames(offset){
    return query('popularity_primitives',`fields game_id; where popularity_type = 4; sort value desc; limit 100; offset ${offset};`);
   },
+  catalogGames(after){
+   return query('games',`fields ${IGDB_FIELDS},themes.id,keywords.name; where id > ${after} & themes != (42) & version_parent = null & first_release_date > 0; sort id asc; limit 25;`);
+  },
   bulkGameDetails(ids){
    return query('games',`fields ${IGDB_FIELDS},themes.id,keywords.name; where id = (${ids.join(',')}) & themes != (42); limit 25;`);
   },

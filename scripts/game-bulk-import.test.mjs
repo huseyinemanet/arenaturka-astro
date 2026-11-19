@@ -36,6 +36,11 @@ test('Top 500 preview and queued import enforce eligibility, preserve existing g
     if(throttle){throttle=false;return new Response(null,{status:429,headers:{'Retry-After':'2'}});}
     return Response.json(rank.slice(offset,offset+100).map(game_id=>({game_id})));
    }
+   const cursor=options.body.match(/where id > (\d+)/);
+   if(cursor){
+    assert.match(options.body,/sort id asc; limit 25/);
+    return Response.json(Array.from({length:25},(_,index)=>row(Number(cursor[1])+index+1)));
+   }
    assert.match(options.body,/themes != \(42\)/);
    const ids=options.body.match(/where id = \(([\d,]+)\)/)[1].split(',').map(Number);
    assert(ids.length<=25);
@@ -88,6 +93,22 @@ test('Top 500 preview and queued import enforce eligibility, preserve existing g
   assert.equal(done.skipped,1);
   assert.equal(one('SELECT name FROM games WHERE igdb_id=4').name,'Existing edit');
   assert.equal(one('SELECT COUNT(*) n FROM games WHERE igdb_id IN (2,3,5,6)').n,0);
+  assert.equal((await send({operation:'preview',source:'catalog',target:75})).status,400);
+  assert.equal((await send({operation:'preview',source:'catalog',target:100})).status,202);
+  for(let step=0;readBulkImport(db).status==='previewing'&&step<35;step++)await cycle();
+  const {job:catalog}=await read();
+  assert.equal(catalog.status,'ready');
+  assert.equal(catalog.source,'catalog');
+  assert.equal(catalog.eligible,100);
+  assert.equal(catalog.candidates.find(game=>!game.review).id,6);
+  const cursor=readBulkImport(db).cursor;
+  assert.equal(catalog.candidates.at(-1).id,cursor);
+  assert.equal((await send({operation:'import',id:catalog.id,ids:[6]})).status,202);
+  await cycle();
+  assert.equal((await send({operation:'preview',source:'catalog',target:250})).status,202);
+  assert.equal(readBulkImport(db).cursor,cursor);
+  await cycle();
+  assert.equal(readBulkImport(db).cursor,cursor+25);
  }finally{
   db.close();
   rmSync(directory,{recursive:true,force:true});

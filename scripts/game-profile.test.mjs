@@ -157,4 +157,27 @@ test('admin can search IGDB through the worker and import a selected result once
  assert.equal(JSON.parse(stored.metadata).summary,'Provider summary');
  assert.equal(stored.cover_id,'fixturecover');
 });
+test('catalog deletion rejects stale requests and removes game links without deleting the article',async()=>{
+ const id=91,igdbId=901,postId=92;
+ game(id,igdbId,'Removal fixture',[]);
+ post(postId,'Removal fixture article');
+ link(postId,id);
+ run("INSERT INTO settings(key,value) VALUES(?,?)",profileKey(id),JSON.stringify({revision:'current'}));
+ run("INSERT INTO game_candidates(query,normalized,status,game_id) VALUES('Removal fixture','removal fixture','resolved',?)",id);
+ const request=(revision,csrf='ok')=>manage({
+  request:new Request(origin+'/api/manage',{method:'POST',body:form({
+   action:'delete-game',csrf,game_id:id,igdb_id:igdbId,updated_at:0,profile_revision:revision,
+  })}),
+  locals:{admin:{csrf:'ok',username:'a'}},redirect:(path,status)=>new Response(null,{status,headers:{Location:path}}),
+ });
+ assert.equal((await request('current','wrong')).status,403);
+ assert.equal((await request('stale')).status,409);
+ assert.equal((await request('current')).headers.get('Location'),'/admin/oyunlar?silindi=1');
+ assert.equal(one('SELECT id FROM games WHERE id=?',id),undefined);
+ assert.equal(one('SELECT id FROM posts WHERE id=?',postId).id,postId);
+ assert.equal(one('SELECT mode FROM game_match_state WHERE post_id=?',postId).mode,'auto');
+ assert.equal(one('SELECT game_id FROM game_candidates WHERE normalized=?','removal fixture').game_id,null);
+ assert.equal(one('SELECT value FROM settings WHERE key=?','game_catalog_excluded:'+igdbId).value,'1');
+ assert.equal(one('SELECT value FROM settings WHERE key=?',profileKey(id)),undefined);
+});
 test.after(()=>rmSync(dir,{recursive:true,force:true}));

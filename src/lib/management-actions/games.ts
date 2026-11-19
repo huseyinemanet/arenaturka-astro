@@ -3,14 +3,30 @@ import {run,one,db} from '../db.mjs';
 import {writeDatabase} from '../db-write.mjs';
 import {validCover} from '../asset-identity.mjs';
 import {profileKey,gameBySlug,readProfileRecord} from '../games/profiles.mjs';
+import {removeCatalogGame} from '../games/repository.mjs';
 import {storeLinks} from '../game-card-presentation';
 import {editorialFields,metadataFields,priceField,parseProfileFields} from '../games/profile-fields.mjs';
 import type {ManagementActionInput} from './types';
 
 // Store editorial overrides independently of the provider refresh worker.
 export async function gamesAction({form,action,redirect,request}:ManagementActionInput):Promise<Response | undefined>{
- if(action!=='save-game-profile')return undefined;
+ if(action!=='save-game-profile'&&action!=='delete-game')return undefined;
  const id=Number(form.get('game_id'));
+ if(action==='delete-game'){
+  const igdbId=Number(form.get('igdb_id')),updatedAt=Number(form.get('updated_at'));
+  if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(igdbId)||igdbId<1||
+   !form.has('updated_at')||!Number.isSafeInteger(updatedAt)||!form.has('profile_revision'))return new Response('Geçersiz oyun kaydı.',{status:400});
+  const result=await writeDatabase(()=>{
+   const game=one<{igdb_id:number;updated_at:number}>('SELECT igdb_id,updated_at FROM games WHERE id=?',id);
+   if(!game)return {error:'Oyun bulunamadı.',status:404};
+   if(game.igdb_id!==igdbId||game.updated_at!==updatedAt||
+    String(readProfileRecord(db,id).revision||'')!==String(form.get('profile_revision')))
+    return {error:'Oyun kaydı değişti. Sayfayı yenileyip tekrar dene.',status:409};
+   removeCatalogGame(db,id,igdbId);
+   return {status:303};
+  },{signal:request.signal});
+  return result.error?new Response(result.error,{status:result.status}):redirect('/admin/oyunlar?silindi=1',303);
+ }
  if(!Number.isSafeInteger(id)||id<1||!one('SELECT id FROM games WHERE id=?',id))return new Response('Oyun bulunamadı',{status:404});
  if(form.has('profile_revision')){
   let fields;

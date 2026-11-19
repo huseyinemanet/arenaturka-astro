@@ -1,18 +1,27 @@
 ---
 import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
-import {bulkTarget} from '../lib/games/bulk-import.mjs';
+import {bulkSizes,bulkTarget} from '../lib/games/bulk-import.mjs';
 const {csrf}=Astro.props;
 ---
 <div class="bulk-games" data-bulk-games data-csrf={csrf}>
  <section class="panel" aria-labelledby="bulk-preview-title">
   <div class="bulk-toolbar">
    <div>
-    <h2 class="admin-section-title" id="bulk-preview-title">Popüler oyunlar</h2>
-    <p class="admin-section-description">IGDB’de en çok oynanan oyunlardan {bulkTarget} yeni kayıt hedeflenir.</p>
+    <h2 class="admin-section-title" id="bulk-preview-title">Oyun partisi</h2>
+    <p class="admin-section-description">Katalogda bulunmayan oyunları parti olarak incele ve seçtiklerini ekle.</p>
    </div>
-   <Control tag="button" type="button" class="button secondary" data-ui-variant="outline" data-bulk-preview disabled><Icon name="search" size={16}/> Adayları önizle</Control>
   </div>
+  <form class="filterbar filterbar--filters" data-bulk-form>
+   <Control tag="select" management aria-label="Oyun kaynağı" data-bulk-source>
+    <option value="catalog">IGDB kataloğu</option>
+    <option value="popular">En popüler oyunlar</option>
+   </Control>
+   <Control tag="select" management aria-label="Partideki oyun sayısı" data-bulk-size>
+    {bulkSizes.map(size=><option value={size} selected={size===bulkTarget}>{size} oyun</option>)}
+   </Control>
+   <Control tag="button" type="submit" class="button secondary" data-ui-variant="outline" data-bulk-preview disabled><Icon name="search" size={16}/> Adayları önizle</Control>
+  </form>
   <p class="bulk-status small muted" role="status" data-bulk-status>Aktarım durumu yükleniyor…</p>
   <progress class="bulk-progress" data-bulk-progress aria-label="Toplu işlem ilerlemesi" hidden></progress>
  </section>
@@ -60,7 +69,7 @@ const {csrf}=Astro.props;
  .bulk-games{display:grid;gap:var(--admin-space);min-width:0}
  .bulk-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:var(--admin-card-padding);margin:0}
  .bulk-toolbar h2,.bulk-toolbar p{margin:0}
- .bulk-status{padding:0 var(--admin-card-padding);margin:0 0 var(--admin-card-padding)}
+ .bulk-status{padding:0 var(--admin-card-padding);margin:var(--admin-card-padding) 0}
  .bulk-progress{display:block;width:calc(100% - var(--admin-card-padding) * 2);margin:0 var(--admin-card-padding) var(--admin-card-padding);accent-color:var(--primary)}
  .bulk-games>.stat-grid,.bulk-games .stat-value{margin:0}
  .bulk-games :global(.admin-list-pagination){margin-top:0}
@@ -77,6 +86,7 @@ const {csrf}=Astro.props;
  if(root){
  const find=<T extends HTMLElement>(key:string)=>root.querySelector<T>('[data-bulk-'+key+']')!;
  const preview=find<HTMLButtonElement>('preview'),submit=find<HTMLButtonElement>('import');
+ const source=find<HTMLSelectElement>('source'),size=find<HTMLSelectElement>('size');
  const all=find<HTMLInputElement>('select-all'),list=find('list'),rows=find('rows');
  const paging=find('pagination');
  const template=find<HTMLTemplateElement>('template'),status=find('status'),progress=find<HTMLProgressElement>('progress');
@@ -239,7 +249,10 @@ const {csrf}=Astro.props;
    poll();
   }
  }
- preview.addEventListener('click',()=>void send({operation:'preview'}));
+ find('form').addEventListener('submit',event=>{
+  event.preventDefault();
+  if(!preview.disabled)void send({operation:'preview',source:source.value,target:Number(size.value)});
+ });
  submit.addEventListener('click',()=>void send({operation:'import',id:job?.id,ids:[...chosen]}));
  void refresh().catch(()=>{showStatus('Aktarım durumu okunamadı. Tekrar deneniyor.');}).finally(poll);
  }
