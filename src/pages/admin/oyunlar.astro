@@ -2,6 +2,7 @@
 import GameDialog from '../../components/AdminGameDialog.astro';
 import Admin from '../../layouts/Admin.astro';
 import Control from '../../components/controls/Control.astro';
+import AdminGameMatches from '../../components/AdminGameMatches.astro';
 import AdminGameImport from '../../components/AdminGameImport.astro';
 import AdminAlert from '../../components/AdminAlert';
 import GameBackground from '../../components/AdminGameBackground.astro';
@@ -28,6 +29,8 @@ const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,100);
 const path='/admin/oyunlar';
 const importing=!selected&&Astro.url.searchParams.get('yeni')==='1';
 const search=Astro.url.searchParams;
+const matching=search.get('sekme')==='eslesmeler';
+const showCatalog=!selected&&!importing&&!matching;
 const missingCover=search.get('kapak')==='yok';
 const sortOptions=[
  {value:'ad-az',label:'Oyun adı (A–Z)',order:'display_name COLLATE NOCASE ASC,id ASC'},
@@ -48,10 +51,10 @@ const catalog=`WITH catalog AS (
 const filters=`WHERE (name LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')
  AND (?=0 OR (cover_id='' AND custom_cover=''))`;
 const params=[pattern,pattern,Number(missingCover)] as const;
-const total=selected?0:Number(db.prepare(`${catalog} SELECT COUNT(*) total FROM catalog ${filters}`).get(...params)?.total||0);
+const total=!showCatalog?0:Number(db.prepare(`${catalog} SELECT COUNT(*) total FROM catalog ${filters}`).get(...params)?.total||0);
 const page=adminPage(search.get('sayfa'),total,limit);
 type CatalogGame={id:number;igdb_id:number;display_name:string;cover_id:string;custom_cover:string;genres:string};
-const list:CatalogGame[]=selected?[]:db.prepare(`${catalog} SELECT * FROM catalog ${filters}
+const list:CatalogGame[]=!showCatalog?[]:db.prepare(`${catalog} SELECT * FROM catalog ${filters}
  ORDER BY ${sort.order} LIMIT ? OFFSET ?`).all(...params,limit,(page-1)*limit);
 const catalogCount=selected?0:Number(db.prepare('SELECT COUNT(*) total FROM games').get()?.total||0);
 const pageHref=(number:number)=>adminListUrl(path,search,number,{oyun:null});
@@ -182,52 +185,55 @@ const fieldProps=(name:keyof typeof structured)=>{
    <div><h1>Oyunlar</h1><p class="muted">Oyun profillerini ve vitrinde görünen bilgileri yönet.</p></div>
    <Control tag="a" href={path+'?yeni=1'} class="button primary"><Icon name="plus" size={18}/> Yeni oyun</Control>
   </header>
-  <section class="panel" aria-label="Oyun listesi">
+  <section class:list={['panel',{'game-matches-tabs':matching}]} aria-label={matching?'Oyun yönetimi':'Oyun listesi'}>
    <div class="table-toolbar">
     <nav class="tabs" aria-label="Oyun yönetimi">
-     <Control tag="a" parentClass="tabs" href={path} class="tab selected" aria-current="page">
+     <Control tag="a" parentClass="tabs" href={path} class:list={['tab',{selected:!matching}]} aria-current={matching?undefined:'page'}>
       Tüm oyunlar <span class="admin-badge admin-count">{catalogCount.toLocaleString('tr-TR')}</span>
      </Control>
-     <Control tag="a" parentClass="tabs" href="/admin/oyun-kartlari" class="tab">Haber eşleşmeleri</Control>
+     <Control tag="a" parentClass="tabs" href={path+'?sekme=eslesmeler'} class:list={['tab',{selected:matching}]} aria-current={matching?'page':undefined}>Haber eşleşmeleri</Control>
     </nav>
    </div>
-   <form class="filterbar filterbar--filters game-catalog-filters" method="get" role="search" aria-label="Oyunları filtrele">
-    <Control tag="select" management name="sirala" aria-label="Oyunları sırala">
-     {sortOptions.map(option=><option value={option.value} selected={option.value===sort.value}>{option.label}</option>)}
-    </Control>
-    <AdminSearchField value={q} label="Oyunlarda ara" placeholder="Oyun adı ara..."/>
-    <Control tag="select" management name="kapak" aria-label="Kapak görseli">
-     <option value="">Tüm kapaklar</option>
-     <option value="yok" selected={missingCover}>Kapaksız oyunlar</option>
-    </Control>
-    <Control tag="button" parentClass="filterbar filterbar--filters" type="submit" class="button secondary">Filtrele</Control>
-   </form>
-   {list.length?<div class="table-scroll">
-    <table class="admin-table posts-table">
-     <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">IGDB ID</th><th scope="col"><span class="sr-only">İşlem</span></th></tr></thead>
-     <tbody>{list.map(game=>{
-      const editHref=adminListUrl(path,search,page,{oyun:game.id});
-      const cover=game.custom_cover||(game.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+game.cover_id+'.jpg':'');
-      const genres=localizedGenres(JSON.parse(game.genres)||[]).join(' · ');
-      return <tr>
-       <td><Control tag="a" class="table-title" href={editHref}>
-        {cover?<Control tag="img" src={cover} width="55" height="43" decoding="async" loading="lazy" alt=""/>:<span class="image-placeholder"><Icon name="gamepad" size={19}/></span>}
-        <span>{game.display_name}<small>{genres||'Tür belirtilmemiş'}</small></span>
-       </Control></td>
-       <td class="small muted nowrap">#{game.igdb_id}</td>
-       <td><Control tag="a" class="button secondary small" href={editHref} aria-label={game.display_name+' oyununu düzenle'}>Düzenle</Control></td>
-      </tr>;
-     })}</tbody>
-    </table>
-   </div>:<AdminEmpty title={q||missingCover?'Sonuç bulunamadı':'Henüz oyun yok'}
-     description={q||missingCover?'Başka bir oyun adı veya kapak filtresi dene.':'Haber eşleşmelerinden gelen oyunlar burada görünür.'}
-     href={q||missingCover?path:undefined}/>}
+   {!matching&&<>
+    <form class="filterbar filterbar--filters game-catalog-filters" method="get" role="search" aria-label="Oyunları filtrele">
+     <Control tag="select" management name="sirala" aria-label="Oyunları sırala">
+      {sortOptions.map(option=><option value={option.value} selected={option.value===sort.value}>{option.label}</option>)}
+     </Control>
+     <AdminSearchField value={q} label="Oyunlarda ara" placeholder="Oyun adı ara..."/>
+     <Control tag="select" management name="kapak" aria-label="Kapak görseli">
+      <option value="">Tüm kapaklar</option>
+      <option value="yok" selected={missingCover}>Kapaksız oyunlar</option>
+     </Control>
+     <Control tag="button" parentClass="filterbar filterbar--filters" type="submit" class="button secondary">Filtrele</Control>
+    </form>
+    {list.length?<div class="table-scroll">
+     <table class="admin-table posts-table">
+      <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">IGDB ID</th><th scope="col"><span class="sr-only">İşlem</span></th></tr></thead>
+      <tbody>{list.map(game=>{
+       const editHref=adminListUrl(path,search,page,{oyun:game.id});
+       const cover=game.custom_cover||(game.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+game.cover_id+'.jpg':'');
+       const genres=localizedGenres(JSON.parse(game.genres)||[]).join(' · ');
+       return <tr>
+        <td><Control tag="a" class="table-title" href={editHref}>
+         {cover?<Control tag="img" src={cover} width="55" height="43" decoding="async" loading="lazy" alt=""/>:<span class="image-placeholder"><Icon name="gamepad" size={19}/></span>}
+         <span>{game.display_name}<small>{genres||'Tür belirtilmemiş'}</small></span>
+        </Control></td>
+        <td class="small muted nowrap">#{game.igdb_id}</td>
+        <td><Control tag="a" class="button secondary small" href={editHref} aria-label={game.display_name+' oyununu düzenle'}>Düzenle</Control></td>
+       </tr>;
+      })}</tbody>
+     </table>
+    </div>:<AdminEmpty title={q||missingCover?'Sonuç bulunamadı':'Henüz oyun yok'}
+      description={q||missingCover?'Başka bir oyun adı veya kapak filtresi dene.':'Haber eşleşmelerinden gelen oyunlar burada görünür.'}
+      href={q||missingCover?path:undefined}/>}
+   </>}
   </section>
-  <AdminPagination total={total} limit={limit} page={page} hrefForPage={pageHref} label="Oyun listesi sayfaları"/>
+  {matching?<AdminGameMatches/>:<AdminPagination total={total} limit={limit} page={page} hrefForPage={pageHref} label="Oyun listesi sayfaları"/>}
  </>}
 </Admin>
 
 <style>
+ .game-matches-tabs{margin-bottom:12px}
  @media(min-width:1100.01px){
   :global(.admin-surface) .game-catalog-filters{grid-template-columns:minmax(0,180px) minmax(0,1fr) minmax(0,180px) auto}
  }

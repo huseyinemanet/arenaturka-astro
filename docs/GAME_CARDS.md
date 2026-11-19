@@ -26,7 +26,7 @@ The integration uses `game_type`, `age_ratings.organization` and `age_ratings.ra
 
 ## Management and presentation
 
-Site Health links to `/admin/oyun-kartlari`; each saved article editor links to its assignment and displays the current status/reason. Administrators can pin a game, hide the card, return to automatic matching, add verified aliases, inspect counters, retry discovery and independently control visibility. Forms use CSRF, same-origin middleware, captured versions and shared database admission with post-wait administrator reauthorization.
+Site Health links to `/admin/oyunlar?sekme=eslesmeler`; each saved article editor links to its assignment and displays the current status/reason. Administrators can pin a game, hide the card, return to automatic matching, add verified aliases, inspect counters, retry discovery and independently control visibility. Forms use CSRF, same-origin middleware, captured versions and shared database admission with post-wait administrator reauthorization.
 
 The catalog select currently displays at most 1,000 games. The status list shows 30 recent articles; a known article can always be opened by ID. A searchable/paginated catalog is a future improvement if that scale is reached.
 
@@ -117,7 +117,7 @@ operational investigation, not a blind retry. These are local estimates, not
 provider invoice totals; taxes, price changes and unrelated API usage are outside
 this ledger. No caching discount is assumed.
 
-Administrator/CSRF/version-protected modes in `/admin/oyun-kartlari`:
+Administrator/CSRF/version-protected modes in `/admin/oyunlar?sekme=eslesmeler`:
 - Off: no new paid work (existing cached evidence remains usable).
 - Pilot: cumulative $1 plus monthly $5 caps.
 - Monthly: pilot completed, monthly $5 cap only (UTC calendar month).

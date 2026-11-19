@@ -35,7 +35,7 @@ try{
  assert.equal((await postForm({operation:'visibility',csrf:'bad'})).status,403);
  assert.equal((await postForm({operation:'visibility'},{origin:'https://foreign.example'})).status,403);
  let html=await (await request('/game-card-local-preview')).text();assert(!html.includes('class="article-game-card"'));
- const preview=await request('/admin/oyun-kartlari?post='+postId,{headers});assert.equal(preview.status,200);assert((await preview.text()).includes('class="article-game-card"'));
+ const preview=await request('/admin/oyunlar?sekme=eslesmeler&post='+postId,{headers});assert.equal(preview.status,200);assert((await preview.text()).includes('class="article-game-card"'));
  let version=one('SELECT control_version FROM game_runtime').control_version;
  assert.equal((await postForm({operation:'visibility',visible:'1',controlVersion:String(version)})).status,303);
  assert.equal((await postForm({operation:'visibility',visible:'0',controlVersion:String(version)})).status,409);

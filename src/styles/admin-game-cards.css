@@ -6,7 +6,6 @@
   min-width: 0;
   padding-bottom: 24px;
 }
-.gc-workspace .page-heading { margin-bottom: 0; }
 .gc-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
 .gc-metrics .stat-value { margin: 10px 0 6px; font-variant-numeric: tabular-nums; }
 .gc-navigation { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; border-bottom: 1px solid var(--admin-card-border); }

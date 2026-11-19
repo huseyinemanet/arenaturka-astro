@@ -20,5 +20,5 @@ export const POST:APIRoute=async({locals,request,redirect})=>{
  db.prepare('UPDATE game_runtime SET control_version=control_version+1 WHERE id=1').run();
  }),{signal:request.signal});
  }catch(error){if(error.status)return new Response(error.message,{status:error.status});throw error;}
- return redirect(op==='assignment'?'/admin/oyun-kartlari?post='+postId:'/admin/oyun-kartlari',303);
+ return redirect(op==='assignment'?'/admin/oyunlar?sekme=eslesmeler&post='+postId:'/admin/oyunlar?sekme=eslesmeler&view=settings',303);
 };
