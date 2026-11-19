@@ -144,8 +144,8 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
    const rect=cover.getBoundingClientRect();
    const x=(event.clientX-rect.left)/rect.width-.5;
    const y=(event.clientY-rect.top)/rect.height-.5;
-   cover.style.setProperty('--gp-tilt-x',`${-y*6}deg`);
-   cover.style.setProperty('--gp-tilt-y',`${x*6}deg`);
+   cover.style.setProperty('--gp-tilt-x',`${-y*9}deg`);
+   cover.style.setProperty('--gp-tilt-y',`${x*9}deg`);
    cover.style.setProperty('--gp-shine-position',`${50+x*62+y*38}%`);
    cover.setAttribute('data-tilting','');
   },{passive:true});
