@@ -11,6 +11,10 @@
  .gp-cover[data-tilting] .gp-cover-art::after{opacity:1}
 }
 .gp-hero-backdrop{position:absolute;inset:0;z-index:-1;width:100%;height:100%;object-fit:cover;object-position:center 35%;opacity:.30;filter:blur(1px);transform:scale(1.02);mask-image:linear-gradient(#000,transparent);pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none}
+@media(prefers-reduced-motion:no-preference){
+ .gp-hero-backdrop--loaded{animation:gp-backdrop-fade-in 650ms ease-out both}
+}
+@keyframes gp-backdrop-fade-in{from{opacity:0}}
 .gp-cover{aspect-ratio:3/4;display:grid;place-items:center;user-select:none;-webkit-user-select:none}
 .gp-cover-art,.gp-cover:not([data-game-tilt]){border-radius:8px;box-shadow:0 1px 2px rgba(0,0,0,.12),0 12px 28px -8px rgba(0,0,0,.28)}
 .gp-cover:not([data-game-tilt]){background:#ececec}
