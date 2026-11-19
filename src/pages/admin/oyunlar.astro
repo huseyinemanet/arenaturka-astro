@@ -1,6 +1,10 @@
 ---
 import Admin from '../../layouts/Admin.astro';
 import Control from '../../components/controls/Control.astro';
+import AdminEmpty from '../../components/AdminEmpty.astro';
+import AdminPagination from '../../components/AdminPagination.astro';
+import AdminSearchField from '../../components/AdminSearchField.astro';
+import {adminListUrl,adminPage} from '../../lib/admin-pagination.mjs';
 import Icon from '../../components/Icon.astro';
 import {db} from '../../lib/db.mjs';
 import {publicGames,readProfile,readProfileRecord} from '../../lib/games/profiles.mjs';
@@ -12,15 +16,28 @@ const record=selected?readProfileRecord(db,selected.id):null;
 const source=selected?JSON.parse(selected.metadata||'{}'):{};
 const preview=selected?publicGames(db).find(game=>game.id===selected.id):null;
 const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,100);
-const requestedPage=Number(Astro.url.searchParams.get('sayfa'));
-const page=Number.isSafeInteger(requestedPage)&&requestedPage>0?Math.min(requestedPage,100000):1;
-const limit=40;
+const path='/admin/oyunlar';
+const search=Astro.url.searchParams;
+const missingCover=search.get('kapak')==='yok';
+const limit=20;
 const pattern='%'+q.replace(/[\\%_]/g,'\\$&')+'%';
-const list=selected?[]:db.prepare(`SELECT g.id,g.name,json_extract(s.value,'$.name') editorial_name
+const catalog=`WITH catalog AS (
+ SELECT g.id,g.igdb_id,g.name,g.cover_id,
+  COALESCE(NULLIF(json_extract(s.value,'$.name'),''),g.name) display_name,
+  COALESCE(NULLIF(json_extract(s.value,'$.cover'),''),'') custom_cover
  FROM games g LEFT JOIN settings s ON s.key='game_profile:'||g.id
- WHERE g.name LIKE ? ESCAPE '\\' OR json_extract(s.value,'$.name') LIKE ? ESCAPE '\\'
- ORDER BY g.name,g.id LIMIT ? OFFSET ?`).all(pattern,pattern,limit+1,(page-1)*limit);
-const pageHref=(number:number)=>'/admin/oyunlar?'+new URLSearchParams({q,sayfa:String(number)});
+)`;
+const filters=`WHERE (name LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')
+ AND (?=0 OR (cover_id='' AND custom_cover=''))`;
+const params=[pattern,pattern,Number(missingCover)] as const;
+const total=selected?0:Number(db.prepare(`${catalog} SELECT COUNT(*) total FROM catalog ${filters}`).get(...params)?.total||0);
+const page=adminPage(search.get('sayfa'),total,limit);
+type CatalogGame={id:number;igdb_id:number;display_name:string;cover_id:string;custom_cover:string};
+const list:CatalogGame[]=selected?[]:db.prepare(`${catalog} SELECT * FROM catalog ${filters}
+ ORDER BY display_name COLLATE NOCASE,id LIMIT ? OFFSET ?`).all(...params,limit,(page-1)*limit);
+const catalogCount=selected?0:Number(db.prepare('SELECT COUNT(*) total FROM games').get()?.total||0);
+const pageHref=(number:number)=>adminListUrl(path,search,number,{oyun:null});
+const listHref=pageHref(adminPage(search.get('sayfa'),Number.MAX_SAFE_INTEGER,limit));
 const sections=[
  {title:'Profil ve görseller',fields:{...editorialFields,price:priceField},values:record,defaults:{name:selected?.name,summary:source.summary,storyline:source.storyline,price:selected?readProfile(db,selected.id).price:null}},
  {title:'Künye, puanlar ve medya',fields:metadataFields,values:record?.metadata,defaults:source},
@@ -28,8 +45,8 @@ const sections=[
 ---
 <Admin title="Oyunlar" active="games">
  <header class="page-heading">
-  <div><h1>{selected?(record?.name||selected.name):'Oyunlar'}</h1><p>Oyun profillerini ve vitrinde görünen bilgileri yönet.</p></div>
-  <Control tag="a" href={selected?'/admin/oyunlar':'/admin/oyun-kartlari'} class="button secondary">{selected?'Oyunlara dön':'Haber eşleşmeleri'}</Control>
+  <div><h1>{selected?(record?.name||selected.name):'Oyunlar'}</h1><p class="muted">Oyun profillerini ve vitrinde görünen bilgileri yönet.</p></div>
+  {selected&&<Control tag="a" href={listHref} class="button secondary">Oyunlara dön</Control>}
  </header>
  {selected?<>
   {Astro.url.searchParams.has('kaydedildi')&&<p role="status">Oyun profili kaydedildi.</p>}
@@ -59,17 +76,46 @@ const sections=[
     {preview&&<Control tag="a" href={'/oyun/'+preview.slug} class="button secondary">Oyun sayfasını aç</Control>}
    </div>
   </form>
- </>:<section class="panel">
-  <form method="get" role="search" aria-label="Oyunlarda ara" class="filterbar filterbar--search">
-   <input name="q" type="search" value={q} placeholder="Oyun adı ara…" aria-label="Oyun adı"/>
-   <Control tag="button" type="submit" class="button secondary">Ara</Control>
-  </form>
-  {list.length?<ul class="game-admin-list">{list.slice(0,limit).map(game=><li><a href={'/admin/oyunlar?oyun='+game.id}><span>{game.editorial_name||game.name}</span><Icon name="chevron" size={16}/></a></li>)}</ul>:<p class="game-admin-empty">Oyun bulunamadı.</p>}
-  {(page>1||list.length>limit)&&<nav class="game-editor-actions game-admin-empty" aria-label="Oyun listesi sayfaları">
-   {page>1&&<Control tag="a" href={pageHref(page-1)} class="button secondary">Önceki</Control>}
-   {list.length>limit&&<Control tag="a" href={pageHref(page+1)} class="button secondary">Sonraki</Control>}
-  </nav>}
- </section>}
+ </>:<>
+  <section class="panel" aria-label="Oyun listesi">
+   <div class="table-toolbar">
+    <nav class="tabs" aria-label="Oyun yönetimi">
+     <Control tag="a" parentClass="tabs" href={path} class="tab selected" aria-current="page">
+      Tüm oyunlar <span class="admin-badge admin-count">{catalogCount.toLocaleString('tr-TR')}</span>
+     </Control>
+     <Control tag="a" parentClass="tabs" href="/admin/oyun-kartlari" class="tab">Haber eşleşmeleri</Control>
+    </nav>
+   </div>
+   <form class="filterbar filterbar--filters" method="get" role="search" aria-label="Oyunları filtrele">
+    <AdminSearchField value={q} label="Oyunlarda ara" placeholder="Oyun adı ara..."/>
+    <Control tag="select" management name="kapak" aria-label="Kapak görseli">
+     <option value="">Tüm kapaklar</option>
+     <option value="yok" selected={missingCover}>Kapaksız oyunlar</option>
+    </Control>
+    <Control tag="button" parentClass="filterbar filterbar--filters" type="submit" class="button secondary">Filtrele</Control>
+   </form>
+   {list.length?<div class="table-scroll">
+    <table class="admin-table posts-table">
+     <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">IGDB</th><th scope="col"><span class="sr-only">İşlem</span></th></tr></thead>
+     <tbody>{list.map(game=>{
+      const editHref=adminListUrl(path,search,page,{oyun:game.id});
+      const cover=game.custom_cover||(game.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+game.cover_id+'.jpg':'');
+      return <tr>
+       <td><Control tag="a" class="table-title" href={editHref}>
+        {cover?<Control tag="img" src={cover} width="55" height="43" decoding="async" loading="lazy" alt=""/>:<span class="image-placeholder"><Icon name="gamepad" size={19}/></span>}
+        <span>{game.display_name}<small>#{game.id}</small></span>
+       </Control></td>
+       <td class="small muted nowrap">#{game.igdb_id}</td>
+       <td><Control tag="a" class="button secondary small" href={editHref} aria-label={game.display_name+' oyununu düzenle'}>Düzenle</Control></td>
+      </tr>;
+     })}</tbody>
+    </table>
+   </div>:<AdminEmpty title={q||missingCover?'Sonuç bulunamadı':'Henüz oyun yok'}
+     description={q||missingCover?'Başka bir oyun adı veya kapak filtresi dene.':'Haber eşleşmelerinden gelen oyunlar burada görünür.'}
+     href={q||missingCover?path:undefined}/>}
+  </section>
+  <AdminPagination total={total} limit={limit} page={page} hrefForPage={pageHref} label="Oyun listesi sayfaları"/>
+ </>}
 </Admin>
 
 <style>
@@ -82,8 +128,5 @@ const sections=[
  .game-editor-field input,.game-editor-field textarea{width:100%;min-width:0}
  .game-editor-field.is-wide{grid-column:1/-1}
  .game-editor-actions{display:flex;flex-wrap:wrap;gap:8px}
- .game-admin-list{list-style:none;margin:0;padding:0}
- .game-admin-list a{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border-top:1px solid var(--border);color:inherit}
- .game-admin-empty{padding:16px}
  @media(max-width:640px){.game-editor-fields{grid-template-columns:1fr}}
 </style>
