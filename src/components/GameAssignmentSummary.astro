@@ -18,7 +18,7 @@ const initialGame=state?.mode==='manual'&&state.id?{
 }:null;
 ---
 <section class="panel editor-settings editor-metabox">
- <h2 class="admin-section-title">Oyun kartı</h2>
+ <h2 class="admin-section-title">İlgili oyun</h2>
  <div class="editor-metabox-body">
   <PostGamePicker client:load initialGame={initialGame} version={Number(state?.control_version||1)}/>
   {postId&&!initialGame&&<p class="small muted">{state?.mode==='hidden'?labels.hidden:labels[String(state?.status)]||labels.pending}{state?.status==='matched'&&state.name?' · '+state.name:''}</p>}
