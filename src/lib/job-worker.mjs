@@ -80,7 +80,11 @@ export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=(_job
   const rows=db.prepare('SELECT id,title,content FROM posts WHERE id>? AND id<=? ORDER BY id LIMIT ?').all(c.after,c.maxPost,batchSize);
   if(!rows.length)return commit({done:true,total:job.processed,phase:job.kind==='media'?'Haberlerdeki görsel bilgileri güncellendi':'Arama verileri yenilendi',result:{...job.result,ok:true}});
   const keys=new Set(c.keys||[]);
-  const computed=rows.map(row=>{const content=job.kind==='media'?propagateMediaHtml(row.content,keys,job.payload):row.content;return {...row,next:content,search:searchable(row.title+' '+plain(content))};});
+  const computed=rows.map(row=>{
+   const next=job.kind==='media'?propagateMediaHtml(row.content,keys,job.payload):row.content;
+   const search=job.kind!=='media'||next!==row.content?searchable(row.title+' '+plain(next)):undefined;
+   return {...row,next,search};
+  });
   const changes={checkpoint:{...c},processed:job.processed,result:{...job.result},phase:job.kind==='media'?'Haberler güncelleniyor':'Arama verileri yenileniyor'};
   return commit(changes,()=>{
    for(const row of computed){
@@ -141,10 +145,12 @@ export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=(_job
 }
 
 let lastTransferCleanup=0;
-export async function processWorkerTick(owner,{queue=jobs,batchSize=20,beforeWrite=(_job)=>{}}={}){
+export async function processWorkerTick(owner,{queue=jobs,batchSize,beforeWrite=(_job)=>{}}={}){
  if(Date.now()-lastTransferCleanup>60000){lastTransferCleanup=Date.now();if(queue.db.prepare("SELECT 1 FROM sqlite_master WHERE name='content_transfers'").get())await cleanExpiredTransfers(queue);}
  const job=queue.claim(owner);if(!job)return false;
- try{await runJobChunk(job,{queue,batchSize,beforeWrite});}
+ // Propagation scans the entire library. Larger bounded chunks amortize lease and checkpoint writes.
+ const chunkSize=batchSize??(job.kind==='media'&&job.operation==='propagate'?100:20);
+ try{await runJobChunk(job,{queue,batchSize:chunkSize,beforeWrite});}
  catch(error){
   if(/(?:BUSY|LOCKED)/.test(String(error.code))||/database is locked/i.test(error.message)){queue.release(owner);return false;}
   if(job.operation.startsWith('content-'))queue.db.prepare("UPDATE content_transfers SET status='failed',summary=?,updated_at=?,version=version+1 WHERE id=? AND status NOT IN ('cancelled','expired') AND job_id IN (SELECT id FROM background_jobs WHERE id=? AND owner=? AND status='running' AND lease_until>=?)").run(JSON.stringify({error:error.publicMessage||'Paket işlenemedi. Dosya biçimini ve disk alanını kontrol edin.'}),Date.now(),job.payload.transferId,job.id,job.owner,Date.now());
