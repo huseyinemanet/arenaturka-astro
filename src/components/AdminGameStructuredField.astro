@@ -8,7 +8,7 @@ const labelId='game-structured-'+name;
 const entries=rows.length?rows:[columns.map(()=>'')];
 ---
 <div role="group" aria-labelledby={labelId} class="grid min-w-0 gap-2" data-structured-field data-single={single?'1':'0'} data-images={images?'1':'0'}>
- <div id={labelId} class="admin-field-label">{label}</div>
+ <div id={labelId} class="admin-field-label font-medium">{label}</div>
  <input type="hidden" name={name} value={serialized} data-structured-value/>
  <Control tag="select" management aria-label={label+' kaynağı'} data-structured-mode>
   <option value="source" selected={mode==='source'}>Kaynak veriyi kullan</option>
