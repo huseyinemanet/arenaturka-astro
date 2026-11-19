@@ -7,7 +7,7 @@ import GameBackground from '../../components/AdminGameBackground.astro';
 import StructuredField from '../../components/AdminGameStructuredField.astro';
 import {profileBackgrounds} from '../../lib/games/profile-images.mjs';
 import {igdbImage} from '../../lib/game-profile-presentation';
-import {storeLinks} from '../../lib/game-card-presentation';
+import {localizedGenres,storeLinks} from '../../lib/game-card-presentation';
 import GameField from '../../components/AdminGameProfileField.astro';
 import AdminEmpty from '../../components/AdminEmpty.astro';
 import AdminPagination from '../../components/AdminPagination.astro';
@@ -33,7 +33,8 @@ const pattern='%'+q.replace(/[\\%_]/g,'\\$&')+'%';
 const catalog=`WITH catalog AS (
  SELECT g.id,g.igdb_id,g.name,g.cover_id,
   COALESCE(NULLIF(json_extract(s.value,'$.name'),''),g.name) display_name,
-  COALESCE(NULLIF(json_extract(s.value,'$.cover'),''),'') custom_cover
+  COALESCE(NULLIF(json_extract(s.value,'$.cover'),''),'') custom_cover,
+  COALESCE(json_extract(s.value,'$.metadata.genres'),json_extract(g.metadata,'$.genres'),'[]') genres
  FROM games g LEFT JOIN settings s ON s.key='game_profile:'||g.id
 )`;
 const filters=`WHERE (name LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\')
@@ -41,7 +42,7 @@ const filters=`WHERE (name LIKE ? ESCAPE '\\' OR display_name LIKE ? ESCAPE '\\'
 const params=[pattern,pattern,Number(missingCover)] as const;
 const total=selected?0:Number(db.prepare(`${catalog} SELECT COUNT(*) total FROM catalog ${filters}`).get(...params)?.total||0);
 const page=adminPage(search.get('sayfa'),total,limit);
-type CatalogGame={id:number;igdb_id:number;display_name:string;cover_id:string;custom_cover:string};
+type CatalogGame={id:number;igdb_id:number;display_name:string;cover_id:string;custom_cover:string;genres:string};
 const list:CatalogGame[]=selected?[]:db.prepare(`${catalog} SELECT * FROM catalog ${filters}
  ORDER BY display_name COLLATE NOCASE,id LIMIT ? OFFSET ?`).all(...params,limit,(page-1)*limit);
 const catalogCount=selected?0:Number(db.prepare('SELECT COUNT(*) total FROM games').get()?.total||0);
@@ -191,10 +192,11 @@ const fieldProps=(name:keyof typeof structured)=>{
      <tbody>{list.map(game=>{
       const editHref=adminListUrl(path,search,page,{oyun:game.id});
       const cover=game.custom_cover||(game.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+game.cover_id+'.jpg':'');
+      const genres=localizedGenres(JSON.parse(game.genres)||[]).join(' · ');
       return <tr>
        <td><Control tag="a" class="table-title" href={editHref}>
         {cover?<Control tag="img" src={cover} width="55" height="43" decoding="async" loading="lazy" alt=""/>:<span class="image-placeholder"><Icon name="gamepad" size={19}/></span>}
-        <span>{game.display_name}<small>#{game.id}</small></span>
+        <span>{game.display_name}<small>{genres||'Tür belirtilmemiş'}</small></span>
        </Control></td>
        <td class="small muted nowrap">#{game.igdb_id}</td>
        <td><Control tag="a" class="button secondary small" href={editHref} aria-label={game.display_name+' oyununu düzenle'}>Düzenle</Control></td>
