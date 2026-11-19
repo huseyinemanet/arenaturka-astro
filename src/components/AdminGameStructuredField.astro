@@ -4,10 +4,11 @@ import Icon from './Icon.astro';
 interface Column {label:string;placeholder:string;type?:string;min?:number;max?:number}
 interface Props {name:string;label:string;serialized:string;mode:string;rows:string[][];columns:Column[];single?:boolean;images?:boolean}
 const {name,label,serialized,mode,rows,columns,single=false,images=false}=Astro.props;
+const labelId='game-structured-'+name;
 const entries=rows.length?rows:[columns.map(()=>'')];
 ---
-<fieldset class="grid min-w-0 gap-2" data-structured-field data-single={single?'1':'0'} data-images={images?'1':'0'}>
- <legend class="admin-field-label">{label}</legend>
+<div role="group" aria-labelledby={labelId} class="grid min-w-0 gap-2" data-structured-field data-single={single?'1':'0'} data-images={images?'1':'0'}>
+ <div id={labelId} class="admin-field-label">{label}</div>
  <input type="hidden" name={name} value={serialized} data-structured-value/>
  <Control tag="select" management aria-label={label+' kaynağı'} data-structured-mode>
   <option value="source" selected={mode==='source'}>Kaynak veriyi kullan</option>
@@ -28,10 +29,10 @@ const entries=rows.length?rows:[columns.map(()=>'')];
   })}
  </div>
  {!single&&<Control tag="button" type="button" class="button secondary justify-self-start" data-add-row hidden={mode!=='manual'}><Icon name="plus" size={15}/> Ekle</Control>}
-</fieldset>
+</div>
 
 <script>
-for(const field of document.querySelectorAll<HTMLFieldSetElement>('[data-structured-field]')){
+for(const field of document.querySelectorAll<HTMLElement>('[data-structured-field]')){
  const mode=field.querySelector<HTMLSelectElement>('[data-structured-mode]')!;
  const input=field.querySelector<HTMLInputElement>('[data-structured-value]')!;
  const rows=field.querySelector<HTMLElement>('[data-structured-rows]')!;
