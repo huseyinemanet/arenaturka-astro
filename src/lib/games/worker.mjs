@@ -67,9 +67,11 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  else db.prepare('UPDATE game_runtime SET applied_epoch=?,catalog_after=0,catalog_target_epoch=0,catalog_changed_at=CASE WHEN catalog_epoch=? THEN 0 ELSE catalog_changed_at END WHERE id=1').run(target,target);
  });
  }
- if(await runAI(job,{queue,now,client:aiClient}))return;
- if(await runTranslate(job,{queue,now,client:aiClient}))return;
- if(await runPrice(job,{queue,now,fetcher:priceFetcher}))return;
+ if(bulk?.status!=='previewing'){
+  if(await runAI(job,{queue,now,client:aiClient}))return;
+  if(await runTranslate(job,{queue,now,client:aiClient}))return;
+  if(await runPrice(job,{queue,now,fetcher:priceFetcher}))return;
+ }
  // Network work is one bounded request, outside all transactions and below the lease deadline.
  const api=client||(provider??=createIGDB({onRequest:status=>{const day=new Date().toISOString().slice(0,10);db.prepare('INSERT INTO game_api_usage(day,requests,errors,limited) VALUES(?,1,?,?) ON CONFLICT(day) DO UPDATE SET requests=requests+1,errors=errors+excluded.errors,limited=limited+excluded.limited').run(day,Number(status<200||status>=300),Number(status===429));db.prepare("DELETE FROM game_api_usage WHERE day<date('now','-30 days')").run();}}));
  const bulkOnly=process.env.ARENA_LOCAL_IGDB_BULK_ONLY==='1';
