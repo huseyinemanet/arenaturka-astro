@@ -12,7 +12,7 @@ import {profileFacts,releaseTimeline,money,youtubeThumb,igdbImage,type ProfileMe
 interface Props{game:any;profile:{summary:string;note:string;hero:string;storyline:string;translated:{summary:string;storyline:string}|null;price:{free:boolean;final?:number;initial?:number;discount:number;at?:number}|null};posts:any[];similar:any[];saved?:boolean}
 const {game,profile,posts,similar,saved=false}=Astro.props;
 const metadata:ProfileMetadata=game.metadata||{};
-const details=gameDetails(metadata);
+const details=gameDetails(metadata).filter(({label})=>label!=='Tür'&&label!=='Platform');
 const companies=gameCompanies(metadata);
 const stores=storeLinks(metadata.websites);
 const storeLogo: Record<string,string> = {'Steam':'steam','Xbox':'xbox','PlayStation Store':'playstation','Epic Games':'epicgames'};
@@ -30,7 +30,7 @@ const heroMetadata=[
 ];
 const ratings=(metadata.ratings||[]).filter((r:any)=>r.organization==='PEGI'||r.organization==='ESRB');
 const scores=[{label:'Oyuncular',score:metadata.userScore},{label:'Eleştirmen',score:metadata.criticScore}].filter(x=>x.score);
-const detailIcons:Record<string,string>={'İlk çıkış':'calendar','Tür':'gamepad','Tema':'tag','Oyun modu':'users','Platform':'laptop','Türkçe desteği':'globe','Yaş sınırı':'shield',"ArenaTurka'da":'news'};
+const detailIcons:Record<string,string>={'İlk çıkış':'calendar','Tema':'tag','Oyun modu':'users','Türkçe desteği':'globe','Yaş sınırı':'shield',"ArenaTurka'da":'news'};
 const facts=profileFacts(metadata),timeline=releaseTimeline(metadata);
 const aboutSummary=profile.summary||profile.translated?.summary||'';
 const storyline=profile.storyline||profile.translated?.storyline||metadata.storyline||'';
@@ -100,7 +100,7 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
   </div>
   <aside class="gp-side" aria-label="Oyun künyesi">
    <section class="gp-card"><h2>Künye</h2>
-    <dl>{details.map((d:any)=><div><Icon name={detailIcons[d.label]||'tag'} size={20}/><div><dt>{d.label}</dt><dd>{d.label==='Tür'||d.label==='Platform'?(d.label==='Tür'?genres:platforms).map((item,index)=><Fragment>{index>0&&' · '}<a href={d.label==='Tür'?searchPath(item):platformHref(item)}>{item}</a></Fragment>):d.value}{d.label==='İlk çıkış'&&timeline.upcoming&&<span class="gp-soon">Yakında</span>}</dd></div></div>)}{ratings.length>0&&<div><Icon name="shield" size={20}/><div><dt>Yaş sınırı</dt><dd>{ratings.map((r:any)=>r.organization+' '+r.rating).join(' · ')}</dd></div></div>}{facts.map((f:any)=><div><Icon name={f.icon} size={20}/><div><dt>{f.label}</dt><dd>{f.label==='Seri'?(metadata.franchises||[]).map((item,index)=><Fragment>{index>0&&' · '}<a href={searchPath(item)}>{item}</a></Fragment>):f.value}</dd></div></div>)}{game.count>0&&<div><Icon name="news" size={20}/><div><dt>ArenaTurka'da</dt><dd><a href="#gp-news">{game.count} haber</a></dd></div></div>}</dl>
+    <dl>{details.map(d=><div><Icon name={detailIcons[d.label]||'tag'} size={20}/><div><dt>{d.label}</dt><dd>{d.value}{d.label==='İlk çıkış'&&timeline.upcoming&&<span class="gp-soon">Yakında</span>}</dd></div></div>)}{ratings.length>0&&<div><Icon name="shield" size={20}/><div><dt>Yaş sınırı</dt><dd>{ratings.map((r:any)=>r.organization+' '+r.rating).join(' · ')}</dd></div></div>}{facts.map((f:any)=><div><Icon name={f.icon} size={20}/><div><dt>{f.label}</dt><dd>{f.label==='Seri'?(metadata.franchises||[]).map((item,index)=><Fragment>{index>0&&' · '}<a href={searchPath(item)}>{item}</a></Fragment>):f.value}</dd></div></div>)}{game.count>0&&<div><Icon name="news" size={20}/><div><dt>ArenaTurka'da</dt><dd><a href="#gp-news">{game.count} haber</a></dd></div></div>}</dl>
    </section>
    {timeline.list.length>0&&<section class="gp-card"><h2>Çıkış tarihleri</h2><ul class="gp-dates">{timeline.list.map(d=>{
     const section=platformSection(d.platform);
