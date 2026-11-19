@@ -1,4 +1,22 @@
+import {useRef} from 'react';
+import {IconRefreshClockwiseOutline12} from 'nucleo-ui-outline-12/components/IconRefreshClockwiseOutline12';
+import {NUCLEO_STROKE_WIDTH} from '../lib/nucleo-manifest.mjs';
 import RowActionGroup from './RowActionGroup';
+import {DropdownMenuItem} from './ui/dropdown-menu';
+
 export default function PollRowActions({id,title,csrf,ended}:{id:number;title:string;csrf:string;ended:boolean}){
- return <div className="flex flex-wrap justify-end gap-2">{ended&&<form action="/api/manage" method="post"><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="id" value={id}/><input type="hidden" name="action" value="reopen-poll"/><button className="button secondary small-button">Yeniden yayınla</button></form>}<RowActionGroup label={'Anket işlemleri: '+title} moreLabel={'Diğer anket işlemleri: '+title} primary={<a href={'/admin/anketler/'+id}>Düzenle</a>} csrf={csrf} deleteAction="trash-poll" deleteLabel="Çöpe taşı" resource={title} fields={{id}}/></div>;
+ const form=useRef<HTMLFormElement>(null),formId=`reopen-poll-${id}`;
+ const reopen=()=>{if(form.current&&!form.current.dataset.adminPending)form.current.requestSubmit();};
+ return <>
+  <RowActionGroup label={'Anket işlemleri: '+title} moreLabel={'Diğer anket işlemleri: '+title}
+   primary={<a href={'/admin/anketler/'+id}>Düzenle</a>}
+   primaryFormId={ended?formId:undefined}
+   menuItems={ended?<DropdownMenuItem onClick={reopen}><IconRefreshClockwiseOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/>Yeniden yayınla</DropdownMenuItem>:undefined}
+   csrf={csrf} deleteAction="trash-poll" deleteLabel="Çöpe taşı" resource={title} fields={{id}}/>
+  {ended&&<form ref={form} id={formId} action="/api/manage" method="post" hidden>
+   <input type="hidden" name="csrf" value={csrf}/>
+   <input type="hidden" name="action" value="reopen-poll"/>
+   <input type="hidden" name="id" value={id}/>
+  </form>}
+ </>;
 }
