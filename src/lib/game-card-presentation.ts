@@ -65,3 +65,5 @@ export function gameCompanies(metadata: GameMetadata) {
   if(developers.length && developers.length===publishers.length && developers.every(x=>publishers.includes(x))) return [{label:'Geliştirici / Yayıncı',value:developers.join(', ')}];
   return [{label:'Geliştirici',value:developers.join(', ')},{label:'Yayıncı',value:publishers.join(', ')}].filter(x=>x.value);
 }
+
+export const storeLogos:Record<string,string>={'Steam':'steam','Xbox':'xbox','PlayStation Store':'playstation','Epic Games':'epicgames'};

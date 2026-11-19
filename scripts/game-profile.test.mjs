@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'arena-game-profile-'));process.env.DATA_DIR=dir;
 const {db,run,one}=await import('../src/lib/db.mjs');
-const {publicGames,gameBySlug,gamePosts,similarGames,readProfile,readProfileRecord,profileKey}=await import('../src/lib/games/profiles.mjs');
+const {publicGames,gameBySlug,gameSlugById,gamePosts,similarGames,readProfile,readProfileRecord,profileKey}=await import('../src/lib/games/profiles.mjs');
 const {trKey}=await import('../src/lib/games/enrichment.mjs');
 const {POST:manage}=await import('../src/pages/api/manage.ts');
 const {POST:requestImages,GET:readImages}=await import('../src/pages/api/game-profile-images.ts');
@@ -22,6 +22,8 @@ test('catalog profiles are public without visible articles and keep unique slugs
  const games=publicGames(db);
  assert.deepEqual(games.map(g=>g.name),['Half Life','Half-Life','Hiç haber yok','Portal']);
  assert.deepEqual(games.map(g=>g.slug).sort(),['half-life','half-life-22','hic-haber-yok','portal']);
+ assert.equal(gameSlugById(db,2),'half-life-22');
+ assert.equal(gameSlugById(db,999),undefined);
  assert.equal(gameBySlug(db,'portal').count,0);
  assert.deepEqual(gamePosts(db,3),[]);
  assert.equal(gameBySlug(db,'half-life').count,2);

@@ -27,7 +27,7 @@
 .gp-hero-meta{display:grid;gap:5px;margin:8px 0 0;font:400 14px/1.5 Inter,Arial,sans-serif}
 .gp-bio+.gp-hero-meta{margin-top:16px}
 .gp-hero-meta>div{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:8px}
-.gp-hero-meta dt{display:flex;align-items:center;gap:6px;color:var(--gp-muted)}
+.gp-hero-meta dt{display:flex;align-items:center;gap:8px;color:var(--gp-muted)}
 .gp-hero-meta dt svg{flex:none}
 .gp-hero-meta dd{margin:0;overflow-wrap:anywhere}
 .gp-hero-meta a{text-decoration:none;text-underline-offset:3px;color:var(--gp-ink)}
@@ -61,9 +61,9 @@
 .gp-dates li+li{border-block-start:1px solid var(--gp-rule)}
 .gp-dates li:first-child{padding-top:0}.gp-dates li:last-child{padding-bottom:0}
 .gp-release-icon{display:grid;place-items:center;width:32px;height:32px;border-radius:7px;background:#f4f4f4}
-.gp-release-platform{display:grid;gap:2px;overflow-wrap:anywhere;font:600 14px/1.35 Inter,Arial,sans-serif}
+.gp-release-platform{display:grid;gap:2px;overflow-wrap:anywhere;font:500 14px/1.35 Inter,Arial,sans-serif}
 .gp-dates small{font:400 12px/1.3 Inter,Arial,sans-serif;color:var(--gp-soft)}
-.gp-dates time{max-width:9ch;font:500 12px/1.35 Inter,Arial,sans-serif;color:var(--gp-muted);text-align:end;cursor:help}
+.gp-dates time{white-space:nowrap;font:500 12px/1.35 Inter,Arial,sans-serif;color:var(--gp-muted);text-align:end;cursor:help}
 .gp-release-platform a,.gp-card dd a{color:inherit;text-decoration:underline;text-decoration-color:var(--gp-rule);text-underline-offset:3px}
 .gp-release-platform a:is(:hover,:focus-visible),.gp-card dd a:is(:hover,:focus-visible){color:var(--gp-accent);text-decoration-color:currentColor}
 .gp-price{display:flex;align-items:baseline;flex-wrap:wrap;gap:8px 10px;margin:0 0 14px}.gp-price strong{font:400 28px/1 var(--gp-display);letter-spacing:-.6px}.gp-price s{font:400 15px/1 Inter,Arial,sans-serif;color:var(--gp-soft)}.gp-price small{flex-basis:100%;font:400 12px/1.3 Inter,Arial,sans-serif;color:var(--gp-soft)}.gp-discount{padding:3px 8px;border-radius:6px;background:#18733c;color:#fff;font:700 13px/1.2 Inter,Arial,sans-serif}

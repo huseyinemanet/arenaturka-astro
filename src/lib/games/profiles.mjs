@@ -20,21 +20,29 @@ export function readProfile(db,gameId){
   price:Object.hasOwn(value,'price')?value.price:price.at&&(price.free||Number.isSafeInteger(price.final))?{free:!!price.free,final:price.final,initial:price.initial,discount:Number(price.discount||0),at:price.at}:null
  };
 }
+function gameSlugs(rows){
+ const used=new Set(),slugs=new Map();
+ for(const row of rows){
+  let slug=slugify(row.name)||'oyun';
+  while(used.has(slug))slug=slug+'-'+row.igdb_id;
+  used.add(slug);
+  slugs.set(row.id,slug);
+ }
+ return slugs;
+}
+export function gameSlugById(db,id){
+ return gameSlugs(db.prepare('SELECT id,igdb_id,name FROM games WHERE id<=? ORDER BY id').all(id)).get(id);
+}
 export function publicGames(db){
  const rows=db.prepare(`SELECT g.id,g.igdb_id,g.name,g.url,g.cover_id,g.metadata, profile.value profile_record,
   (SELECT COUNT(*) ${visibleGameArticles} AND pg.game_id=g.id) count,
   (SELECT MAX(p.created_at) ${visibleGameArticles} AND pg.game_id=g.id) latest_at
   FROM games g LEFT JOIN settings profile ON profile.key='game_profile:'||g.id ORDER BY count DESC,latest_at DESC,g.name,g.id`).all();
- const used=new Map();
- for(const row of [...rows].sort((a,b)=>a.id-b.id)){
-  let slug=slugify(row.name)||'oyun';
-  while(used.has(slug))slug=slug+'-'+row.igdb_id;
-  used.set(slug,row.id);row.slug=slug;
- }
+ const slugs=gameSlugs([...rows].sort((a,b)=>a.id-b.id));
  return rows.map(({profile_record,...row})=>{
   const editorial=parse(profile_record);
   const sourceMetadata=parse(row.metadata);
-  return {...row,sourceName:row.name,sourceMetadata,name:editorial.name||row.name,cover:editorial.cover||'',metadata:{...sourceMetadata,...editorial.metadata}};
+  return {...row,slug:slugs.get(row.id),sourceName:row.name,sourceMetadata,name:editorial.name||row.name,cover:editorial.cover||'',metadata:{...sourceMetadata,...editorial.metadata}};
  });
 }
 export const gameBySlug=(db,slug)=>publicGames(db).find(game=>game.slug===slug)||null;
