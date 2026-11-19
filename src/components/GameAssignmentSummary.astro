@@ -1,9 +1,28 @@
 ---
 import {db} from '../lib/db.mjs';
+import {localizedGenres} from '../lib/game-card-presentation';
+import PostGamePicker from './PostGamePicker';
 import Control from './controls/Control.astro';
-interface Props {postId:number}
+interface Props {postId?:number}
 const {postId}=Astro.props;
-const state=db.prepare('SELECT s.status,s.mode,s.reason,g.name FROM game_match_state s LEFT JOIN post_games pg ON pg.post_id=s.post_id LEFT JOIN games g ON g.id=pg.game_id WHERE s.post_id=?').get(postId);
-const labels={pending:'İşlenmeyi bekliyor',matched:'Otomatik eşleşti',ambiguous:'Belirsiz: kart gösterilmiyor',unmatched:'Eşleşme bulunamadı',manual:'Oyun sabitlendi',hidden:'Kart gizlendi'};
+const state=postId?db.prepare(`SELECT s.status,s.mode,s.reason,s.control_version,g.id,
+ COALESCE(NULLIF(json_extract(p.value,'$.name'),''),g.name) name,
+ COALESCE(NULLIF(json_extract(p.value,'$.cover'),''),'') cover,g.cover_id,
+ COALESCE(json_extract(p.value,'$.metadata.genres'),json_extract(g.metadata,'$.genres'),'[]') genres
+ FROM game_match_state s LEFT JOIN post_games pg ON pg.post_id=s.post_id LEFT JOIN games g ON g.id=pg.game_id
+ LEFT JOIN settings p ON p.key='game_profile:'||g.id WHERE s.post_id=?`).get(postId):null;
+const labels={pending:'İşlenmeyi bekliyor',matched:'Otomatik eşleşti',ambiguous:'Eşleşme belirsiz',unmatched:'Eşleşme bulunamadı',hidden:'Oyun kartı gizli'};
+const initialGame=state?.mode==='manual'&&state.id?{
+ id:Number(state.id),name:String(state.name),cover:String(state.cover||(state.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+state.cover_id+'.jpg':'')),
+ genres:localizedGenres(JSON.parse(String(state.genres))).slice(0,3),
+}:null;
 ---
-<section class="panel editor-settings editor-metabox"><h2 class="admin-section-title">Oyun kartı</h2><div class="editor-metabox-body"><p class="small muted">{labels[String(state?.status)]||'İşlenmeyi bekliyor'}{state?.name&&state.status!=='pending'?' · '+state.name:''}</p>{state?.reason&&<p class="small muted">{state.reason}</p>}<Control tag="a" href={'/admin/oyunlar?sekme=eslesmeler&post='+postId} target="_blank" rel="noopener" class="text-link">Eşleşmeyi görüntüle ve yönet</Control></div></section>
+<section class="panel editor-settings editor-metabox">
+ <h2 class="admin-section-title">Oyun kartı</h2>
+ <div class="editor-metabox-body">
+  <PostGamePicker client:load initialGame={initialGame} version={Number(state?.control_version||1)}/>
+  {postId&&!initialGame&&<p class="small muted">{state?.mode==='hidden'?labels.hidden:labels[String(state?.status)]||labels.pending}{state?.status==='matched'&&state.name?' · '+state.name:''}</p>}
+  {state?.reason&&!initialGame&&<p class="small muted">{state.reason}</p>}
+  {postId&&<Control tag="a" href={'/admin/oyunlar?sekme=eslesmeler&post='+postId} target="_blank" rel="noopener" class="text-link">Eşleşme ayarları</Control>}
+ </div>
+</section>

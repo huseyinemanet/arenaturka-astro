@@ -181,4 +181,27 @@ test('catalog deletion rejects stale requests and removes game links without del
  assert.equal(one('SELECT value FROM settings WHERE key=?','game_catalog_excluded:'+igdbId).value,'1');
  assert.equal(one('SELECT value FROM settings WHERE key=?',profileKey(id)),undefined);
 });
+test('saving a new story pins its selected game and stale assignment changes roll back the story save',async()=>{
+ const {primaryGame}=await import('../src/lib/games/repository.mjs');
+ const send=(values)=>manage({
+  request:new Request(origin+'/api/manage',{method:'POST',body:form({action:'save-post',csrf:'ok',
+   title:'Game picker fixture',slug:'game-picker-fixture',content:'<p>Fixture description.</p>',category_id:1,author_id:1,status:'published',...values})}),
+  locals:{admin:{csrf:'ok',username:'test'}},redirect:(path,status)=>new Response(null,{status,headers:{Location:path}}),
+ });
+ assert.equal((await send({post_game_id:99999,game_control_version:1})).status,409);
+ assert(!one("SELECT id FROM posts WHERE slug='game-picker-fixture'"));
+ const saved=await send({post_game_id:2,game_control_version:1});
+ assert.equal(saved.status,303);
+ const story=one("SELECT id FROM posts WHERE slug='game-picker-fixture'");
+ assert.equal(primaryGame(db,story.id,{preview:true}).id,2);
+ const {version}=one("SELECT version FROM content_versions WHERE kind='post' AND entity_id=?",story.id);
+ const conflict=await send({id:story.id,version,title:'Stale editor',post_game_id:1,game_control_version:1});
+ assert.equal(conflict.status,409);
+ assert.equal(one('SELECT title FROM posts WHERE id=?',story.id).title,'Game picker fixture');
+ assert.equal(primaryGame(db,story.id,{preview:true}).id,2);
+ const {control_version}=one('SELECT control_version FROM game_match_state WHERE post_id=?',story.id);
+ assert.equal((await send({id:story.id,version,post_game_id:'',game_control_version:control_version})).status,303);
+ assert.equal(primaryGame(db,story.id,{preview:true}),null);
+});
+
 test.after(()=>rmSync(dir,{recursive:true,force:true}));

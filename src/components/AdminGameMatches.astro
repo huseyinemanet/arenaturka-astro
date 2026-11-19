@@ -1,6 +1,7 @@
 ---
 import {aiStats} from '../lib/games/ai-worker.mjs';
 import GameDiscoveryHelp from './GameDiscoveryHelp';
+import AdminGta6Pilot from './AdminGta6Pilot.astro';
 import AdminEmpty from './AdminEmpty.astro';
 import Icon from './Icon.astro';
 import '../styles/admin-game-cards.css';
@@ -23,7 +24,7 @@ const count=(status)=>Number(stats.states.find(s=>s.status===status)?.n||0);
 const format=(value)=>Number(value||0).toLocaleString('tr-TR');
 const review=count('ambiguous')+count('unmatched');
 const tab=Astro.url.searchParams.get('view')||'overview';
-const view=['overview','discovery','settings'].includes(tab)?tab:'overview';
+const view=['overview','gta6','discovery','settings'].includes(tab)?tab:'overview';
 const viewUrl=(value)=>`/admin/oyunlar?sekme=eslesmeler&view=${value}${postId?'&post='+postId:''}`;
 const metrics=[{name:'Taranan haber',n:stats.scanned,icon:'news',note:'Benzersiz haber sayısı'}, {name:'Eşleşen haber',n:count('matched'),icon:'check',note:'Otomatik oyun eşleşmeleri'}, {name:'İnceleme bekleyen',n:review,icon:'search',note:'Belirsiz veya eşleşmeyen'}, {name:'Oyun kütüphanesi',n:db.prepare('SELECT COUNT(*) n FROM games').get().n,icon:'grid',note:'Kayıtlı oyun sayısı'}];
 const candidateLabels={pending:'Araştırma bekliyor',resolved:'Doğrulandı',not_found:'Tam kayıt bulunamadı',ambiguous:'Kayıtlar çakışıyor',context_rejected:'Haber bağlamı doğrulanamadı',error:'API hatası'};
@@ -34,8 +35,9 @@ const recent=db.prepare('SELECT s.*,p.title FROM game_match_state s JOIN posts p
 ---
  <div class="gc-workspace">
   <div class="gc-metrics">{metrics.map(m=><div class="stat-card"><div class="stat-top"><span>{m.name}</span><Icon name={m.icon} size={17}/></div><strong class="stat-value">{format(m.n)}</strong><small class="stat-note">{m.note}</small></div>)}</div>
-  <div class="gc-navigation"><nav class="tabs" aria-label="Oyun kartları bölümleri">{[['overview','Genel bakış'],['discovery','Keşif adayları'],['settings','Ayarlar ve kullanım']].map(([key,label])=><a class:list={['tab',{active:view===key}]} href={viewUrl(key)} aria-current={view===key?'page':undefined}>{label}{key==='discovery'&&<span class="admin-badge admin-count">{format(candidates.length)}</span>}</a>)}</nav><span class="admin-badge">{visible?'Kartlar yayında':'Kartlar gizli'}</span></div>
+  <div class="gc-navigation"><nav class="tabs" aria-label="Oyun kartları bölümleri">{[['overview','Genel bakış'],['gta6','GTA 6 pilotu'],['discovery','Keşif adayları'],['settings','Ayarlar ve kullanım']].map(([key,label])=><a class:list={['tab',{active:view===key}]} href={viewUrl(key)} aria-current={view===key?'page':undefined}>{label}{key==='discovery'&&<span class="admin-badge admin-count">{format(candidates.length)}</span>}</a>)}</nav><span class="admin-badge">{visible?'Kartlar yayında':'Kartlar gizli'}</span></div>
   {stats.runtime.auth_error&&<div class="gc-alert" role="alert"><Icon name="warning" size={18}/><div><strong>Oyun servisine erişim gerekiyor</strong><p>{stats.runtime.auth_error}</p></div></div>}
+  {view==='gta6'&&<AdminGta6Pilot/>}
   {view==='overview'&&<>
    <div class="gc-main-grid"><section class="panel gc-panel gc-editor"><div class="gc-section-heading"><div><h2 class="admin-section-title">Haber kartını yönet</h2><p class="admin-section-description">Haber seç, eşleşmesini önizle ve kart tercihini düzenle.</p></div></div><form method="get" class="game-admin-form gc-lookup"><input type="hidden" name="sekme" value="eslesmeler"/><Control tag="label" management class="admin-field-label"><span class="admin-field-label">Haber numarası</span><Control tag="input" management type="number" name="post" min="1" placeholder="Örn. 4550" value={post?.id||''}/></Control><Control tag="button" type="submit" class="button primary">Haberi aç <Icon name="right" size={16}/></Control></form>
  {post&&<><div class="gc-selected-story"><div class="gc-story-meta"><span>Seçili haber · #{post.id}</span><Control tag="a" href={'/admin/duzenle/'+post.id} class="text-link">Haberi düzenle</Control></div><h3>{post.title}</h3><p>{state?.reason||'İşlenmeyi bekliyor'}</p></div><ArticleGameCard game={preview}/><form method="post" action="/api/game-cards" class="game-admin-form gc-assignment"><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="operation" value="assignment"/><input type="hidden" name="postId" value={post.id}/><input type="hidden" name="contentVersion" value={post.version}/><input type="hidden" name="controlVersion" value={Number(state?.control_version||1)}/><Control tag="label" management class="admin-field-label"><span class="admin-field-label">Kart davranışı</span><Control tag="select" management name="mode"><option value="auto" selected={!state||state.mode==='auto'}>Otomatik</option><option value="manual" selected={state?.mode==='manual'}>Seçili oyuna sabitle</option><option value="hidden" selected={state?.mode==='hidden'}>Bu haberde kartı gizle</option></Control></Control><Control tag="label" management class="admin-field-label"><span class="admin-field-label">Oyun</span><Control tag="select" management name="gameId"><option value="">Oyun seç</option>{games.map(g=><option value={g.id} selected={assignment?.game_id===g.id}>{g.name}</option>)}</Control></Control><div class="gc-assignment-actions"><Control tag="button" type="submit" class="button primary">Kart tercihini kaydet</Control></div></form></>}

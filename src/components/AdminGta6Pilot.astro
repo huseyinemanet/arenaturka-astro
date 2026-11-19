@@ -1,0 +1,46 @@
+---
+import AdminEmpty from './AdminEmpty.astro';
+import AdminPagination from './AdminPagination.astro';
+import Control from './controls/Control.astro';
+import ArticleGameCard from './native/ArticleGameCard.astro';
+import {adminPage,adminListUrl} from '../lib/admin-pagination.mjs';
+import {db} from '../lib/db.mjs';
+import {gta6Pilot} from '../lib/games/gta6-pilot.mjs';
+
+const {status,game,items}=gta6Pilot(db);
+const limit=20,page=adminPage(Astro.url.searchParams.get('sayfa'),items.length,limit);
+const hrefForPage=(number:number)=>adminListUrl('/admin/oyunlar',{sekme:'eslesmeler',view:'gta6'},number);
+---
+<section class="panel" aria-label="GTA 6 eşleşme pilotu">
+ <div class="panel-header">
+  <div>
+   <h2 class="admin-section-title">GTA 6 eşleşme önerileri</h2>
+   <p class="admin-section-description">Kartı olmayan yayımlanmış haberler için inceleme listesi.</p>
+  </div>
+  {status==='ready'&&<span class="admin-badge admin-count">{items.length.toLocaleString('tr-TR')}</span>}
+ </div>
+ {status==='waiting'?<AdminEmpty title="Arşiv taraması sürüyor" description="Tarama tamamlandığında öneriler burada görünecek." icon="clock"/>
+ :status==='missing-game'?<AdminEmpty title="GTA 6 katalogda bulunamadı" description="Öneriler için doğrulanmış oyun kaydı gerekiyor." icon="gamepad"/>
+ :items.length===0?<AdminEmpty title="Öneri bulunamadı" description="İnceleme ölçütlerini karşılayan kartsız GTA 6 haberi yok." icon="search"/>
+ :<>
+  <details class="panel admin-disclosure gc-pilot-card">
+   <summary>Önerilen kartı önizle</summary>
+   <ArticleGameCard game={game}/>
+  </details>
+  <div class="table-scroll">
+   <table class="admin-table posts-table">
+    <thead><tr><th scope="col" class="title-col">HABER BAŞLIĞI</th><th scope="col">ÖNERİ DAYANAĞI</th><th scope="col">MEVCUT DURUM</th></tr></thead>
+    <tbody>{items.slice((page-1)*limit,page*limit).map(item=><tr>
+     <td><Control tag="a" class="table-title" href={'/'+item.slug} target="_blank" rel="noopener">{item.title}</Control></td>
+     <td>{item.evidence}</td><td class="small muted">{item.reason||'Oyun kartı yok'}</td>
+    </tr>)}</tbody>
+   </table>
+  </div>
+ </>}
+</section>
+{status==='ready'&&<AdminPagination total={items.length} limit={limit} page={page} hrefForPage={hrefForPage} label="GTA 6 öneri sayfaları"/>}
+
+<style>
+ .gc-pilot-card{margin:0 var(--admin-card-padding) var(--admin-card-padding);padding:var(--admin-card-padding)}
+ .gc-pilot-card summary{cursor:pointer}
+</style>
