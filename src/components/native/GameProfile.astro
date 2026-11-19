@@ -66,7 +66,7 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
    {bioPreview&&<p class="gp-bio" lang={untranslatedBio?'en':undefined}>{bioPreview}</p>}
    {(companies.length>0||heroMetadata.some(row=>row.items.length>0))&&<dl class="gp-hero-meta">
     {companies.length>0&&<div>
-     <dt><Icon name="partnership" size={16}/>Şirketler</dt>
+     <dt><Icon name="partnership" size={16}/>Şirketler:</dt>
      <dd>{companies.map((company,index)=><Fragment>{index>0&&' · '}<a href={searchPath(company.value)} title={company.label}>{company.value}</a></Fragment>)}</dd>
     </div>}
     {heroMetadata.filter(row=>row.items.length>0).map(({label,icon,items,href})=><div>
