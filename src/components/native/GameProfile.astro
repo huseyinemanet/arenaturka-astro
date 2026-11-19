@@ -64,8 +64,11 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
     </div>)}
    </dl>}
   </div>
-  {scores.length>0&&<div class="gp-scores">{scores.map(({label,score})=><div data-score-tone={score.value>=75?'good':score.value>=50?'mixed':'low'} title={score.count+' değerlendirme'}><strong>{score.value}</strong><span>{label}</span></div>)}</div>}
-  {scores.length===0&&<div class="gp-score-empty"><Icon name="star" size={16}/><span>IGDB puanı yok</span></div>}
+  <div class="gp-hero-side">
+   {scores.length>0&&<div class="gp-scores">{scores.map(({label,score})=><div data-score-tone={score.value>=75?'good':score.value>=50?'mixed':'low'} title={score.count+' değerlendirme'}><strong>{score.value}</strong><span>{label}</span></div>)}</div>}
+   {scores.length===0&&<div class="gp-score-empty"><Icon name="star" size={16}/><span>IGDB puanı yok</span></div>}
+   {Astro.locals.admin&&<Control tag="a" class="button secondary gp-edit-link" href={'/admin/oyunlar?oyun='+game.id}><Icon name="edit" size={16}/> Sayfayı düzenle</Control>}
+  </div>
  </header>
  {saved&&<p class="gp-saved" role="status">Oyun profili kaydedildi.</p>}
  <div class="gp-layout">
