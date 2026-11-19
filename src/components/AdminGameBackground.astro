@@ -7,7 +7,7 @@ const {gameId,value,preview,automatic}=Astro.props;
  <h2 id="game-background-title" class="admin-section-title">Başlık arka planı</h2>
  <div class="editor-metabox-body">
   <div class="game-image-frame">
-   <img data-background-preview src={preview||undefined} hidden={!preview} alt="Başlık arka planı önizlemesi"/>
+   <img draggable="false" data-background-preview src={preview||undefined} hidden={!preview} alt="Başlık arka planı önizlemesi"/>
    <span data-background-empty hidden={!!preview}><Icon name="image" size={24}/></span>
    <div class="background-navigation" data-background-navigation hidden>
     <Control tag="button" type="button" class="button secondary" data-ui-size="icon" aria-label="Önceki görsel" data-background-prev><Icon name="left" size={16}/></Control>

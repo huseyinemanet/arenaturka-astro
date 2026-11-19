@@ -181,7 +181,7 @@ const fieldProps=(name:keyof typeof structured)=>{
      <h2 id="game-cover-title" class="admin-section-title">Kapak görseli</h2>
      <div class="editor-metabox-body">
       <div class="game-image-frame game-image-frame--cover">
-       <img data-game-cover-preview src={coverPreview||undefined} hidden={!coverPreview} alt="" decoding="async"/>
+       <img draggable="false" data-game-cover-preview src={coverPreview||undefined} hidden={!coverPreview} alt="" decoding="async"/>
        <span data-game-cover-empty hidden={!!coverPreview}><Icon name="image" size={24}/></span>
       </div>
       <GameDialog id="game-cover-url" title="Kapak bağlantısı" label="Kapak bağlantısı" icon="link">
@@ -288,7 +288,7 @@ const fieldProps=(name:keyof typeof structured)=>{
  .game-edit-grid,.game-edit-group{display:grid;gap:16px;min-width:0}
  .game-edit-group{border-top:1px solid var(--admin-card-border);padding-top:16px}
  .game-edit-images :global(.game-image-frame){position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#f5f5f5;color:var(--admin-icon-muted)}
- .game-edit-images :global(.game-image-frame img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0}
+ .game-edit-images :global(.game-image-frame img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border:0;user-select:none;pointer-events:none}
  .game-edit-images :global(.game-image-frame--cover){aspect-ratio:4/3}
  .game-edit-images :global(.game-image-frame--cover img){object-fit:contain}
  .game-edit-images :global(.game-image-tools){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
