@@ -1,11 +1,13 @@
 ---
 
 import Control from "./controls/Control.astro";
+import {one} from '../lib/db.mjs';
 import {number} from '../lib/format.mjs';
 interface Props {active?:'members'|'groups'; memberCount?:number}
 const {active='members',memberCount}=Astro.props;
+const count=memberCount??one<{n:number}>('SELECT COUNT(*) n FROM members').n;
 ---
 <div class="table-toolbar"><nav class="tabs" aria-label="Üye yönetimi bölümleri">
- <Control tag="a" parentClass={"tabs"} class:list={['tab',{selected:active==='members'}]} href="/admin/uyeler" aria-current={active==='members'?'page':undefined}>Üyeler{memberCount!==undefined&&<span class="admin-badge admin-count">{number(memberCount)}</span>}</Control>
+ <Control tag="a" parentClass={"tabs"} class:list={['tab',{selected:active==='members'}]} href="/admin/uyeler" aria-current={active==='members'?'page':undefined}>Üyeler<span class="admin-badge admin-count">{number(count)}</span></Control>
  <Control tag="a" parentClass={"tabs"} class:list={['tab',{selected:active==='groups'}]} href="/admin/uye-gruplari" aria-current={active==='groups'?'page':undefined}>Üye Grupları</Control>
 </nav></div>

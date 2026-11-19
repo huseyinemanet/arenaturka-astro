@@ -92,7 +92,7 @@ const serverFacts = [
  </SiteHealthPanel>
 </Admin>
 <style>
-.hx{display:grid;gap:14px;--hx-line:#ededeb;--hx-muted:#767a71;--hx-soft:#9a9e94;--hx-icon:#606560}
+.hx{display:grid;gap:14px;--hx-line:#ededeb;--hx-muted:var(--muted-foreground,#525252);--hx-icon:#606560}
 .hx-hero,.hx-card{background:#fff;border:1px solid var(--hx-line);border-radius:14px}
 .hx-hero{padding:22px 22px 20px}
 .hx-hero-head{display:flex;align-items:center;gap:14px}
@@ -106,7 +106,7 @@ const serverFacts = [
 .hx-meters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;margin-top:20px;padding-top:18px;border-top:1px solid #f2f2f0}
 .hx-meter{min-width:0}
 .hx-meter-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.hx-meter-label{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:#4a4d47}
+.hx-meter-label{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:var(--hx-muted)}
 .hx-meter-label :global(svg){color:var(--hx-icon)}
 .hx-meter-value{font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#141617}
 .hx-bar{height:6px;margin:9px 0 7px;border-radius:99px;background:#f0f0ed;overflow:hidden}
@@ -132,11 +132,11 @@ const serverFacts = [
 .hx-card-lead{margin:0 0 6px;font-size:12px;color:var(--hx-muted)}
 .hx-list{margin:0}
 .hx-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0}
-.hx-list dt{display:flex;align-items:center;gap:9px;font-size:12.5px;color:#5c6058}
+.hx-list dt{display:flex;align-items:center;gap:9px;font-size:12.5px;color:var(--hx-muted)}
 .hx-list dt :global(svg){color:var(--hx-icon);flex-shrink:0}
 .hx-list dd{margin:0;font-size:12.5px;font-weight:500;text-align:right;color:#1d1f1c;font-variant-numeric:tabular-nums}
-.hx-card-foot{margin:8px 0 0;font-size:11.5px;color:var(--hx-soft)}
-.hx-iconbtn{--control-height:28px;width:28px!important;height:28px!important;padding:0!important;border-radius:8px!important;color:#5c6058;box-shadow:none!important}
+.hx-card-foot{margin:8px 0 0;font-size:11.5px;color:var(--hx-muted)}
+.hx-iconbtn{--control-height:28px;width:28px!important;height:28px!important;padding:0!important;border-radius:8px!important;color:var(--hx-muted);box-shadow:none!important}
 .hx-iconbtn:hover{color:#141617}
 .hx-software :global([data-slot="empty"]){border-color:transparent!important}
 .hx-software{overflow:hidden;padding-bottom:0}
