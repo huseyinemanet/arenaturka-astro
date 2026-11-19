@@ -1,0 +1,89 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Control from '../../components/controls/Control.astro';
+import Icon from '../../components/Icon.astro';
+import {db} from '../../lib/db.mjs';
+import {publicGames,readProfile,readProfileRecord} from '../../lib/games/profiles.mjs';
+import {editorialFields,metadataFields,priceField,formatProfileField} from '../../lib/games/profile-fields.mjs';
+
+const id=Number(Astro.url.searchParams.get('oyun'));
+const selected=Number.isSafeInteger(id)&&id>0?db.prepare('SELECT id,name,cover_id,metadata FROM games WHERE id=?').get(id):null;
+const record=selected?readProfileRecord(db,selected.id):null;
+const source=selected?JSON.parse(selected.metadata||'{}'):{};
+const preview=selected?publicGames(db).find(game=>game.id===selected.id):null;
+const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,100);
+const requestedPage=Number(Astro.url.searchParams.get('sayfa'));
+const page=Number.isSafeInteger(requestedPage)&&requestedPage>0?Math.min(requestedPage,100000):1;
+const limit=40;
+const pattern='%'+q.replace(/[\\%_]/g,'\\$&')+'%';
+const list=selected?[]:db.prepare(`SELECT g.id,g.name,json_extract(s.value,'$.name') editorial_name
+ FROM games g LEFT JOIN settings s ON s.key='game_profile:'||g.id
+ WHERE g.name LIKE ? ESCAPE '\\' OR json_extract(s.value,'$.name') LIKE ? ESCAPE '\\'
+ ORDER BY g.name,g.id LIMIT ? OFFSET ?`).all(pattern,pattern,limit+1,(page-1)*limit);
+const pageHref=(number:number)=>'/admin/oyunlar?'+new URLSearchParams({q,sayfa:String(number)});
+const sections=[
+ {title:'Profil ve görseller',fields:{...editorialFields,price:priceField},values:record,defaults:{name:selected?.name,summary:source.summary,storyline:source.storyline,price:selected?readProfile(db,selected.id).price:null}},
+ {title:'Künye, puanlar ve medya',fields:metadataFields,values:record?.metadata,defaults:source},
+];
+---
+<Admin title="Oyunlar" active="games">
+ <header class="page-heading">
+  <div><h1>{selected?(record?.name||selected.name):'Oyunlar'}</h1><p>Oyun profillerini ve vitrinde görünen bilgileri yönet.</p></div>
+  <Control tag="a" href={selected?'/admin/oyunlar':'/admin/oyun-kartlari'} class="button secondary">{selected?'Oyunlara dön':'Haber eşleşmeleri'}</Control>
+ </header>
+ {selected?<>
+  {Astro.url.searchParams.has('kaydedildi')&&<p role="status">Oyun profili kaydedildi.</p>}
+  <form method="post" action="/api/manage" class="panel game-editor">
+   <input type="hidden" name="csrf" value={Astro.locals.admin.csrf}/>
+   <input type="hidden" name="action" value="save-game-profile"/>
+   <input type="hidden" name="game_id" value={selected.id}/>
+   <input type="hidden" name="profile_revision" value={record?.revision||''}/>
+   <p class="small muted">Varsayılan veriyi kullanmak için alanı boş bırak. Bir künye veya medya alanını gizlemek için — yaz.</p>
+   {sections.map(section=><fieldset>
+    <legend>{section.title}</legend>
+    <div class="game-editor-fields">
+     {Object.entries(section.fields).map(([key,field])=>{
+      const value=section.values?.[key];
+      const input=value===null?'—':formatProfileField(field,value);
+      const fallback=formatProfileField(field,section.defaults?.[key]);
+      return <label class:list={['game-editor-field',{'is-wide':key==='summary'||key==='storyline'||key==='note'}]}>
+       <span>{field.label}</span>
+       {field.multiline?<textarea name={key} rows={key==='summary'||key==='storyline'?5:3} placeholder={fallback||undefined}>{input}</textarea>:<input name={key} value={input} placeholder={fallback||undefined}/>}
+       {field.hint&&<small class="muted">{field.hint}</small>}
+      </label>;
+     })}
+    </div>
+   </fieldset>)}
+   <div class="game-editor-actions">
+    <Control tag="button" type="submit" class="button primary">Değişiklikleri kaydet</Control>
+    {preview&&<Control tag="a" href={'/oyun/'+preview.slug} class="button secondary">Oyun sayfasını aç</Control>}
+   </div>
+  </form>
+ </>:<section class="panel">
+  <form method="get" role="search" aria-label="Oyunlarda ara" class="filterbar filterbar--search">
+   <input name="q" type="search" value={q} placeholder="Oyun adı ara…" aria-label="Oyun adı"/>
+   <Control tag="button" type="submit" class="button secondary">Ara</Control>
+  </form>
+  {list.length?<ul class="game-admin-list">{list.slice(0,limit).map(game=><li><a href={'/admin/oyunlar?oyun='+game.id}><span>{game.editorial_name||game.name}</span><Icon name="chevron" size={16}/></a></li>)}</ul>:<p class="game-admin-empty">Oyun bulunamadı.</p>}
+  {(page>1||list.length>limit)&&<nav class="game-editor-actions game-admin-empty" aria-label="Oyun listesi sayfaları">
+   {page>1&&<Control tag="a" href={pageHref(page-1)} class="button secondary">Önceki</Control>}
+   {list.length>limit&&<Control tag="a" href={pageHref(page+1)} class="button secondary">Sonraki</Control>}
+  </nav>}
+ </section>}
+</Admin>
+
+<style>
+ .game-editor{display:grid;gap:24px;padding:20px}
+ .game-editor p{margin:0}
+ .game-editor fieldset{display:grid;min-width:0;margin:0;padding:0;border:0}
+ .game-editor legend{margin-bottom:12px;font-weight:700}
+ .game-editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+ .game-editor-field{display:grid;align-content:start;gap:6px;min-width:0}
+ .game-editor-field input,.game-editor-field textarea{width:100%;min-width:0}
+ .game-editor-field.is-wide{grid-column:1/-1}
+ .game-editor-actions{display:flex;flex-wrap:wrap;gap:8px}
+ .game-admin-list{list-style:none;margin:0;padding:0}
+ .game-admin-list a{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px 16px;border-top:1px solid var(--border);color:inherit}
+ .game-admin-empty{padding:16px}
+ @media(max-width:640px){.game-editor-fields{grid-template-columns:1fr}}
+</style>

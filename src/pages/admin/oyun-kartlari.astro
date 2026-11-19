@@ -33,9 +33,9 @@ const candidates=db.prepare(`SELECT c.*,(SELECT COUNT(*) FROM game_candidate_pos
 const retryTime=(r)=>r.status==='resolved'?'Gerekmez':!r.article_count?'İlgili otomatik haber yok':stats.runtime.auth_error?'Erişim düzeltilene kadar duraklatıldı':r.next_at<=Date.now()?'Sırada':new Date(Number(r.next_at)).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'});
 const recent=db.prepare('SELECT s.*,p.title FROM game_match_state s JOIN posts p ON p.id=s.post_id ORDER BY s.scanned_at DESC,s.post_id DESC LIMIT 30').all();
 ---
-<Admin title="Oyun kartları" active="technical">
+<Admin title="Oyun kartları" active="games">
  <div class="gc-workspace">
-  <header class="page-heading"><div><h1>Oyun kartları</h1><p>Haberleri oyunlarla buluştur. Eşleşmeleri tek yerden yönet.</p></div><Control tag="a" href="/admin/teknik" class="button secondary"><Icon name="heart" size={16}/> Site Sağlığı</Control></header>
+  <header class="page-heading"><div><h1>Oyun kartları</h1><p>Haberleri oyunlarla buluştur. Eşleşmeleri tek yerden yönet.</p></div><Control tag="a" href="/admin/oyunlar" class="button secondary"><Icon name="gamepad" size={16}/> Oyunlar</Control></header>
   <div class="gc-metrics">{metrics.map(m=><div class="stat-card"><div class="stat-top"><span>{m.name}</span><Icon name={m.icon} size={17}/></div><strong class="stat-value">{format(m.n)}</strong><small class="stat-note">{m.note}</small></div>)}</div>
   <div class="gc-navigation"><nav class="tabs" aria-label="Oyun kartları bölümleri">{[['overview','Genel bakış'],['discovery','Keşif adayları'],['settings','Ayarlar ve kullanım']].map(([key,label])=><a class:list={['tab',{active:view===key}]} href={viewUrl(key)} aria-current={view===key?'page':undefined}>{label}{key==='discovery'&&<span class="admin-badge admin-count">{format(candidates.length)}</span>}</a>)}</nav><span class="admin-badge">{visible?'Kartlar yayında':'Kartlar gizli'}</span></div>
   {stats.runtime.auth_error&&<div class="gc-alert" role="alert"><Icon name="warning" size={18}/><div><strong>Oyun servisine erişim gerekiyor</strong><p>{stats.runtime.auth_error}</p></div></div>}

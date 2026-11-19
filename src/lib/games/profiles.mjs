@@ -6,29 +6,36 @@ import {readRecord,trKey,priceKey,translationEnabled} from './enrichment.mjs';
 const VISIBLE=`FROM post_games pg JOIN posts p ON p.id=pg.post_id JOIN game_match_state s ON s.post_id=p.id JOIN content_versions v ON v.kind='post' AND v.entity_id=p.id WHERE p.status='published' AND s.mode<>'hidden' AND (s.mode='manual' OR (pg.content_version=v.version AND pg.generation=s.generation AND s.status='matched'))`;
 const parse=value=>{try{return JSON.parse(value||'{}');}catch{return {};}};
 export const profileKey=id=>'game_profile:'+Number(id);
-export function readProfile(db,gameId){
+export function readProfileRecord(db,gameId){
  const raw=db.prepare('SELECT value FROM settings WHERE key=?').get(profileKey(gameId))?.value;
- const value=parse(raw);
+ return parse(raw);
+}
+export function readProfile(db,gameId){
+ const value=readProfileRecord(db,gameId);
  const tr=readRecord(db,trKey(gameId)),price=readRecord(db,priceKey(gameId));
  return {
-  summary:String(value.summary||''),note:String(value.note||''),hero:String(value.hero||''),
+  summary:String(value.summary||''),note:String(value.note||''),hero:String(value.hero||''),storyline:String(value.storyline||''),
   // Auto translation is shown only for the exact source text it was made from; an editor summary always wins.
   translated:tr.done&&translationEnabled(db)?{hash:String(tr.hash||''),summary:String(tr.summary||''),storyline:String(tr.storyline||'')}:null,
-  price:price.at&&(price.free||Number.isSafeInteger(price.final))?{free:!!price.free,final:price.final,initial:price.initial,discount:Number(price.discount||0),at:price.at}:null
+  price:Object.hasOwn(value,'price')?value.price:price.at&&(price.free||Number.isSafeInteger(price.final))?{free:!!price.free,final:price.final,initial:price.initial,discount:Number(price.discount||0),at:price.at}:null
  };
 }
 export function publicGames(db){
- const rows=db.prepare(`SELECT g.id,g.igdb_id,g.name,g.url,g.cover_id,g.metadata,
+ const rows=db.prepare(`SELECT g.id,g.igdb_id,g.name,g.url,g.cover_id,g.metadata, profile.value profile_record,
   (SELECT COUNT(*) ${VISIBLE} AND pg.game_id=g.id) count,
   (SELECT MAX(p.created_at) ${VISIBLE} AND pg.game_id=g.id) latest_at
-  FROM games g WHERE EXISTS(SELECT 1 ${VISIBLE} AND pg.game_id=g.id) ORDER BY count DESC,latest_at DESC,g.name`).all();
+  FROM games g LEFT JOIN settings profile ON profile.key='game_profile:'||g.id WHERE EXISTS(SELECT 1 ${VISIBLE} AND pg.game_id=g.id) ORDER BY count DESC,latest_at DESC,g.name`).all();
  const used=new Map();
  for(const row of [...rows].sort((a,b)=>a.id-b.id)){
   let slug=slugify(row.name)||'oyun';
   if(used.has(slug))slug=slug+'-'+row.igdb_id;
   used.set(slug,row.id);row.slug=slug;
  }
- return rows.map(row=>({...row,metadata:parse(row.metadata)}));
+ return rows.map(({profile_record,...row})=>{
+  const editorial=parse(profile_record);
+  const sourceMetadata=parse(row.metadata);
+  return {...row,sourceName:row.name,sourceMetadata,name:editorial.name||row.name,cover:editorial.cover||'',metadata:{...sourceMetadata,...editorial.metadata}};
+ });
 }
 export const gameBySlug=(db,slug)=>publicGames(db).find(game=>game.slug===slug)||null;
 // Home-card rows (same select the home page feeds to PostCard) for the game's visible articles.

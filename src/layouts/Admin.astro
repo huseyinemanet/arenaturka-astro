@@ -10,7 +10,7 @@ const software = await readSoftwareVersions(DATA_DIR, await readHostStatus(DATA_
 const {title='Genel Bakış',active='dashboard'}=Astro.props;
 const groups=[
  {label:'Genel',items:[['dashboard','/admin','grid','Genel Bakış']]},
- {label:'İçerik',items:[['posts','/admin/haberler','news','Haberler'],['pages','/admin/sayfalar','file','Sayfalar'],['media','/admin/medya','image','Medya Kütüphanesi'],['categories','/admin/kategoriler','folder','Kategoriler'],['tags','/admin/etiketler','tag','Etiketler']]},
+ {label:'İçerik',items:[['posts','/admin/haberler','news','Haberler'],['pages','/admin/sayfalar','file','Sayfalar'],['media','/admin/medya','image','Medya Kütüphanesi'],['categories','/admin/kategoriler','folder','Kategoriler'],['tags','/admin/etiketler','tag','Etiketler'],['games','/admin/oyunlar','gamepad','Oyunlar']]},
  {label:'Topluluk',items:[['comments','/admin/yorumlar','chat','Yorumlar'],['polls','/admin/anketler','poll','Anketler'],['members','/admin/uyeler','users','Üyeler']]},
  {label:'Analiz ve Büyüme',items:[['analytics','/admin/analytics','chart-column','Analytics'],['search-console','/admin/search-console','search','Search Console'],['opportunities','/admin/icerik-firsatlari','activity','İçerik Fırsatları']]},
  {label:'Yönetim',items:[['partnerships','/admin/is-birlikleri','partnership','İş Birlikleri'],['technical','/admin/teknik','heart','Site Sağlığı'],['settings','/admin/ayarlar','settings','Site Ayarları']]},

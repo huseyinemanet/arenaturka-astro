@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'arena-game-profile-'));process.env.DATA_DIR=dir;
 const {db,run,one}=await import('../src/lib/db.mjs');
-const {publicGames,gameBySlug,gamePosts,similarGames,readProfile,profileKey}=await import('../src/lib/games/profiles.mjs');
+const {publicGames,gameBySlug,gamePosts,similarGames,readProfile,readProfileRecord,profileKey}=await import('../src/lib/games/profiles.mjs');
 const {trKey}=await import('../src/lib/games/enrichment.mjs');
 const {POST:manage}=await import('../src/pages/api/manage.ts');
 const origin='https://arenaturka.com';
@@ -28,7 +28,7 @@ test('profile posts, similar games and editorial fields',()=>{
  const g=gameBySlug(db,'half-life');
  assert.deepEqual(gamePosts(db,g.id,10).map(p=>p.title),['Iki','Bir']);
  assert.equal(similarGames(db,g).length,1);
- assert.deepEqual(readProfile(db,g.id),{summary:'',note:'',hero:'',translated:null,price:null});
+ assert.deepEqual(readProfile(db,g.id),{summary:'',note:'',hero:'',storyline:'',translated:null,price:null});
 });
 test('stored translations are hidden unless the translation switch is on',()=>{
  const g=gameBySlug(db,'half-life');
@@ -48,8 +48,34 @@ test('save-game-profile requires CSRF/session and stores bounded editorial field
  const saved=await call({summary:'Ozet',note:'Not'});
  assert.equal(saved.status,303);
  assert.equal(saved.headers.get('Location'),'/oyun/half-life?kaydedildi=1');
- assert.deepEqual(readProfile(db,g.id),{summary:'Ozet',note:'Not',hero:'',translated:null,price:null});
+ assert.deepEqual(readProfile(db,g.id),{summary:'Ozet',note:'Not',hero:'',storyline:'',translated:null,price:null});
  await call({summary:'',note:'',hero:''});
  assert.equal(one('SELECT 1 FROM settings WHERE key=?',profileKey(g.id)),undefined);
+});
+test('catalog edits override refreshed provider data, preserve the public URL and reject stale saves',async()=>{
+ const admin={csrf:'ok',username:'a'};
+ const call=values=>manage({
+  request:new Request(origin+'/api/manage',{method:'POST',body:form({action:'save-game-profile',csrf:'ok',game_id:1,profile_revision:'',...values})}),
+  locals:{admin},redirect:(path,status)=>new Response(null,{status,headers:{Location:path}}),
+ });
+ assert.equal((await call({firstReleaseDate:'2026-02-30'})).status,400);
+ const response=await call({name:'Half-Life Düzenleme',genres:'Taktik',storyline:'Hikaye',userScore:'0 | 1',screenshots:'—',price:'499,90'});
+ assert.equal(response.status,303);
+ assert.equal(response.headers.get('Location'),'/admin/oyunlar?oyun=1&kaydedildi=1');
+ run('UPDATE games SET metadata=? WHERE id=1',JSON.stringify({genres:['Shooter'],developers:['Valve'],screenshots:['fixture']}));
+ const game=gameBySlug(db,'half-life');
+ assert.equal(game.name,'Half-Life Düzenleme');
+ assert.deepEqual(game.metadata.genres,['Taktik']);
+ assert.deepEqual(game.metadata.developers,['Valve']);
+ assert.deepEqual(game.metadata.userScore,{value:0,count:1});
+ assert.deepEqual(game.metadata.screenshots,[]);
+ assert.equal(readProfile(db,1).storyline,'Hikaye');
+ assert.equal(readProfile(db,1).price.final,49990);
+ assert.equal((await call({name:'Eski form'})).status,409);
+ const reset=await call({profile_revision:readProfileRecord(db,1).revision});
+ assert.equal(reset.status,303);
+ assert.equal(gameBySlug(db,'half-life').name,'Half Life');
+ assert.deepEqual(gameBySlug(db,'half-life').metadata.screenshots,['fixture']);
+ assert.equal(readProfile(db,1).price,null);
 });
 test.after(()=>rmSync(dir,{recursive:true,force:true}));

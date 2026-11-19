@@ -11,12 +11,13 @@ const genres: Record<string, string> = {
   MOBA: 'Çok oyunculu çevrimiçi savaş arenası', Pinball: 'Pinbol',
 };
 export function localizedGenres(values: string[] = []) {
-  return [...new Set(values.map(value => genres[value]).filter(Boolean))];
+  return [...new Set(values.map(value => Object.hasOwn(genres,value)?genres[value]:value).filter(Boolean))];
 }
 export function localizedPlatform(value: string) {
-  return ({ 'PC (Microsoft Windows)': 'PC (Windows)', 'Series X|S': 'Xbox Series X|S',
+  const platforms: Record<string, string> = { 'PC (Microsoft Windows)': 'PC (Windows)', 'Series X|S': 'Xbox Series X|S',
     'Xbox Series X|S': 'Xbox Series X|S', 'PS5': 'PlayStation 5',
-    'PS4': 'PlayStation 4' } as Record<string, string>)[value] || value;
+    'PS4': 'PlayStation 4' };
+  return Object.hasOwn(platforms,value)?platforms[value]:value;
 }
 
 export interface GameMetadata {
@@ -29,7 +30,7 @@ export interface GameMetadata {
 const modes: Record<string,string> = {'Single player':'Tek oyunculu', Multiplayer:'Çok oyunculu', 'Co-operative':'İş birlikli (co-op)', 'Split screen':'Bölünmüş ekran', 'Massively Multiplayer Online (MMO)':'Devasa çok oyunculu', 'Battle Royale':'Battle royale'};
 const themes: Record<string,string> = {'Science fiction':'Bilim kurgu', Action:'Aksiyon', Fantasy:'Fantastik', Horror:'Korku', Survival:'Hayatta kalma', Stealth:'Gizlilik', Sandbox:'Serbest dünya', 'Open world':'Açık dünya', Historical:'Tarihi', Mystery:'Gizem', Warfare:'Savaş', Comedy:'Komedi', Drama:'Dram', Thriller:'Gerilim', Educational:'Eğitici', Kids:'Çocuklar için', Party:'Parti', Romance:'Romantik', Business:'İşletme', 'Non-fiction':'Kurgu dışı'};
 export function gameDetails(metadata: GameMetadata) {
-  const translate = (values: string[] = [], dictionary: Record<string,string>) => [...new Set(values.map(x=>dictionary[x]).filter(Boolean))].join(' · ');
+  const translate = (values: string[] = [], dictionary: Record<string,string>) => [...new Set(values.map(x=>Object.hasOwn(dictionary,x)?dictionary[x]:x).filter(Boolean))].join(' · ');
   const date = typeof metadata.firstReleaseDate === 'number' ? new Date(metadata.firstReleaseDate * 1000) : null;
   const release = date && Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(date) : '';
   return [
