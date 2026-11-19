@@ -10,7 +10,7 @@
 </style>
 
 <script>
-type Job={id:string;status:'running'|'done'|'error';total:number;processed:number;changed:number;unchanged:number;unavailable:number;missing:number};
+type Job={id:string;status:'running'|'done'|'error';total:number;processed:number;changed:number;unavailable:number};
 type Snapshot={job:Job|null;available:boolean;waiting:boolean};
 const button=document.querySelector<HTMLButtonElement>('[data-score-sync]');
 const panel=document.querySelector<HTMLElement>('[data-score-sync-status]');
@@ -39,10 +39,11 @@ if(button&&panel){
   }else if(job.status==='done'&&activeId===job.id&&job.changed){
    location.reload();
   }else{
-   const checked=format(job.processed)+' / '+format(job.total)+' oyun kontrol edildi.';
-   const result=format(job.changed)+' güncellendi, '+format(job.unchanged)+' aynı kaldı, '+format(job.unavailable)+' kontrol edilemedi.';
-   const missing=job.missing?' '+format(job.missing)+' oyunda IGDB en az bir puanı boş döndürdü.':'';
-   status((job.status==='error'?'Eşitleme durdu. ':'')+checked+' '+result+missing);
+   const checked=format(job.processed-job.unavailable)+' oyun kontrol edildi.';
+   const result=job.changed?format(job.changed)+' oyunun puan bilgisi güncellendi.':'Puan bilgileri güncel.';
+   const unavailable=job.unavailable?' '+format(job.unavailable)+' oyun kontrol edilemedi.':'';
+   status((job.status==='error'?'Güncelleme yarıda kaldı. ':'')+checked+
+    (job.changed||job.status==='done'?' '+result:'')+unavailable);
   }
  }
  async function refresh(){
