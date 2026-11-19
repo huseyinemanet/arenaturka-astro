@@ -35,5 +35,5 @@ export function internalHref(value){
 }
 export const tagDirectoryPath=(q='',letter='')=>'/konu-etiketleri'+(q?'/arama/'+searchSegment(q):letter?'/harf/'+encodeURIComponent(letter):'');
 export function archivePath(q='',category=null){const base=category?categoryPath(category):q==='hile'?'/hileler':q==='inceleme'?'/incelemeler':null;return category?searchPath(q,base):base||searchPath(q);}
-export function navKey(path){if(path==='/')return 'home';if(/^\/hileler(?:\/|$)/.test(path))return 'cheats';if(/^\/incelemeler(?:\/|$)/.test(path))return 'reviews';if(/^\/(?:oyunlar|kategori)(?:\/|$)/.test(path))return 'games';if(/^\/platform\//.test(path))return 'platform';if(/^\/(?:haberler|yazi|arama)(?:\/|$)/.test(path))return 'news';if(articleRoute(path))return 'news';return '';}
+export function navKey(path){if(path==='/')return 'home';if(/^\/hileler(?:\/|$)/.test(path))return 'cheats';if(/^\/incelemeler(?:\/|$)/.test(path))return 'reviews';if(/^\/(?:oyunlar|oyun|kategori)(?:\/|$)/.test(path))return 'games';if(/^\/platform\//.test(path))return 'platform';if(/^\/(?:haberler|yazi|arama)(?:\/|$)/.test(path))return 'news';if(articleRoute(path))return 'news';return '';}
 export const canonicalURL=path=>new URL(path,SITE).href;

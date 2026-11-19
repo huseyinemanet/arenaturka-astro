@@ -5,7 +5,7 @@ test('Public archives use descriptive paths without query strings',()=>{
  assert.equal(archivePath('hile'),'/hileler');assert.equal(archivePath('inceleme'),'/incelemeler');assert.equal(categoryPath({name:'Counter-Strike 2'}),'/kategori/counter-strike-2');assert.equal(archivePath('FPS düşüşü',{name:'Minecraft'}),'/kategori/minecraft/arama/FPS-d%C3%BC%C5%9F%C3%BC%C5%9F%C3%BC');assert.equal(pagePath('/haberler',2),'/haberler/sayfa/2');assert.equal(pagePath('/haberler',1),'/haberler');assert.equal(searchPath('a/b?c'),'/arama/a%2Fb%3Fc');assert.equal(tagDirectoryPath('minecraft'),'/konu-etiketleri/arama/minecraft');
 });
 test('Navigation follows the current section and never leaves Home active elsewhere',()=>{
- for(const [path,key] of [['/','home'],['/haberler/sayfa/2','news'],['/hileler','cheats'],['/incelemeler','reviews'],['/oyunlar','games'],['/kategori/minecraft','games'],['/platform/pc','platform'],['/yazi/minecraft','news'],['/konu-etiketleri','']])assert.equal(navKey(path),key);
+ for(const [path,key] of [['/','home'],['/haberler/sayfa/2','news'],['/hileler','cheats'],['/incelemeler','reviews'],['/oyunlar','games'],['/oyun/grand-theft-auto-vi','games'],['/kategori/minecraft','games'],['/platform/pc','platform'],['/yazi/minecraft','news'],['/konu-etiketleri','']])assert.equal(navKey(path),key);
 });
 
 test('Posts and info pages use root URLs, with safe rebasing of stored links',async()=>{

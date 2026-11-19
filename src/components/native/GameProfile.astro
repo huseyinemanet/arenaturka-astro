@@ -87,7 +87,7 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
   <div class="gp-main">
    {(fullSummary||profile.note||storyline&&storyline!==bioPreview)&&<section class="gp-section" aria-labelledby="gp-about"><h2 id="gp-about">Hakkında</h2>{fullSummary&&<p class="gp-summary" lang={untranslatedBio?'en':undefined}>{fullSummary}</p>}{profile.note&&<aside class="gp-note"><strong>ArenaTurka notu</strong><p>{profile.note}</p></aside>}{storyline&&storyline!==bioPreview&&<div class="gp-story"><h3>Hikaye</h3><p>{storyline}</p></div>}</section>}
    {(trailer||gallery)&&<section class="gp-section" aria-labelledby="gp-media"><h2 id="gp-media">Medya</h2>
-    {trailer&&<button type="button" class="gp-trailer" data-video={trailer.id} aria-label={`${game.name} fragmanını oynat`}><img src={youtubeThumb(trailer.id)} alt="" width="480" height="360" loading="lazy" decoding="async" draggable="false"/><span class="gp-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="gp-trailer-title">{trailer.name||'Fragman'}</span></button>}
+    {trailer&&<button type="button" class="gp-trailer" data-video={trailer.id} aria-label={`${game.name} fragmanını oynat`}><img src={youtubeThumb(trailer.id,'maxresdefault')} data-thumb-fallback={youtubeThumb(trailer.id)} alt="" width="1280" height="720" loading="lazy" decoding="async" draggable="false"/><span class="gp-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="gp-trailer-title">{trailer.name||'Fragman'}</span></button>}
     {gallery&&<Fragment set:html={gallery}/>}
    </section>}
    {posts.length>0&&<section class="gp-news" aria-labelledby="gp-news">
@@ -129,12 +129,21 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
    const y=(event.clientY-rect.top)/rect.height-.5;
    cover.style.setProperty('--gp-tilt-x',`${-y*6}deg`);
    cover.style.setProperty('--gp-tilt-y',`${x*6}deg`);
-   cover.style.setProperty('--gp-shine-x',`${(x+.5)*100}%`);
-   cover.style.setProperty('--gp-shine-y',`${(y+.5)*100}%`);
+   cover.style.setProperty('--gp-shine-position',`${50+x*62+y*38}%`);
    cover.setAttribute('data-tilting','');
   },{passive:true});
   cover.addEventListener('pointerleave',reset);
   cover.addEventListener('pointercancel',reset);
+ }
+ for(const image of document.querySelectorAll<HTMLImageElement>('.gp-trailer img[data-thumb-fallback]')){
+  const fallback=()=>{
+   const url=image.dataset.thumbFallback;
+   if(url&&image.src!==url)image.src=url;
+  };
+  const check=()=>{if(image.naturalWidth<480)fallback();};
+  image.addEventListener('error',fallback,{once:true});
+  image.addEventListener('load',check,{once:true});
+  if(image.complete)check();
  }
  // Lite embed: the YouTube player loads only after a click.
  document.querySelectorAll<HTMLButtonElement>('.gp-trailer').forEach(button=>button.addEventListener('click',()=>{

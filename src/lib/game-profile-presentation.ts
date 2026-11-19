@@ -33,5 +33,5 @@ export function releaseTimeline(metadata: ProfileMetadata, now = Date.now() / 10
   return {list, upcoming: !!first && first > now, firstDate: first ? date(first) : ''};
 }
 export const money = (kurus: number) => new Intl.NumberFormat('tr-TR', {style: 'currency', currency: 'TRY'}).format(kurus / 100);
-export const youtubeThumb = (id: string) => `https://i.ytimg.com/vi/${id}/hqdefault.jpg`;
+export const youtubeThumb = (id: string, quality = 'hqdefault') => `https://i.ytimg.com/vi/${id}/${quality}.jpg`;
 export const igdbImage = (id: string, size: string) => `https://images.igdb.com/igdb/image/upload/${size}/${id}.jpg`;
