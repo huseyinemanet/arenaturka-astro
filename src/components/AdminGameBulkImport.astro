@@ -48,7 +48,7 @@ const {csrf}=Astro.props;
  <template data-bulk-template>
   <tr>
    <td><Control tag="input" type="checkbox" data-select-game/></td>
-   <td><div class="table-title"><img width="36" height="48" alt="" loading="lazy" hidden/><div><span data-game-name></span><small data-game-review hidden>İnceleme gerekiyor</small></div></div></td>
+   <td><div class="table-title"><img width="36" height="48" alt="" loading="lazy" hidden/><span class="image-placeholder" aria-hidden="true"><Icon name="gamepad" size={19}/></span><div><span data-game-name></span><small data-game-review hidden>İnceleme gerekiyor</small></div></div></td>
    <td data-game-year></td><td data-game-platforms></td>
   </tr>
  </template>
@@ -66,6 +66,8 @@ const {csrf}=Astro.props;
 </style>
 
 <script>
+ import {igdbImage} from '../lib/game-profile-presentation';
+
  type Candidate={id:number;name:string;coverId:string;year:number;platforms:string[];review:boolean};
  type Job={id:string;status:'previewing'|'ready'|'importing'|'done'|'error';target:number;total:number;
   seen:number;processed:number;eligible:number;existing:number;filtered:number;review:number;added:number;skipped:number;candidates?:Candidate[]};
@@ -111,8 +113,14 @@ const {csrf}=Astro.props;
    row.querySelector<HTMLElement>('[data-game-review]')!.hidden=!game.review;
    const image=row.querySelector('img')!;
    if(!game.review&&/^[a-zA-Z0-9_]+$/.test(game.coverId)){
-    image.src='https://images.igdb.com/igdb/image/upload/t_cover_small/'+game.coverId;
+    const placeholder=row.querySelector<HTMLElement>('.image-placeholder')!;
+    image.addEventListener('error',()=>{
+     image.hidden=true;
+     placeholder.hidden=false;
+    },{once:true});
+    image.src=igdbImage(game.coverId,'t_cover_small');
     image.hidden=false;
+    placeholder.hidden=true;
    }
    fragment.append(row);
   }
