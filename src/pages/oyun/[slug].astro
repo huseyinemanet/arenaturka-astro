@@ -4,10 +4,12 @@ import NativePage from '../../components/native/NativePage.astro';
 import GameProfile from '../../components/native/GameProfile.astro';
 import {db} from '../../lib/db.mjs';
 import {gameBySlug,readProfile,gamePosts,similarGames} from '../../lib/games/profiles.mjs';
+import {readRecord,timeToBeatKey} from '../../lib/games/enrichment.mjs';
 import {translationHash} from '../../lib/games/openai.mjs';
 const game=gameBySlug(db,String(Astro.params.slug||''));
 if(!game)return new Response('Oyun bulunamadı',{status:404});
 const stored=readProfile(db,game.id),profile={...stored,translated:stored.translated&&stored.translated.hash===translationHash({name:game.sourceName,summary:game.sourceMetadata.summary,storyline:game.sourceMetadata.storyline})?stored.translated:null},posts=gamePosts(db,game.id,12),similar=similarGames(db,game,5);
+const timeToBeat=readRecord(db,timeToBeatKey(game.id)).estimate;
 const description=profile.summary||`${game.name} oyun profili: künye, platformlar, puanlar ve ArenaTurka haberleri.`;
 ---
-<Site title={`${game.name} · Oyun profili · ArenaTurka`} description={description.slice(0,300)}><NativePage page="about" options={{title:game.name}}><GameProfile game={game} profile={profile} posts={posts} similar={similar} saved={Astro.url.searchParams.has('kaydedildi')}/></NativePage></Site>
+<Site title={`${game.name} · Oyun profili · ArenaTurka`} description={description.slice(0,300)}><NativePage page="about" options={{title:game.name}}><GameProfile game={game} timeToBeat={timeToBeat} profile={profile} posts={posts} similar={similar} saved={Astro.url.searchParams.has('kaydedildi')}/></NativePage></Site>

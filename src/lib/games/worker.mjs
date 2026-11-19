@@ -2,10 +2,10 @@ import {readScoreSync,scoreSyncBatch,saveScoreBatch,failScoreBatch} from './scor
 import {readBulkImport,fetchBulkStep,applyBulkStep,failBulkPreview,importBulkChunk} from './bulk-import.mjs';
 import {nextAdminSearch,finishAdminSearch,decodeAdminResults} from './admin-search.mjs';
 import {nextAI,runAI,withAI,aiAvailable} from './ai-worker.mjs';
-import {nextTranslation,runTranslate,nextPrice,runPrice,translationEnabled} from './enrichment.mjs';
+import {nextTranslation,runTranslate,nextPrice,runPrice,translationEnabled,readRecord,writeRecord,timeToBeatKey} from './enrichment.mjs';
 import {ENGINE_VERSION,ruleDetector,validateDetection,normalize} from './detection.mjs';
 import {atomic,loadArticle,putGame,bumpCatalog,isCatalogGameExcluded} from './repository.mjs';
-import {createIGDB,selectExact,decodeGame,exactRows,gameAliases} from './igdb.mjs';
+import {createIGDB,selectExact,decodeGame,decodeTimeToBeat,exactRows,gameAliases} from './igdb.mjs';
 const DAY=86400000;
 let provider;
 export function scheduleGames(queue,now=Date.now()){
@@ -96,6 +96,19 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
   const batch=scoreSyncBatch(db,scoreSync);
   const result=batch.length?await api.gameScores(batch.map(game=>game.igdb_id)):[];
   return commit(()=>saveScoreBatch(db,scoreSync,batch,result));
+ }
+ if(!search&&!candidate&&refresh&&api.gameTimeToBeat){
+  const key=timeToBeatKey(refresh.id);
+  const previous=readRecord(db,key);
+  if(!previous.checkedAt||previous.checkedAt+6*DAY<=now){
+   const response=await api.gameTimeToBeat(refresh.igdb_id);
+   if(response.tokenReady)return commit(()=>{});
+   const estimate=decodeTimeToBeat(response,refresh.igdb_id);
+   return commit(()=>{
+    if(db.prepare('SELECT 1 FROM games WHERE id=? AND igdb_id=?').get(refresh.id,refresh.igdb_id))
+     writeRecord(db,key,{checkedAt:now,estimate});
+   });
+  }
  }
  const response=await api.games(search?JSON.parse(search.value).query:candidate?candidate.query:refresh.igdb_id,{exact:!search&&!!candidate?.exact_search});
  if(response.tokenReady)return commit(()=>{});

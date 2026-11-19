@@ -1,9 +1,11 @@
 // Render-time Turkish wording for the extra IGDB profile fields. Source metadata is never rewritten.
 import type {GameMetadata} from './game-card-presentation';
 import {localizedPlatform} from './game-card-presentation';
+export interface TimeToBeat {main:number;extras:number;complete:number;count:number}
 export interface ProfileMetadata extends GameMetadata {
   summary?: string; storyline?: string; artworks?: string[]; galleryArtworks?: string[]; screenshots?: string[]; videos?: {id: string; name: string}[];
   releaseDates?: {date: number; platform: string; region: string; status: string}[];
+  multiplayerLimits?: {platform:string;online:number;onlineCoop:number;localCoop:number}[];
   engines?: string[]; franchises?: string[]; perspectives?: string[];
 }
 const perspectives: Record<string,string> = {

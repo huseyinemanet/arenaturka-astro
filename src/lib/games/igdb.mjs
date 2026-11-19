@@ -1,7 +1,22 @@
 import {normalize,ruleDetector,validateDetection} from './detection.mjs';
-export const IGDB_FIELDS='id,name,url,alternative_names.name,cover.image_id,first_release_date,game_modes.name,themes.name,language_supports.language.locale,language_supports.language_support_type.name,websites.url,rating,rating_count,aggregated_rating,aggregated_rating_count,genres.name,platforms.abbreviation,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,age_ratings.organization.name,age_ratings.rating_category.rating,game_type.type,parent_game.id,parent_game.name,parent_game.alternative_names.name,remakes.id,remakes.name,remasters.id,remasters.name,expansions.id,expansions.name,dlcs.id,dlcs.name,version_parent.id,version_parent.name,summary,storyline,artworks.image_id,artworks.width,artworks.height,screenshots.image_id,videos.video_id,videos.name,release_dates.date,release_dates.platform.name,release_dates.release_region.region,release_dates.status.name,game_engines.name,franchises.name,player_perspectives.name';
+export const IGDB_FIELDS='id,name,url,alternative_names.name,cover.image_id,first_release_date,game_modes.name,multiplayer_modes.platform.name,multiplayer_modes.onlinemax,multiplayer_modes.onlinecoopmax,multiplayer_modes.offlinecoopmax,themes.name,language_supports.language.locale,language_supports.language_support_type.name,websites.url,rating,rating_count,aggregated_rating,aggregated_rating_count,genres.name,platforms.abbreviation,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,age_ratings.organization.name,age_ratings.rating_category.rating,game_type.type,parent_game.id,parent_game.name,parent_game.alternative_names.name,remakes.id,remakes.name,remasters.id,remasters.name,expansions.id,expansions.name,dlcs.id,dlcs.name,version_parent.id,version_parent.name,summary,storyline,artworks.image_id,artworks.width,artworks.height,screenshots.image_id,videos.video_id,videos.name,release_dates.date,release_dates.platform.name,release_dates.release_region.region,release_dates.status.name,game_engines.name,franchises.name,player_perspectives.name';
 const clip=(value,max)=>typeof value==='string'?value.trim().slice(0,max):'';
 const names=list=>[...new Set((list||[]).map(x=>clip(x?.name,120)).filter(Boolean))].slice(0,12);
+const positiveInteger=value=>Number.isSafeInteger(value)&&value>0?value:0;
+export function decodeTimeToBeat(rows,id){
+ if(!Array.isArray(rows))throw new Error('invalid-provider-data');
+ const row=rows.find(row=>row?.game_id===id);
+ const count=positiveInteger(row?.count);
+ const main=positiveInteger(row?.hastily),extras=positiveInteger(row?.normally),complete=positiveInteger(row?.completely);
+ return count&&(main||extras||complete)?{main,extras,complete,count}:null;
+}
+function multiplayerLimits(row){
+ return (row.multiplayer_modes||[]).flatMap(mode=>{
+  const platform=clip(mode.platform?.name,60);
+  const online=positiveInteger(mode.onlinemax),onlineCoop=positiveInteger(mode.onlinecoopmax),localCoop=positiveInteger(mode.offlinecoopmax);
+  return platform&&(online>1||onlineCoop>1||localCoop>1)?[{platform,online,onlineCoop,localCoop}]:[];
+ }).slice(0,20);
+}
 // Provider media is untrusted: only well-formed ids reach URLs built at render time.
 function profileMedia(row){
  const artwork=(row.artworks||[]).filter(image=>/^[a-zA-Z0-9_]{3,40}$/.test(image?.image_id||'')&&image.image_id!==row.cover?.image_id&&image.width>0&&image.height>0);
@@ -23,7 +38,7 @@ export const decodeGameScores=row=>({
 export function decodeGame(row){
  if(!Number.isSafeInteger(row?.id)||!row.name||!/^https:\/\/(www\.)?igdb\.com\/games\//.test(row.url||''))throw new Error('invalid-provider-data');
  const parentAliases=[row.parent_game?.name,...(row.parent_game?.alternative_names||[]).map(a=>a.name)].filter(Boolean);
- return {id:row.id,name:row.name,url:row.url,aliases:(row.alternative_names||[]).map(a=>a.name).filter(a=>a&&!parentAliases.some(p=>normalize(p)===normalize(a))),coverId:/^[a-zA-Z0-9_]+$/.test(row.cover?.image_id||'')?row.cover.image_id:'',metadata:{firstReleaseDate:Number.isFinite(row.first_release_date)?row.first_release_date:null,gameModes:(row.game_modes||[]).map(x=>x.name),themes:(row.themes||[]).map(x=>x.name),turkishSupport:[...new Set((row.language_supports||[]).filter(x=>/^tr(?:-|$)/i.test(x.language?.locale||'')).map(x=>x.language_support_type?.name).filter(Boolean))],websites:(row.websites||[]).map(x=>x.url).filter(x=>typeof x==='string'),...decodeGameScores(row),genres:(row.genres||[]).map(g=>g.name),platforms:(row.platforms||[]).map(p=>p.abbreviation||p.name),developers:(row.involved_companies||[]).filter(c=>c.developer).map(c=>c.company?.name).filter(Boolean),publishers:(row.involved_companies||[]).filter(c=>c.publisher).map(c=>c.company?.name).filter(Boolean),ratings:(row.age_ratings||[]).filter(a=>a.organization?.name&&a.rating_category?.rating).map(a=>({organization:a.organization.name,rating:a.rating_category.rating})),type:row.game_type?.type||'',parentId:Number.isSafeInteger(row.parent_game)?row.parent_game:row.parent_game?.id||null,parentAliases,relatedIdentities:['remakes','remasters','expansions','dlcs'].flatMap(kind=>(row[kind]||[]).filter(r=>r?.id&&r?.name).map(r=>({id:r.id,name:r.name,kind}))),versionParent:row.version_parent?.id||null,...profileMedia(row)}};
+ return {id:row.id,name:row.name,url:row.url,aliases:(row.alternative_names||[]).map(a=>a.name).filter(a=>a&&!parentAliases.some(p=>normalize(p)===normalize(a))),coverId:/^[a-zA-Z0-9_]+$/.test(row.cover?.image_id||'')?row.cover.image_id:'',metadata:{firstReleaseDate:Number.isFinite(row.first_release_date)?row.first_release_date:null,gameModes:(row.game_modes||[]).map(x=>x.name),multiplayerLimits:multiplayerLimits(row),themes:(row.themes||[]).map(x=>x.name),turkishSupport:[...new Set((row.language_supports||[]).filter(x=>/^tr(?:-|$)/i.test(x.language?.locale||'')).map(x=>x.language_support_type?.name).filter(Boolean))],websites:(row.websites||[]).map(x=>x.url).filter(x=>typeof x==='string'),...decodeGameScores(row),genres:(row.genres||[]).map(g=>g.name),platforms:(row.platforms||[]).map(p=>p.abbreviation||p.name),developers:(row.involved_companies||[]).filter(c=>c.developer).map(c=>c.company?.name).filter(Boolean),publishers:(row.involved_companies||[]).filter(c=>c.publisher).map(c=>c.company?.name).filter(Boolean),ratings:(row.age_ratings||[]).filter(a=>a.organization?.name&&a.rating_category?.rating).map(a=>({organization:a.organization.name,rating:a.rating_category.rating})),type:row.game_type?.type||'',parentId:Number.isSafeInteger(row.parent_game)?row.parent_game:row.parent_game?.id||null,parentAliases,relatedIdentities:['remakes','remasters','expansions','dlcs'].flatMap(kind=>(row[kind]||[]).filter(r=>r?.id&&r?.name).map(r=>({id:r.id,name:r.name,kind}))),versionParent:row.version_parent?.id||null,...profileMedia(row)}};
 }
 export function gameAliases(game,id=game.id){return [game.name,...(game.aliases||[])].map(name=>({game_id:id,normalized:normalize(name),canonical:normalize(game.name),igdb_id:game.id,parentId:game.metadata?.parentId,type:game.metadata?.type,parentAliases:game.metadata?.parentAliases||[],relatedIdentities:game.metadata?.relatedIdentities||[]}));}
 export function exactRows(rows,query){const n=normalize(query);return rows.filter(row=>[row.name,...(row.alternative_names||[]).map(a=>a.name)].some(name=>normalize(name)===n));}
@@ -51,6 +66,9 @@ export function createIGDB({clientId=process.env.IGDB_CLIENT_ID,clientSecret=pro
   games(value,{exact=false}={}){
    const filter=typeof value==='number'?`where id = ${value};`:exact?`where name ~ ${JSON.stringify(String(value).slice(0,120))} | alternative_names.name ~ ${JSON.stringify(String(value).slice(0,120))};`:`search ${JSON.stringify(String(value).slice(0,120))};`;
    return query('games',`fields ${IGDB_FIELDS}; ${filter} limit 20;`);
+  },
+  gameTimeToBeat(id){
+   return query('game_time_to_beats',`fields game_id,hastily,normally,completely,count; where game_id = ${id}; limit 1;`);
   },
   gameScores(ids){
    return query('games',`fields id,rating,rating_count,aggregated_rating,aggregated_rating_count; where id = (${ids.join(',')}); limit 100;`);

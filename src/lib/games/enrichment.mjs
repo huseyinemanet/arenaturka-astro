@@ -6,11 +6,12 @@ import {aiStats,aiAvailable} from './ai-worker.mjs';
 const DAY=86400000,HOUR=3600000;
 let provider;
 export const trKey=id=>'game_tr:'+Number(id);
+export const timeToBeatKey=id=>'game_time_to_beat:'+Number(id);
 export const priceKey=id=>'game_price:'+Number(id);
 const NEXT_PRICE='game_price_next_at';
 const parse=value=>{try{const x=JSON.parse(value||'{}');return x&&typeof x==='object'?x:{};}catch{return {};}};
 export const readRecord=(db,key)=>parse(db.prepare('SELECT value FROM settings WHERE key=?').get(key)?.value);
-const writeRecord=(db,key,value)=>db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key,JSON.stringify(value));
+export const writeRecord=(db,key,value)=>db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key,JSON.stringify(value));
 const games=db=>db.prepare('SELECT id,name,metadata FROM games ORDER BY id').all().map(row=>({...row,meta:parse(row.metadata)}));
 
 // ---- Turkish translation -------------------------------------------------

@@ -272,3 +272,28 @@ test('Content summary excludes private, hidden and stale assignments',async()=>{
  const summary=gameContent(db,isolated);assert.equal(summary.count,1);assert.equal(summary.latest.length,1);
  assert.deepEqual(gameContent(db,isolated,visible),{count:0,latest:[]});
 });
+
+test('Profile refresh fetches playtime in its own rate slot and keeps platform-specific limits',async()=>{
+ const now=Date.now();
+ const row={id:25076,name:'Red Dead Redemption 2',url:'https://www.igdb.com/games/red-dead-redemption-2',
+  multiplayer_modes:[{platform:{name:'PC (Microsoft Windows)'},onlinecoopmax:4}]};
+ const gameId=atomic(db,()=>putGame(db,decodeGame(row),now));
+ run("UPDATE game_match_state SET status='matched' WHERE status='pending'");
+ run('UPDATE game_runtime SET engine=?,applied_epoch=catalog_epoch,backfill_after=backfill_max,next_api_at=0,auth_error=\'\'',ENGINE_VERSION);
+ run('UPDATE games SET next_at=? WHERE id=?',-now,gameId);
+ const requests=[];
+ const client={configured:true,gameTimeToBeat:async id=>{
+  requests.push(['duration',id]);
+  return [{game_id:id,hastily:175371,normally:322200,completely:749781,count:30}];
+ },games:async id=>{requests.push(['game',id]);return [row];}};
+ await cycle({now,client});
+ assert.deepEqual(requests,[['duration',row.id]]);
+ const key='game_time_to_beat:'+gameId;
+ const record=()=>JSON.parse(one('SELECT value FROM settings WHERE key=?',key).value);
+ assert.deepEqual(record().estimate,{main:175371,extras:322200,complete:749781,count:30});
+ await cycle({now:now+1000,client});
+ assert.deepEqual(requests,[['duration',row.id],['game',row.id]]);
+ assert.deepEqual(JSON.parse(one('SELECT metadata FROM games WHERE id=?',gameId).metadata).multiplayerLimits,
+  [{platform:'PC (Microsoft Windows)',onlineCoop:4,online:0,localCoop:0}]);
+ assert.equal(record().checkedAt,now);
+});

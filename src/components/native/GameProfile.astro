@@ -8,11 +8,21 @@ import {createHash} from 'node:crypto';
 import {albumHtml} from '../../lib/album-html.mjs';
 import {gameDetails,gameCompanies,storeLinks,localizedGenres,localizedPlatform} from '../../lib/game-card-presentation';
 import {searchPath} from '../../lib/urls.mjs';
-import {profileFacts,releaseTimeline,money,youtubeThumb,igdbImage,type ProfileMetadata} from '../../lib/game-profile-presentation';
-interface Props{game:any;profile:{summary:string;note:string;hero:string;storyline:string;translated:{summary:string;storyline:string}|null;price:{free:boolean;final?:number;initial?:number;discount:number;at?:number}|null};posts:any[];similar:any[];saved?:boolean}
-const {game,profile,posts,similar,saved=false}=Astro.props;
+import {profileFacts,releaseTimeline,money,youtubeThumb,igdbImage,type ProfileMetadata,type TimeToBeat} from '../../lib/game-profile-presentation';
+interface Props{game:any;timeToBeat?:TimeToBeat|null;profile:{summary:string;note:string;hero:string;storyline:string;translated:{summary:string;storyline:string}|null;price:{free:boolean;final?:number;initial?:number;discount:number;at?:number}|null};posts:any[];similar:any[];saved?:boolean}
+const {game,profile,posts,similar,timeToBeat,saved=false}=Astro.props;
 const metadata:ProfileMetadata=game.metadata||{};
+const formatHours=(seconds:number)=>seconds<3600?Math.max(1,Math.round(seconds/60))+' dk':Math.round(seconds/3600)+' sa.';
+const durationRows=timeToBeat?([
+ ['Ana hikaye',timeToBeat.main],['Yan içeriklerle',timeToBeat.extras],['%100 tamamlama',timeToBeat.complete],
+] as const).filter(([,seconds])=>Number.isFinite(seconds)&&seconds>0):[];
+const multiplayerRows=(metadata.multiplayerLimits||[]).map(mode=>{
+ const limits=[[mode.online,'çevrimiçi'],[mode.onlineCoop,'çevrimiçi eşli'],[mode.localCoop,'yerel eşli']] as const;
+ return {platform:localizedPlatform(mode.platform),text:limits.filter(([count])=>count>1).map(([count,label])=>count+' kişiye kadar '+label).join(' · ')};
+}).filter(row=>row.text);
 const details=gameDetails(metadata).filter(({label})=>label!=='Tür'&&label!=='Platform');
+if(multiplayerRows.length&&!details.some(({label})=>label==='Oyun modu'))
+ details.push({label:'Oyun modu',value:''});
 const companies=gameCompanies(metadata);
 const stores=storeLinks(metadata.websites);
 const storeLogo: Record<string,string> = {'Steam':'steam','Xbox':'xbox','PlayStation Store':'playstation','Epic Games':'epicgames'};
@@ -100,7 +110,9 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
   </div>
   <aside class="gp-side" aria-label="Oyun künyesi">
    <section class="gp-card"><h2>Künye</h2>
-    <dl>{details.map(d=><div><Icon name={detailIcons[d.label]||'tag'} size={20}/><div><dt>{d.label}</dt><dd>{d.value}{d.label==='İlk çıkış'&&timeline.upcoming&&<span class="gp-soon">Yakında</span>}</dd></div></div>)}{ratings.length>0&&<div><Icon name="shield" size={20}/><div><dt>Yaş sınırı</dt><dd>{ratings.map((r:any)=>r.organization+' '+r.rating).join(' · ')}</dd></div></div>}{facts.map((f:any)=><div><Icon name={f.icon} size={20}/><div><dt>{f.label}</dt><dd>{f.label==='Seri'?(metadata.franchises||[]).map((item,index)=><Fragment>{index>0&&' · '}<a href={searchPath(item)}>{item}</a></Fragment>):f.value}</dd></div></div>)}{game.count>0&&<div><Icon name="news" size={20}/><div><dt>ArenaTurka'da</dt><dd><a href="#gp-news">{game.count} haber</a></dd></div></div>}</dl>
+    <dl>{details.map(d=><div><Icon name={detailIcons[d.label]||'tag'} size={20}/><div><dt>{d.label}</dt><dd>{d.value}{d.label==='Oyun modu'&&multiplayerRows.map(row=><small class="gp-fact-note">{row.platform}: {row.text}</small>)}{d.label==='İlk çıkış'&&timeline.upcoming&&<span class="gp-soon">Yakında</span>}</dd></div></div>)}{durationRows.length>0&&<div><Icon name="clock" size={20}/><div><dt>Ortalama bitirme süresi</dt>
+     <dd>{durationRows.map(([label,seconds])=><span class="gp-duration-row"><span>{label}</span><strong>{formatHours(seconds)}</strong></span>)}<small class="gp-fact-note">IGDB · {timeToBeat?.count} süre bildirimi</small></dd>
+    </div></div>}{ratings.length>0&&<div><Icon name="shield" size={20}/><div><dt>Yaş sınırı</dt><dd>{ratings.map((r:any)=>r.organization+' '+r.rating).join(' · ')}</dd></div></div>}{facts.map((f:any)=><div><Icon name={f.icon} size={20}/><div><dt>{f.label}</dt><dd>{f.label==='Seri'?(metadata.franchises||[]).map((item,index)=><Fragment>{index>0&&' · '}<a href={searchPath(item)}>{item}</a></Fragment>):f.value}</dd></div></div>)}{game.count>0&&<div><Icon name="news" size={20}/><div><dt>ArenaTurka'da</dt><dd><a href="#gp-news">{game.count} haber</a></dd></div></div>}</dl>
    </section>
    {timeline.list.length>0&&<section class="gp-card"><h2>Çıkış tarihleri</h2><ul class="gp-dates">{timeline.list.map(d=>{
     const section=platformSection(d.platform);

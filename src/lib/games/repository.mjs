@@ -18,7 +18,7 @@ export function removeCatalogGame(db,id,igdbId,now=Date.now()){
   WHERE post_id IN (SELECT post_id FROM post_games WHERE game_id=?)`).run(id);
  db.prepare('DELETE FROM post_games WHERE game_id=?').run(id);
  db.prepare("UPDATE game_candidates SET game_id=NULL,status='context_rejected',error='',exact_search=0,next_at=? WHERE game_id=?").run(now+7*86400000,id);
- db.prepare('DELETE FROM settings WHERE key IN (?,?,?)').run('game_profile:'+id,'game_tr:'+id,'game_price:'+id);
+ db.prepare('DELETE FROM settings WHERE key IN (?,?,?,?)').run('game_profile:'+id,'game_tr:'+id,'game_price:'+id,'game_time_to_beat:'+id);
  db.prepare('DELETE FROM games WHERE id=? AND igdb_id=?').run(id,igdbId);
  bumpCatalog(db,now);
 }
