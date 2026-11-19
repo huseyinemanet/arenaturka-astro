@@ -3,20 +3,26 @@ import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
 const {gameId,value,preview,automatic}=Astro.props;
 ---
-<div class="grid min-w-0 gap-2" data-game-background={gameId} data-automatic={automatic}>
- <label class="admin-field-label" for="game-profile-hero">Başlık arka planı</label>
- <img data-background-preview src={preview||undefined} hidden={!preview} alt="" class="w-full max-h-44 rounded-md object-contain"/>
- <Control tag="button" type="button" class="button secondary" data-background-fetch><Icon name="refresh" size={16}/> IGDB’den görsel getir</Control>
- <div class="flex flex-wrap gap-2" data-background-actions hidden>
-  <Control tag="button" type="button" class="button secondary" data-background-next>Sonraki görsel</Control>
-  <Control tag="button" type="button" class="button secondary" data-background-use>Bu görseli seç</Control>
+<section class="game-image-editor" aria-labelledby="game-background-title" data-game-background={gameId} data-automatic={automatic}>
+ <h2 id="game-background-title" class="admin-section-title">Başlık arka planı</h2>
+ <div class="game-image-frame">
+  <img data-background-preview src={preview||undefined} hidden={!preview} alt="Başlık arka planı önizlemesi"/>
+  <span data-background-empty hidden={!!preview}><Icon name="image" size={24}/></span>
  </div>
- <p class="small muted" role="status" data-background-status hidden></p>
+ <div class="game-image-tools">
+  <Control tag="button" type="button" class="button secondary" data-background-fetch><Icon name="refresh" size={16}/> IGDB’den görsel getir</Control>
+  <div class="game-image-tools" data-background-actions hidden>
+   <Control tag="button" type="button" class="button secondary" data-background-next>Sonraki <Icon name="chevron" size={14}/></Control>
+   <Control tag="button" type="button" class="button secondary" data-background-use>Bu görseli seç</Control>
+   <Control tag="button" type="button" class="button secondary" data-background-cancel>Vazgeç</Control>
+  </div>
+  <p class="small muted" role="status" data-background-status hidden></p>
+ </div>
  <details class="admin-disclosure admin-disclosure--inline">
-  <summary><span class="small">Görsel bağlantısı</span></summary>
-  <Control tag="input" management id="game-profile-hero" name="hero" type="text" value={value||''} placeholder="Görsel bağlantısını yapıştır"/>
+  <summary><Icon name="link" size={15}/> Arka plan bağlantısı <Icon name="chevron" size={14} class="admin-disclosure-chevron"/></summary>
+  <Control tag="input" management id="game-profile-hero" name="hero" type="text" value={value||''} aria-label="Arka plan bağlantısı" placeholder="Görsel bağlantısını yapıştır"/>
  </details>
-</div>
+</section>
 
 <script>
 for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]')){
@@ -26,6 +32,8 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]
  const actions=root.querySelector<HTMLElement>('[data-background-actions]')!;
  const input=root.querySelector<HTMLInputElement>('[name=hero]')!;
  const preview=root.querySelector<HTMLImageElement>('[data-background-preview]')!;
+ const empty=root.querySelector<HTMLElement>('[data-background-empty]')!;
+ const cancel=root.querySelector<HTMLButtonElement>('[data-background-cancel]')!;
  const status=root.querySelector<HTMLElement>('[data-background-status]')!;
  const csrf=root.closest('form')?.querySelector<HTMLInputElement>('[name=csrf]')?.value||'';
  const endpoint='/api/game-profile-images?oyun='+encodeURIComponent(root.dataset.gameBackground||'');
@@ -36,21 +44,40 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]
  function show(url:string){
   const safe=/^\/media\//.test(url)||/^https:\/\/(images\.igdb\.com|res\.cloudinary\.com)\//.test(url);
   preview.hidden=!safe;
+  empty.hidden=safe;
   if(safe)preview.src=url;
+ }
+ function showChoices(show:boolean){
+  actions.hidden=!show;
+  button.hidden=show;
  }
  function update(options:string[]){
   images=options.filter(url=>url!==(input.value||root.dataset.automatic));
   index=0;
-  actions.hidden=!images.length;
+  const hadFetchFocus=document.activeElement===button;
+  showChoices(images.length>0);
   next.hidden=images.length<2;
-  if(images.length)show(images[0]);
+  if(images.length){
+   show(images[0]);
+   if(hadFetchFocus)use.focus();
+  }
  }
- input.addEventListener('change',()=>{interaction++;actions.hidden=true;show(input.value||root.dataset.automatic||'');message('');});
+ input.addEventListener('change',()=>{interaction++;showChoices(false);show(input.value||root.dataset.automatic||'');message('');});
+ cancel.addEventListener('click',()=>{
+  interaction++;
+  showChoices(false);
+  button.disabled=false;
+  button.focus();
+  show(input.value||root.dataset.automatic||'');
+  message('');
+ });
  next.addEventListener('click',()=>{interaction++;index=(index+1)%images.length;show(images[index]);});
  use.addEventListener('click',()=>{
   interaction++;
   input.value=images[index]||'';
-  actions.hidden=true;
+  showChoices(false);
+  button.disabled=false;
+  button.focus();
   message('Görsel seçildi. Uygulamak için değişiklikleri kaydet.');
  });
  button.addEventListener('click',async()=>{

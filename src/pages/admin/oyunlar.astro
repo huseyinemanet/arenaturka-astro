@@ -129,7 +129,16 @@ const fieldProps=(name:keyof typeof structured)=>{
    </section>
    <section id="edit-panel-images" data-game-panel aria-label="Görseller" class="game-edit-section">
     <div class="game-edit-grid game-edit-images">
-     <GameField name="cover" field={editorialFields.cover} value={record?.cover} preview={coverPreview} placeholder="Kapak bağlantısını yapıştır"/>
+     <section class="game-image-editor" aria-labelledby="game-cover-title">
+      <h2 id="game-cover-title" class="admin-section-title">Kapak görseli</h2>
+      <div class="game-image-frame game-image-frame--cover">
+       {coverPreview?<img src={coverPreview} alt="" decoding="async"/>:<Icon name="image" size={24}/>}
+      </div>
+      <details class="admin-disclosure admin-disclosure--inline">
+       <summary><Icon name="link" size={15}/> Kapak bağlantısı <Icon name="chevron" size={14} class="admin-disclosure-chevron"/></summary>
+       <Control tag="input" management name="cover" type="text" value={record?.cover||''} aria-label="Kapak bağlantısı" placeholder="Medya yolu veya Cloudinary bağlantısı"/>
+      </details>
+     </section>
      <GameBackground gameId={selected.id} value={record?.hero} preview={record?.hero||automaticHero} automatic={automaticHero}/>
     </div>
    </section>
@@ -196,7 +205,15 @@ const fieldProps=(name:keyof typeof structured)=>{
  .game-edit-section>p,.game-edit-group>h2{margin:0}
  .game-edit-grid,.game-edit-group{display:grid;gap:16px;min-width:0}
  .game-edit-group{border-top:1px solid var(--admin-card-border);padding-top:16px}
- .game-edit-images{align-items:start}
+ .game-edit-images{align-items:start;gap:24px}
+ .game-edit-images :global(.game-image-editor){display:grid;gap:12px;min-width:0}
+ .game-edit-images :global(.game-image-editor h2){margin:0}
+ .game-edit-images :global(.game-image-frame){display:grid;place-items:center;height:clamp(160px,19vw,260px);overflow:hidden;border:1px solid var(--admin-card-border);border-radius:8px;background:#f5f5f5;color:var(--admin-icon-muted)}
+ .game-edit-images :global(.game-image-frame img){width:100%;height:100%;min-height:0;object-fit:cover}
+ .game-edit-images :global(.game-image-frame--cover img){object-fit:contain}
+ .game-edit-images :global(.game-image-editor details input){margin-top:8px}
+ .game-edit-images :global(.game-image-tools){display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+ .game-edit-images :global(.game-image-tools p){margin:0;flex-basis:100%}
  .game-edit-form .tabs{flex-wrap:nowrap;overflow-x:auto}
  button.tab{border-inline:0;border-top:0;background:transparent;white-space:nowrap;cursor:pointer}
  @media(min-width:1100px){
