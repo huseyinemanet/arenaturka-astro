@@ -145,7 +145,7 @@ export async function runJobChunk(job,{queue=jobs,batchSize=20,beforeWrite=(_job
 }
 
 let lastTransferCleanup=0;
-export async function processWorkerTick(owner,{queue=jobs,batchSize,beforeWrite=(_job)=>{}}={}){
+export async function processWorkerTick(owner,{queue=jobs,batchSize=/** @type {number | undefined} */ (undefined),beforeWrite=(_job)=>{}}={}){
  if(Date.now()-lastTransferCleanup>60000){lastTransferCleanup=Date.now();if(queue.db.prepare("SELECT 1 FROM sqlite_master WHERE name='content_transfers'").get())await cleanExpiredTransfers(queue);}
  const job=queue.claim(owner);if(!job)return false;
  // Propagation scans the entire library. Larger bounded chunks amortize lease and checkpoint writes.
