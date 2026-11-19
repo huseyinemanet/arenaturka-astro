@@ -11,7 +11,7 @@ function date(value) {
 const text = (label, max = 200, multiline = false) => ({
  label, multiline, parse(value) { if (value.length > max) throw new Error(); return value; },
 });
-const list = (label, parseItem = value => value, formatItem = String, hint = 'Her satıra bir değer yaz.') => ({
+const list = (label, parseItem = value => value, formatItem = String, hint) => ({
  label, multiline: true, hint,
  parse(value) {
   const lines = value.split(/\r?\n/).map(line => line.trim()).filter(Boolean);
