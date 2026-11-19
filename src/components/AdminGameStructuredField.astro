@@ -7,29 +7,47 @@ const {name,label,serialized,mode,rows,columns,single=false,images=false}=Astro.
 const labelId='game-structured-'+name;
 const entries=rows.length?rows:[columns.map(()=>'')];
 ---
-<div role="group" aria-labelledby={labelId} class="grid min-w-0 gap-2" data-structured-field data-single={single?'1':'0'} data-images={images?'1':'0'}>
- <div id={labelId} class="admin-field-label font-medium">{label}</div>
- <input type="hidden" name={name} value={serialized} data-structured-value/>
- <Control tag="select" management aria-label={label+' kaynağı'} data-structured-mode>
-  <option value="source" selected={mode==='source'}>Kaynak veriyi kullan</option>
-  <option value="manual" selected={mode==='manual'}>Elle düzenle</option>
-  <option value="hide" selected={mode==='hide'}>Gizle</option>
- </Control>
- <div class="grid min-w-0 gap-2" data-structured-rows hidden={mode==='hide'}>
+<div role="group" aria-labelledby={labelId} class="structured-field" data-structured-field data-single={single?'1':'0'} data-images={images?'1':'0'}>
+ <div class="structured-heading">
+  <div id={labelId} class="admin-field-label font-medium">{label}</div>
+  <input type="hidden" name={name} value={serialized} data-structured-value/>
+  <Control tag="select" management aria-label={label+' kaynağı'} data-structured-mode>
+   <option value="source" selected={mode==='source'}>Kaynak veriyi kullan</option>
+   <option value="manual" selected={mode==='manual'}>Elle düzenle</option>
+   <option value="hide" selected={mode==='hide'}>Gizle</option>
+  </Control>
+ </div>
+ <div class="structured-rows" data-structured-rows hidden={mode==='hide'}>
   {[...entries, null].map(row=>{
-   const body=<div class="grid min-w-0 gap-2" data-structured-row>
-    {images&&<img data-row-image alt="" loading="lazy" class="max-h-28 w-full rounded object-cover" hidden/>}
-    {columns.map((column,i)=><label class="grid min-w-0 gap-1 small">
-     {column.label}
-     <Control tag="input" type={column.type||'text'} min={column.min} max={column.max} value={row?.[i]||''} placeholder={column.placeholder} data-structured-part/>
-    </label>)}
-    {!single&&<Control tag="button" type="button" class="button secondary justify-self-start" data-remove-row>Kaldır</Control>}
+   const body=<div class="structured-row" data-structured-row>
+    <div class="structured-fields" style={`--structured-columns:${columns.length}`}>
+     {images&&<img data-row-image alt="" loading="lazy" class="structured-image max-h-28 w-full rounded object-cover" hidden/>}
+     {columns.map((column,i)=><label class="grid min-w-0 gap-1 small">
+      {column.label}
+      <Control tag="input" type={column.type||'text'} min={column.min} max={column.max} readonly={mode!=='manual'} value={row?.[i]||''} placeholder={column.placeholder} data-structured-part/>
+     </label>)}
+    </div>
+    {!single&&<Control tag="button" type="button" class="button secondary" data-ui-size="icon-sm" aria-label="Satırı kaldır" title="Satırı kaldır" initiallyHidden={mode!=='manual'} data-remove-row><Icon name="close" size={14}/></Control>}
    </div>;
    return row===null?<template data-structured-template>{body}</template>:body;
   })}
  </div>
- {!single&&<Control tag="button" type="button" class="button secondary justify-self-start" data-add-row hidden={mode!=='manual'}><Icon name="plus" size={15}/> Ekle</Control>}
+ {!single&&<Control tag="button" type="button" class="button secondary justify-self-start" data-ui-size="sm" data-add-row initiallyHidden={mode!=='manual'}><Icon name="plus" size={15}/> Ekle</Control>}
 </div>
+
+<style>
+ .structured-field{display:grid;min-width:0;gap:10px;container-type:inline-size}
+ .structured-heading{display:grid;gap:8px;align-items:center}
+ .structured-rows{display:grid;min-width:0}
+ .structured-row{display:flex;align-items:end;gap:8px;min-width:0;padding-block:10px;border-top:1px solid var(--admin-card-border)}
+ .structured-fields{display:grid;flex:1;min-width:0;gap:8px}
+ .structured-image{grid-column:1/-1}
+ .structured-row :global([data-remove-row]){flex:none}
+ @container(min-width:360px){
+  .structured-heading{grid-template-columns:minmax(0,1fr) minmax(0,12rem)}
+  .structured-fields{grid-template-columns:repeat(var(--structured-columns),minmax(0,1fr))}
+ }
+</style>
 
 <script>
 for(const field of document.querySelectorAll<HTMLElement>('[data-structured-field]')){
@@ -83,15 +101,21 @@ for(const field of document.querySelectorAll<HTMLElement>('[data-structured-fiel
  rows.addEventListener('input',sync);
  rows.addEventListener('click',event=>{
   if(event.target instanceof Element&&event.target.closest('[data-remove-row]')){
-   event.target.closest('[data-structured-row]')?.remove();
+   const row=event.target.closest('[data-structured-row]');
+   if(!row)return;
+   const sibling=row.nextElementSibling?.matches('[data-structured-row]')?row.nextElementSibling:row.previousElementSibling;
+   row.remove();
    sync();
+   (sibling?.querySelector<HTMLInputElement>('[data-structured-part]')||add)?.focus();
   }
  });
  add?.addEventListener('click',()=>{
   if(rows.querySelectorAll('[data-structured-row]').length>=50)return;
-  rows.append(template.content.cloneNode(true));
+  const row=template.content.cloneNode(true) as DocumentFragment;
+  const first=row.querySelector<HTMLInputElement>('[data-structured-part]');
+  rows.append(row);
   sync();
-  [...rows.querySelectorAll<HTMLInputElement>('[data-structured-part]')].at(-1)?.focus();
+  first?.focus();
  });
  sync();
 }
