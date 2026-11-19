@@ -104,54 +104,56 @@ const fieldProps=(name:keyof typeof structured)=>{
    <input type="hidden" name="action" value="save-game-profile"/>
    <input type="hidden" name="game_id" value={selected.id}/>
    <input type="hidden" name="profile_revision" value={record?.revision||''}/>
-   <div class="panel">
-    <div class="table-toolbar" hidden data-game-toolbar>
-     <div class="tabs" role="tablist" aria-label="Oyun profili bölümleri">
-      {([['profile','Profil'],['facts','Künye'],['media','Medya'],['stores','Mağazalar']] as const).map(([key,label],i)=>
-       <button type="button" role="tab" class:list={['tab',{selected:i===0}]} id={'edit-tab-'+key}
-        aria-controls={'edit-panel-'+key} aria-selected={i===0?'true':'false'} tabindex={i===0?0:-1}>{label}</button>
-      )}
-     </div>
-    </div>
-    <section id="edit-panel-profile" data-game-panel aria-label="Profil" class="game-edit-section">
-     <p class="small muted">Boş alanlarda IGDB verisi kullanılır.</p>
-     {contentFields.map(name=><GameField name={name} field={editorialFields[name]} value={record?.[name]} fallback={defaults[name]} placeholder={placeholders[name]} showSource={name==='summary'||name==='storyline'} rows={name==='storyline'?4:name==='summary'?3:2}/>)}
-    </section>
-    <section id="edit-panel-facts" data-game-panel aria-label="Künye" class="game-edit-section">
-     <div class="game-edit-grid">
-      {(Object.keys(infoFields) as (keyof typeof infoFields)[]).map(name=><GameField name={name} field={metadataFields[name]} value={record?.metadata?.[name]} fallback={source[name]} placeholder={infoFields[name]} rows={2}/>)}
-     </div>
-     <div class="game-edit-group">
-      <h2 class="admin-section-title">Çıkış ve yaş sınırı</h2>
-      <GameField name="firstReleaseDate" field={metadataFields.firstReleaseDate} value={record?.metadata?.firstReleaseDate} fallback={source.firstReleaseDate} placeholder="Ör. 2026-11-19"/>
-      <StructuredField {...fieldProps('releaseDates')}/>
-      <StructuredField {...fieldProps('ratings')}/>
-     </div>
-     <div class="game-edit-group">
-      <h2 class="admin-section-title">Puanlar</h2>
-      <div class="game-edit-grid">
-       {(['userScore','criticScore'] as const).map(name=>{
-        const value=record?.metadata?.[name];
-        const current=value??source[name];
-        return <StructuredField name={name} label={metadataFields[name].label} single columns={scoreColumns}
-         serialized={value===null?'—':formatProfileField(metadataFields[name],value)} mode={mode(value)}
-         rows={current?[[String(current.value),String(current.count)]]:[]}/>;
-       })}
+   <div class="game-edit-content">
+    <div class="panel">
+     <div class="table-toolbar" hidden data-game-toolbar>
+      <div class="tabs" role="tablist" aria-label="Oyun profili bölümleri">
+       {([['profile','Profil'],['facts','Künye'],['media','Medya'],['stores','Mağazalar']] as const).map(([key,label],i)=>
+        <button type="button" role="tab" class:list={['tab',{selected:i===0}]} id={'edit-tab-'+key}
+         aria-controls={'edit-panel-'+key} aria-selected={i===0?'true':'false'} tabindex={i===0?0:-1}>{label}</button>
+       )}
       </div>
      </div>
-    </section>
-    <section id="edit-panel-media" data-game-panel aria-label="Medya" class="game-edit-section">
-     <StructuredField {...fieldProps('videos')}/>
-     <div class="game-edit-group"><StructuredField {...fieldProps('screenshots')}/></div>
-    </section>
-    <section id="edit-panel-stores" data-game-panel aria-label="Mağazalar" class="game-edit-section">
-     <StructuredField {...fieldProps('websites')}/>
-     <div class="game-edit-group">
-      <StructuredField name="price" label={priceField.label} single columns={[{label:'Fiyat',placeholder:'Ör. 499,90 veya Ücretsiz'}]}
-       serialized={record?.price===null?'—':formatProfileField(priceField,record?.price)} mode={mode(record?.price)}
-       rows={price?[[formatProfileField(priceField,price)]]:[]}/>
-     </div>
-    </section>
+     <section id="edit-panel-profile" data-game-panel aria-label="Profil" class="game-edit-section">
+      {contentFields.map(name=><GameField name={name} field={editorialFields[name]} value={record?.[name]} fallback={defaults[name]} placeholder={placeholders[name]} showSource={name==='summary'||name==='storyline'} rows={name==='storyline'?4:name==='summary'?3:2}/>)}
+     </section>
+     <section id="edit-panel-facts" data-game-panel aria-label="Künye" class="game-edit-section">
+      <div class="game-edit-grid">
+       {(Object.keys(infoFields) as (keyof typeof infoFields)[]).map(name=><GameField name={name} field={metadataFields[name]} value={record?.metadata?.[name]} fallback={source[name]} placeholder={infoFields[name]} rows={2}/>)}
+      </div>
+      <div class="game-edit-group">
+       <h2 class="admin-section-title">Çıkış ve yaş sınırı</h2>
+       <GameField name="firstReleaseDate" field={metadataFields.firstReleaseDate} value={record?.metadata?.firstReleaseDate} fallback={source.firstReleaseDate} placeholder="Ör. 2026-11-19"/>
+       <StructuredField {...fieldProps('releaseDates')}/>
+       <StructuredField {...fieldProps('ratings')}/>
+      </div>
+      <div class="game-edit-group">
+       <h2 class="admin-section-title">Puanlar</h2>
+       <div class="game-edit-grid">
+        {(['userScore','criticScore'] as const).map(name=>{
+         const value=record?.metadata?.[name];
+         const current=value??source[name];
+         return <StructuredField name={name} label={metadataFields[name].label} single columns={scoreColumns}
+          serialized={value===null?'—':formatProfileField(metadataFields[name],value)} mode={mode(value)}
+          rows={current?[[String(current.value),String(current.count)]]:[]}/>;
+        })}
+       </div>
+      </div>
+     </section>
+     <section id="edit-panel-media" data-game-panel aria-label="Medya" class="game-edit-section">
+      <StructuredField {...fieldProps('videos')}/>
+      <div class="game-edit-group"><StructuredField {...fieldProps('screenshots')}/></div>
+     </section>
+     <section id="edit-panel-stores" data-game-panel aria-label="Mağazalar" class="game-edit-section">
+      <StructuredField {...fieldProps('websites')}/>
+      <div class="game-edit-group">
+       <StructuredField name="price" label={priceField.label} single columns={[{label:'Fiyat',placeholder:'Ör. 499,90 veya Ücretsiz'}]}
+        serialized={record?.price===null?'—':formatProfileField(priceField,record?.price)} mode={mode(record?.price)}
+        rows={price?[[formatProfileField(priceField,price)]]:[]}/>
+      </div>
+     </section>
+    </div>
+    <p class="small muted game-edit-note">Boş alanlarda IGDB verisi kullanılır.</p>
    </div>
    <aside class="editor-aside game-edit-images" aria-label="Oyun görselleri">
     <section class="panel editor-settings editor-metabox" aria-labelledby="game-cover-title">
@@ -237,7 +239,9 @@ const fieldProps=(name:keyof typeof structured)=>{
  :global(.admin-surface .admin-main) .game-edit-heading :global(.game-edit-back){align-self:flex-start;width:fit-content;margin-bottom:8px}
  .game-edit-actions{display:flex;flex-wrap:wrap;gap:8px}
  .game-edit-section{display:grid;gap:16px;padding:var(--admin-card-padding)}
- .game-edit-section>p,.game-edit-group>h2{margin:0}
+ .game-edit-note{margin:8px 0 0}
+ .game-edit-content:has(#edit-panel-profile[hidden]) .game-edit-note{display:none}
+ .game-edit-group>h2{margin:0}
  .game-edit-grid,.game-edit-group{display:grid;gap:16px;min-width:0}
  .game-edit-group{border-top:1px solid var(--admin-card-border);padding-top:16px}
  .game-edit-images :global(.game-image-frame){position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#f5f5f5;color:var(--admin-icon-muted)}
