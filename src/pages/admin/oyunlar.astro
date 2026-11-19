@@ -78,7 +78,7 @@ const fieldProps=(name:keyof typeof structured)=>{
  {selected?<>
   <header class="page-heading game-edit-heading">
    <div>
-    <Control tag="a" href={listHref} class="text-link small"><Icon name="left" size={14}/> Tüm oyunlar</Control>
+    <Control tag="a" href={listHref} class="button secondary game-edit-back" data-ui-variant="outline"><Icon name="left" size={16}/> Tüm oyunlar</Control>
     <h1>{record?.name||selected.name}</h1>
    </div>
    <div class="game-edit-actions">
@@ -199,7 +199,7 @@ const fieldProps=(name:keyof typeof structured)=>{
 </Admin>
 
 <style>
- .game-edit-heading :global(.text-link){display:inline-flex;align-items:center;gap:6px;margin-bottom:6px}
+ .game-edit-heading :global(.game-edit-back){margin-bottom:8px}
  .game-edit-actions{display:flex;flex-wrap:wrap;gap:8px}
  .game-edit-section{display:grid;gap:16px;padding:var(--admin-card-padding)}
  .game-edit-section>p,.game-edit-group>h2{margin:0}
