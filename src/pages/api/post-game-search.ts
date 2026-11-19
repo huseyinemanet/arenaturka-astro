@@ -17,8 +17,9 @@ export const GET:APIRoute=({locals,url})=>{
   FROM games g LEFT JOIN settings s ON s.key='game_profile:'||g.id
   WHERE ?='' OR g.name LIKE ? ESCAPE '\\' OR json_extract(s.value,'$.name') LIKE ? ESCAPE '\\'
    OR (?<>'' AND EXISTS(SELECT 1 FROM game_aliases a WHERE a.game_id=g.id AND a.normalized LIKE ? ESCAPE '\\'))
-  ORDER BY (SELECT COUNT(*) ${visibleGameArticles} AND pg.game_id=g.id) DESC,g.id DESC LIMIT 12
- `).all(query,'%'+like(query)+'%','%'+like(query)+'%',normalized,'%'+like(normalized)+'%')
+  ORDER BY COALESCE(NULLIF(INSTR(LOWER(COALESCE(NULLIF(json_extract(s.value,'$.name'),''),g.name)),LOWER(?)),0),2147483647),
+   (SELECT COUNT(*) ${visibleGameArticles} AND pg.game_id=g.id) DESC,g.id DESC LIMIT 12
+ `).all(query,'%'+like(query)+'%','%'+like(query)+'%',normalized,'%'+like(normalized)+'%',query)
  .map(({id,name,cover,cover_id,genres})=>({id,name,cover:cover||(cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+cover_id+'.jpg':''),genres:localizedGenres(JSON.parse(genres)).slice(0,3)}));
  return Response.json({games},{headers:{'Cache-Control':'no-store'}});
 };
