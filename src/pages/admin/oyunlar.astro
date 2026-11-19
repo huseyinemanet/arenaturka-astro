@@ -93,7 +93,7 @@ const fieldProps=(name:keyof typeof structured)=>{
     <h1>{record?.name||selected.name}</h1>
    </div>
    <div class="game-edit-actions">
-    <Control tag="button" type="button" class="button secondary" data-game-fill><Icon name="refresh" size={16}/> IGDB’den boş alanları doldur</Control>
+    <Control tag="button" type="button" class="button secondary" data-game-fill><Icon name="refresh" size={16}/> IGDB Sync</Control>
     {preview&&<Control tag="a" class="button secondary" href={'/oyun/'+preview.slug} target="_blank" rel="noopener"><Icon name="eye" size={16}/> Oyun sayfasını aç</Control>}
     <Control tag="button" type="submit" form="game-profile-form" class="button primary">Değişiklikleri kaydet</Control>
    </div>
