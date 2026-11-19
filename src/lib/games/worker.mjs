@@ -1,3 +1,4 @@
+import {nextAdminSearch,finishAdminSearch,decodeAdminResults} from './admin-search.mjs';
 import {nextAI,runAI,withAI,aiAvailable} from './ai-worker.mjs';
 import {nextTranslation,runTranslate,nextPrice,runPrice,translationEnabled} from './enrichment.mjs';
 import {ENGINE_VERSION,ruleDetector,validateDetection,normalize} from './detection.mjs';
@@ -13,7 +14,7 @@ export function scheduleGames(queue,now=Date.now()){
  db.prepare("DELETE FROM background_jobs WHERE id IN (SELECT id FROM background_jobs WHERE operation='game-cycle' AND status='succeeded' ORDER BY id DESC LIMIT 20 OFFSET 100)").run();
  const runtime=db.prepare('SELECT * FROM game_runtime WHERE id=1').get();
  const due=db.prepare("SELECT 1 FROM game_match_state WHERE status='pending' AND next_at<=? LIMIT 1").get(now);
- const network=!runtime.auth_error&&runtime.next_api_at<=now&&(process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET)&& (db.prepare("SELECT 1 FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) LIMIT 1").get(now)||db.prepare('SELECT 1 FROM games WHERE next_at<=? LIMIT 1').get(now));
+ const network=!runtime.auth_error&&runtime.next_api_at<=now&&(process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET)&& (nextAdminSearch(db,now)||db.prepare("SELECT 1 FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) LIMIT 1").get(now)||db.prepare('SELECT 1 FROM games WHERE next_at<=? LIMIT 1').get(now));
  if(!due&&!network&&!(process.env.OPENAI_API_KEY&&nextAI(db,now))&&!(translationEnabled(db)&&process.env.OPENAI_API_KEY&&aiAvailable(db,now)&&nextTranslation(db,now))&&!nextPrice(db,now)&&runtime.backfill_after>=runtime.backfill_max&&(runtime.catalog_epoch===runtime.applied_epoch||(!runtime.catalog_target_epoch&&runtime.catalog_due_at>now))&&runtime.engine===ENGINE_VERSION)return false;
  queue.enqueue('maintenance','game-cycle');return true;
  });
@@ -68,13 +69,18 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  const api=client||(provider??=createIGDB({onRequest:status=>{const day=new Date().toISOString().slice(0,10);db.prepare('INSERT INTO game_api_usage(day,requests,errors,limited) VALUES(?,1,?,?) ON CONFLICT(day) DO UPDATE SET requests=requests+1,errors=errors+excluded.errors,limited=limited+excluded.limited').run(day,Number(status<200||status>=300),Number(status===429));db.prepare("DELETE FROM game_api_usage WHERE day<date('now','-30 days')").run();}}));
  const refresh=db.prepare('SELECT * FROM games WHERE next_at<=? ORDER BY next_at,id LIMIT 1').get(now);
  const candidate=refresh?.next_at<0?null:db.prepare("SELECT * FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) ORDER BY next_at,id LIMIT 1").get(now);
- if(api.configured&&!runtime.auth_error&&runtime.next_api_at<=now&&(candidate||refresh)){
+ const search=nextAdminSearch(db,now);
+ if(api.configured&&!runtime.auth_error&&runtime.next_api_at<=now&&(search||candidate||refresh)){
  // Reserve a persistent global API slot under the current job's lease.
  let reserved=false;queue.commit(job,{},()=>{const r=db.prepare('SELECT next_api_at FROM game_runtime WHERE id=1').get();if(r.next_api_at<=now){db.prepare('UPDATE game_runtime SET next_api_at=? WHERE id=1').run(now+1000);reserved=true;}});
  if(!reserved)return commit(()=>{});
  try{
- const response=await api.games(candidate?candidate.query:refresh.igdb_id,{exact:!!candidate?.exact_search});
+ const response=await api.games(search?JSON.parse(search.value).query:candidate?candidate.query:refresh.igdb_id,{exact:!search&&!!candidate?.exact_search});
  if(response.tokenReady)return commit(()=>{});
+ if(search){
+  const results=decodeAdminResults(response);
+  return commit(()=>finishAdminSearch(db,search,results));
+ }
  // One fallback per search attempt, in a separate persisted/rate-limited worker cycle.
  if(candidate&&api.supportsExactSearch&&!candidate.exact_search&&!exactRows(response,candidate.query).length)return commit(()=>{
  db.prepare("UPDATE game_candidates SET exact_search=1,status='pending',error='exact-search-pending',next_at=? WHERE id=?").run(now+1000,candidate.id);
@@ -99,7 +105,8 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  }catch(error){return commit(()=>{
  const auth=error.status===401||error.status===403;const delay=Math.max(60000,Math.min(86400000,Number(error.retryAfter||0)*1000||60000*2**Math.min(candidate?.failures||0,10)));
  db.prepare('UPDATE game_runtime SET next_api_at=?,auth_error=? WHERE id=1').run(now+delay,auth?'IGDB erişimini kontrol et':'');
- if(candidate)db.prepare("UPDATE game_candidates SET status='error',error=?,next_at=?,failures=failures+1 WHERE id=?").run(auth?'igdb-auth':'igdb-temporary',now+delay,candidate.id);
+ if(search)finishAdminSearch(db,search,[],'error');
+ else if(candidate)db.prepare("UPDATE game_candidates SET status='error',error=?,next_at=?,failures=failures+1 WHERE id=?").run(auth?'igdb-auth':'igdb-temporary',now+delay,candidate.id);
  else db.prepare('UPDATE games SET next_at=? WHERE id=?').run(now+delay,refresh.id);
  const day=new Date(now).toISOString().slice(0,10);db.prepare('INSERT INTO game_api_usage(day,retries) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET retries=retries+1').run(day);
  });}

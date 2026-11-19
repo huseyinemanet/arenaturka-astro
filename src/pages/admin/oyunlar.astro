@@ -1,6 +1,7 @@
 ---
 import Admin from '../../layouts/Admin.astro';
 import Control from '../../components/controls/Control.astro';
+import AdminGameImport from '../../components/AdminGameImport.astro';
 import AdminAlert from '../../components/AdminAlert';
 import GameBackground from '../../components/AdminGameBackground.astro';
 import StructuredField from '../../components/AdminGameStructuredField.astro';
@@ -24,6 +25,7 @@ const source=selected?JSON.parse(selected.metadata||'{}'):{};
 const preview=selected?publicGames(db).find(game=>game.id===selected.id):null;
 const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,100);
 const path='/admin/oyunlar';
+const importing=!selected&&Astro.url.searchParams.get('yeni')==='1';
 const search=Astro.url.searchParams;
 const missingCover=search.get('kapak')==='yok';
 const limit=20;
@@ -74,7 +76,7 @@ const fieldProps=(name:keyof typeof structured)=>{
   serialized:formatProfileField(metadataFields[name],value),mode:mode(value),rows:config.rows((value??source[name]??[]))};
 };
 ---
-<Admin title={selected?'Oyunu düzenle':'Oyunlar'} active="games">
+<Admin title={selected?'Oyunu düzenle':importing?'Yeni oyun':'Oyunlar'} active="games">
  {selected?<>
   <header class="page-heading game-edit-heading">
    <div>
@@ -155,8 +157,17 @@ const fieldProps=(name:keyof typeof structured)=>{
     </div>
    </section>
   </form>
+ </>:importing?<>
+  <header class="page-heading">
+   <div><h1>Yeni oyun</h1><p class="muted">IGDB’de oyun ara ve kataloğa ekle.</p></div>
+   <Control tag="a" href={path} class="button secondary"><Icon name="left" size={16}/> Tüm oyunlar</Control>
+  </header>
+  <AdminGameImport csrf={Astro.locals.admin.csrf}/>
  </>:<>
-  <header class="page-heading"><div><h1>Oyunlar</h1><p class="muted">Oyun profillerini ve vitrinde görünen bilgileri yönet.</p></div></header>
+  <header class="page-heading">
+   <div><h1>Oyunlar</h1><p class="muted">Oyun profillerini ve vitrinde görünen bilgileri yönet.</p></div>
+   <Control tag="a" href={path+'?yeni=1'} class="button primary"><Icon name="plus" size={18}/> Yeni oyun</Control>
+  </header>
   <section class="panel" aria-label="Oyun listesi">
    <div class="table-toolbar">
     <nav class="tabs" aria-label="Oyun yönetimi">
