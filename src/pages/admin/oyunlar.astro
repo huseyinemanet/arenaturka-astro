@@ -188,13 +188,13 @@ const fieldProps=(name:keyof typeof structured)=>{
     </nav>
    </div>
    <form class="filterbar filterbar--filters game-catalog-filters" method="get" role="search" aria-label="Oyunları filtrele">
+    <Control tag="select" management name="sirala" aria-label="Oyunları sırala">
+     {sortOptions.map(option=><option value={option.value} selected={option.value===sort.value}>{option.label}</option>)}
+    </Control>
     <AdminSearchField value={q} label="Oyunlarda ara" placeholder="Oyun adı ara..."/>
     <Control tag="select" management name="kapak" aria-label="Kapak görseli">
      <option value="">Tüm kapaklar</option>
      <option value="yok" selected={missingCover}>Kapaksız oyunlar</option>
-    </Control>
-    <Control tag="select" management name="sirala" aria-label="Oyunları sırala">
-     {sortOptions.map(option=><option value={option.value} selected={option.value===sort.value}>{option.label}</option>)}
     </Control>
     <Control tag="button" parentClass="filterbar filterbar--filters" type="submit" class="button secondary">Filtrele</Control>
    </form>
@@ -225,10 +225,11 @@ const fieldProps=(name:keyof typeof structured)=>{
 
 <style>
  @media(min-width:1100.01px){
-  :global(.admin-surface) .game-catalog-filters{grid-template-columns:minmax(0,1fr) minmax(0,180px) minmax(0,180px) auto}
+  :global(.admin-surface) .game-catalog-filters{grid-template-columns:minmax(0,180px) minmax(0,1fr) minmax(0,180px) auto}
  }
  @media(min-width:810px) and (max-width:1100px){
-  :global(.admin-surface) .game-catalog-filters{grid-template-columns:repeat(2,minmax(0,1fr)) auto}
+  :global(.admin-surface) .game-catalog-filters{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
+  :global(.admin-surface) .game-catalog-filters > :global(.search-field){grid-column:auto}
  }
 
  :global(.admin-surface .admin-main) .game-edit-heading :global(.game-edit-back){align-self:flex-start;width:fit-content;margin-bottom:8px}
@@ -237,9 +238,9 @@ const fieldProps=(name:keyof typeof structured)=>{
  .game-edit-section>p,.game-edit-group>h2{margin:0}
  .game-edit-grid,.game-edit-group{display:grid;gap:16px;min-width:0}
  .game-edit-group{border-top:1px solid var(--admin-card-border);padding-top:16px}
- .game-edit-images :global(.game-image-frame){position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--admin-card-border);border-radius:8px;background:#f5f5f5;color:var(--admin-icon-muted)}
+ .game-edit-images :global(.game-image-frame){position:relative;display:grid;place-items:center;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#f5f5f5;color:var(--admin-icon-muted)}
  .game-edit-images :global(.game-image-frame img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
- .game-edit-images :global(.game-image-frame--cover){aspect-ratio:4/3}
+ .game-edit-images :global(.game-image-frame--cover){aspect-ratio:4/3;border:1px solid var(--admin-card-border)}
  .game-edit-images :global(.game-image-frame--cover img){object-fit:contain}
  .game-edit-images :global(.editor-metabox-body details input){margin-top:8px}
  .game-edit-images :global(.game-image-tools){display:flex;flex-wrap:wrap;align-items:center;gap:8px}

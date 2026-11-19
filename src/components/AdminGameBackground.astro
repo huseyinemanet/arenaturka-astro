@@ -16,11 +16,11 @@ const {gameId,value,preview,automatic}=Astro.props;
   </div>
   <div class="game-image-tools">
    <Control tag="button" type="button" class="button secondary" data-background-fetch><Icon name="refresh" size={16}/> IGDB’den görsel getir</Control>
-   <div class="game-image-tools" data-background-actions hidden>
-    <Control tag="button" type="button" class="button secondary" data-background-use>Bu görseli seç</Control>
-    <Control tag="button" type="button" class="button secondary" data-background-cancel>Vazgeç</Control>
+   <div class="background-actions" data-background-actions hidden>
+    <Control tag="button" type="button" class="button secondary" aria-label="Bu görseli seç" title="Bu görseli seç" data-background-use><Icon name="check" size={16}/></Control>
+    <Control tag="button" type="button" class="button secondary" aria-label="Vazgeç" title="Vazgeç" data-background-cancel><Icon name="close" size={16}/></Control>
    </div>
-   <p class="small muted" role="status" data-background-status hidden></p>
+   <p class="small muted" role="status" data-background-status hidden><span class="background-spinner" aria-hidden="true" hidden></span><span data-background-message></span></p>
   </div>
   <details class="admin-disclosure admin-disclosure--inline">
    <summary><Icon name="link" size={15}/> Arka plan bağlantısı <Icon name="chevron" size={14} class="admin-disclosure-chevron"/></summary>
@@ -30,8 +30,13 @@ const {gameId,value,preview,automatic}=Astro.props;
 </section>
 
 <style>
- .background-navigation{position:absolute;inset-inline:8px;inset-block-start:50%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none}
+ .background-navigation{position:absolute;inset-inline-end:8px;inset-block-start:8px;display:flex;gap:4px;pointer-events:none}
  .background-navigation :global(button){pointer-events:auto;background:var(--card,#fff)}
+ .background-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
+ [data-background-status]{display:flex;align-items:center;gap:8px}
+ .background-spinner{width:14px;height:14px;flex:none;border:2px solid var(--admin-card-border);border-top-color:currentColor;border-radius:50%}
+ @media(prefers-reduced-motion:no-preference){.background-spinner{animation:background-spin .7s linear infinite}}
+ @keyframes background-spin{to{transform:rotate(360deg)}}
 </style>
 
 <script>
@@ -52,7 +57,13 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]
  let images:string[]=[];
  let index=0;
  let interaction=0;
- function message(text:string){status.textContent=text;status.hidden=!text;}
+ const statusText=status.querySelector<HTMLElement>('[data-background-message]')!;
+ const spinner=status.querySelector<HTMLElement>('.background-spinner')!;
+ function message(text:string,searching=false){
+  spinner.hidden=!searching;
+  statusText.textContent=text;
+  status.hidden=!text;
+ }
  function show(url:string){
   const safe=/^\/media\//.test(url)||/^https:\/\/(images\.igdb\.com|res\.cloudinary\.com)\//.test(url);
   preview.hidden=!safe;
@@ -65,12 +76,13 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]
   button.hidden=show;
  }
  function update(options:string[]){
+  const previousPreview=actions.hidden?null:images[index];
   images=options.filter(url=>url!==(input.value||root.dataset.automatic));
-  index=0;
+  index=previousPreview?Math.max(0,images.indexOf(previousPreview)):0;
   const hadFetchFocus=document.activeElement===button;
   showChoices(images.length>0);
   if(images.length){
-   show(images[0]);
+   show(images[index]);
    if(hadFetchFocus)use.focus();
   }
  }
@@ -84,7 +96,6 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]
   message('');
  });
  function move(offset:number){
-  interaction++;
   index=(index+offset+images.length)%images.length;
   show(images[index]);
  }
@@ -101,7 +112,7 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]
  button.addEventListener('click',async()=>{
   button.disabled=true;
   const started=interaction;
-  message('IGDB görselleri aranıyor…');
+  message('IGDB görselleri aranıyor…',true);
   try{
    const response=await fetch(endpoint,{method:'POST',headers:{'x-csrf-token':csrf}});
    if(!response.ok)throw new Error();
