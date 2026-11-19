@@ -188,7 +188,7 @@ const fieldProps=(name:keyof typeof structured)=>{
    </form>
    {list.length?<div class="table-scroll">
     <table class="admin-table posts-table">
-     <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">IGDB</th><th scope="col"><span class="sr-only">İşlem</span></th></tr></thead>
+     <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">IGDB ID</th><th scope="col"><span class="sr-only">İşlem</span></th></tr></thead>
      <tbody>{list.map(game=>{
       const editHref=adminListUrl(path,search,page,{oyun:game.id});
       const cover=game.custom_cover||(game.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+game.cover_id+'.jpg':'');
