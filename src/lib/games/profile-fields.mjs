@@ -1,3 +1,4 @@
+import {validIGDBBackdrop} from './profile-images.mjs';
 import {validCover} from '../asset-identity.mjs';
 
 const dateText = value => new Date(value * 1000).toISOString().slice(0, 10);
@@ -20,9 +21,9 @@ const list = (label, parseItem = value => value, formatItem = String, hint = 'He
  format: value => value.map(formatItem).join('\n'),
 });
 const parts = value => value.split('|').map(part => part.trim());
-const image = label => ({
+const image = (label, allowIGDB=false) => ({
  label, hint: 'Medya kütüphanesi yolu veya Cloudinary bağlantısı.',
- parse(value) { if (!validCover(value)) throw new Error(); return value; },
+ parse(value) { if (!validCover(value) && !(allowIGDB&&validIGDBBackdrop(value))) throw new Error(); return value; },
 });
 const score = label => ({
  label, hint: 'Puan | Oy sayısı (ör. 82 | 140).',
@@ -40,7 +41,7 @@ export const editorialFields = {
  storyline: text('Hikaye', 8000, true),
  note: text('ArenaTurka notu', 1000, true),
  cover: image('Kapak görseli'),
- hero: image('Başlık arka planı'),
+ hero: image('Başlık arka planı',true),
 };
 
 export const priceField = {
@@ -64,9 +65,11 @@ export const metadataFields = {
  themes: list('Temalar'),
  gameModes: list('Oyun modları'),
  turkishSupport: list('Türkçe desteği', value => {
-  if (!['Interface', 'Subtitles', 'Audio'].includes(value)) throw new Error();
-  return value;
- }, String, 'Interface, Subtitles veya Audio. Her satıra bir değer yaz.'),
+  const known={Arayüz:'Interface',Altyazı:'Subtitles',Seslendirme:'Audio'};
+  const support=Object.hasOwn(known,value)?known[value]:value;
+  if (!['Interface', 'Subtitles', 'Audio'].includes(support)) throw new Error();
+  return support;
+ }, value=>({Interface:'Arayüz',Subtitles:'Altyazı',Audio:'Seslendirme'})[value]||value, 'Her satıra bir seçenek yaz.'),
  ratings: list('Yaş sınırları', line => {
   const [organization, rating, ...extra] = parts(line);
   if (extra.length || !['PEGI', 'ESRB'].includes(organization) || !rating) throw new Error();
@@ -89,11 +92,18 @@ export const metadataFields = {
  userScore: score('IGDB oyuncu puanı'),
  criticScore: score('Eleştirmen puanı'),
  videos: list('Fragmanlar', line => {
-  const [id, name = '', ...extra] = parts(line);
+  const [link, name = '', ...extra] = parts(line);
+  let id=link;
+  if (link.startsWith('https://')) {
+   const url=new URL(link);
+   if(url.hostname==='youtu.be')id=url.pathname.slice(1);
+   else if(['youtube.com','www.youtube.com','m.youtube.com'].includes(url.hostname))id=url.searchParams.get('v')||/^\/(?:shorts|embed)\/([^/]+)$/.exec(url.pathname)?.[1]||'';
+  }
   if (extra.length || !/^[A-Za-z0-9_-]{11}$/.test(id)) throw new Error();
   return {id, name};
  }, row => row.id + ' | ' + row.name, 'YouTube video kimliği | Fragman adı. Sayfada ilk fragman oynatılır.'),
  screenshots: list('Ekran görüntüleri', value => {
+  if (validIGDBBackdrop(value)) return value.slice(value.lastIndexOf('/')+1,-4);
   if (!/^[A-Za-z0-9_]{3,40}$/.test(value) && !validCover(value)) throw new Error();
   return value;
  }, String, 'IGDB görsel kimliği, medya kütüphanesi yolu veya Cloudinary bağlantısı.'),

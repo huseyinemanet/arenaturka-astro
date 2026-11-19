@@ -1,10 +1,11 @@
 ---
 import Control from './controls/Control.astro';
 import {formatProfileField} from '../lib/games/profile-fields.mjs';
-const {name,field,value,fallback,preview,rows=3}=Astro.props;
+const {name,field,value,fallback,preview,rows=3,placeholder:example,showSource=false}=Astro.props;
 const id='game-profile-'+name;
 const input=value===null?'—':formatProfileField(field,value);
-const placeholder=formatProfileField(field,fallback);
+const source=formatProfileField(field,fallback);
+const placeholder=showSource?example:(source||example);
 const hintId=field.hint?id+'-hint':undefined;
 ---
 <div class="grid min-w-0 gap-2">
@@ -13,5 +14,6 @@ const hintId=field.hint?id+'-hint':undefined;
  {field.multiline
   ?<Control tag="textarea" management id={id} name={name} rows={rows} placeholder={placeholder||undefined} aria-describedby={hintId}>{input}</Control>
   :<Control tag="input" management id={id} name={name} type="text" value={input} placeholder={placeholder||undefined} aria-describedby={hintId}/>}
+ {showSource&&source&&<details class="admin-disclosure"><summary class="small muted">IGDB metnini gör</summary><p class="small whitespace-pre-wrap">{source}</p></details>}
  {field.hint&&<small class="muted" id={hintId}>{field.hint}</small>}
 </div>

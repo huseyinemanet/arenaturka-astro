@@ -1,0 +1,79 @@
+---
+import Control from './controls/Control.astro';
+import Icon from './Icon.astro';
+interface Column {label:string;placeholder:string;type?:string;min?:number;max?:number}
+interface Props {name:string;label:string;serialized:string;mode:string;rows:string[][];columns:Column[];single?:boolean;images?:boolean}
+const {name,label,serialized,mode,rows,columns,single=false,images=false}=Astro.props;
+const entries=rows.length?rows:[columns.map(()=>'')];
+---
+<fieldset class="grid min-w-0 gap-2" data-structured-field data-single={single?'1':'0'} data-images={images?'1':'0'}>
+ <legend class="admin-field-label">{label}</legend>
+ <input type="hidden" name={name} value={serialized} data-structured-value/>
+ <Control tag="select" management aria-label={label+' kaynağı'} data-structured-mode>
+  <option value="source" selected={mode==='source'}>Kaynak veriyi kullan</option>
+  <option value="manual" selected={mode==='manual'}>Elle düzenle</option>
+  <option value="hide" selected={mode==='hide'}>Gizle</option>
+ </Control>
+ <div class="grid min-w-0 gap-2" data-structured-rows hidden={mode==='hide'}>
+  {[...entries, null].map(row=>{
+   const body=<div class="grid min-w-0 gap-2 rounded-md border border-border p-2" data-structured-row>
+    {images&&<img data-row-image alt="" loading="lazy" class="max-h-28 w-full rounded object-cover" hidden/>}
+    {columns.map((column,i)=><label class="grid min-w-0 gap-1 small">
+     {column.label}
+     <Control tag="input" type={column.type||'text'} min={column.min} max={column.max} value={row?.[i]||''} placeholder={column.placeholder} data-structured-part/>
+    </label>)}
+    {!single&&<Control tag="button" type="button" class="button secondary" data-remove-row>Kaldır</Control>}
+   </div>;
+   return row===null?<template data-structured-template>{body}</template>:body;
+  })}
+ </div>
+ {!single&&<Control tag="button" type="button" class="button secondary" data-add-row hidden={mode!=='manual'}><Icon name="plus" size={15}/> Ekle</Control>}
+</fieldset>
+
+<script>
+for(const field of document.querySelectorAll<HTMLFieldSetElement>('[data-structured-field]')){
+ const mode=field.querySelector<HTMLSelectElement>('[data-structured-mode]')!;
+ const input=field.querySelector<HTMLInputElement>('[data-structured-value]')!;
+ const rows=field.querySelector<HTMLElement>('[data-structured-rows]')!;
+ const add=field.querySelector<HTMLButtonElement>('[data-add-row]');
+ const template=field.querySelector<HTMLTemplateElement>('template')!;
+ function sync(){
+  const manual=mode.value==='manual';
+  rows.hidden=mode.value==='hide';
+  if(add)add.hidden=!manual;
+  const values=[...rows.querySelectorAll<HTMLElement>('[data-structured-row]')].map(row=>{
+   const fields=[...row.querySelectorAll<HTMLInputElement>('[data-structured-part]')];
+   fields.forEach(part=>part.readOnly=!manual);
+   const remove=row.querySelector<HTMLButtonElement>('[data-remove-row]');
+   if(remove)remove.hidden=!manual;
+   const parts=fields.map(part=>part.value.trim());
+   const image=row.querySelector<HTMLImageElement>('[data-row-image]');
+   if(image){
+    const value=parts[0];
+    const src=/^[A-Za-z0-9_]{3,40}$/.test(value)?'https://images.igdb.com/igdb/image/upload/t_screenshot_med/'+value+'.jpg':value;
+    const valid=/^(\/media\/|https:\/\/(images\.igdb\.com|res\.cloudinary\.com)\/)/.test(src);
+    image.hidden=!valid;
+    if(valid)image.src=src;
+   }
+   return parts;
+  });
+  const formatted=values.filter(parts=>parts.some(Boolean)).map(parts=>parts.join(' | ')).join('\n');
+  input.value=mode.value==='hide'?'—':manual?(formatted||'—'):'';
+ }
+ mode.addEventListener('change',sync);
+ rows.addEventListener('input',sync);
+ rows.addEventListener('click',event=>{
+  if(event.target instanceof Element&&event.target.closest('[data-remove-row]')){
+   event.target.closest('[data-structured-row]')?.remove();
+   sync();
+  }
+ });
+ add?.addEventListener('click',()=>{
+  if(rows.querySelectorAll('[data-structured-row]').length>=50)return;
+  rows.append(template.content.cloneNode(true));
+  sync();
+  [...rows.querySelectorAll<HTMLInputElement>('[data-structured-part]')].at(-1)?.focus();
+ });
+ sync();
+}
+</script>

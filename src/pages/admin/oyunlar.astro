@@ -2,6 +2,11 @@
 import Admin from '../../layouts/Admin.astro';
 import Control from '../../components/controls/Control.astro';
 import AdminAlert from '../../components/AdminAlert';
+import GameBackground from '../../components/AdminGameBackground.astro';
+import StructuredField from '../../components/AdminGameStructuredField.astro';
+import {profileBackgrounds} from '../../lib/games/profile-images.mjs';
+import {igdbImage} from '../../lib/game-profile-presentation';
+import {storeLinks} from '../../lib/game-card-presentation';
 import GameField from '../../components/AdminGameProfileField.astro';
 import AdminEmpty from '../../components/AdminEmpty.astro';
 import AdminPagination from '../../components/AdminPagination.astro';
@@ -10,7 +15,7 @@ import {adminListUrl,adminPage} from '../../lib/admin-pagination.mjs';
 import Icon from '../../components/Icon.astro';
 import {db} from '../../lib/db.mjs';
 import {publicGames,readProfile,readProfileRecord} from '../../lib/games/profiles.mjs';
-import {editorialFields,metadataFields,priceField} from '../../lib/games/profile-fields.mjs';
+import {editorialFields,metadataFields,priceField,formatProfileField} from '../../lib/games/profile-fields.mjs';
 
 const id=Number(Astro.url.searchParams.get('oyun'));
 const selected=Number.isSafeInteger(id)&&id>0?db.prepare('SELECT id,name,cover_id,metadata FROM games WHERE id=?').get(id):null;
@@ -41,19 +46,33 @@ const catalogCount=selected?0:Number(db.prepare('SELECT COUNT(*) total FROM game
 const pageHref=(number:number)=>adminListUrl(path,search,number,{oyun:null});
 const listHref=pageHref(adminPage(search.get('sayfa'),Number.MAX_SAFE_INTEGER,limit));
 const coverPreview=record?.cover||(selected?.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_big/'+selected.cover_id+'.jpg':'');
-const heroAsset=preview?.metadata.artworks?.[0]||preview?.metadata.screenshots?.[0];
-const heroPreview=record?.hero||(heroAsset&&/^[A-Za-z0-9_]+$/.test(heroAsset)
- ? 'https://images.igdb.com/igdb/image/upload/t_screenshot_big/'+heroAsset+'.jpg'
- : heroAsset)||coverPreview;
-const defaults={name:selected?.name,summary:source.summary,storyline:source.storyline};
+const automaticHero=profileBackgrounds(source,selected?.cover_id)[0]||coverPreview;
+const defaults={name:selected?.name,summary:source.summary,storyline:source.storyline,note:undefined};
+const placeholders={
+ name:'Ör. Red Dead Redemption 2',summary:'Oyunu birkaç cümleyle tanıt',storyline:'Oyunun hikayesini anlat',note:'Editör notu ekle',
+};
 const contentFields=['name','summary','storyline','note'] as const;
-const infoFields=['developers','publishers','genres','platforms','themes','gameModes','turkishSupport','ratings','franchises','perspectives','engines'] as const;
-const settingsGroups=[
- {title:'Çıkış tarihleri',keys:['firstReleaseDate','releaseDates'] as const},
- {title:'Puanlar',keys:['userScore','criticScore'] as const},
- {title:'Mağazalar',keys:['websites'] as const},
-];
+const infoFields={
+ developers:'Ör. Rockstar Games',publishers:'Ör. Take-Two Interactive',genres:'Ör. Macera',
+ platforms:'Ör. PlayStation 5',themes:'Ör. Açık dünya',gameModes:'Ör. Tek oyunculu',
+ turkishSupport:'Ör. Altyazı',franchises:'Ör. Red Dead',perspectives:'Ör. Üçüncü şahıs',engines:'Ör. RAGE',
+} as const;
 const price=selected?readProfile(db,selected.id).price:null;
+const structured={
+ videos:{label:'Fragmanlar',columns:[{label:'YouTube bağlantısı',placeholder:'https://www.youtube.com/watch?v=…'},{label:'Başlık',placeholder:'Ör. Çıkış fragmanı'}],rows:(values:{id:string;name:string}[])=>values.map(row=>['https://www.youtube.com/watch?v='+row.id,row.name])},
+ screenshots:{label:'Ekran görüntüleri',columns:[{label:'Görsel bağlantısı',placeholder:'Görsel bağlantısını yapıştır'}],rows:(values:string[])=>values.map(value=>[/^[A-Za-z0-9_]{3,40}$/.test(value)?igdbImage(value,'t_1080p'):value]),images:true},
+ websites:{label:'Mağaza bağlantıları',columns:[{label:'Ürün bağlantısı',placeholder:'Steam, Xbox, PlayStation veya Epic bağlantısı'}],rows:(values:string[])=>storeLinks(values).map(row=>[row.url])},
+ ratings:{label:'Yaş sınırları',columns:[{label:'Derecelendirme kurumu',placeholder:'PEGI veya ESRB'},{label:'Derece',placeholder:'Ör. 18'}],rows:(values:{organization:string;rating:string}[])=>values.map(row=>[row.organization,row.rating])},
+ releaseDates:{label:'Platformlara göre çıkış',columns:[{label:'Tarih',placeholder:'',type:'date'},{label:'Platform',placeholder:'Ör. PC'},{label:'Bölge',placeholder:'Ör. Avrupa'}],rows:(values:{date:number;platform:string;region:string}[])=>values.map(row=>[metadataFields.firstReleaseDate.format(row.date),row.platform,row.region])},
+};
+const scoreColumns=[{label:'Puan',placeholder:'0–100',type:'number',min:0,max:100},{label:'Oy sayısı',placeholder:'Ör. 250',type:'number',min:0}];
+const mode=(value:unknown)=>value===undefined?'source':value===null||(Array.isArray(value)&&!value.length)?'hide':'manual';
+const fieldProps=(name:keyof typeof structured)=>{
+ const value=record?.metadata?.[name];
+ const config=structured[name];
+ return {name,label:config.label,columns:config.columns,images:'images' in config&&config.images,
+  serialized:formatProfileField(metadataFields[name],value),mode:mode(value),rows:config.rows((value??source[name]??[]))};
+};
 ---
 <Admin title={selected?'Oyunu düzenle':'Oyunlar'} active="games">
  {selected?<>
@@ -68,26 +87,32 @@ const price=selected?readProfile(db,selected.id).price:null;
    <input type="hidden" name="profile_revision" value={record?.revision||''}/>
    <div class="editor-content-column">
     <section class="panel editor-main game-profile-fields" aria-label="Oyun içeriği">
-     {contentFields.map(name=><GameField name={name} field={editorialFields[name]} value={record?.[name]} fallback={defaults[name]} rows={name==='storyline'?8:name==='summary'?5:3}/>)}
+     {contentFields.map(name=><GameField name={name} field={editorialFields[name]} value={record?.[name]} fallback={defaults[name]} placeholder={placeholders[name]} showSource={name==='summary'||name==='storyline'} rows={name==='storyline'?4:name==='summary'?3:2}/>)}
     </section>
-    <section class="panel editor-settings editor-metabox">
-     <h2 class="admin-section-title">Künye</h2>
+    <details class="panel editor-settings editor-metabox">
+     <summary class="admin-section-title">Künye ve çıkış tarihleri</summary>
      <div class="editor-metabox-body game-profile-kunye">
-      {infoFields.map(name=><GameField name={name} field={metadataFields[name]} value={record?.metadata?.[name]} fallback={source[name]} rows={2}/>)}
+      {(Object.keys(infoFields) as (keyof typeof infoFields)[]).map(name=><GameField name={name} field={metadataFields[name]} value={record?.metadata?.[name]} fallback={source[name]} placeholder={infoFields[name]} rows={2}/>)}
      </div>
-    </section>
-    <section class="panel editor-settings editor-metabox">
-     <h2 class="admin-section-title">Medya</h2>
      <div class="editor-metabox-body">
-      {(['videos','screenshots'] as const).map(name=><GameField name={name} field={metadataFields[name]} value={record?.metadata?.[name]} fallback={source[name]}/>)}
+      <GameField name="firstReleaseDate" field={metadataFields.firstReleaseDate} value={record?.metadata?.firstReleaseDate} fallback={source.firstReleaseDate} placeholder="Ör. 2026-11-19"/>
+      <StructuredField {...fieldProps('releaseDates')}/>
+      <StructuredField {...fieldProps('ratings')}/>
      </div>
-    </section>
+    </details>
+    <details class="panel editor-settings editor-metabox">
+     <summary class="admin-section-title">Fragmanlar ve ekran görüntüleri</summary>
+     <div class="editor-metabox-body">
+      <StructuredField {...fieldProps('videos')}/>
+      <StructuredField {...fieldProps('screenshots')}/>
+     </div>
+    </details>
    </div>
    <aside class="editor-aside">
     <section class="panel editor-settings editor-publish">
      <h2 class="admin-section-title">Yayın</h2>
      {preview&&<Control tag="a" class="button secondary" href={'/oyun/'+preview.slug} target="_blank" rel="noopener"><Icon name="eye" size={16}/> Oyun sayfasını aç</Control>}
-     <p class="small muted">Boş alanlar kaynak veriyi kullanır. Künye ve medya alanlarındaki bir değeri gizlemek için — yaz.</p>
+     <p class="small muted">Boş alanlar kaynak veriyi kullanır.</p>
      <div class="editor-publish-actions">
       <Control tag="button" type="submit" parentClass="editor-publish-actions" class="button primary" data-ui-class="w-full min-w-0 max-w-full">Değişiklikleri kaydet</Control>
      </div>
@@ -95,17 +120,31 @@ const price=selected?readProfile(db,selected.id).price:null;
     <section class="panel editor-settings editor-metabox">
      <h2 class="admin-section-title">Görseller</h2>
      <div class="editor-metabox-body">
-      <GameField name="cover" field={editorialFields.cover} value={record?.cover} preview={coverPreview}/>
-      <GameField name="hero" field={editorialFields.hero} value={record?.hero} preview={heroPreview}/>
+      <GameField name="cover" field={editorialFields.cover} value={record?.cover} preview={coverPreview} placeholder="Kapak bağlantısını yapıştır"/>
+      <GameBackground gameId={selected.id} value={record?.hero} preview={record?.hero||automaticHero} automatic={automaticHero}/>
      </div>
     </section>
-    {settingsGroups.map(({title,keys})=><section class="panel editor-settings editor-metabox">
-     <h2 class="admin-section-title">{title}</h2>
+    <details class="panel editor-settings editor-metabox">
+     <summary class="admin-section-title">Puanlar</summary>
      <div class="editor-metabox-body">
-      {keys.map(name=><GameField name={name} field={metadataFields[name]} value={record?.metadata?.[name]} fallback={source[name]}/>)}
-      {title==='Mağazalar'&&<GameField name="price" field={priceField} value={record?.price} fallback={price}/>}
+      {(['userScore','criticScore'] as const).map(name=>{
+       const value=record?.metadata?.[name];
+       const current=value??source[name];
+       return <StructuredField name={name} label={metadataFields[name].label} single columns={scoreColumns}
+        serialized={value===null?'—':formatProfileField(metadataFields[name],value)} mode={mode(value)}
+        rows={current?[[String(current.value),String(current.count)]]:[]}/>;
+      })}
      </div>
-    </section>)}
+    </details>
+    <details class="panel editor-settings editor-metabox">
+     <summary class="admin-section-title">Mağazalar ve fiyat</summary>
+     <div class="editor-metabox-body">
+      <StructuredField {...fieldProps('websites')}/>
+      <StructuredField name="price" label={priceField.label} single columns={[{label:'Fiyat',placeholder:'Ör. 499,90 veya Ücretsiz'}]}
+       serialized={record?.price===null?'—':formatProfileField(priceField,record?.price)} mode={mode(record?.price)}
+       rows={price?[[formatProfileField(priceField,price)]]:[]}/>
+     </div>
+    </details>
    </aside>
   </form>
  </>:<>
@@ -153,6 +192,7 @@ const price=selected?readProfile(db,selected.id).price:null;
 
 <style>
  .game-profile-fields{gap:16px}
+ details.editor-metabox>summary{cursor:pointer}
  @container (min-width:560px){
   .editor-metabox-body.game-profile-kunye{grid-template-columns:repeat(2,minmax(0,1fr))}
  }

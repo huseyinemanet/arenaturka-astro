@@ -8,6 +8,7 @@ const {db,run,one}=await import('../src/lib/db.mjs');
 const {publicGames,gameBySlug,gamePosts,similarGames,readProfile,readProfileRecord,profileKey}=await import('../src/lib/games/profiles.mjs');
 const {trKey}=await import('../src/lib/games/enrichment.mjs');
 const {POST:manage}=await import('../src/pages/api/manage.ts');
+const {POST:requestImages,GET:readImages}=await import('../src/pages/api/game-profile-images.ts');
 const origin='https://arenaturka.com';
 const form=values=>{const f=new FormData();for(const [k,v] of Object.entries(values))f.set(k,v);return f;};
 run("INSERT INTO members(id,login,display_name,registered_at) VALUES(1,'t','T',1)");run("INSERT INTO categories VALUES(1,'Oyun','','oyun')");
@@ -77,5 +78,28 @@ test('catalog edits override refreshed provider data, preserve the public URL an
  assert.equal(gameBySlug(db,'half-life').name,'Half Life');
  assert.deepEqual(gameBySlug(db,'half-life').metadata.screenshots,['fixture']);
  assert.equal(readProfile(db,1).price,null);
+});
+test('IGDB background options are separate from the saved profile and require an admin CSRF token',async()=>{
+ const url=new URL(origin+'/api/game-profile-images?oyun=3');
+ const admin={csrf:'ok',username:'a'};
+ const call=csrf=>requestImages({locals:{admin},request:new Request(url,{method:'POST',headers:{'x-csrf-token':csrf}})});
+ run('UPDATE games SET metadata=? WHERE id=3',JSON.stringify({artworks:['cv3','artwork42'],screenshots:['artwork42','capture42','https://example.test/external.jpg']}));
+ assert.equal((await call('wrong')).status,403);
+ const result=await (await call('ok')).json();
+ assert.equal(result.queued,true);
+ assert.deepEqual(result.images,[
+  'https://images.igdb.com/igdb/image/upload/t_1080p/artwork42.jpg',
+  'https://images.igdb.com/igdb/image/upload/t_1080p/capture42.jpg',
+ ]);
+ assert.equal(readProfile(db,3).hero,'');
+ assert.ok(one('SELECT next_at FROM games WHERE id=3').next_at<0);
+ assert.deepEqual((await (await readImages({locals:{admin},url})).json()).images,result.images);
+ const response=await manage({request:new Request(origin+'/api/manage',{method:'POST',body:form({
+  action:'save-game-profile',csrf:'ok',game_id:3,profile_revision:'',hero:result.images[1],
+  videos:'https://youtu.be/dQw4w9WgXcQ | Fragman',screenshots:result.images[0],turkishSupport:'Altyazı',
+ })}),locals:{admin},redirect:(path,status)=>new Response(null,{status,headers:{Location:path}})});
+ assert.equal(response.status,303);
+ assert.equal(readProfile(db,3).hero,result.images[1]);
+ assert.deepEqual(readProfileRecord(db,3).metadata,{turkishSupport:['Subtitles'],videos:[{id:'dQw4w9WgXcQ',name:'Fragman'}],screenshots:['artwork42']});
 });
 test.after(()=>rmSync(dir,{recursive:true,force:true}));

@@ -66,8 +66,8 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  if(await runPrice(job,{queue,now,fetcher:priceFetcher}))return;
  // Network work is one bounded request, outside all transactions and below the lease deadline.
  const api=client||(provider??=createIGDB({onRequest:status=>{const day=new Date().toISOString().slice(0,10);db.prepare('INSERT INTO game_api_usage(day,requests,errors,limited) VALUES(?,1,?,?) ON CONFLICT(day) DO UPDATE SET requests=requests+1,errors=errors+excluded.errors,limited=limited+excluded.limited').run(day,Number(status<200||status>=300),Number(status===429));db.prepare("DELETE FROM game_api_usage WHERE day<date('now','-30 days')").run();}}));
- const candidate=db.prepare("SELECT * FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) ORDER BY next_at,id LIMIT 1").get(now);
  const refresh=db.prepare('SELECT * FROM games WHERE next_at<=? ORDER BY next_at,id LIMIT 1').get(now);
+ const candidate=refresh?.next_at<0?null:db.prepare("SELECT * FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) ORDER BY next_at,id LIMIT 1").get(now);
  if(api.configured&&!runtime.auth_error&&runtime.next_api_at<=now&&(candidate||refresh)){
  // Reserve a persistent global API slot under the current job's lease.
  let reserved=false;queue.commit(job,{},()=>{const r=db.prepare('SELECT next_api_at FROM game_runtime WHERE id=1').get();if(r.next_api_at<=now){db.prepare('UPDATE game_runtime SET next_api_at=? WHERE id=1').run(now+1000);reserved=true;}});

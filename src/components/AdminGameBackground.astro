@@ -1,0 +1,85 @@
+---
+import Control from './controls/Control.astro';
+import Icon from './Icon.astro';
+const {gameId,value,preview,automatic}=Astro.props;
+---
+<div class="grid min-w-0 gap-2" data-game-background={gameId} data-automatic={automatic}>
+ <label class="admin-field-label" for="game-profile-hero">Başlık arka planı</label>
+ <img data-background-preview src={preview||undefined} hidden={!preview} alt="" class="w-full max-h-44 rounded-md object-contain"/>
+ <Control tag="button" type="button" class="button secondary" data-background-fetch><Icon name="refresh" size={16}/> IGDB’den görsel getir</Control>
+ <div class="flex flex-wrap gap-2" data-background-actions hidden>
+  <Control tag="button" type="button" class="button secondary" data-background-next>Sonraki görsel</Control>
+  <Control tag="button" type="button" class="button secondary" data-background-use>Bu görseli seç</Control>
+ </div>
+ <p class="small muted" role="status" data-background-status hidden></p>
+ <details class="admin-disclosure">
+  <summary class="small">Görsel bağlantısı</summary>
+  <Control tag="input" management id="game-profile-hero" name="hero" type="text" value={value||''} placeholder="Görsel bağlantısını yapıştır"/>
+ </details>
+</div>
+
+<script>
+for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]')){
+ const button=root.querySelector<HTMLButtonElement>('[data-background-fetch]')!;
+ const next=root.querySelector<HTMLButtonElement>('[data-background-next]')!;
+ const use=root.querySelector<HTMLButtonElement>('[data-background-use]')!;
+ const actions=root.querySelector<HTMLElement>('[data-background-actions]')!;
+ const input=root.querySelector<HTMLInputElement>('[name=hero]')!;
+ const preview=root.querySelector<HTMLImageElement>('[data-background-preview]')!;
+ const status=root.querySelector<HTMLElement>('[data-background-status]')!;
+ const csrf=root.closest('form')?.querySelector<HTMLInputElement>('[name=csrf]')?.value||'';
+ const endpoint='/api/game-profile-images?oyun='+encodeURIComponent(root.dataset.gameBackground||'');
+ let images:string[]=[];
+ let index=0;
+ let interaction=0;
+ function message(text:string){status.textContent=text;status.hidden=!text;}
+ function show(url:string){
+  const safe=/^\/media\//.test(url)||/^https:\/\/(images\.igdb\.com|res\.cloudinary\.com)\//.test(url);
+  preview.hidden=!safe;
+  if(safe)preview.src=url;
+ }
+ function update(options:string[]){
+  images=options.filter(url=>url!==(input.value||root.dataset.automatic));
+  index=0;
+  actions.hidden=!images.length;
+  next.hidden=images.length<2;
+  if(images.length)show(images[0]);
+ }
+ input.addEventListener('change',()=>{interaction++;actions.hidden=true;show(input.value||root.dataset.automatic||'');message('');});
+ next.addEventListener('click',()=>{interaction++;index=(index+1)%images.length;show(images[index]);});
+ use.addEventListener('click',()=>{
+  interaction++;
+  input.value=images[index]||'';
+  actions.hidden=true;
+  message('Görsel seçildi. Uygulamak için değişiklikleri kaydet.');
+ });
+ button.addEventListener('click',async()=>{
+  button.disabled=true;
+  const started=interaction;
+  message('IGDB görselleri aranıyor…');
+  try{
+   const response=await fetch(endpoint,{method:'POST',headers:{'x-csrf-token':csrf}});
+   if(!response.ok)throw new Error();
+   const result=await response.json();
+   if(interaction!==started)return;
+   update(result.images);
+   if(result.queued){
+    for(let attempt=0;attempt<10;attempt++){
+     await new Promise(resolve=>setTimeout(resolve,1500));
+     const poll=await fetch(endpoint);
+     if(interaction!==started)return;
+     if(!poll.ok)break;
+     const refreshed=await poll.json();
+     if(refreshed.updatedAt!==result.updatedAt){
+      update(refreshed.images);
+      message(images.length?'Bir görsel seç.':'Başka görsel bulunamadı.');
+      return;
+     }
+    }
+    message(images.length?'Mevcut seçenekler hazır. IGDB yenilemesi sırada.':'IGDB yenilemesi sırada. Biraz sonra tekrar dene.');
+   }else message(images.length?'Bir görsel seç.':result.unavailable?'IGDB’ye şu anda ulaşılamıyor.':'Başka görsel bulunamadı.');
+  }catch{message('Görseller getirilemedi. Tekrar dene.');}
+  finally{button.disabled=false;}
+ });
+}
+</script>
