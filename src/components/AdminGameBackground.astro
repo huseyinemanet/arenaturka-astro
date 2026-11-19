@@ -9,11 +9,14 @@ const {gameId,value,preview,automatic}=Astro.props;
   <div class="game-image-frame">
    <img data-background-preview src={preview||undefined} hidden={!preview} alt="Başlık arka planı önizlemesi"/>
    <span data-background-empty hidden={!!preview}><Icon name="image" size={24}/></span>
+   <div class="background-navigation" data-background-navigation hidden>
+    <Control tag="button" type="button" class="button secondary" data-ui-size="icon" aria-label="Önceki görsel" data-background-prev><Icon name="left" size={16}/></Control>
+    <Control tag="button" type="button" class="button secondary" data-ui-size="icon" aria-label="Sonraki görsel" data-background-next><Icon name="right" size={16}/></Control>
+   </div>
   </div>
   <div class="game-image-tools">
    <Control tag="button" type="button" class="button secondary" data-background-fetch><Icon name="refresh" size={16}/> IGDB’den görsel getir</Control>
    <div class="game-image-tools" data-background-actions hidden>
-    <Control tag="button" type="button" class="button secondary" data-background-next>Sonraki <Icon name="chevron" size={14}/></Control>
     <Control tag="button" type="button" class="button secondary" data-background-use>Bu görseli seç</Control>
     <Control tag="button" type="button" class="button secondary" data-background-cancel>Vazgeç</Control>
    </div>
@@ -26,9 +29,16 @@ const {gameId,value,preview,automatic}=Astro.props;
  </div>
 </section>
 
+<style>
+ .background-navigation{position:absolute;inset-inline:8px;inset-block-start:50%;transform:translateY(-50%);display:flex;justify-content:space-between;pointer-events:none}
+ .background-navigation :global(button){pointer-events:auto;background:var(--card,#fff)}
+</style>
+
 <script>
 for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]')){
  const button=root.querySelector<HTMLButtonElement>('[data-background-fetch]')!;
+ const navigation=root.querySelector<HTMLElement>('[data-background-navigation]')!;
+ const previous=root.querySelector<HTMLButtonElement>('[data-background-prev]')!;
  const next=root.querySelector<HTMLButtonElement>('[data-background-next]')!;
  const use=root.querySelector<HTMLButtonElement>('[data-background-use]')!;
  const actions=root.querySelector<HTMLElement>('[data-background-actions]')!;
@@ -51,6 +61,7 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]
  }
  function showChoices(show:boolean){
   actions.hidden=!show;
+  navigation.hidden=!show||images.length<2;
   button.hidden=show;
  }
  function update(options:string[]){
@@ -58,7 +69,6 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]
   index=0;
   const hadFetchFocus=document.activeElement===button;
   showChoices(images.length>0);
-  next.hidden=images.length<2;
   if(images.length){
    show(images[0]);
    if(hadFetchFocus)use.focus();
@@ -73,7 +83,13 @@ for(const root of document.querySelectorAll<HTMLElement>('[data-game-background]
   show(input.value||root.dataset.automatic||'');
   message('');
  });
- next.addEventListener('click',()=>{interaction++;index=(index+1)%images.length;show(images[index]);});
+ function move(offset:number){
+  interaction++;
+  index=(index+offset+images.length)%images.length;
+  show(images[index]);
+ }
+ previous.addEventListener('click',()=>move(-1));
+ next.addEventListener('click',()=>move(1));
  use.addEventListener('click',()=>{
   interaction++;
   input.value=images[index]||'';
