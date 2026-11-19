@@ -14,8 +14,7 @@ const stateIcon = {ok:'check',warning:'warning',error:'warning',unknown:'activit
  </div>
  <div class="overview-cell">
   <span class="overview-label"><Icon name="box" size={14}/>Yazılım Güncellemeleri</span>
-  <strong class="overview-value">{software.updates ? software.updates+' uygulanabilir' : software.unknown ? 'Kontrol eksik' : 'Güncelleme yok'}</strong>
-  {software.unknown>0&&<span class="overview-note">{software.unknown} sürüm doğrulanamadı</span>}
+  <strong class="overview-value">{software.updates} uygulanabilir</strong>
  </div>
  <div class="overview-cell">
   <span class="overview-label"><Icon name="database" size={14}/>Disk Kullanımı</span>
