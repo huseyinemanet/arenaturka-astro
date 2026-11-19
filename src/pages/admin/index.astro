@@ -13,10 +13,8 @@ import {loadManagementDashboard} from '../../lib/management-data/dashboard';
 const {s,recent,categories,months,comments,errors,opportunities,opportunityTotal}=loadManagementDashboard();
 ---
 <Admin title="Genel Bakış" active="dashboard">
- <div class="overview-hero">
-  <div class="page-heading"><div><h1>Genel Bakış</h1><p class="muted">ArenaTurka arşivinin güncel durumu.</p></div></div>
-  <TechnicalSummary/>
- </div>
+ <div class="page-heading"><div><h1>Genel Bakış</h1><p class="muted">ArenaTurka arşivinin güncel durumu.</p></div></div>
+ <TechnicalSummary/>
  <section class="stat-grid overview-stats" aria-label="İçerik ve topluluk özeti">{([[s.posts,'Yayınlanan haber','news','Sitede yayında','/admin/haberler'],[s.drafts,'Taslak','write','Yayına hazırlanıyor','/admin/haberler?durum=draft'],[comments.pending,'Bekleyen yorum','clock','Değerlendirmeni bekliyor','/admin/yorumlar?durum=pending'],[comments.total,'Toplam yorum','chat','Çöp hariç tüm yorumlar','/admin/yorumlar']] satisfies [number,string,string,string,string][]).map(([value,label,icon,note,href])=><Control tag="a" parentClass={"stat-grid"} href={href} class="stat-card"><div class="stat-top"><span>{label}</span><Icon name={icon} size={20}/></div><strong class="stat-value">{number(value)}</strong><span class="stat-note"><span class="status-dot"></span>{note}</span></Control>)}</section>
  <div class="overview-workspace">
  <section class="panel insight-panel" data-dash-insights aria-label="Trafik ve arama"><div class="panel-header"><div class="heading-with-icon"><span class="heading-icon"><Icon name="chart-column" size={18}/></span><div><h2 class="admin-section-title">Trafik ve arama</h2><p class="admin-section-description">Son 7 gün. Google Analytics ve Search Console.</p></div></div><span class="insight-live"><span class="insight-dot" aria-hidden="true"></span><strong data-dash="live" class="is-loading">…</strong> şu an sitede</span></div>
@@ -56,9 +54,6 @@ const {s,recent,categories,months,comments,errors,opportunities,opportunityTotal
 </Admin>
 
 <style>
- .overview-hero{display:grid;gap:14px;padding:clamp(14px,2vw,22px);margin-bottom:var(--admin-space);border:1px solid var(--admin-card-border);border-radius:12px;background:#fff}
- .overview-hero .page-heading{margin:0}
- .overview-hero :global(.overview-health){margin:0}
  .overview-stats .stat-card{background:#fff}
  .overview-workspace{display:grid;align-items:start;gap:var(--admin-space);margin-bottom:var(--admin-space)}
  .overview-workspace > .panel{min-width:0;margin:0}
