@@ -1,19 +1,41 @@
 ---
-
 import Icon from './Icon.astro';
 import {readTechnicalHealth} from '../lib/technical-health.mjs';
 import {resourceState, stateLabels} from '../lib/technical-status.mjs';
 const {host,fresh,state,software} = await readTechnicalHealth();
 const diskPercent = host ? Math.round(host.disk.used / host.disk.total * 100) : null;
 const diskState = fresh ? resourceState(diskPercent) : 'unknown';
+const stateIcon = {ok:'check',warning:'warning',error:'warning',unknown:'activity'}[state];
 ---
 <section class="panel overview-health" aria-label="Teknik durum özeti">
- <div class="overview-system"><Icon name="activity" size={16}/><span>Sistem</span><strong class:list={['admin-badge overview-status','status-'+state]}>{stateLabels[state]}</strong>{software.updates>0&&<span class="admin-badge overview-status status-warning">{software.updates} uygulanabilir güncelleme</span>}{software.unknown>0&&<span class="admin-badge overview-status status-unknown">{software.unknown} sürüm doğrulanamadı</span>}</div>
- <div class="overview-disk"><span>Disk</span>{host?<><strong>{diskPercent}%</strong><progress aria-label="Disk doluluk oranı" value={diskPercent} max="100" class={'status-'+diskState}></progress>{!fresh&&<span class="admin-badge overview-status status-unknown">Eski ölçüm</span>}</>:<span class="muted">Ölçüm bekleniyor</span>}</div>
+ <div class="overview-cell">
+  <span class="overview-label">Sistem Durumu</span>
+  <strong class:list={['overview-value', 'is-'+state]}><Icon name={stateIcon} size={16}/>{stateLabels[state]}</strong>
+ </div>
+ <div class="overview-cell">
+  <span class="overview-label">Yazılım Güncellemeleri</span>
+  <strong class="overview-value">{software.updates ? software.updates+' uygulanabilir' : software.unknown ? 'Kontrol eksik' : 'Güncelleme yok'}</strong>
+  {software.unknown>0&&<span class="overview-note">{software.unknown} sürüm doğrulanamadı</span>}
+ </div>
+ <div class="overview-cell">
+  <span class="overview-label">Disk Kullanımı</span>
+  {diskPercent!==null?<><strong class:list={['overview-value','is-'+diskState]}>{diskPercent}%<progress aria-label="Disk doluluk oranı" value={diskPercent} max="100"></progress></strong>{!fresh&&<span class="overview-note">Eski ölçüm</span>}</>:<strong class="overview-value is-unknown">Ölçüm bekleniyor</strong>}
+ </div>
 </section>
 <style>
-.overview-health .overview-status{border:0;background:transparent;padding-inline:4px}
-.overview-health{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:12px var(--admin-card-padding);margin-bottom:var(--admin-space);font-size:12px;line-height:1.5}
-.overview-system,.overview-disk{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}.overview-system>span:not(.admin-badge),.overview-disk>span:first-child{color:#525252}.overview-disk progress{width:64px;height:5px;appearance:none;border:0;border-radius:4px;overflow:hidden;background:#eee;accent-color:#759d43}.overview-disk progress::-webkit-progress-bar{background:#eee}.overview-disk progress::-webkit-progress-value{background:#759d43}.overview-disk progress.status-warning{accent-color:#c18a22}.overview-disk progress.status-warning::-webkit-progress-value{background:#c18a22}.overview-disk progress.status-error{accent-color:#ca4c40}.overview-disk progress.status-error::-webkit-progress-value{background:#ca4c40}.overview-disk progress.status-unknown{accent-color:#999}.overview-disk progress.status-unknown::-webkit-progress-value{background:#999}
-@media(max-width:600px){.overview-health{gap:8px 12px;padding:10px 12px}.overview-system{order:0}.overview-disk{order:2;flex-basis:100%;font-size:11px;gap:6px}.overview-disk progress{width:44px}}
+.overview-health{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block:12px;margin-bottom:var(--admin-space)}
+.overview-cell{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding-inline:var(--admin-card-padding);min-width:0}
+.overview-cell+.overview-cell{border-inline-start:1px solid #ededed}
+.overview-label,.overview-note{color:#626262;font-size:12px;line-height:1.4}
+.overview-value{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;line-height:1.4;color:#212121;min-width:0;max-width:100%}
+.is-ok{color:#386320}
+.is-warning{color:#805500}
+.is-error{color:#aa2922}
+.is-unknown{color:#626262}
+progress{width:clamp(32px,5vw,72px);height:5px;accent-color:currentColor}
+@media(max-width:600px){
+ .overview-health{grid-template-columns:minmax(0,1fr);padding:0 var(--admin-card-padding)}
+ .overview-cell{padding:10px 0}
+ .overview-cell+.overview-cell{border-inline-start:0;border-top:1px solid #ededed}
+}
 </style>
