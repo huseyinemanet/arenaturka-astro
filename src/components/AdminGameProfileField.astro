@@ -1,5 +1,5 @@
 ---
-import GameDialog from './AdminGameDialog.astro';
+import GameSourceText from './GameSourceText';
 import Control from './controls/Control.astro';
 import {formatProfileField} from '../lib/games/profile-fields.mjs';
 const {name,field,value,fallback,preview,rows=3,placeholder:example,showSource=false}=Astro.props;
@@ -10,15 +10,13 @@ const placeholder=showSource?example:(source||example);
 const hintId=field.hint?id+'-hint':undefined;
 ---
 <div class="grid min-w-0 gap-2">
- <Control tag="label" for={id} class="admin-field-label">{field.label}</Control>
+ <div class="flex items-center gap-1">
+  <Control tag="label" for={id} class="admin-field-label">{field.label}</Control>
+  {showSource&&source&&<GameSourceText client:load label={field.label} source={source}/>}
+ </div>
  {preview&&<Control tag="img" class="game-field-preview w-full max-h-44 rounded-md object-contain" src={preview} alt="" decoding="async"/>}
  {field.multiline
   ?<Control tag="textarea" management id={id} name={name} rows={rows} placeholder={placeholder||undefined} aria-describedby={hintId}>{input}</Control>
   :<Control tag="input" management id={id} name={name} type="text" value={input} placeholder={placeholder||undefined} aria-describedby={hintId}/>}
- {showSource&&source&&<div>
-  <GameDialog id={id+'-source'} title={field.label+' · IGDB'} label="IGDB metnini gör" icon="eye">
-   <p class="small whitespace-pre-wrap">{source}</p>
-  </GameDialog>
- </div>}
  {field.hint&&<small class="muted" id={hintId}>{field.hint}</small>}
 </div>
