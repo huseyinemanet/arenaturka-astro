@@ -1,3 +1,4 @@
+import {readScoreSync,scoreSyncBatch,saveScoreBatch,failScoreBatch} from './score-sync.mjs';
 import {readBulkImport,fetchBulkStep,applyBulkStep,failBulkPreview,importBulkChunk} from './bulk-import.mjs';
 import {nextAdminSearch,finishAdminSearch,decodeAdminResults} from './admin-search.mjs';
 import {nextAI,runAI,withAI,aiAvailable} from './ai-worker.mjs';
@@ -17,7 +18,7 @@ export function scheduleGames(queue,now=Date.now()){
  const due=db.prepare("SELECT 1 FROM game_match_state WHERE status='pending' AND next_at<=? LIMIT 1").get(now);
  const bulk=readBulkImport(db);
  const bulkOnly=process.env.ARENA_LOCAL_IGDB_BULK_ONLY==='1';
- const network=!runtime.auth_error&&runtime.next_api_at<=now&&(process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET)&& (bulk?.status==='previewing'||(!bulkOnly&&(nextAdminSearch(db,now)||db.prepare("SELECT 1 FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) LIMIT 1").get(now)||db.prepare('SELECT 1 FROM games WHERE next_at<=? LIMIT 1').get(now))));
+ const network=!runtime.auth_error&&runtime.next_api_at<=now&&(process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET)&& (bulk?.status==='previewing'||readScoreSync(db)?.status==='running'||(!bulkOnly&&(nextAdminSearch(db,now)||db.prepare("SELECT 1 FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) LIMIT 1").get(now)||db.prepare('SELECT 1 FROM games WHERE next_at<=? LIMIT 1').get(now))));
  if(bulk?.status!=='importing'&&!due&&!network&&!(process.env.OPENAI_API_KEY&&nextAI(db,now))&&!(translationEnabled(db)&&process.env.OPENAI_API_KEY&&aiAvailable(db,now)&&nextTranslation(db,now))&&!nextPrice(db,now)&&runtime.backfill_after>=runtime.backfill_max&&(runtime.catalog_epoch===runtime.applied_epoch||(!runtime.catalog_target_epoch&&runtime.catalog_due_at>now))&&runtime.engine===ENGINE_VERSION)return false;
  queue.enqueue('maintenance','game-cycle');return true;
  });
@@ -67,7 +68,9 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  else db.prepare('UPDATE game_runtime SET applied_epoch=?,catalog_after=0,catalog_target_epoch=0,catalog_changed_at=CASE WHEN catalog_epoch=? THEN 0 ELSE catalog_changed_at END WHERE id=1').run(target,target);
  });
  }
- if(bulk?.status!=='previewing'){
+ const scoreSync=readScoreSync(db);
+ const syncScores=scoreSync?.status==='running'&&!runtime.auth_error;
+ if(bulk?.status!=='previewing'&&!syncScores){
   if(await runAI(job,{queue,now,client:aiClient}))return;
   if(await runTranslate(job,{queue,now,client:aiClient}))return;
   if(await runPrice(job,{queue,now,fetcher:priceFetcher}))return;
@@ -79,7 +82,8 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  const candidate=bulkOnly||refresh?.next_at<0?null:db.prepare("SELECT * FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) ORDER BY next_at,id LIMIT 1").get(now);
  const search=bulkOnly?null:nextAdminSearch(db,now);
  const previewBulk=!search&&bulk?.status==='previewing';
- if(api.configured&&!runtime.auth_error&&runtime.next_api_at<=now&&(search||previewBulk||candidate||refresh)){
+ const updateScores=!search&&!previewBulk&&syncScores;
+ if(api.configured&&!runtime.auth_error&&runtime.next_api_at<=now&&(search||previewBulk||updateScores||candidate||refresh)){
  // Reserve a persistent global API slot under the current job's lease.
  let reserved=false;queue.commit(job,{},()=>{const r=db.prepare('SELECT next_api_at FROM game_runtime WHERE id=1').get();if(r.next_api_at<=now){db.prepare('UPDATE game_runtime SET next_api_at=? WHERE id=1').run(now+1000);reserved=true;}});
  if(!reserved)return commit(()=>{});
@@ -87,6 +91,11 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  if(previewBulk){
   const result=await fetchBulkStep(api,bulk);
   return commit(()=>applyBulkStep(db,bulk,result,now));
+ }
+ if(updateScores){
+  const batch=scoreSyncBatch(db,scoreSync);
+  const result=batch.length?await api.gameScores(batch.map(game=>game.igdb_id)):[];
+  return commit(()=>saveScoreBatch(db,scoreSync,batch,result));
  }
  const response=await api.games(search?JSON.parse(search.value).query:candidate?candidate.query:refresh.igdb_id,{exact:!search&&!!candidate?.exact_search});
  if(response.tokenReady)return commit(()=>{});
@@ -125,6 +134,7 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  db.prepare('UPDATE game_runtime SET next_api_at=?,auth_error=? WHERE id=1').run(now+delay,auth?'IGDB erişimini kontrol et':'');
  if(search)finishAdminSearch(db,search,[],'error');
  else if(previewBulk){if(error.status!==429)failBulkPreview(db,bulk);}
+ else if(updateScores)failScoreBatch(db,scoreSync,{auth,rateLimited:error.status===429});
  else if(candidate)db.prepare("UPDATE game_candidates SET status='error',error=?,next_at=?,failures=failures+1 WHERE id=?").run(auth?'igdb-auth':'igdb-temporary',now+delay,candidate.id);
  else db.prepare('UPDATE games SET next_at=? WHERE id=?').run(now+delay,refresh.id);
  const day=new Date(now).toISOString().slice(0,10);db.prepare('INSERT INTO game_api_usage(day,retries) VALUES(?,1) ON CONFLICT(day) DO UPDATE SET retries=retries+1').run(day);

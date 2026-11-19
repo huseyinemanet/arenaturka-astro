@@ -5,6 +5,7 @@ import Control from '../../components/controls/Control.astro';
 import AdminGameMatches from '../../components/AdminGameMatches.astro';
 import AdminGameBulkImport from '../../components/AdminGameBulkImport.astro';
 import GameRowActions from '../../components/GameRowActions';
+import AdminGameScoreSync from '../../components/AdminGameScoreSync.astro';
 import AdminGameImport from '../../components/AdminGameImport.astro';
 import AdminAlert from '../../components/AdminAlert';
 import GameBackground from '../../components/AdminGameBackground.astro';
@@ -72,7 +73,7 @@ const page=adminPage(search.get('sayfa'),total,limit);
 type CatalogGame={id:number;igdb_id:number;display_name:string;cover_id:string;custom_cover:string;genres:string;updated_at:number;profile_revision:string;user_score:number|null;critic_score:number|null};
 const list:CatalogGame[]=!showCatalog?[]:db.prepare(`${catalog} SELECT * FROM catalog ${filters}
  ORDER BY ${sort.order} LIMIT ? OFFSET ?`).all(...params,limit,(page-1)*limit);
-const publicGameById=new Map((list.length?publicGames(db):[]).map(game=>[game.id,game]));
+const publicGameById=new Map<number,{slug:string;count:number}>((list.length?publicGames(db):[]).map(game=>[game.id,{slug:game.slug,count:Number(game.count)}]));
 const formatCount=new Intl.NumberFormat('tr-TR');
 const catalogCount=selected?0:Number(db.prepare('SELECT COUNT(*) total FROM games').get()?.total||0);
 const pageHref=(number:number)=>adminListUrl(path,search,number,{oyun:null,kapak:null});
@@ -208,10 +209,12 @@ const fieldProps=(name:keyof typeof structured)=>{
   <header class="page-heading">
    <div><h1>Oyunlar</h1><p class="muted">Oyun profillerini ve vitrinde görünen bilgileri yönet.</p></div>
    <div class="game-catalog-actions">
+    {!matching&&<Control tag="button" type="button" class="button secondary" data-ui-variant="outline" data-score-sync data-csrf={Astro.locals.admin.csrf} disabled><Icon name="refresh" size={16}/> Puanları güncelle</Control>}
     <Control tag="a" href={path+'?toplu=1'} class="button secondary" data-ui-variant="outline"><Icon name="download" size={16}/> Toplu oyun ekle</Control>
     <Control tag="a" href={path+'?yeni=1'} class="button primary"><Icon name="plus" size={18}/> Yeni oyun</Control>
    </div>
   </header>
+  {!matching&&<AdminGameScoreSync/>}
   {search.get('silindi')==='1'&&<AdminAlert data-admin-result tone="success" message="Oyun katalogdan silindi."/>}
   <section class:list={['panel',{'game-matches-tabs':matching}]} aria-label={matching?'Oyun yönetimi':'Oyun listesi'}>
    <div class="table-toolbar">

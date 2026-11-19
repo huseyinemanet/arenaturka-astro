@@ -16,10 +16,14 @@ function profileMedia(row){
  };
 }
 function score(value,count,allowUncounted=false){return Number.isFinite(value)&&value>=0&&value<=100&&Number.isSafeInteger(count)&&(count>0||(allowUncounted&&count===0&&value>0))?{value:Math.round(value),count}:null;}
+export const decodeGameScores=row=>({
+ userScore:score(row.rating,row.rating_count),
+ criticScore:score(row.aggregated_rating,row.aggregated_rating_count,true),
+});
 export function decodeGame(row){
  if(!Number.isSafeInteger(row?.id)||!row.name||!/^https:\/\/(www\.)?igdb\.com\/games\//.test(row.url||''))throw new Error('invalid-provider-data');
  const parentAliases=[row.parent_game?.name,...(row.parent_game?.alternative_names||[]).map(a=>a.name)].filter(Boolean);
- return {id:row.id,name:row.name,url:row.url,aliases:(row.alternative_names||[]).map(a=>a.name).filter(a=>a&&!parentAliases.some(p=>normalize(p)===normalize(a))),coverId:/^[a-zA-Z0-9_]+$/.test(row.cover?.image_id||'')?row.cover.image_id:'',metadata:{firstReleaseDate:Number.isFinite(row.first_release_date)?row.first_release_date:null,gameModes:(row.game_modes||[]).map(x=>x.name),themes:(row.themes||[]).map(x=>x.name),turkishSupport:[...new Set((row.language_supports||[]).filter(x=>/^tr(?:-|$)/i.test(x.language?.locale||'')).map(x=>x.language_support_type?.name).filter(Boolean))],websites:(row.websites||[]).map(x=>x.url).filter(x=>typeof x==='string'),userScore:score(row.rating,row.rating_count),criticScore:score(row.aggregated_rating,row.aggregated_rating_count,true),genres:(row.genres||[]).map(g=>g.name),platforms:(row.platforms||[]).map(p=>p.abbreviation||p.name),developers:(row.involved_companies||[]).filter(c=>c.developer).map(c=>c.company?.name).filter(Boolean),publishers:(row.involved_companies||[]).filter(c=>c.publisher).map(c=>c.company?.name).filter(Boolean),ratings:(row.age_ratings||[]).filter(a=>a.organization?.name&&a.rating_category?.rating).map(a=>({organization:a.organization.name,rating:a.rating_category.rating})),type:row.game_type?.type||'',parentId:Number.isSafeInteger(row.parent_game)?row.parent_game:row.parent_game?.id||null,parentAliases,relatedIdentities:['remakes','remasters','expansions','dlcs'].flatMap(kind=>(row[kind]||[]).filter(r=>r?.id&&r?.name).map(r=>({id:r.id,name:r.name,kind}))),versionParent:row.version_parent?.id||null,...profileMedia(row)}};
+ return {id:row.id,name:row.name,url:row.url,aliases:(row.alternative_names||[]).map(a=>a.name).filter(a=>a&&!parentAliases.some(p=>normalize(p)===normalize(a))),coverId:/^[a-zA-Z0-9_]+$/.test(row.cover?.image_id||'')?row.cover.image_id:'',metadata:{firstReleaseDate:Number.isFinite(row.first_release_date)?row.first_release_date:null,gameModes:(row.game_modes||[]).map(x=>x.name),themes:(row.themes||[]).map(x=>x.name),turkishSupport:[...new Set((row.language_supports||[]).filter(x=>/^tr(?:-|$)/i.test(x.language?.locale||'')).map(x=>x.language_support_type?.name).filter(Boolean))],websites:(row.websites||[]).map(x=>x.url).filter(x=>typeof x==='string'),...decodeGameScores(row),genres:(row.genres||[]).map(g=>g.name),platforms:(row.platforms||[]).map(p=>p.abbreviation||p.name),developers:(row.involved_companies||[]).filter(c=>c.developer).map(c=>c.company?.name).filter(Boolean),publishers:(row.involved_companies||[]).filter(c=>c.publisher).map(c=>c.company?.name).filter(Boolean),ratings:(row.age_ratings||[]).filter(a=>a.organization?.name&&a.rating_category?.rating).map(a=>({organization:a.organization.name,rating:a.rating_category.rating})),type:row.game_type?.type||'',parentId:Number.isSafeInteger(row.parent_game)?row.parent_game:row.parent_game?.id||null,parentAliases,relatedIdentities:['remakes','remasters','expansions','dlcs'].flatMap(kind=>(row[kind]||[]).filter(r=>r?.id&&r?.name).map(r=>({id:r.id,name:r.name,kind}))),versionParent:row.version_parent?.id||null,...profileMedia(row)}};
 }
 export function gameAliases(game,id=game.id){return [game.name,...(game.aliases||[])].map(name=>({game_id:id,normalized:normalize(name),canonical:normalize(game.name),igdb_id:game.id,parentId:game.metadata?.parentId,type:game.metadata?.type,parentAliases:game.metadata?.parentAliases||[],relatedIdentities:game.metadata?.relatedIdentities||[]}));}
 export function exactRows(rows,query){const n=normalize(query);return rows.filter(row=>[row.name,...(row.alternative_names||[]).map(a=>a.name)].some(name=>normalize(name)===n));}
@@ -47,6 +51,9 @@ export function createIGDB({clientId=process.env.IGDB_CLIENT_ID,clientSecret=pro
   games(value,{exact=false}={}){
    const filter=typeof value==='number'?`where id = ${value};`:exact?`where name ~ ${JSON.stringify(String(value).slice(0,120))} | alternative_names.name ~ ${JSON.stringify(String(value).slice(0,120))};`:`search ${JSON.stringify(String(value).slice(0,120))};`;
    return query('games',`fields ${IGDB_FIELDS}; ${filter} limit 20;`);
+  },
+  gameScores(ids){
+   return query('games',`fields id,rating,rating_count,aggregated_rating,aggregated_rating_count; where id = (${ids.join(',')}); limit 100;`);
   },
   popularGames(offset){
    return query('popularity_primitives',`fields game_id; where popularity_type = 4; sort value desc; limit 100; offset ${offset};`);

@@ -149,7 +149,7 @@ def prepare_local_copy(directory,previous=None):
   tables={row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
   for table in CLEAR_TABLES:
    if table in tables:db.execute('DELETE FROM '+table)
-  db.execute("DELETE FROM settings WHERE key IN ('game_bulk_import','game_bulk_catalog_cursor') OR key GLOB 'game_bulk_candidate:*'")
+  db.execute("DELETE FROM settings WHERE key IN ('game_bulk_import','game_bulk_catalog_cursor','game_score_sync') OR key GLOB 'game_bulk_candidate:*'")
   # Production passwords and OAuth links are not used for local preview authentication.
   db.execute("UPDATE admins SET password_hash='disabled'")
   db.execute('INSERT INTO admins(username,password_hash) VALUES(?,?)',(PREVIEW_ADMIN,'disabled'))
@@ -201,7 +201,7 @@ def start_content_worker(directory):
  with log.open('ab') as output:process=subprocess.Popen(['node','scripts/background-worker.mjs'],cwd=ROOT,env=local_environment(directory,worker=True),stdout=output,stderr=output,start_new_session=True)
  log.chmod(0o600)
  created=subprocess.run(['ps','-p',str(process.pid),'-o','lstart='],text=True,capture_output=True).stdout.strip()
- state.setdefault('processes',[]).append({'pid':process.pid,'startedAt':created,'owned':True,'type':'content-worker','keepRunning':True,'dataDir':str(directory),'reason':'Local content jobs; IGDB limited to bulk previews; no mail worker'})
+ state.setdefault('processes',[]).append({'pid':process.pid,'startedAt':created,'owned':True,'type':'content-worker','keepRunning':True,'dataDir':str(directory),'reason':'Local content jobs; IGDB limited to bulk previews and score sync; no mail worker'})
  save_worker_registry(path,state)
  deadline=time.monotonic()+10
  while time.monotonic()<deadline:
