@@ -12,8 +12,8 @@ const {gameId,value,preview,automatic}=Astro.props;
   <Control tag="button" type="button" class="button secondary" data-background-use>Bu görseli seç</Control>
  </div>
  <p class="small muted" role="status" data-background-status hidden></p>
- <details class="admin-disclosure">
-  <summary class="small">Görsel bağlantısı</summary>
+ <details class="admin-disclosure admin-disclosure--inline">
+  <summary><span class="small">Görsel bağlantısı</span></summary>
   <Control tag="input" management id="game-profile-hero" name="hero" type="text" value={value||''} placeholder="Görsel bağlantısını yapıştır"/>
  </details>
 </div>

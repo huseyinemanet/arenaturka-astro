@@ -16,18 +16,18 @@ const entries=rows.length?rows:[columns.map(()=>'')];
  </Control>
  <div class="grid min-w-0 gap-2" data-structured-rows hidden={mode==='hide'}>
   {[...entries, null].map(row=>{
-   const body=<div class="grid min-w-0 gap-2 rounded-md border border-border p-2" data-structured-row>
+   const body=<div class="grid min-w-0 gap-2" data-structured-row>
     {images&&<img data-row-image alt="" loading="lazy" class="max-h-28 w-full rounded object-cover" hidden/>}
     {columns.map((column,i)=><label class="grid min-w-0 gap-1 small">
      {column.label}
      <Control tag="input" type={column.type||'text'} min={column.min} max={column.max} value={row?.[i]||''} placeholder={column.placeholder} data-structured-part/>
     </label>)}
-    {!single&&<Control tag="button" type="button" class="button secondary" data-remove-row>Kaldır</Control>}
+    {!single&&<Control tag="button" type="button" class="button secondary justify-self-start" data-remove-row>Kaldır</Control>}
    </div>;
    return row===null?<template data-structured-template>{body}</template>:body;
   })}
  </div>
- {!single&&<Control tag="button" type="button" class="button secondary" data-add-row hidden={mode!=='manual'}><Icon name="plus" size={15}/> Ekle</Control>}
+ {!single&&<Control tag="button" type="button" class="button secondary justify-self-start" data-add-row hidden={mode!=='manual'}><Icon name="plus" size={15}/> Ekle</Control>}
 </fieldset>
 
 <script>

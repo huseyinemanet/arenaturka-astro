@@ -76,57 +76,47 @@ const fieldProps=(name:keyof typeof structured)=>{
 ---
 <Admin title={selected?'Oyunu düzenle':'Oyunlar'} active="games">
  {selected?<>
-  <div class="editor-heading">
-   <Control tag="a" parentClass="editor-heading" href={listHref} class="button secondary" data-ui-variant="outline"><Icon name="left" size={16}/> Tüm oyunlar</Control>
-  </div>
+  <header class="page-heading game-edit-heading">
+   <div>
+    <Control tag="a" href={listHref} class="text-link small"><Icon name="left" size={14}/> Tüm oyunlar</Control>
+    <h1>{record?.name||selected.name}</h1>
+   </div>
+   <div class="game-edit-actions">
+    {preview&&<Control tag="a" class="button secondary" href={'/oyun/'+preview.slug} target="_blank" rel="noopener"><Icon name="eye" size={16}/> Oyun sayfasını aç</Control>}
+    <Control tag="button" type="submit" form="game-profile-form" class="button primary">Değişiklikleri kaydet</Control>
+   </div>
+  </header>
   {Astro.url.searchParams.has('kaydedildi')&&<AdminAlert data-admin-result tone="success" message="Oyun profili kaydedildi."/>}
-  <form method="post" action="/api/manage" class="editor-layout">
+  <form id="game-profile-form" method="post" action="/api/manage" class="panel game-edit-form">
    <input type="hidden" name="csrf" value={Astro.locals.admin.csrf}/>
    <input type="hidden" name="action" value="save-game-profile"/>
    <input type="hidden" name="game_id" value={selected.id}/>
    <input type="hidden" name="profile_revision" value={record?.revision||''}/>
-   <div class="editor-content-column">
-    <section class="panel editor-main game-profile-fields" aria-label="Oyun içeriği">
-     {contentFields.map(name=><GameField name={name} field={editorialFields[name]} value={record?.[name]} fallback={defaults[name]} placeholder={placeholders[name]} showSource={name==='summary'||name==='storyline'} rows={name==='storyline'?4:name==='summary'?3:2}/>)}
-    </section>
-    <details class="panel editor-settings editor-metabox">
-     <summary class="admin-section-title">Künye ve çıkış tarihleri</summary>
-     <div class="editor-metabox-body game-profile-kunye">
-      {(Object.keys(infoFields) as (keyof typeof infoFields)[]).map(name=><GameField name={name} field={metadataFields[name]} value={record?.metadata?.[name]} fallback={source[name]} placeholder={infoFields[name]} rows={2}/>)}
-     </div>
-     <div class="editor-metabox-body">
-      <GameField name="firstReleaseDate" field={metadataFields.firstReleaseDate} value={record?.metadata?.firstReleaseDate} fallback={source.firstReleaseDate} placeholder="Ör. 2026-11-19"/>
-      <StructuredField {...fieldProps('releaseDates')}/>
-      <StructuredField {...fieldProps('ratings')}/>
-     </div>
-    </details>
-    <details class="panel editor-settings editor-metabox">
-     <summary class="admin-section-title">Fragmanlar ve ekran görüntüleri</summary>
-     <div class="editor-metabox-body">
-      <StructuredField {...fieldProps('videos')}/>
-      <StructuredField {...fieldProps('screenshots')}/>
-     </div>
-    </details>
+   <div class="table-toolbar" hidden data-game-toolbar>
+    <div class="tabs" role="tablist" aria-label="Oyun profili bölümleri">
+     {([['profile','Profil'],['facts','Künye'],['images','Görseller'],['media','Medya'],['stores','Mağazalar']] as const).map(([key,label],i)=>
+      <button type="button" role="tab" class:list={['tab',{selected:i===0}]} id={'edit-tab-'+key}
+       aria-controls={'edit-panel-'+key} aria-selected={i===0?'true':'false'} tabindex={i===0?0:-1}>{label}</button>
+     )}
+    </div>
    </div>
-   <aside class="editor-aside">
-    <section class="panel editor-settings editor-publish">
-     <h2 class="admin-section-title">Yayın</h2>
-     {preview&&<Control tag="a" class="button secondary" href={'/oyun/'+preview.slug} target="_blank" rel="noopener"><Icon name="eye" size={16}/> Oyun sayfasını aç</Control>}
-     <p class="small muted">Boş alanlar kaynak veriyi kullanır.</p>
-     <div class="editor-publish-actions">
-      <Control tag="button" type="submit" parentClass="editor-publish-actions" class="button primary" data-ui-class="w-full min-w-0 max-w-full">Değişiklikleri kaydet</Control>
-     </div>
-    </section>
-    <section class="panel editor-settings editor-metabox">
-     <h2 class="admin-section-title">Görseller</h2>
-     <div class="editor-metabox-body">
-      <GameField name="cover" field={editorialFields.cover} value={record?.cover} preview={coverPreview} placeholder="Kapak bağlantısını yapıştır"/>
-      <GameBackground gameId={selected.id} value={record?.hero} preview={record?.hero||automaticHero} automatic={automaticHero}/>
-     </div>
-    </section>
-    <details class="panel editor-settings editor-metabox">
-     <summary class="admin-section-title">Puanlar</summary>
-     <div class="editor-metabox-body">
+   <section id="edit-panel-profile" data-game-panel aria-label="Profil" class="game-edit-section">
+    <p class="small muted">Boş alanlarda IGDB verisi kullanılır.</p>
+    {contentFields.map(name=><GameField name={name} field={editorialFields[name]} value={record?.[name]} fallback={defaults[name]} placeholder={placeholders[name]} showSource={name==='summary'||name==='storyline'} rows={name==='storyline'?4:name==='summary'?3:2}/>)}
+   </section>
+   <section id="edit-panel-facts" data-game-panel aria-label="Künye" class="game-edit-section">
+    <div class="game-edit-grid">
+     {(Object.keys(infoFields) as (keyof typeof infoFields)[]).map(name=><GameField name={name} field={metadataFields[name]} value={record?.metadata?.[name]} fallback={source[name]} placeholder={infoFields[name]} rows={2}/>)}
+    </div>
+    <div class="game-edit-group">
+     <h2 class="admin-section-title">Çıkış ve yaş sınırı</h2>
+     <GameField name="firstReleaseDate" field={metadataFields.firstReleaseDate} value={record?.metadata?.firstReleaseDate} fallback={source.firstReleaseDate} placeholder="Ör. 2026-11-19"/>
+     <StructuredField {...fieldProps('releaseDates')}/>
+     <StructuredField {...fieldProps('ratings')}/>
+    </div>
+    <div class="game-edit-group">
+     <h2 class="admin-section-title">Puanlar</h2>
+     <div class="game-edit-grid">
       {(['userScore','criticScore'] as const).map(name=>{
        const value=record?.metadata?.[name];
        const current=value??source[name];
@@ -135,17 +125,26 @@ const fieldProps=(name:keyof typeof structured)=>{
         rows={current?[[String(current.value),String(current.count)]]:[]}/>;
       })}
      </div>
-    </details>
-    <details class="panel editor-settings editor-metabox">
-     <summary class="admin-section-title">Mağazalar ve fiyat</summary>
-     <div class="editor-metabox-body">
-      <StructuredField {...fieldProps('websites')}/>
-      <StructuredField name="price" label={priceField.label} single columns={[{label:'Fiyat',placeholder:'Ör. 499,90 veya Ücretsiz'}]}
-       serialized={record?.price===null?'—':formatProfileField(priceField,record?.price)} mode={mode(record?.price)}
-       rows={price?[[formatProfileField(priceField,price)]]:[]}/>
-     </div>
-    </details>
-   </aside>
+    </div>
+   </section>
+   <section id="edit-panel-images" data-game-panel aria-label="Görseller" class="game-edit-section">
+    <div class="game-edit-grid game-edit-images">
+     <GameField name="cover" field={editorialFields.cover} value={record?.cover} preview={coverPreview} placeholder="Kapak bağlantısını yapıştır"/>
+     <GameBackground gameId={selected.id} value={record?.hero} preview={record?.hero||automaticHero} automatic={automaticHero}/>
+    </div>
+   </section>
+   <section id="edit-panel-media" data-game-panel aria-label="Medya" class="game-edit-section">
+    <StructuredField {...fieldProps('videos')}/>
+    <div class="game-edit-group"><StructuredField {...fieldProps('screenshots')}/></div>
+   </section>
+   <section id="edit-panel-stores" data-game-panel aria-label="Mağazalar" class="game-edit-section">
+    <StructuredField {...fieldProps('websites')}/>
+    <div class="game-edit-group">
+     <StructuredField name="price" label={priceField.label} single columns={[{label:'Fiyat',placeholder:'Ör. 499,90 veya Ücretsiz'}]}
+      serialized={record?.price===null?'—':formatProfileField(priceField,record?.price)} mode={mode(record?.price)}
+      rows={price?[[formatProfileField(priceField,price)]]:[]}/>
+    </div>
+   </section>
   </form>
  </>:<>
   <header class="page-heading"><div><h1>Oyunlar</h1><p class="muted">Oyun profillerini ve vitrinde görünen bilgileri yönet.</p></div></header>
@@ -191,9 +190,53 @@ const fieldProps=(name:keyof typeof structured)=>{
 </Admin>
 
 <style>
- .game-profile-fields{gap:16px}
- details.editor-metabox>summary{cursor:pointer}
- @container (min-width:560px){
-  .editor-metabox-body.game-profile-kunye{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .game-edit-heading :global(.text-link){display:inline-flex;align-items:center;gap:6px;margin-bottom:6px}
+ .game-edit-actions{display:flex;flex-wrap:wrap;gap:8px}
+ .game-edit-section{display:grid;gap:16px;padding:var(--admin-card-padding)}
+ .game-edit-section>p,.game-edit-group>h2{margin:0}
+ .game-edit-grid,.game-edit-group{display:grid;gap:16px;min-width:0}
+ .game-edit-group{border-top:1px solid var(--admin-card-border);padding-top:16px}
+ .game-edit-images{align-items:start}
+ .game-edit-form .tabs{flex-wrap:nowrap;overflow-x:auto}
+ button.tab{border-inline:0;border-top:0;background:transparent;white-space:nowrap;cursor:pointer}
+ @media(min-width:1100px){
+  .game-edit-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .game-edit-images{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
  }
 </style>
+
+<script>
+ const form=document.querySelector<HTMLFormElement>('#game-profile-form');
+ if(form){
+  const toolbar=form.querySelector<HTMLElement>('[data-game-toolbar]')!;
+  const tabs=[...toolbar.querySelectorAll<HTMLButtonElement>('[role=tab]')];
+  const panels=[...form.querySelectorAll<HTMLElement>('[data-game-panel]')];
+  function select(index:number,focus=false){
+   tabs.forEach((tab,i)=>{
+    tab.tabIndex=i===index?0:-1;
+    tab.setAttribute('aria-selected',String(i===index));
+    tab.classList.toggle('selected',i===index);
+    panels[i].hidden=i!==index;
+   });
+   if(focus)tabs[index].focus();
+  }
+  tabs.forEach((tab,index)=>{
+   panels[index].setAttribute('role','tabpanel');
+   panels[index].setAttribute('aria-labelledby',tab.id);
+   panels[index].removeAttribute('aria-label');
+   tab.addEventListener('click',()=>select(index));
+   tab.addEventListener('keydown',event=>{
+    const target={ArrowLeft:(index+tabs.length-1)%tabs.length,ArrowRight:(index+1)%tabs.length,Home:0,End:tabs.length-1}[event.key];
+    if(target===undefined)return;
+    event.preventDefault();
+    select(target,true);
+   });
+  });
+  form.addEventListener('invalid',event=>{
+   const panel=(event.target as HTMLElement).closest<HTMLElement>('[data-game-panel]');
+   if(panel?.hidden)select(panels.indexOf(panel));
+  },true);
+  toolbar.hidden=false;
+  select(0);
+ }
+</script>

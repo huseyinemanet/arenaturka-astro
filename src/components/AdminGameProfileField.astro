@@ -14,6 +14,6 @@ const hintId=field.hint?id+'-hint':undefined;
  {field.multiline
   ?<Control tag="textarea" management id={id} name={name} rows={rows} placeholder={placeholder||undefined} aria-describedby={hintId}>{input}</Control>
   :<Control tag="input" management id={id} name={name} type="text" value={input} placeholder={placeholder||undefined} aria-describedby={hintId}/>}
- {showSource&&source&&<details class="admin-disclosure"><summary class="small muted">IGDB metnini gör</summary><p class="small whitespace-pre-wrap">{source}</p></details>}
+ {showSource&&source&&<details class="admin-disclosure admin-disclosure--inline"><summary><span class="small">IGDB metnini gör</span></summary><p class="small whitespace-pre-wrap">{source}</p></details>}
  {field.hint&&<small class="muted" id={hintId}>{field.hint}</small>}
 </div>
