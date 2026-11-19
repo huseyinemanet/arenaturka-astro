@@ -5,7 +5,7 @@ import Control from '../../components/controls/Control.astro';
 import AdminGameMatches from '../../components/AdminGameMatches.astro';
 import AdminGameBulkImport from '../../components/AdminGameBulkImport.astro';
 import GameRowActions from '../../components/GameRowActions';
-import AdminGameScoreSync from '../../components/AdminGameScoreSync.astro';
+import AdminGameScoreSync from '../../components/AdminGameScoreSync';
 import AdminGameImport from '../../components/AdminGameImport.astro';
 import AdminAlert from '../../components/AdminAlert';
 import GameBackground from '../../components/AdminGameBackground.astro';
@@ -218,7 +218,7 @@ const fieldProps=(name:keyof typeof structured)=>{
     <Control tag="a" href={path+'?yeni=1'} class="button primary"><Icon name="plus" size={18}/> Yeni oyun</Control>
    </div>
   </header>
-  {!matching&&<AdminGameScoreSync/>}
+  {!matching&&<AdminGameScoreSync client:load/>}
   {search.get('silindi')==='1'&&<AdminAlert data-admin-result tone="success" message="Oyun katalogdan silindi."/>}
   <section class:list={['panel',{'game-matches-tabs':matching}]} aria-label={matching?'Oyun yönetimi':'Oyun listesi'}>
    <div class="table-toolbar">
