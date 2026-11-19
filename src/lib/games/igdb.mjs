@@ -1,11 +1,14 @@
 import {normalize,ruleDetector,validateDetection} from './detection.mjs';
-export const IGDB_FIELDS='id,name,url,alternative_names.name,cover.image_id,first_release_date,game_modes.name,themes.name,language_supports.language.locale,language_supports.language_support_type.name,websites.url,rating,rating_count,aggregated_rating,aggregated_rating_count,genres.name,platforms.abbreviation,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,age_ratings.organization.name,age_ratings.rating_category.rating,game_type.type,parent_game.id,parent_game.name,parent_game.alternative_names.name,remakes.id,remakes.name,remasters.id,remasters.name,expansions.id,expansions.name,dlcs.id,dlcs.name,version_parent.id,version_parent.name,summary,storyline,screenshots.image_id,videos.video_id,videos.name,release_dates.date,release_dates.platform.name,release_dates.release_region.region,release_dates.status.name,game_engines.name,franchises.name,player_perspectives.name';
+export const IGDB_FIELDS='id,name,url,alternative_names.name,cover.image_id,first_release_date,game_modes.name,themes.name,language_supports.language.locale,language_supports.language_support_type.name,websites.url,rating,rating_count,aggregated_rating,aggregated_rating_count,genres.name,platforms.abbreviation,platforms.name,involved_companies.developer,involved_companies.publisher,involved_companies.company.name,age_ratings.organization.name,age_ratings.rating_category.rating,game_type.type,parent_game.id,parent_game.name,parent_game.alternative_names.name,remakes.id,remakes.name,remasters.id,remasters.name,expansions.id,expansions.name,dlcs.id,dlcs.name,version_parent.id,version_parent.name,summary,storyline,artworks.image_id,artworks.width,artworks.height,screenshots.image_id,videos.video_id,videos.name,release_dates.date,release_dates.platform.name,release_dates.release_region.region,release_dates.status.name,game_engines.name,franchises.name,player_perspectives.name';
 const clip=(value,max)=>typeof value==='string'?value.trim().slice(0,max):'';
 const names=list=>[...new Set((list||[]).map(x=>clip(x?.name,120)).filter(Boolean))].slice(0,12);
 // Provider media is untrusted: only well-formed ids reach URLs built at render time.
 function profileMedia(row){
  return {
   summary:clip(row.summary,4000),storyline:clip(row.storyline,6000),
+  artworks:(row.artworks||[])
+   .filter(image=>/^[a-zA-Z0-9_]{3,40}$/.test(image?.image_id||'')&&image.image_id!==row.cover?.image_id&&image.width>image.height&&image.height>0)
+   .map(image=>image.image_id).slice(0,12),
   screenshots:(row.screenshots||[]).map(x=>x?.image_id).filter(id=>/^[a-zA-Z0-9_]{3,40}$/.test(id||'')).slice(0,12),
   videos:(row.videos||[]).filter(x=>/^[A-Za-z0-9_-]{11}$/.test(x?.video_id||'')).map(x=>({id:x.video_id,name:clip(x.name,120)})).slice(0,4),
   releaseDates:(row.release_dates||[]).filter(x=>Number.isFinite(x?.date)).map(x=>({date:x.date,platform:clip(x.platform?.name,60),region:clip(x.release_region?.region,40),status:clip(x.status?.name,40)})).sort((a,b)=>a.date-b.date).slice(0,30),

@@ -43,7 +43,10 @@ const gallery=shots.length?albumHtml({id:createHash('md5').update('game-shots:'+
 const hasPrice=!!profile.price&&(profile.price.free||typeof profile.price.final==='number');
 const cover=(id:string,size='t_cover_big')=>'https://images.igdb.com/igdb/image/upload/'+size+'/'+id+'.jpg';
 const coverImage=game.cover||(game.cover_id?cover(game.cover_id):'');
-const heroImage=profile.hero||coverImage;
+const backdropAsset=[...(metadata.artworks||[]),...shots].find(id=>id!==game.cover_id&&id!==coverImage);
+const heroImage=profile.hero||(backdropAsset
+ ? (/^[a-zA-Z0-9_]+$/.test(backdropAsset)?igdbImage(backdropAsset,'t_1080p'):backdropAsset)
+ : coverImage);
 const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'Europe/Istanbul'}).format(new Date(seconds*1000));
 ---
 <article class="game-profile">
