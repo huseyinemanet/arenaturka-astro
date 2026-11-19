@@ -23,7 +23,7 @@ const {csrf}=Astro.props;
    <Control tag="button" type="submit" class="button secondary" data-ui-variant="outline" data-bulk-preview disabled><Icon name="search" size={16}/> Adayları önizle</Control>
   </form>
   <p class="bulk-status small muted" role="status" data-bulk-status>Aktarım durumu yükleniyor…</p>
-  <progress class="bulk-progress" data-bulk-progress aria-label="Toplu işlem ilerlemesi" hidden></progress>
+  <div class="bulk-progress" data-bulk-progress hidden></div>
  </section>
  <dl class="stat-grid" aria-label="Önizleme özeti" data-bulk-counts hidden>
   {[
@@ -70,12 +70,15 @@ const {csrf}=Astro.props;
  .bulk-toolbar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:12px;padding:var(--admin-card-padding);margin:0}
  .bulk-toolbar h2,.bulk-toolbar p{margin:0}
  .bulk-status{padding:0 var(--admin-card-padding);margin:var(--admin-card-padding) 0}
- .bulk-progress{display:block;width:calc(100% - var(--admin-card-padding) * 2);margin:0 var(--admin-card-padding) var(--admin-card-padding);accent-color:var(--primary)}
+ .bulk-progress{margin:0 var(--admin-card-padding) var(--admin-card-padding)}
  .bulk-games>.stat-grid,.bulk-games .stat-value{margin:0}
  .bulk-games :global(.admin-list-pagination){margin-top:0}
 </style>
 
 <script>
+ import {createElement} from 'react';
+ import {createRoot} from 'react-dom/client';
+ import {Progress} from './ui/progress';
  import {igdbImage} from '../lib/game-profile-presentation';
 
  type Candidate={id:number;name:string;coverId:string;year:number;platforms:string[];review:boolean};
@@ -89,7 +92,8 @@ const {csrf}=Astro.props;
  const source=find<HTMLSelectElement>('source'),size=find<HTMLSelectElement>('size');
  const all=find<HTMLInputElement>('select-all'),list=find('list'),rows=find('rows');
  const paging=find('pagination');
- const template=find<HTMLTemplateElement>('template'),status=find('status'),progress=find<HTMLProgressElement>('progress');
+ const template=find<HTMLTemplateElement>('template'),status=find('status'),progress=find('progress');
+ const progressRoot=createRoot(progress);
  const chosen=new Set<number>();
  let job:Job|null=null,candidates:Candidate[]=[],shownId='',page=1,pageSize=25,busy=false,connected=false;
  const endpoint='/api/game-bulk-import';
@@ -177,28 +181,34 @@ const {csrf}=Astro.props;
   if(!response.ok)throw new Error(data.error||'İşlem tamamlanamadı.');
   return data;
  }
+ function showProgress(label?:string,value:number|null=null,max=100){
+  progress.hidden=!label;
+  progressRoot.render(label?createElement(Progress,{
+   value,max:Math.max(1,max),'aria-label':label,
+   className:value===null?'motion-safe:animate-pulse [&_[data-slot=progress-track]]:bg-primary/25':undefined,
+  }):null);
+ }
  function render(snapshot:Snapshot){
   job=snapshot.job;
-  const active=job?.status==='previewing'||job?.status==='importing';
   connected=snapshot.provider&&snapshot.worker&&!snapshot.authError;
   find('counts').hidden=!job;
   list.hidden=job?.status!=='ready'||!candidates.length;
   paging.hidden=list.hidden;
-  progress.hidden=!active;
+  if(job?.status!=='previewing'&&job?.status!=='importing')showProgress();
   if(!job||job.status==='error')status.textContent=!connected?'IGDB bağlantısını ve arka plan worker’ını kontrol et.':job?'Önizleme tamamlanamadı. Tekrar deneyebilirsin.':'Önizleme oluşturduğunda oyunları seçebilirsin.';
   else{
    for(const key of ['eligible','existing','filtered','review'] as const)root.querySelector('[data-count="'+key+'"]')!.textContent=format(job[key]);
    if(job.status==='previewing'){
-    progress.max=job.target;
-    progress.value=job.eligible;
+    showProgress('Eklenebilir aday hedefi',job.seen?job.eligible:null,job.target);
     const waiting=!connected?' · IGDB veya worker bağlantısı bekleniyor':snapshot.nextApiAt>Date.now()+3000?' · IGDB yeniden deneme bekliyor':'';
-    status.textContent=format(job.seen)+' aday tarandı'+waiting+'.';
+    showStatus(job.seen
+     ? 'IGDB taranıyor. '+format(job.seen)+' aday kontrol edildi, '+format(job.eligible)+' / '+format(job.target)+' eklenebilir oyun bulundu'+waiting+'.'
+     : 'IGDB taraması sırada'+waiting+'.');
    }else if(job.status==='importing'){
-    progress.max=job.total;
-    progress.value=job.processed;
-    status.textContent=format(job.processed)+' / '+format(job.total)+' oyun işlendi'+(snapshot.worker?'.':' · Arka plan worker’ı bekleniyor.');
+    showProgress('Oyun ekleme ilerlemesi',job.processed,job.total);
+    showStatus('Oyunlar kataloğa ekleniyor. '+format(job.processed)+' / '+format(job.total)+' oyun işlendi'+(snapshot.worker?'.':' · Arka plan worker’ı bekleniyor.'));
    }else if(job.status==='done')status.textContent=format(job.added)+' oyun eklendi, '+format(job.skipped)+' oyun atlandı.';
-   else status.textContent=job.eligible?'':'Eklenebilir oyun bulunamadı.';
+   else status.textContent=job.eligible?'Tarama tamamlandı. '+format(job.eligible)+' oyun eklenebilir.':'Tarama tamamlandı. Eklenebilir oyun bulunamadı.';
   }
   status.hidden=!status.textContent;
   selection();
@@ -232,16 +242,20 @@ const {csrf}=Astro.props;
    poll();
   },2500);
  }
- async function send(payload:object){
+ async function send(payload:{operation:'preview';source:string;target:number}|{operation:'import';id?:string;ids:number[]}){
   if(busy)return;
   busy=true;
   refreshVersion++;
   window.clearTimeout(timer);
   selection();
+  const preparing=payload.operation==='preview'?'IGDB taraması başlatılıyor…':'Oyun ekleme işlemi başlatılıyor…';
+  showStatus(preparing);
+  showProgress(preparing);
   try{
    await read(endpoint,{method:'POST',headers:{'Content-Type':'application/json','X-CSRF-Token':root.dataset.csrf||''},body:JSON.stringify(payload)});
    await refresh();
   }catch(error){
+   showProgress();
    showStatus(error instanceof Error?error.message:'İşlem tamamlanamadı.');
   }finally{
    busy=false;

@@ -20,7 +20,7 @@ import AdminSearchField from '../../components/AdminSearchField.astro';
 import {adminListUrl,adminPage} from '../../lib/admin-pagination.mjs';
 import Icon from '../../components/Icon.astro';
 import {db} from '../../lib/db.mjs';
-import {publicGames,readProfile,readProfileRecord} from '../../lib/games/profiles.mjs';
+import {publicGames,readProfile,readProfileRecord,visibleGameArticles} from '../../lib/games/profiles.mjs';
 import {editorialFields,metadataFields,priceField,formatProfileField} from '../../lib/games/profile-fields.mjs';
 
 const id=Number(Astro.url.searchParams.get('oyun'));
@@ -40,6 +40,7 @@ const sortOptions=[
  {value:'ad-az',label:'Oyun adı (A–Z)',order:'display_name COLLATE NOCASE ASC,id ASC'},
  {value:'ad-za',label:'Oyun adı (Z–A)',order:'display_name COLLATE NOCASE DESC,id ASC'},
  {value:'puan',label:'Puana göre',order:'COALESCE(user_score,critic_score) DESC NULLS LAST,id DESC'},
+ {value:'haber-sayisi',label:'Haber sayısına göre',order:'news_count DESC,id DESC'},
  {value:'ilk-eklenen',label:'İlk eklenenler',order:'id ASC'},
 ];
 const requestedSort=search.get('sirala');
@@ -71,7 +72,8 @@ const params=[pattern,pattern,selectedGenre,JSON.stringify(genreValues)] as cons
 const total=!showCatalog?0:Number(db.prepare(`${catalog} SELECT COUNT(*) total FROM catalog ${filters}`).get(...params)?.total||0);
 const page=adminPage(search.get('sayfa'),total,limit);
 type CatalogGame={id:number;igdb_id:number;display_name:string;cover_id:string;custom_cover:string;genres:string;updated_at:number;profile_revision:string;user_score:number|null;critic_score:number|null};
-const list:CatalogGame[]=!showCatalog?[]:db.prepare(`${catalog} SELECT * FROM catalog ${filters}
+const newsCount=sort.value==='haber-sayisi'?`,(SELECT COUNT(*) ${visibleGameArticles} AND pg.game_id=catalog.id) news_count`:'';
+const list:CatalogGame[]=!showCatalog?[]:db.prepare(`${catalog} SELECT *${newsCount} FROM catalog ${filters}
  ORDER BY ${sort.order} LIMIT ? OFFSET ?`).all(...params,limit,(page-1)*limit);
 const publicGameById=new Map<number,{slug:string;count:number}>((list.length?publicGames(db):[]).map(game=>[game.id,{slug:game.slug,count:Number(game.count)}]));
 const formatCount=new Intl.NumberFormat('tr-TR');
@@ -204,9 +206,11 @@ const fieldProps=(name:keyof typeof structured)=>{
   </header>
   <AdminGameImport csrf={Astro.locals.admin.csrf}/>
  </>:bulk?<>
-  <header class="page-heading">
-   <div><h1>Toplu oyun ekle</h1><p class="muted">IGDB adaylarını incele ve seçtiğin oyunları kataloğa ekle.</p></div>
-   <Control tag="a" href={path} class="button secondary" data-ui-variant="outline"><Icon name="left" size={16}/> Tüm oyunlar</Control>
+  <header class="page-heading game-edit-heading">
+   <div>
+    <Control tag="a" href={adminListUrl(path,search,1,{toplu:null})} class="button secondary game-edit-back" data-ui-variant="outline"><Icon name="left" size={16}/> Tüm oyunlar</Control>
+    <h1>Toplu oyun ekle</h1><p class="muted">IGDB adaylarını incele ve seçtiğin oyunları kataloğa ekle.</p>
+   </div>
   </header>
   <AdminGameBulkImport csrf={Astro.locals.admin.csrf}/>
  </>:<>
