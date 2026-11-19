@@ -1,6 +1,8 @@
 ---
 import Admin from '../../layouts/Admin.astro';
 import Control from '../../components/controls/Control.astro';
+import AdminAlert from '../../components/AdminAlert';
+import GameField from '../../components/AdminGameProfileField.astro';
 import AdminEmpty from '../../components/AdminEmpty.astro';
 import AdminPagination from '../../components/AdminPagination.astro';
 import AdminSearchField from '../../components/AdminSearchField.astro';
@@ -8,7 +10,7 @@ import {adminListUrl,adminPage} from '../../lib/admin-pagination.mjs';
 import Icon from '../../components/Icon.astro';
 import {db} from '../../lib/db.mjs';
 import {publicGames,readProfile,readProfileRecord} from '../../lib/games/profiles.mjs';
-import {editorialFields,metadataFields,priceField,formatProfileField} from '../../lib/games/profile-fields.mjs';
+import {editorialFields,metadataFields,priceField} from '../../lib/games/profile-fields.mjs';
 
 const id=Number(Astro.url.searchParams.get('oyun'));
 const selected=Number.isSafeInteger(id)&&id>0?db.prepare('SELECT id,name,cover_id,metadata FROM games WHERE id=?').get(id):null;
@@ -38,45 +40,76 @@ const list:CatalogGame[]=selected?[]:db.prepare(`${catalog} SELECT * FROM catalo
 const catalogCount=selected?0:Number(db.prepare('SELECT COUNT(*) total FROM games').get()?.total||0);
 const pageHref=(number:number)=>adminListUrl(path,search,number,{oyun:null});
 const listHref=pageHref(adminPage(search.get('sayfa'),Number.MAX_SAFE_INTEGER,limit));
-const sections=[
- {title:'Profil ve görseller',fields:{...editorialFields,price:priceField},values:record,defaults:{name:selected?.name,summary:source.summary,storyline:source.storyline,price:selected?readProfile(db,selected.id).price:null}},
- {title:'Künye, puanlar ve medya',fields:metadataFields,values:record?.metadata,defaults:source},
+const coverPreview=record?.cover||(selected?.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_big/'+selected.cover_id+'.jpg':'');
+const heroAsset=preview?.metadata.artworks?.[0]||preview?.metadata.screenshots?.[0];
+const heroPreview=record?.hero||(heroAsset&&/^[A-Za-z0-9_]+$/.test(heroAsset)
+ ? 'https://images.igdb.com/igdb/image/upload/t_screenshot_big/'+heroAsset+'.jpg'
+ : heroAsset)||coverPreview;
+const defaults={name:selected?.name,summary:source.summary,storyline:source.storyline};
+const contentFields=['name','summary','storyline','note'] as const;
+const infoFields=['developers','publishers','genres','platforms','themes','gameModes','turkishSupport','ratings','franchises','perspectives','engines'] as const;
+const settingsGroups=[
+ {title:'Çıkış tarihleri',keys:['firstReleaseDate','releaseDates'] as const},
+ {title:'Puanlar',keys:['userScore','criticScore'] as const},
+ {title:'Mağazalar',keys:['websites'] as const},
 ];
+const price=selected?readProfile(db,selected.id).price:null;
 ---
-<Admin title="Oyunlar" active="games">
- <header class="page-heading">
-  <div><h1>{selected?(record?.name||selected.name):'Oyunlar'}</h1><p class="muted">Oyun profillerini ve vitrinde görünen bilgileri yönet.</p></div>
-  {selected&&<Control tag="a" href={listHref} class="button secondary">Oyunlara dön</Control>}
- </header>
+<Admin title={selected?'Oyunu düzenle':'Oyunlar'} active="games">
  {selected?<>
-  {Astro.url.searchParams.has('kaydedildi')&&<p role="status">Oyun profili kaydedildi.</p>}
-  <form method="post" action="/api/manage" class="panel game-editor">
+  <div class="editor-heading">
+   <Control tag="a" parentClass="editor-heading" href={listHref} class="button secondary" data-ui-variant="outline"><Icon name="left" size={16}/> Tüm oyunlar</Control>
+  </div>
+  {Astro.url.searchParams.has('kaydedildi')&&<AdminAlert data-admin-result tone="success" message="Oyun profili kaydedildi."/>}
+  <form method="post" action="/api/manage" class="editor-layout">
    <input type="hidden" name="csrf" value={Astro.locals.admin.csrf}/>
    <input type="hidden" name="action" value="save-game-profile"/>
    <input type="hidden" name="game_id" value={selected.id}/>
    <input type="hidden" name="profile_revision" value={record?.revision||''}/>
-   <p class="small muted">Varsayılan veriyi kullanmak için alanı boş bırak. Bir künye veya medya alanını gizlemek için — yaz.</p>
-   {sections.map(section=><fieldset>
-    <legend>{section.title}</legend>
-    <div class="game-editor-fields">
-     {Object.entries(section.fields).map(([key,field])=>{
-      const value=section.values?.[key];
-      const input=value===null?'—':formatProfileField(field,value);
-      const fallback=formatProfileField(field,section.defaults?.[key]);
-      return <label class:list={['game-editor-field',{'is-wide':key==='summary'||key==='storyline'||key==='note'}]}>
-       <span>{field.label}</span>
-       {field.multiline?<textarea name={key} rows={key==='summary'||key==='storyline'?5:3} placeholder={fallback||undefined}>{input}</textarea>:<input name={key} value={input} placeholder={fallback||undefined}/>}
-       {field.hint&&<small class="muted">{field.hint}</small>}
-      </label>;
-     })}
-    </div>
-   </fieldset>)}
-   <div class="game-editor-actions">
-    <Control tag="button" type="submit" class="button primary">Değişiklikleri kaydet</Control>
-    {preview&&<Control tag="a" href={'/oyun/'+preview.slug} class="button secondary">Oyun sayfasını aç</Control>}
+   <div class="editor-content-column">
+    <section class="panel editor-main game-profile-fields" aria-label="Oyun içeriği">
+     {contentFields.map(name=><GameField name={name} field={editorialFields[name]} value={record?.[name]} fallback={defaults[name]} rows={name==='storyline'?8:name==='summary'?5:3}/>)}
+    </section>
+    <section class="panel editor-settings editor-metabox">
+     <h2 class="admin-section-title">Künye</h2>
+     <div class="editor-metabox-body game-profile-kunye">
+      {infoFields.map(name=><GameField name={name} field={metadataFields[name]} value={record?.metadata?.[name]} fallback={source[name]} rows={2}/>)}
+     </div>
+    </section>
+    <section class="panel editor-settings editor-metabox">
+     <h2 class="admin-section-title">Medya</h2>
+     <div class="editor-metabox-body">
+      {(['videos','screenshots'] as const).map(name=><GameField name={name} field={metadataFields[name]} value={record?.metadata?.[name]} fallback={source[name]}/>)}
+     </div>
+    </section>
    </div>
+   <aside class="editor-aside">
+    <section class="panel editor-settings editor-publish">
+     <h2 class="admin-section-title">Yayın</h2>
+     {preview&&<Control tag="a" class="button secondary" href={'/oyun/'+preview.slug} target="_blank" rel="noopener"><Icon name="eye" size={16}/> Oyun sayfasını aç</Control>}
+     <p class="small muted">Boş alanlar kaynak veriyi kullanır. Künye ve medya alanlarındaki bir değeri gizlemek için — yaz.</p>
+     <div class="editor-publish-actions">
+      <Control tag="button" type="submit" parentClass="editor-publish-actions" class="button primary" data-ui-class="w-full min-w-0 max-w-full">Değişiklikleri kaydet</Control>
+     </div>
+    </section>
+    <section class="panel editor-settings editor-metabox">
+     <h2 class="admin-section-title">Görseller</h2>
+     <div class="editor-metabox-body">
+      <GameField name="cover" field={editorialFields.cover} value={record?.cover} preview={coverPreview}/>
+      <GameField name="hero" field={editorialFields.hero} value={record?.hero} preview={heroPreview}/>
+     </div>
+    </section>
+    {settingsGroups.map(({title,keys})=><section class="panel editor-settings editor-metabox">
+     <h2 class="admin-section-title">{title}</h2>
+     <div class="editor-metabox-body">
+      {keys.map(name=><GameField name={name} field={metadataFields[name]} value={record?.metadata?.[name]} fallback={source[name]}/>)}
+      {title==='Mağazalar'&&<GameField name="price" field={priceField} value={record?.price} fallback={price}/>}
+     </div>
+    </section>)}
+   </aside>
   </form>
  </>:<>
+  <header class="page-heading"><div><h1>Oyunlar</h1><p class="muted">Oyun profillerini ve vitrinde görünen bilgileri yönet.</p></div></header>
   <section class="panel" aria-label="Oyun listesi">
    <div class="table-toolbar">
     <nav class="tabs" aria-label="Oyun yönetimi">
@@ -119,14 +152,8 @@ const sections=[
 </Admin>
 
 <style>
- .game-editor{display:grid;gap:24px;padding:20px}
- .game-editor p{margin:0}
- .game-editor fieldset{display:grid;min-width:0;margin:0;padding:0;border:0}
- .game-editor legend{margin-bottom:12px;font-weight:700}
- .game-editor-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
- .game-editor-field{display:grid;align-content:start;gap:6px;min-width:0}
- .game-editor-field input,.game-editor-field textarea{width:100%;min-width:0}
- .game-editor-field.is-wide{grid-column:1/-1}
- .game-editor-actions{display:flex;flex-wrap:wrap;gap:8px}
- @media(max-width:640px){.game-editor-fields{grid-template-columns:1fr}}
+ .game-profile-fields{gap:16px}
+ @container (min-width:560px){
+  .editor-metabox-body.game-profile-kunye{grid-template-columns:repeat(2,minmax(0,1fr))}
+ }
 </style>

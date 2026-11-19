@@ -1,0 +1,17 @@
+---
+import Control from './controls/Control.astro';
+import {formatProfileField} from '../lib/games/profile-fields.mjs';
+const {name,field,value,fallback,preview,rows=3}=Astro.props;
+const id='game-profile-'+name;
+const input=value===null?'—':formatProfileField(field,value);
+const placeholder=formatProfileField(field,fallback);
+const hintId=field.hint?id+'-hint':undefined;
+---
+<div class="grid min-w-0 gap-2">
+ <Control tag="label" for={id} class="admin-field-label">{field.label}</Control>
+ {preview&&<Control tag="img" class="game-field-preview w-full max-h-44 rounded-md object-contain" src={preview} alt="" decoding="async"/>}
+ {field.multiline
+  ?<Control tag="textarea" management id={id} name={name} rows={rows} placeholder={placeholder||undefined} aria-describedby={hintId}>{input}</Control>
+  :<Control tag="input" management id={id} name={name} type="text" value={input} placeholder={placeholder||undefined} aria-describedby={hintId}/>}
+ {field.hint&&<small class="muted" id={hintId}>{field.hint}</small>}
+</div>
