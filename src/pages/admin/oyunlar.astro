@@ -137,7 +137,7 @@ const fieldProps=(name:keyof typeof structured)=>{
       </div>
      </div>
      <section id="edit-panel-profile" data-game-panel aria-label="Profil" class="game-edit-section">
-      {contentFields.map(name=><GameField name={name} field={editorialFields[name]} value={record?.[name]} fallback={defaults[name]} placeholder={placeholders[name]} showSource={name==='summary'||name==='storyline'} rows={name==='storyline'?4:name==='summary'?3:2}/>)}
+      {contentFields.map(name=><GameField name={name} field={editorialFields[name]} value={record?.[name]} fallback={defaults[name]} placeholder={placeholders[name]} prefillSource={name==='summary'||name==='storyline'} rows={name==='storyline'?4:name==='summary'?3:2}/>)}
      </section>
      <section id="edit-panel-facts" data-game-panel aria-label="Künye" class="game-edit-section">
       <div class="game-edit-grid">

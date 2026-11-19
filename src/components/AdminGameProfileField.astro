@@ -1,20 +1,16 @@
 ---
-import GameSourceText from './GameSourceText';
 import Control from './controls/Control.astro';
 import {formatProfileField} from '../lib/games/profile-fields.mjs';
-const {name,field,value,fallback,preview,rows=3,placeholder:example,showSource=false}=Astro.props;
+const {name,field,value,fallback,preview,rows=3,placeholder:example,prefillSource=false}=Astro.props;
 const id='game-profile-'+name;
 const source=formatProfileField(field,fallback);
-const useSource=showSource&&value===undefined&&source;
+const useSource=prefillSource&&value===undefined&&source;
 const input=useSource?source:value===null?'—':formatProfileField(field,value);
-const placeholder=showSource?example:(source||example);
+const placeholder=prefillSource?example:(source||example);
 const hintId=field.hint?id+'-hint':undefined;
 ---
 <div class="grid min-w-0 gap-2">
- <div class="flex items-center gap-1">
-  <Control tag="label" for={id} class="admin-field-label">{field.label}</Control>
-  {showSource&&source&&<GameSourceText client:load label={field.label} source={source}/>}
- </div>
+ <Control tag="label" for={id} class="admin-field-label">{field.label}</Control>
  {useSource&&<input type="hidden" name={name+'_source'} value={source}/>}
  {preview&&<Control tag="img" class="game-field-preview w-full max-h-44 rounded-md object-contain" src={preview} alt="" decoding="async"/>}
  {field.multiline
