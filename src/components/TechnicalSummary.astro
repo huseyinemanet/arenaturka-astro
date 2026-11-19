@@ -9,23 +9,25 @@ const stateIcon = {ok:'check',warning:'warning',error:'warning',unknown:'activit
 ---
 <section class="panel overview-health" aria-label="Teknik durum özeti">
  <div class="overview-cell">
-  <span class="overview-label">Sistem Durumu</span>
+  <span class="overview-label"><Icon name="activity" size={14}/>Sistem Durumu</span>
   <strong class:list={['overview-value', 'is-'+state]}><Icon name={stateIcon} size={16}/>{stateLabels[state]}</strong>
  </div>
  <div class="overview-cell">
-  <span class="overview-label">Yazılım Güncellemeleri</span>
+  <span class="overview-label"><Icon name="box" size={14}/>Yazılım Güncellemeleri</span>
   <strong class="overview-value">{software.updates ? software.updates+' uygulanabilir' : software.unknown ? 'Kontrol eksik' : 'Güncelleme yok'}</strong>
   {software.unknown>0&&<span class="overview-note">{software.unknown} sürüm doğrulanamadı</span>}
  </div>
  <div class="overview-cell">
-  <span class="overview-label">Disk Kullanımı</span>
+  <span class="overview-label"><Icon name="database" size={14}/>Disk Kullanımı</span>
   {diskPercent!==null?<><strong class:list={['overview-value','is-'+diskState]}>{diskPercent}%<progress aria-label="Disk doluluk oranı" value={diskPercent} max="100"></progress></strong>{!fresh&&<span class="overview-note">Eski ölçüm</span>}</>:<strong class="overview-value is-unknown">Ölçüm bekleniyor</strong>}
  </div>
 </section>
 <style>
-.overview-health{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding-block:12px;margin-bottom:var(--admin-space)}
-.overview-cell{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding-inline:var(--admin-card-padding);min-width:0}
+.overview-health{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:var(--admin-space)}
+.overview-cell{display:flex;flex-direction:column;align-items:flex-start;gap:3px;padding:12px var(--admin-card-padding);min-width:0}
 .overview-cell+.overview-cell{border-inline-start:1px solid #ededed}
+.overview-label{display:flex;align-items:center;gap:6px}
+.overview-label :global(svg){flex:none}
 .overview-label,.overview-note{color:#626262;font-size:12px;line-height:1.4}
 .overview-value{display:flex;align-items:center;gap:7px;font-size:14px;font-weight:600;line-height:1.4;color:#212121;min-width:0;max-width:100%}
 .is-ok{color:#386320}
