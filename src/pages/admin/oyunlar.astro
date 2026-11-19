@@ -224,7 +224,7 @@ const fieldProps=(name:keyof typeof structured)=>{
   </header>
   {!matching&&<AdminGameScoreSync client:load/>}
   {search.get('silindi')==='1'&&<AdminAlert data-admin-result tone="success" message="Oyun katalogdan silindi."/>}
-  <section class:list={['panel',{'game-matches-tabs':matching}]} aria-label={matching?'Oyun yönetimi':'Oyun listesi'}>
+  <section class="panel" aria-label={matching?'Oyun yönetimi':'Oyun listesi'}>
    <div class="table-toolbar">
     <nav class="tabs" aria-label="Oyun yönetimi">
      <Control tag="a" parentClass="tabs" href={path} class:list={['tab',{selected:!matching}]} aria-current={matching?undefined:'page'}>
@@ -233,7 +233,7 @@ const fieldProps=(name:keyof typeof structured)=>{
      <Control tag="a" parentClass="tabs" href={path+'?sekme=eslesmeler'} class:list={['tab',{selected:matching}]} aria-current={matching?'page':undefined}>Haber eşleşmeleri</Control>
     </nav>
    </div>
-   {!matching&&<>
+   {matching?<div class="game-matches-content"><AdminGameMatches/></div>:<>
     <form class="filterbar filterbar--filters game-catalog-filters" method="get" role="search" aria-label="Oyunları filtrele">
      <AdminSearchField value={q} label="Oyunlarda ara" placeholder="Oyun adı ara..."/>
      <Control tag="select" management name="sirala" aria-label="Oyunları sırala">
@@ -270,7 +270,7 @@ const fieldProps=(name:keyof typeof structured)=>{
       href={q||selectedGenre?path:undefined}/>}
    </>}
   </section>
-  {matching?<AdminGameMatches/>:<AdminPagination total={total} limit={limit} page={page} hrefForPage={pageHref} label="Oyun listesi sayfaları"/>}
+  {!matching&&<AdminPagination total={total} limit={limit} page={page} hrefForPage={pageHref} label="Oyun listesi sayfaları"/>}
  </>}
 </Admin>
 
@@ -281,7 +281,7 @@ const fieldProps=(name:keyof typeof structured)=>{
  :global(.admin-surface) .admin-table .game-catalog-row-actions{text-align:end}
  .game-catalog-row-actions :global([data-slot="button-group"]){margin-inline-start:auto}
  .game-catalog-actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
- .game-matches-tabs{margin-bottom:12px}
+ .game-matches-content{padding:var(--admin-card-padding)}
  @media(min-width:1100.01px){
   :global(.admin-surface) .game-catalog-filters{grid-template-columns:minmax(0,1fr) minmax(0,180px) minmax(0,180px) auto}
  }
