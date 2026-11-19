@@ -36,9 +36,9 @@ const bulk=!selected&&!importing&&search.get('toplu')==='1';
 const showCatalog=!selected&&!importing&&!bulk&&!matching;
 const missingCover=search.get('kapak')==='yok';
 const sortOptions=[
+ {value:'son-eklenen',label:'Son eklenenler',order:'id DESC'},
  {value:'ad-az',label:'Oyun adı (A–Z)',order:'display_name COLLATE NOCASE ASC,id ASC'},
  {value:'ad-za',label:'Oyun adı (Z–A)',order:'display_name COLLATE NOCASE DESC,id ASC'},
- {value:'son-eklenen',label:'Son eklenenler',order:'id DESC'},
  {value:'ilk-eklenen',label:'İlk eklenenler',order:'id ASC'},
 ];
 const sort=sortOptions.find(option=>option.value===search.get('sirala'))??sortOptions[0];
@@ -211,10 +211,10 @@ const fieldProps=(name:keyof typeof structured)=>{
    </div>
    {!matching&&<>
     <form class="filterbar filterbar--filters game-catalog-filters" method="get" role="search" aria-label="Oyunları filtrele">
+     <AdminSearchField value={q} label="Oyunlarda ara" placeholder="Oyun adı ara..."/>
      <Control tag="select" management name="sirala" aria-label="Oyunları sırala">
       {sortOptions.map(option=><option value={option.value} selected={option.value===sort.value}>{option.label}</option>)}
      </Control>
-     <AdminSearchField value={q} label="Oyunlarda ara" placeholder="Oyun adı ara..."/>
      <Control tag="select" management name="kapak" aria-label="Kapak görseli">
       <option value="">Tüm kapaklar</option>
       <option value="yok" selected={missingCover}>Kapaksız oyunlar</option>
@@ -223,7 +223,7 @@ const fieldProps=(name:keyof typeof structured)=>{
     </form>
     {list.length?<div class="table-scroll">
      <table class="admin-table posts-table">
-      <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">IGDB ID</th><th scope="col"><span class="sr-only">İşlem</span></th></tr></thead>
+      <thead><tr><th scope="col" class="title-col">OYUN ADI</th><th scope="col">IGDB ID</th><th scope="col" class="game-catalog-row-actions">İŞLEMLER</th></tr></thead>
       <tbody>{list.map(game=>{
        const editHref=adminListUrl(path,search,page,{oyun:game.id});
        const cover=game.custom_cover||(game.cover_id?'https://images.igdb.com/igdb/image/upload/t_cover_small/'+game.cover_id+'.jpg':'');
@@ -235,7 +235,7 @@ const fieldProps=(name:keyof typeof structured)=>{
          <span>{game.display_name}<small>{genres||'Tür belirtilmemiş'}</small></span>
         </Control></td>
         <td class="small muted nowrap">#{game.igdb_id}</td>
-        <td><GameRowActions client:load id={game.id} igdbId={game.igdb_id} updatedAt={game.updated_at} revision={game.profile_revision}
+        <td class="game-catalog-row-actions"><GameRowActions client:load id={game.id} igdbId={game.igdb_id} updatedAt={game.updated_at} revision={game.profile_revision}
          name={game.display_name} editHref={editHref} publicHref={publicSlug?'/oyun/'+publicSlug:undefined} csrf={Astro.locals.admin.csrf}/></td>
        </tr>;
       })}</tbody>
@@ -250,10 +250,12 @@ const fieldProps=(name:keyof typeof structured)=>{
 </Admin>
 
 <style>
+ :global(.admin-surface) .admin-table .game-catalog-row-actions{text-align:end}
+ .game-catalog-row-actions :global([data-slot="button-group"]){margin-inline-start:auto}
  .game-catalog-actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
  .game-matches-tabs{margin-bottom:12px}
  @media(min-width:1100.01px){
-  :global(.admin-surface) .game-catalog-filters{grid-template-columns:minmax(0,180px) minmax(0,1fr) minmax(0,180px) auto}
+  :global(.admin-surface) .game-catalog-filters{grid-template-columns:minmax(0,1fr) minmax(0,180px) minmax(0,180px) auto}
  }
  @media(min-width:810px) and (max-width:1100px){
   :global(.admin-surface) .game-catalog-filters{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}
