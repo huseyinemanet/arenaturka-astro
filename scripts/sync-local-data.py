@@ -121,7 +121,7 @@ def local_environment(directory,root=ROOT):
    if match:env.setdefault(match[1],'')
  for key in ['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM','GOOGLE_OAUTH_CLIENT_ID','GOOGLE_OAUTH_CLIENT_SECRET','CLOUDINARY_API_KEY','CLOUDINARY_API_SECRET','CLOUDINARY_CLOUD_NAME','OPENAI_API_KEY']:
   env[key]=''
- env.update(NODE_ENV='development',DATA_DIR=str(directory),SITE_ENV='staging',PUBLIC_SITE_URL='http://127.0.0.1:4345',SERVER_BACKUPS='off',MEMBER_MAIL_AVAILABLE='0',MEMBER_MAIL_QUEUE_KEY=key_file.read_text().strip(),ARENA_SCHEMA_PREPARED='1',ASTRO_TELEMETRY_DISABLED='1')
+ env.update(ARENA_LOCAL_PREVIEW='1',NODE_ENV='development',DATA_DIR=str(directory),SITE_ENV='staging',PUBLIC_SITE_URL='http://127.0.0.1:4345',SERVER_BACKUPS='off',MEMBER_MAIL_AVAILABLE='0',MEMBER_MAIL_QUEUE_KEY=key_file.read_text().strip(),ARENA_SCHEMA_PREPARED='1',ASTRO_TELEMETRY_DISABLED='1')
  return env
 
 def prepare_local_copy(directory,previous=None):

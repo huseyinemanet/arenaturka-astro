@@ -14,7 +14,7 @@ const q=(url.searchParams.get('q')||'').trim().slice(0,150),category=Number(url.
 const missingCover=url.searchParams.get('kapak')==='yok';
 const status=['published','draft','archived'].includes(url.searchParams.get('durum'))?url.searchParams.get('durum'):'published';
 const page=Math.max(1,Math.min(10000,Math.floor(Number(url.searchParams.get('sayfa'))||1))),limit=Number(siteSetting(section==='medya'?'admin_media_page_size':'admin_page_size')),offset=(page-1)*limit;
-const categories=all<CategoryRow & {count:number}>('SELECT c.*,m.cloudinary_url AS cover_url,COUNT(p.id) count FROM categories c LEFT JOIN category_covers cc ON cc.category_id=c.id LEFT JOIN media m ON m.id=cc.media_id LEFT JOIN posts p ON p.category_id=c.id GROUP BY c.id ORDER BY '+categoryOrderClause);
+const categories=all<CategoryRow & {count:number}>("SELECT c.*,COALESCE(NULLIF(m.cloudinary_url,''),'/media/'||m.filename) AS cover_url,COUNT(p.id) count FROM categories c LEFT JOIN category_covers cc ON cc.category_id=c.id LEFT JOIN media m ON m.id=cc.media_id LEFT JOIN posts p ON p.category_id=c.id GROUP BY c.id ORDER BY "+categoryOrderClause);
 const s=stats();
 let rows=[],total=0,draftSelection=[];
 if(section==='haberler'){

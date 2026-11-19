@@ -31,10 +31,11 @@ export async function taxonomyAction({redirect,form,action,now}:ManagementAction
   if(!name)return new Response('Kategori adı gerekli',{status:400});
   if(id&&!one('SELECT id FROM categories WHERE id=?',id))return new Response('Kategori bulunamadı',{status:404});
   const file=form.get('cover_file');
+  const localOnly=process.env.ARENA_LOCAL_PREVIEW==='1'&&process.env.SITE_ENV==='staging';
   let coverId:number|null|undefined=form.get('remove_cover')==='1'?null:undefined;
   if(file&&typeof file!=='string'&&file.size){
    if(file.size>uploadLimitMB()*1024*1024)return new Response('Kapak görseli en fazla '+uploadLimitMB()+' MB olabilir.',{status:400});
-   try{coverId=(await storeImage(Buffer.from(await file.arrayBuffer()),{alt:name,now})).item.id;}
+   try{coverId=(await storeImage(Buffer.from(await file.arrayBuffer()),{alt:name,now,localOnly})).item.id;}
    catch(error){if(error instanceof MediaStoreError)return new Response(error.message,{status:error.status});throw error;}
   }
   else if(form.get('cover_suggestion')){
@@ -43,7 +44,7 @@ export async function taxonomyAction({redirect,form,action,now}:ManagementAction
    if(!existingCategory||!categoryCoverSuggestions(existingCategory.name).includes(suggestion))return new Response('Kapak önerisi artık kullanılamıyor.',{status:409});
    try{
     const image=await fetchRemoteImage(categoryCoverUrl(suggestion),{maxBytes:uploadLimitMB()*1024*1024,maxRedirects:0});
-    coverId=(await storeImage(image.bytes,{alt:name,now})).item.id;
+    coverId=(await storeImage(image.bytes,{alt:name,now,localOnly})).item.id;
    }catch(error){
     if(error instanceof MediaStoreError||error instanceof RemoteImageError)return new Response(error.message,{status:error.status});
     throw error;

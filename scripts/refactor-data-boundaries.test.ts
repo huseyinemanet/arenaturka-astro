@@ -112,6 +112,17 @@ test('Category image uses the media store, updates the public route and guards d
  assert.equal(resolvePublicRoute('/kategori/oyun')?.category?.cover_url,null);
  assert.ok(generation()>before);
  assert.equal(deleteMedia(mediaId).deleted,true);
+ const previousPreview=process.env.ARENA_LOCAL_PREVIEW,previousSite=process.env.SITE_ENV;
+ try{
+  process.env.ARENA_LOCAL_PREVIEW='1';process.env.SITE_ENV='staging';
+  form.delete('remove_cover');
+  form.set('cover_file',new Blob([Uint8Array.from(bytes)],{type:'image/png'}),'local.png');
+  assert.equal((await submit()).status,303);
+  assert.match(resolvePublicRoute('/kategori/oyun')?.category?.cover_url||'',/^\/media\/[a-f0-9]{24}\.png$/);
+ }finally{
+  if(previousPreview===undefined)delete process.env.ARENA_LOCAL_PREVIEW;else process.env.ARENA_LOCAL_PREVIEW=previousPreview;
+  if(previousSite===undefined)delete process.env.SITE_ENV;else process.env.SITE_ENV=previousSite;
+ }
 });
 
 test('IGDB category cover suggestions require a unique matching game and reject unrelated image IDs',async()=>{
