@@ -88,12 +88,11 @@ const serverFacts = [
    <SoftwareUpdates rows={software.rows.filter(row=>row.state!=='ok')} client:load />
   </section>
 
-  <details class="admin-disclosure admin-disclosure--inline hx-notes small muted"><summary><Icon name="chart-bar" size={16}/>Ölçüm bilgileri<Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary><p>Sürümler resmi npm, Node.js, SQLite, Nginx ve Docker kaynaklarından saatlik kontrol edilir. Başarısız kontrol 5 dakika sonra tekrarlanır; 2 saati aşan sonuç eskidir. Node.js için son LTS, Nginx için kararlı upstream sürümü gösterilir. Ana sürüm geçişleri uyumluluk incelemesi gerektirir. SQLite hedefi Node.js LTS sürümüne göre belirlenir. Nginx ve Docker güncellemelerinde Ubuntu paket adayı esas alınır; yeni upstream sürümü tek başına yeterli değildir. Paket kanalı bekleyenler prompta eklenmez. Paket listesinin güncelliği APT planına bağlıdır. Yalnız doğrudan uygulama ve geliştirme bağımlılıkları listelenir; geçişli bağımlılıklar ve işletim sistemi paketleri hariçtir. Bu kontrol güvenlik taraması değildir.</p><p>Sunucu dakikada bir ölçülür; son değerler için sayfayı yenile. Saat dilimi: Türkiye. Veritabanı ve izinler sayfa açıldığında kontrol edilir.</p><p>Disk ve bellek: %85 uyarı, %95 sorun. GB = 1 milyar bayt. Sisteme ayrılan disk alanı nedeniyle toplam, kullanılan + boş alandan farklı olabilir. RAM tüm sunucuya aittir; yük ortalaması CPU yüzdesi değildir.</p><p>Drive yedeği veya sürüm listesi 30 saati aşarsa uyarı verilir. Depo kontrolü ve Mac geri yükleme testinin son bildirilen sonuçları gösterilir. Drive her sayfa açılışında sorgulanmaz; liste başarılı yedek ve kontrollerden sonra yenilenir. Kapalı zamanlayıcılar ve başarısız denemeler sağlıklı sayılmaz.</p><p>İşlemci kullanımı, sunucunun tamamının dakikalık ortalamasıdır; bir dakikadan kısa tepe değerler görünmez. Son 24 saatlik ölçümler tutulur. Yeniden başlatma veya ölçüm kesintisi sonrası geçmiş yeniden birikir. İşlemci değeri genel sistem durumunu değiştirmez.</p></details>
  </div>
  </SiteHealthPanel>
 </Admin>
 <style>
-.hx{display:grid;gap:14px;--hx-line:#ededeb;--hx-muted:#767a71;--hx-soft:#9a9e94}
+.hx{display:grid;gap:14px;--hx-line:#ededeb;--hx-muted:#767a71;--hx-soft:#9a9e94;--hx-icon:#606560}
 .hx-hero,.hx-card{background:#fff;border:1px solid var(--hx-line);border-radius:14px}
 .hx-hero{padding:22px 22px 20px}
 .hx-hero-head{display:flex;align-items:center;gap:14px}
@@ -108,7 +107,7 @@ const serverFacts = [
 .hx-meter{min-width:0}
 .hx-meter-top{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .hx-meter-label{display:flex;align-items:center;gap:7px;font-size:12.5px;font-weight:500;color:#4a4d47}
-.hx-meter-label :global(svg){color:var(--hx-soft)}
+.hx-meter-label :global(svg){color:var(--hx-icon)}
 .hx-meter-value{font-size:20px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#141617}
 .hx-bar{height:6px;margin:9px 0 7px;border-radius:99px;background:#f0f0ed;overflow:hidden}
 .hx-bar>span{display:block;height:100%;border-radius:inherit;background:#759d43;transition:width .4s ease}
@@ -117,7 +116,7 @@ const serverFacts = [
 .hx-card{padding:18px 20px}
 .hx-card-head{display:flex;align-items:center;justify-content:space-between;gap:10px 14px;flex-wrap:wrap;margin-bottom:8px}
 .hx-card-head h2{display:flex;align-items:center;gap:9px;margin:0;font:400 16px/1.25 "OA Bold",Inter,sans-serif;letter-spacing:-.02em;color:#141617}
-.hx-card-head h2 :global(svg){color:#759d43;flex-shrink:0}
+.hx-card-head h2 :global(svg){color:var(--hx-icon);flex-shrink:0}
 .hx-head-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
 .hx-count,.hx-muted{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--hx-muted);font-variant-numeric:tabular-nums}
 .hx-status{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:500;white-space:nowrap;color:#6b6f66}
@@ -125,7 +124,7 @@ const serverFacts = [
 .hx-status.is-ok{color:#4a7d2a}.hx-status.is-warning{color:#a66d0f}.hx-status.is-error{color:#bf3a2e}.hx-status.is-info{color:#3d66a8}.hx-status.is-unknown{color:#83877e}
 .hx-checks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px;margin:0;padding:0;list-style:none}
 .hx-checks li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:start;gap:11px;padding:9px 0}
-.hx-check-icon{display:flex;padding-top:1px;color:var(--hx-soft)}
+.hx-check-icon{display:flex;padding-top:1px;color:var(--hx-icon)}
 .hx-check-copy strong{display:block;font-size:13px;font-weight:500;color:#1d1f1c}
 .hx-check-copy span{display:block;margin-top:2px;font-size:11.5px;line-height:1.45;color:var(--hx-muted)}
 .hx-checks .hx-status{padding-top:2px}
@@ -134,7 +133,7 @@ const serverFacts = [
 .hx-list{margin:0}
 .hx-list>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 0}
 .hx-list dt{display:flex;align-items:center;gap:9px;font-size:12.5px;color:#5c6058}
-.hx-list dt :global(svg){color:var(--hx-soft);flex-shrink:0}
+.hx-list dt :global(svg){color:var(--hx-icon);flex-shrink:0}
 .hx-list dd{margin:0;font-size:12.5px;font-weight:500;text-align:right;color:#1d1f1c;font-variant-numeric:tabular-nums}
 .hx-card-foot{margin:8px 0 0;font-size:11.5px;color:var(--hx-soft)}
 .hx-iconbtn{--control-height:28px;width:28px!important;height:28px!important;padding:0!important;border-radius:8px!important;color:#5c6058;box-shadow:none!important}
@@ -148,7 +147,6 @@ const serverFacts = [
 .hx-software :global([data-software-updates] .admin-table th:first-child),.hx-software :global([data-software-updates] .admin-table td:first-child){padding-left:20px}
 .hx-software :global([data-software-updates] .admin-table th:last-child),.hx-software :global([data-software-updates] .admin-table td:last-child){padding-right:20px}
 .hx-software :global([data-software-updates] .admin-table tr:last-child td){border-bottom:0}
-.hx-notes{margin:0;font-size:11px;line-height:1.6}.hx-notes p{margin:8px 0}
 @media(max-width:820px){.hx-meters{grid-template-columns:1fr;gap:16px}.hx-checks,.hx-split{grid-template-columns:1fr}}
 @media(max-width:600px){.hx-hero{padding:18px 16px}.hx-card{padding:16px}.hx-software :global([data-software-updates] .table-scroll){margin-inline:-16px;width:calc(100% + 32px)}.hx-hero-copy strong{font-size:18px}}
 </style>

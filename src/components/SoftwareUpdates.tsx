@@ -35,17 +35,17 @@ export default function SoftwareUpdates({rows}:{rows:SoftwareRow[]}) {
   catch{setCopyState('failed');notifyAdmin('Panoya erişilemedi. Promptu açıp elle kopyalayabilirsin.','error');}
  }
  return <div data-software-updates>
-  <p className="software-updates-note small muted">Sürüm güncelliği ve güvenlik taraması ayrı değerlendirilir. npm güvenlik sonuçları son sunucu taramasını gösterir ve 24 saat sonra yeniden doğrulama gerektirir.</p>
-  {securityRows.length>0?<section className="software-security-alert" role="alert"><IconBoltLightningOutline12 aria-hidden="true"/><div><strong>Bilinen güvenlik açığı</strong><p>Şu yazılımlar için güvenlik incelemesi gerekiyor.</p><ul>{securityRows.map(row=><li key={row.key}>{row.label}</li>)}</ul></div></section>:null}
+  <p className="software-updates-note small muted">npm güvenlik taraması 24 saat geçerli.</p>
+  {securityRows.length>0?<section className="software-security-alert" role="alert"><IconBoltLightningOutline12 aria-hidden="true"/><div><strong>Bilinen güvenlik açığı</strong><p>İncelenecek yazılımlar</p><ul>{securityRows.map(row=><li key={row.key}>{row.label}</li>)}</ul></div></section>:null}
   {updates.length ? <>
    <div className="panel-header">
     <h3 className="admin-subsection-title">Uygulanabilir güncellemeler</h3>
-    <Button type="button" variant="outline" className="button secondary box-border border-solid border-border font-sans no-underline cursor-pointer" onClick={copyPrompt}>AI güncelleme promptunu kopyala</Button>
+    <Button type="button" variant="outline" className="button secondary box-border border-solid border-border font-sans no-underline cursor-pointer" onClick={copyPrompt}>Promptu kopyala</Button>
     {copyState==='failed'&&<textarea className="w-full" readOnly aria-label="Güncelleme promptu" value={prompt} onFocus={event=>event.currentTarget.select()}/>}
    </div>
    <div>
     {renderTable(table,'Uygulanabilir güncellemeler')}
    </div>
-  </> : <Empty className="software-update-status">{unknown.length||securityRows.length?<IconBoltLightningOutline12 aria-hidden="true"/>:<IconCheckOutline12 aria-hidden="true"/>}<div><h3>{unknown.length?'Doğrulanmış güncelleme yok':'Uygulanabilir güncelleme yok'}</h3><p>{unknown.length?'Bazı sürümler doğrulanamadı. Kontrol tamamlanınca sonuçlar burada görünecek.':'Kontrol edilen yazılımlar için uygulanabilir yeni bir kararlı sürüm bulunmuyor.'}</p></div></Empty>}
+  </> : <Empty className="software-update-status">{unknown.length||securityRows.length?<IconBoltLightningOutline12 aria-hidden="true"/>:<IconCheckOutline12 aria-hidden="true"/>}<div><h3>{unknown.length?'Doğrulanmış güncelleme yok':'Uygulanabilir güncelleme yok'}</h3><p>{unknown.length?'Bazı sürümler doğrulanamadı.':'Son kontrolde yeni sürüm bulunmadı.'}</p></div></Empty>}
  </div>;
 }

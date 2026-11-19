@@ -42,7 +42,6 @@ export const uiIcons = {
   "plus": "IconPlusOutline12",
   "search": "IconMagnifierOutline12",
   "check": "IconCheckOutline12",
-  "login": "IconArrowDoorInOutline12",
   "nav-home": "IconHouse2Outline12",
   "nav-news": "IconFileOutline12",
   "nav-games": "IconGamepad2Outline12",

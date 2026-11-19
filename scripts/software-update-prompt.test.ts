@@ -14,7 +14,7 @@ test('only verified updates are included in the prompt and table',()=>{
  assert.match(prompt,/2026-10-19T08:00:00Z/);
  const html=renderToStaticMarkup(createElement(SoftwareUpdates,{rows}));
  assert.match(html,/data-slot="table"/);
- assert.match(html,/AI güncelleme promptunu kopyala/);
+ assert.match(html,/Promptu kopyala/);
  assert.doesNotMatch(html,/>Güncel</);
 });
 test('zero updates renders shadcn Empty without table or copy action',()=>{
@@ -22,7 +22,7 @@ test('zero updates renders shadcn Empty without table or copy action',()=>{
  const html=renderToStaticMarkup(createElement(SoftwareUpdates,{rows:[]}));
  assert.match(html,/data-slot="empty"/);
  assert.match(html,/Uygulanabilir güncelleme yok/);
- assert.doesNotMatch(html,/data-slot="table"|AI güncelleme promptunu kopyala/);
+ assert.doesNotMatch(html,/data-slot="table"|Promptu kopyala/);
 });
 test('unknown versions cannot produce a false all-current Empty state',()=>{
  const html=renderToStaticMarkup(createElement(SoftwareUpdates,{rows:[{...row,state:'unknown'}]}));
@@ -34,7 +34,7 @@ test('waiting updates stay out of the visible table and copy prompt',()=>{
  const html=renderToStaticMarkup(createElement(SoftwareUpdates,{rows:[waiting]}));
  assert.doesNotMatch(html,/Paket kanalı veya uyumluluk bekleyenler|Node.js bekleniyor|Yeni LTS imajı bekleniyor|data-slot="table"/);
  assert.match(html,/Uygulanabilir güncelleme yok/);
- assert.doesNotMatch(html,/Tüm yazılımlar güncel|AI güncelleme promptunu kopyala|Güncelleme var/);
+ assert.doesNotMatch(html,/Tüm yazılımlar güncel|Promptu kopyala|Güncelleme var/);
  assert.equal(buildSoftwareUpdatePrompt([waiting]),'');
  const prompt=buildSoftwareUpdatePrompt([{...row,targetVersion:'7.4.1'},waiting]);
  assert.match(prompt,/7.3.0 → 7.4.1/);assert.doesNotMatch(prompt,/- SQLite:/);
