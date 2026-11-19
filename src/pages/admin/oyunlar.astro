@@ -3,6 +3,7 @@ import GameDialog from '../../components/AdminGameDialog.astro';
 import Admin from '../../layouts/Admin.astro';
 import Control from '../../components/controls/Control.astro';
 import AdminGameMatches from '../../components/AdminGameMatches.astro';
+import AdminGameBulkImport from '../../components/AdminGameBulkImport.astro';
 import AdminGameImport from '../../components/AdminGameImport.astro';
 import AdminAlert from '../../components/AdminAlert';
 import GameBackground from '../../components/AdminGameBackground.astro';
@@ -30,7 +31,8 @@ const path='/admin/oyunlar';
 const importing=!selected&&Astro.url.searchParams.get('yeni')==='1';
 const search=Astro.url.searchParams;
 const matching=search.get('sekme')==='eslesmeler';
-const showCatalog=!selected&&!importing&&!matching;
+const bulk=!selected&&!importing&&search.get('toplu')==='1';
+const showCatalog=!selected&&!importing&&!bulk&&!matching;
 const missingCover=search.get('kapak')==='yok';
 const sortOptions=[
  {value:'ad-az',label:'Oyun adı (A–Z)',order:'display_name COLLATE NOCASE ASC,id ASC'},
@@ -88,7 +90,7 @@ const fieldProps=(name:keyof typeof structured)=>{
   serialized:formatProfileField(metadataFields[name],value),mode:mode(value),rows:config.rows((value??source[name]??[]))};
 };
 ---
-<Admin title={selected?'Oyunu düzenle':importing?'Yeni oyun':'Oyunlar'} active="games">
+<Admin title={selected?'Oyunu düzenle':importing?'Yeni oyun':bulk?'Toplu oyun ekle':'Oyunlar'} active="games">
  {selected?<>
   <header class="page-heading game-edit-heading">
    <div>
@@ -180,10 +182,19 @@ const fieldProps=(name:keyof typeof structured)=>{
    <Control tag="a" href={path} class="button secondary"><Icon name="left" size={16}/> Tüm oyunlar</Control>
   </header>
   <AdminGameImport csrf={Astro.locals.admin.csrf}/>
+ </>:bulk?<>
+  <header class="page-heading">
+   <div><h1>Toplu oyun ekle</h1><p class="muted">IGDB adaylarını incele ve seçtiğin oyunları kataloğa ekle.</p></div>
+   <Control tag="a" href={path} class="button secondary" data-ui-variant="outline"><Icon name="left" size={16}/> Tüm oyunlar</Control>
+  </header>
+  <AdminGameBulkImport csrf={Astro.locals.admin.csrf}/>
  </>:<>
   <header class="page-heading">
    <div><h1>Oyunlar</h1><p class="muted">Oyun profillerini ve vitrinde görünen bilgileri yönet.</p></div>
-   <Control tag="a" href={path+'?yeni=1'} class="button primary"><Icon name="plus" size={18}/> Yeni oyun</Control>
+   <div class="game-catalog-actions">
+    <Control tag="a" href={path+'?toplu=1'} class="button secondary" data-ui-variant="outline">Toplu oyun ekle</Control>
+    <Control tag="a" href={path+'?yeni=1'} class="button primary"><Icon name="plus" size={18}/> Yeni oyun</Control>
+   </div>
   </header>
   <section class:list={['panel',{'game-matches-tabs':matching}]} aria-label={matching?'Oyun yönetimi':'Oyun listesi'}>
    <div class="table-toolbar">
@@ -233,6 +244,7 @@ const fieldProps=(name:keyof typeof structured)=>{
 </Admin>
 
 <style>
+ .game-catalog-actions{display:flex;flex-direction:row;flex-wrap:wrap;gap:8px}
  .game-matches-tabs{margin-bottom:12px}
  @media(min-width:1100.01px){
   :global(.admin-surface) .game-catalog-filters{grid-template-columns:minmax(0,180px) minmax(0,1fr) minmax(0,180px) auto}

@@ -36,12 +36,25 @@ export function selectExact(rows,query,articles=[],detector=ruleDetector){
 export function createIGDB({clientId=process.env.IGDB_CLIENT_ID,clientSecret=process.env.IGDB_CLIENT_SECRET,fetcher=fetch,clock=Date.now,onRequest=(_status)=>{}}={}){
  let token='',expires=0;
  async function request(url,options){let status=0;try{const response=await fetcher(url,{...options,signal:AbortSignal.timeout(4000)});status=response.status;if(!response.ok)throw Object.assign(new Error(status===401||status===403?'igdb-auth':'igdb-http'),{status,retryAfter:Number(response.headers.get('retry-after')||0)});return await response.json();}finally{onRequest(status);}}
- return {configured:!!clientId&&!!clientSecret,supportsExactSearch:true,async games(query,{exact=false}={}){
+ async function query(endpoint,body){
  if(!clientId||!clientSecret)throw Object.assign(new Error('igdb-unconfigured'),{status:401});
  // Token acquisition occupies its own worker cycle, preserving the persisted rate gate.
  if(!token||expires<=clock()){const data=await request('https://id.twitch.tv/oauth2/token',{method:'POST',body:new URLSearchParams({client_id:clientId,client_secret:clientSecret,grant_type:'client_credentials'})});if(!data.access_token)throw new Error('igdb-auth');token=data.access_token;expires=clock()+Math.max(0,Number(data.expires_in)-60)*1000;return {tokenReady:true};}
- try{return await request('https://api.igdb.com/v4/games',{method:'POST',headers:{'Client-ID':clientId,Authorization:`Bearer ${token}`,'Content-Type':'text/plain'},body:`fields ${IGDB_FIELDS}; ${typeof query==='number'?`where id = ${query};`:exact?`where name ~ ${JSON.stringify(String(query).slice(0,120))} | alternative_names.name ~ ${JSON.stringify(String(query).slice(0,120))};`:`search ${JSON.stringify(String(query).slice(0,120))};`} limit 20;`});}catch(error){if(error.status===401){token='';expires=0;}throw error;}
- }};
+ try{return await request('https://api.igdb.com/v4/'+endpoint,{method:'POST',headers:{'Client-ID':clientId,Authorization:`Bearer ${token}`,'Content-Type':'text/plain'},body});}catch(error){if(error.status===401){token='';expires=0;}throw error;}
+ }
+ return {
+  configured:!!clientId&&!!clientSecret,supportsExactSearch:true,
+  games(value,{exact=false}={}){
+   const filter=typeof value==='number'?`where id = ${value};`:exact?`where name ~ ${JSON.stringify(String(value).slice(0,120))} | alternative_names.name ~ ${JSON.stringify(String(value).slice(0,120))};`:`search ${JSON.stringify(String(value).slice(0,120))};`;
+   return query('games',`fields ${IGDB_FIELDS}; ${filter} limit 20;`);
+  },
+  popularGames(offset){
+   return query('popularity_primitives',`fields game_id; where popularity_type = 4; sort value desc; limit 100; offset ${offset};`);
+  },
+  bulkGameDetails(ids){
+   return query('games',`fields ${IGDB_FIELDS},themes.id,keywords.name; where id = (${ids.join(',')}) & themes != (42); limit 25;`);
+  },
+ };
 }
 
 export function providerAvailable(){
