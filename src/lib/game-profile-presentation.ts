@@ -1,3 +1,4 @@
+import {perspectives} from './games/taxonomy.mjs';
 // Render-time Turkish wording for the extra IGDB profile fields. Source metadata is never rewritten.
 import type {GameMetadata} from './game-card-presentation';
 import {localizedPlatform} from './game-card-presentation';
@@ -8,10 +9,6 @@ export interface ProfileMetadata extends GameMetadata {
   multiplayerLimits?: {platform:string;online:number;onlineCoop:number;localCoop:number}[];
   engines?: string[]; franchises?: string[]; perspectives?: string[];
 }
-const perspectives: Record<string,string> = {
-  'First person': 'Birinci şahıs', 'Third person': 'Üçüncü şahıs', 'Bird view / Isometric': 'Kuşbakışı / İzometrik',
-  'Side view': 'Yandan görünüm', Text: 'Metin tabanlı', Auditory: 'İşitsel', 'Virtual Reality': 'Sanal gerçeklik',
-};
 const regions: Record<string,string> = {
   europe: 'Avrupa', north_america: 'Kuzey Amerika', australia: 'Avustralya', new_zealand: 'Yeni Zelanda',
   japan: 'Japonya', china: 'Çin', asia: 'Asya', worldwide: 'Dünya geneli', korea: 'Güney Kore', brazil: 'Brezilya',

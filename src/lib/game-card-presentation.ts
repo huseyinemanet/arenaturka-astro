@@ -1,15 +1,6 @@
+import {genres,modes,themes} from './games/taxonomy.mjs';
+
 // Translate controlled IGDB vocabulary at render time; preserve source metadata.
-const genres: Record<string, string> = {
-  'Point-and-click': 'İşaretle ve tıkla', Fighting: 'Dövüş', Shooter: 'Nişancı',
-  Music: 'Müzik', Platform: 'Platform', Puzzle: 'Bulmaca', Racing: 'Yarış',
-  'Real Time Strategy (RTS)': 'Gerçek zamanlı strateji',
-  'Role-playing (RPG)': 'Rol yapma', Simulator: 'Simülasyon', Sport: 'Spor',
-  Strategy: 'Strateji', 'Turn-based strategy (TBS)': 'Sıra tabanlı strateji',
-  Tactical: 'Taktik', 'Hack and slash/Beat em up': 'Aksiyon ve dövüş',
-  'Quiz/Trivia': 'Bilgi yarışması', Adventure: 'Macera', Indie: 'Bağımsız',
-  Arcade: 'Arcade', 'Visual Novel': 'Görsel roman', 'Card & Board Game': 'Kart ve masa oyunu',
-  MOBA: 'Çok oyunculu çevrimiçi savaş arenası', Pinball: 'Pinbol',
-};
 export function localizedGenres(values: string[] = []) {
   return [...new Set(values.map(value => Object.hasOwn(genres,value)?genres[value]:value).filter(Boolean))];
 }
@@ -27,8 +18,6 @@ export interface GameMetadata {
   turkishSupport?: string[]; websites?: string[];
   userScore?: {value: number; count: number}; criticScore?: {value: number; count: number};
 }
-const modes: Record<string,string> = {'Single player':'Tek oyunculu', Multiplayer:'Çok oyunculu', 'Co-operative':'İş birlikli (co-op)', 'Split screen':'Bölünmüş ekran', 'Massively Multiplayer Online (MMO)':'Devasa çok oyunculu', 'Battle Royale':'Battle royale'};
-const themes: Record<string,string> = {'Science fiction':'Bilim kurgu', Action:'Aksiyon', Fantasy:'Fantastik', Horror:'Korku', Survival:'Hayatta kalma', Stealth:'Gizlilik', Sandbox:'Serbest dünya', 'Open world':'Açık dünya', Historical:'Tarihi', Mystery:'Gizem', Warfare:'Savaş', Comedy:'Komedi', Drama:'Dram', Thriller:'Gerilim', Educational:'Eğitici', Kids:'Çocuklar için', Party:'Parti', Romance:'Romantik', Business:'İşletme', 'Non-fiction':'Kurgu dışı'};
 export function gameDetails(metadata: GameMetadata) {
   const translate = (values: string[] = [], dictionary: Record<string,string>) => [...new Set(values.map(x=>Object.hasOwn(dictionary,x)?dictionary[x]:x).filter(Boolean))].join(' · ');
   const date = typeof metadata.firstReleaseDate === 'number' ? new Date(metadata.firstReleaseDate * 1000) : null;

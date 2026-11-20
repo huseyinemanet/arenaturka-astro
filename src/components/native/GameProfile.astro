@@ -41,12 +41,10 @@ const ratings=(metadata.ratings||[]).filter((r:any)=>r.organization==='PEGI'||r.
 const scores=[{label:'Oyuncular',score:metadata.userScore},{label:'Eleştirmenler',score:metadata.criticScore}].filter(x=>x.score);
 const detailIcons:Record<string,string>={'İlk çıkış':'calendar','Tema':'tag','Oyun modu':'users','Türkçe desteği':'globe','Yaş sınırı':'shield',"ArenaTurka'da":'news'};
 const facts=profileFacts(metadata),timeline=releaseTimeline(metadata);
-const aboutSummary=profile.summary||profile.translated?.summary||'';
-const storyline=profile.storyline||profile.translated?.storyline||metadata.storyline||'';
+const storyline=(profile.storyline||profile.translated?.storyline||metadata.storyline||'').trim();
 const providerBio=profile.translated?.summary||metadata.summary||storyline;
 const bio=(profile.summary||providerBio).trim();
-const bioPreview=bio.length>340?bio.slice(0,340).replace(/\s+\S*$/,'')+'…':bio;
-const fullSummary=aboutSummary&&aboutSummary!==bioPreview?aboutSummary:bio!==bioPreview&&bio!==storyline?bio:'';
+const hasStory=!!storyline&&storyline!==bio;
 const untranslatedBio=!profile.summary&&!profile.translated?.summary&&!profile.translated?.storyline&&!profile.storyline;
 const trailer=(metadata.videos||[])[0],shots=metadata.screenshots||[];
 // Same album markup and lightbox as the news detail gallery (BaseLayout hydrates .arena-album).
@@ -59,6 +57,10 @@ const gallery=galleryItems.length?albumHtml({id:createHash('md5').update('game-s
 const hasPrice=!!profile.price&&(profile.price.free||typeof profile.price.final==='number');
 const cover=(id:string,size='t_cover_big')=>'https://images.igdb.com/igdb/image/upload/'+size+'/'+id+'.jpg';
 const coverImage=game.cover||(game.cover_id?cover(game.cover_id):'');
+const heroCover=coverImage.replace(
+ /^https:\/\/images\.igdb\.com\/igdb\/image\/upload\/t_cover_big\/([A-Za-z0-9_]+)\.jpg$/,
+ (_,id)=>cover(id,'t_cover_big_2x'),
+);
 const backdropAsset=[...(metadata.artworks||[]),...shots].find(id=>id!==game.cover_id&&id!==coverImage);
 const igdbBackdropId=!profile.hero&&backdropAsset&&/^[a-zA-Z0-9_]+$/.test(backdropAsset)?backdropAsset:'';
 const heroImage=profile.hero||(igdbBackdropId?igdbImage(igdbBackdropId,'t_1080p'):backdropAsset)||coverImage;
@@ -69,17 +71,17 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
  <header class="gp-hero">
   <div class="gp-hero-surface">
   {heroImage&&<img class="gp-hero-backdrop" src={heroImage} srcset={heroSrcset} alt="" width="960" height="360" decoding="async" draggable="false"/>}
-  <div class="gp-cover" data-game-tilt={coverImage?'':undefined}>{coverImage?<div class="gp-cover-art"><img src={coverImage} alt={game.name+' kapak görseli'} width="264" height="352" decoding="async" fetchpriority="high" draggable="false"/></div>:<span aria-hidden="true">{game.name.slice(0,1)}</span>}</div>
+  <div class="gp-cover" data-game-tilt={coverImage?'':undefined}>{coverImage?<div class="gp-cover-art"><img src={heroCover} alt={game.name+' kapak görseli'} width="264" height="352" decoding="async" fetchpriority="high" draggable="false"/></div>:<span aria-hidden="true">{game.name.slice(0,1)}</span>}</div>
   <div class="gp-heading">
    <h1>{game.name}</h1>
-   {bioPreview&&<p class="gp-bio" lang={untranslatedBio?'en':undefined}>{bioPreview}</p>}
+   {bio&&<p class="gp-bio" lang={untranslatedBio?'en':undefined}>{bio}</p>}
    {(companies.length>0||heroMetadata.some(row=>row.items.length>0))&&<dl class="gp-hero-meta">
     {companies.length>0&&<div>
      <dt><Icon name="partnership" size={16}/>Şirketler:</dt>
      <dd>{companies.map((company,index)=><Fragment>{index>0&&' · '}<a href={searchPath(company.value)} title={company.label}>{company.value}</a></Fragment>)}</dd>
     </div>}
     {heroMetadata.filter(row=>row.items.length>0).map(({label,icon,items,href})=><div>
-     <dt><Icon name={icon} size={16}/>{label}</dt>
+     <dt><Icon name={icon} size={16}/>{label}:</dt>
      <dd>{items.map((item,index)=><Fragment>{index>0&&<span aria-hidden="true"> · </span>}<a href={href(item)}>{item}</a></Fragment>)}</dd>
     </div>)}
    </dl>}
@@ -94,7 +96,7 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
  {saved&&<p class="gp-saved" role="status">Oyun profili kaydedildi.</p>}
  <div class="gp-layout">
   <div class="gp-main">
-   {(fullSummary||profile.note||storyline&&storyline!==bioPreview)&&<section class="gp-section" aria-labelledby="gp-about"><h2 id="gp-about">Hakkında</h2>{fullSummary&&<p class="gp-summary" lang={untranslatedBio?'en':undefined}>{fullSummary}</p>}{profile.note&&<aside class="gp-note"><strong>ArenaTurka notu</strong><p>{profile.note}</p></aside>}{storyline&&storyline!==bioPreview&&<div class="gp-story"><h3>Hikaye</h3><p>{storyline}</p></div>}</section>}
+   {(profile.note||hasStory)&&<section class="gp-section" aria-labelledby="gp-about"><h2 id="gp-about">{profile.note?'Hakkında':'Hikaye'}</h2>{profile.note&&<aside class="gp-note"><strong>ArenaTurka notu</strong><p>{profile.note}</p></aside>}{hasStory&&<div class="gp-story">{profile.note&&<h3>Hikaye</h3>}<p>{storyline}</p></div>}</section>}
    {(trailer||gallery)&&<section class="gp-section" aria-labelledby="gp-media"><h2 id="gp-media">Medya</h2>
     {trailer&&<button type="button" class="gp-trailer" data-video={trailer.id} aria-label={`${game.name} fragmanını oynat`}><img src={youtubeThumb(trailer.id,'maxresdefault')} data-thumb-fallback={youtubeThumb(trailer.id)} alt="" width="1280" height="720" loading="lazy" decoding="async" draggable="false"/><span class="gp-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="28" height="28"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><span class="gp-trailer-title">{trailer.name||'Fragman'}</span></button>}
     {gallery&&<Fragment set:html={gallery}/>}
@@ -105,7 +107,7 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
      <a class="gp-news-more" href={searchPath(game.name)}>Tüm {game.name} haberleri<Icon name="right" size={16}/></a>
     </div>
    </section>}
-   {similar.length>0&&<section class="gp-section" aria-labelledby="gp-similar"><h2 id="gp-similar">Benzer oyunlar</h2><ul class="gp-similar">{similar.map((other:any)=><li><a href={'/oyun/'+other.slug}><span class="gp-mini-cover">{other.cover||other.cover_id?<img src={other.cover||cover(other.cover_id)} alt="" width="264" height="352" loading="lazy" decoding="async" draggable="false"/>:null}</span><strong>{other.name}</strong><small>{other.count} haber</small></a></li>)}</ul></section>}
+   {similar.length>0&&<section class="gp-section" aria-labelledby="gp-similar"><h2 id="gp-similar">Benzer oyunlar</h2><ul class="gp-similar">{similar.map((other:any)=><li><a href={'/oyun/'+other.slug}><span class="gp-mini-cover">{other.cover||other.cover_id?<img src={other.cover||cover(other.cover_id)} alt="" width="264" height="352" loading="lazy" decoding="async" draggable="false"/>:null}</span><strong>{other.name}</strong><small>{other.count ? other.count+' haber' : 'Henüz haber yok'}</small></a></li>)}</ul></section>}
   </div>
   <aside class="gp-side" aria-label="Oyun künyesi">
    <section class="gp-card"><h2>Künye</h2>

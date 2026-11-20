@@ -34,6 +34,20 @@ test('profile posts, similar games and editorial fields',()=>{
  assert.equal(similarGames(db,g).length,2);
  assert.deepEqual(readProfile(db,g.id),{summary:'',note:'',hero:'',storyline:'',translated:null,price:null});
 });
+test('similar games favor franchise and gameplay over article count or broad themes',()=>{
+ const profile={genres:['Shooter','Adventure'],themes:['Action','Horror','Survival','Stealth'],franchises:['The Last of Us'],perspectives:['Third person'],gameModes:['Single player']};
+ const rows=[
+  {id:1,igdb_id:1,name:'The Last of Us',metadata:{...profile,genres:['Nişancı','Macera'],themes:['Aksiyon','Korku','Hayatta kalma','Gizlilik'],perspectives:['Üçüncü şahıs'],gameModes:['Tek oyunculu']},count:0},
+  {id:2,igdb_id:2,name:'Grand Theft Auto VI',metadata:{...profile,themes:['Action','Comedy','Open world'],franchises:['Grand Theft Auto']},count:38},
+  {id:3,igdb_id:3,name:'World of Warcraft',metadata:{genres:['Adventure'],themes:['Action','Fantasy'],gameModes:['Massively Multiplayer Online (MMO)']},count:20},
+  {id:4,igdb_id:4,name:'Resident Evil 4',metadata:{...profile,themes:['Action','Horror','Survival'],franchises:['Resident Evil']},count:0},
+  {id:5,igdb_id:5,name:'The Last of Us Part II',metadata:profile,count:0},
+  {id:6,igdb_id:6,name:'Resident Evil 5',metadata:{...profile,themes:['Horror','Survival'],franchises:['Resident Evil']},count:0},
+  {id:7,igdb_id:7,name:'Resident Evil 6',metadata:{...profile,themes:['Horror','Survival'],franchises:['Resident Evil']},count:0},
+ ];
+ const catalog={prepare:()=>({all:()=>rows.map(row=>({...row,metadata:JSON.stringify(row.metadata)}))})};
+ assert.deepEqual(similarGames(catalog,rows[0]).map(row=>row.name),['The Last of Us Part II','Resident Evil 4','Resident Evil 5']);
+});
 test('stored translations are hidden unless the translation switch is on',()=>{
  const g=gameBySlug(db,'half-life');
  run("INSERT INTO settings(key,value) VALUES(?,?)",trKey(g.id),JSON.stringify({hash:'h',done:true,summary:'Ozet',storyline:'Hikaye'}));
