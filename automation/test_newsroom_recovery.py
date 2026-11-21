@@ -65,7 +65,7 @@ class RecoveryTests(unittest.TestCase):
 
     def test_early_trigger_exits_without_wait_and_11_starts(self):
         room=Newsroom(Path(self.tmp.name)/'early')
-        early=self.now-3*60
+        early=self.now-3*3600-3*60
         result=room.run('start',now=early)
         self.assertEqual(result['status'],'outside_schedule')
         self.assertNotIn('wait_seconds',result)

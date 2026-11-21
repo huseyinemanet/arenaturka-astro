@@ -20,7 +20,7 @@ ENDPOINT = '/api/newsroom/drafts'
 MEDIA_ENDPOINT = '/api/newsroom/media'
 TOKEN_ENDPOINT = '/api/newsroom/token'
 UA = 'ArenaTurkaNewsroom/1.0 (+https://arenaturka.com/iletisim)'
-FIELDS = {'title', 'slug', 'content', 'excerpt', 'category_id', 'author_id', 'cover', 'tag_ids', 'new_tags'}
+FIELDS = {'title', 'slug', 'content', 'excerpt', 'category_id', 'author_id', 'cover', 'tag_ids', 'new_tags', 'game_id'}
 RESPONSE_LIMIT = 4 * 1024 * 1024
 
 
@@ -123,9 +123,9 @@ def load_spec(room, spec):
     if not spec.get('reason'):
         raise ValueError('Record a specific editorial reason.')
     draft = dict(spec.get('draft') or {})
-    if draft.get('status', 'draft') != 'draft' or spec.get('status', 'draft') != 'draft':
-        raise ValueError('Draft-only automation: publication and scheduling are disabled.')
-    draft.pop('status', None)
+    wanted = draft.pop('status', spec.get('status', 'published'))
+    if wanted not in ('draft', 'published') or spec.get('status', wanted) != wanted:
+        raise ValueError('Only status "draft" or "published" is supported; scheduling is disabled.')
     if 'content_file' in draft:
         path = Path(draft.pop('content_file')).resolve()
         if not path.is_relative_to(room.root.resolve()) or not path.is_file():
@@ -135,6 +135,14 @@ def load_spec(room, spec):
     unknown = set(draft) - FIELDS
     if unknown:
         raise ValueError('Unsupported draft fields: ' + ', '.join(sorted(unknown)))
+    missing = [name for name in ('cover', 'category_id', 'author_id') if not draft.get(name)]
+    if not (draft.get('tag_ids') or draft.get('new_tags')) and not spec.get('cms_id'):
+        missing.append('tag_ids/new_tags')
+    if not draft.get('game_id') and not spec.get('cms_id'):
+        missing.append('game_id (oyun yoksa once /admin/oyunlar?yeni=1 ile ekle)')
+    if missing:
+        raise ValueError('Zorunlu alanlar bos: ' + ', '.join(missing))
+    draft['status'] = wanted
     return spec['event_key'], draft
 
 
@@ -256,12 +264,12 @@ def save_draft(room, token, spec, client, now=None, search=None):
         return {'ok': False, 'status': 'uncertain', 'error': str(error),
                 'next': 'Run the same save-draft again; the CMS replays it by event_key.'}
     if status in (200, 201) and isinstance(body, dict) and body.get('ok'):
-        return verified_receipt(act, room, client, key, reason, slot, prior, body, request_hash, stamp)
+        return verified_receipt(act, room, client, key, reason, slot, prior, body, request_hash, stamp, wanted=draft['status'])
     if not isinstance(body, dict) or status >= 500 or status == 429:
         return {'ok': False, 'status': 'uncertain', 'http_status': status,
                 'next': 'Run the same save-draft again; the CMS replays it by event_key.'}
     if body.get('code') == 'already_created':
-        return verified_receipt(act, room, client, key, reason, slot, prior, body, request_hash, stamp, changed=True)
+        return verified_receipt(act, room, client, key, reason, slot, prior, body, request_hash, stamp, wanted=draft['status'], changed=True)
     # A definite application rejection: nothing was written.
     evidence = write_evidence(room, slot, key, 'rejected', {'http_status': status, 'response': body, 'request_sha256': request_hash})
     act('record', {'event_key': key, 'status': 'pending', 'blocker': 'human_action',
@@ -271,27 +279,29 @@ def save_draft(room, token, spec, client, now=None, search=None):
             'message': body.get('message'), 'evidence': evidence}
 
 
-def verified_receipt(act, room, client, key, reason, slot, prior, body, request_hash, stamp, changed=False):
+def verified_receipt(act, room, client, key, reason, slot, prior, body, request_hash, stamp, wanted='draft', changed=False):
     identity = body.get('id')
     status, reread = client.get(event_key=key, id=identity)
     binding, draft = (reread or {}).get('binding') or {}, (reread or {}).get('draft') or {}
     verified = (status == 200 and isinstance(identity, int) and binding.get('id') == identity
-                and draft.get('id') == identity and draft.get('status') == 'draft'
+                and draft.get('id') == identity and draft.get('status') == wanted
                 and (changed or (binding.get('unchanged_since_write') and draft.get('version') == body.get('version'))))
     if not verified:
         return {'ok': False, 'status': 'uncertain', 'http_status': status, 'id': identity,
                 'next': 'Re-read failed verification; reconcile in the CMS before any transition.'}
     reread = {k: v for k, v in reread.items() if k != 'csrf'}
     evidence = write_evidence(room, slot, key, 'receipt', {'request_sha256': request_hash, 'response': body, 'reread': reread})
-    receipt = {'event_key': key, 'status': 'draft', 'reason': reason, 'cms_id': identity, 'title': draft.get('title'),
+    receipt = {'event_key': key, 'status': wanted, 'reason': reason, 'cms_id': identity, 'title': draft.get('title'),
                'cms_version': None if changed else draft['version'], 'cms_changed_after_write': changed,
                'preview_path': draft.get('preview'), 'verified_at': stamp.isoformat(),
                'verification_evidence': evidence, 'reconciliation_evidence': evidence}
+    if wanted == 'published':
+        receipt['url'] = 'https://arenaturka.com/' + str(draft.get('slug'))
     if prior.get('blocker') is not None:
         receipt.update(blocker=None, condition_change_evidence=evidence)
     act('record', receipt)
     act('renew')
-    return {'ok': True, 'status': 'draft', 'id': identity, 'version': receipt['cms_version'],
+    return {'ok': True, 'status': wanted, 'id': identity, 'version': receipt['cms_version'],
             'replayed': bool(body.get('replayed')), 'changed_after_write': changed,
             'preview_path': draft.get('preview'), 'evidence': evidence}
 

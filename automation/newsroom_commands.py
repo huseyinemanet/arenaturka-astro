@@ -510,6 +510,7 @@ def dispatch(argv, room):
             from anonymous_check import check
             result = check(args.query)
         elif args.action == 'report':
+            raise ValueError('GitHub raporlama kapatildi; rapor olusturulmaz.')
             from newsroom_report import report
             result = report(room, args.token, args.summary, args.apply)
         else:

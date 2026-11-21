@@ -9,12 +9,13 @@ const {GET,POST}=await import('../src/pages/api/newsroom/drafts.ts');
 const manage=(await import('../src/pages/api/manage.ts')).POST;
 after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
 beforeEach(()=>{
- for(const table of ['newsroom_drafts','post_slug_history','post_tags','posts','tags','members','categories'])run('DELETE FROM '+table);
+ for(const table of ['newsroom_drafts','post_games','game_match_state','games','post_slug_history','post_tags','posts','tags','members','categories'])run('DELETE FROM '+table);
+ run("INSERT INTO games(id,igdb_id,name,url) VALUES(1,100,'Test Game','https://www.igdb.com/games/test')");
  run("INSERT INTO members(id,login,display_name,registered_at) VALUES(1,'editor','Editor',1)");run("INSERT INTO categories(id,name,slug) VALUES(1,'Category','category')");
  run("INSERT INTO tags(id,name,normalized,letter,source_usage_count,created_at) VALUES(1,'One','one','o',0,1),(2,'Two','two','t',0,1)");
 });
 const admin={csrf:'test',username:'Newsroom'};
-const base={event_key:'2026-10-31/game-reveal',title:'Taslak haber',content:'<p>İlk metin</p>',excerpt:'Kısa özet',category_id:1,author_id:1,tag_ids:[2,1]};
+const base={event_key:'2026-10-31/game-reveal',title:'Taslak haber',content:'<p>İlk metin</p>',excerpt:'Kısa özet',category_id:1,author_id:1,tag_ids:[2,1],cover:'/media/'+'a'.repeat(24)+'.jpg',game_id:1};
 async function save(fields,{who=admin,raw}={}){
  const response=await POST({request:new Request('https://arenaturka.com/api/newsroom/drafts',{method:'POST',headers:{'Content-Type':'application/json'},body:raw??JSON.stringify({csrf:'test',...fields})}),locals:{admin:who}});
  return {status:response.status,body:await response.json()};
@@ -67,6 +68,28 @@ test('updates require the captured version; stale saves return 409 and the own r
  assert.equal(keepSlug.status,200);assert.equal(one('SELECT slug FROM posts WHERE id=?',id).slug,'taslak-haber');
 });
 
+test('cover, tags and related game are mandatory and the game is linked',async()=>{
+ const {cover,...noCover}=base,{tag_ids,...noTags}=base,{game_id,...noGame}=base;
+ for(const bad of [noCover,{...base,cover:' '},noTags,{...base,tag_ids:[]},noGame,{...base,game_id:999}]){const r=await save({...bad,event_key:'req-'+Math.random()});assert.ok(r.status>=400,JSON.stringify(r.body));}
+ assert.equal(count(),0);
+ const ok=await save(base);assert.equal(ok.status,201);
+ assert.equal(one('SELECT game_id n FROM post_games WHERE post_id=?',ok.body.id).n,1);
+ assert.equal((await read({id:ok.body.id})).body.draft.game,1);
+});
+
+test('explicit published status publishes a draft once and replays safely',async()=>{
+ const draft=await save({...base,event_key:'to-publish',slug:'yayin-test'});
+ assert.equal(one('SELECT status FROM posts WHERE id=?',draft.body.id).status,'draft');
+ const request={...base,event_key:'to-publish',id:draft.body.id,version:draft.body.version,status:'published'};
+ const first=await save(request);
+ assert.equal(first.status,200);assert.equal(first.body.status,'published');
+ assert.equal(one('SELECT status FROM posts WHERE id=?',draft.body.id).status,'published');
+ const retry=await save(request);
+ assert.equal(retry.status,200);assert.equal(retry.body.replayed,true);
+ const edit=await save({...base,event_key:'to-publish',id:draft.body.id,version:contentVersion('post',draft.body.id),title:'Sonradan'});
+ assert.equal(edit.status,409);assert.equal(edit.body.code,'not_draft');
+});
+
 test('published, archived and publication requests are refused without changes',async()=>{
  const form=new FormData();for(const [key,value] of Object.entries({action:'save-post',csrf:'test',title:'Yayında',slug:'yayinda',content:'<p>Yayında</p>',category_id:1,author_id:1,status:'published'}))form.append(key,String(value));
  const response=await manage({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form,headers:{Accept:'application/json'}}),locals:{admin},redirect:(location,status)=>new Response(null,{status,headers:{location}})});
@@ -77,7 +100,7 @@ test('published, archived and publication requests are refused without changes',
  assert.equal(one('SELECT count(*) n FROM newsroom_drafts').n,0);
  run("UPDATE posts SET status='archived' WHERE id=?",published);
  assert.equal((await save({...base,id:published,version:contentVersion('post',published)})).body.code,'not_draft');
- for(const status of ['published','archived','scheduled']){const result=await save({...base,event_key:'publish-'+status,status});assert.equal(result.status,403);assert.equal(result.body.code,'draft_only');}
+ for(const status of ['archived','scheduled']){const result=await save({...base,event_key:'publish-'+status,status});assert.equal(result.status,403);assert.equal(result.body.code,'draft_only');}
  const unknown=await save({...base,event_key:'unknown-field',publish_at:'2026-11-01T10:00'});assert.equal(unknown.status,400);
  assert.equal(count(),1);
  // A draft the automation created and a human then published is no longer replayable.

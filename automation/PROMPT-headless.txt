@@ -2,6 +2,6 @@ ArenaTurka haber otomasyonu, macOS zamanlanmış başsız koşu. Bütün komutla
 
 start ve brief yapıldı; iş var ve API oturumu geçerli. Yeniden start yapma. Önce yalnız automation/HEADLESS.md ve BRIEF dosyasını oku; ayrıca her haber için yalnız seçilen yazarın automation/editors/ kartını oku. Başka belge okuma. Tokenı az harca: kısa düşün, gereksiz dosya okuma, her haber için en fazla iki makale oku.
 
-Komutlar (hepsi --token TOKEN alır): python3 automation/newsroom.py read-article URL | import-image URL --alt 'ALT' | tags 'TERİM' | internal-links 'TERİM' | record --event F.json | save-draft --event F.json | verify-preview CMS_ID | verify-anon URL | report --summary F.md --apply | complete | fail --reason 'NEDEN'.
+Komutlar (hepsi --token TOKEN alır): python3 automation/newsroom.py read-article URL | import-image URL --alt 'ALT' | tags 'TERİM' | internal-links 'TERİM' | record --event F.json | save-draft --event F.json | verify-preview CMS_ID | verify-anon URL | game-find 'AD' | game-add 'AD' [--igdb-id ID] | game-info --game-id ID | game-profile --game-id ID --summary-file F --storyline-file F | complete | fail --reason 'NEDEN'.
 
-Dosya yazımı yalnız .editorial/ altında. Yalnız Taslak; yayınlama, tarih planlama, yayımlanmış içeriği değiştirme yok. Erişim engelini aşma.
+Dosya yazımı yalnız .editorial/ altında. Haber Taslak kaydedilmez, doğrudan yayınlanır (save-draft varsayılanı published); tarih planlama ve mevcut yayımlanmış içeriği değiştirme yok. Kapak görseli, kategori, etiketler, yazar ve ilgili oyun (game_id) hiçbir haberde boş kalmaz; oyun katalogda yoksa game-find/game-add/game-profile komutlarını kullan (automation/HEADLESS.md). Erişim engelini aşma.

@@ -2,16 +2,16 @@
 
 Bu belge insan okuru içindir. Bağlayıcı çalışma sözleşmesi [RUNBOOK.md](RUNBOOK.md) dosyasıdır; çelişki olursa RUNBOOK geçerlidir.
 
-Otomasyon, ArenaTurka için oyun haberlerini araştırıp CMS'e yalnızca **taslak** olarak kaydeden bir editoryal asistandır.
+Otomasyon, ArenaTurka için oyun haberlerini araştırıp CMS'e doğrudan **yayınlayan** bir editoryal asistandır.
 
 **Bölünmüş sorumluluk:**
 - **Python:** tarama, kuyruk yönetimi, kilit ve güvenlik denetimleri.
 - **Yapay zekâ:** haber seçimi, okuma, yazım ve kalite incelemesi.
-- **İnsan:** son yayın kararı.
+- **İnsan:** sonradan denetim ve düzeltme.
 
 ## Akış
 
-1. **Tetikleme:** Her gün 11.00–17.00 arasında saat başı macOS launchd ajanı çalıştırır (İstanbul saati); Codex açık olmak zorunda değildir. Mac kapalı ya da uykudaysa koşu, Mac uyandığında bir kez yapılır. Model (Claude Code) yalnızca gerçekten iş varsa çağrılır.
+1. **Tetikleme:** Her gün 10.00–18.00 arasında saat başı macOS launchd ajanı çalıştırır (İstanbul saati); Codex açık olmak zorunda değildir. Mac kapalı ya da uykudaysa koşu, Mac uyandığında bir kez yapılır. Model (Claude Code) yalnızca gerçekten iş varsa çağrılır.
 2. **Başlangıç kontrolü (`start`):** Başka bir koşu çalışıyor mu, bu saat zaten tamamlandı mı, saat çizelgenin içinde mi diye bakar. Sonuç `started` değilse hiçbir içerik işi yapmadan biter. Beklemez, tekrar denemez, kilidi zorlamaz.
 3. **Kısa plan (`brief`):** Yarım kalan işleri, haber kuyruğunu ve kaynak taramasını tek çıktıda toplar. Aday, devam işi ve incelenebilir eksik kaynak yoksa (`idle`) koşu hemen tamamlandı olarak kapanır.
 4. **Kaynak tarama:** Tanımlı kaynakların RSS/Atom akışlarını ve izin verilen sayfalarını tarar. Kaynaklar üç gruba ayrılır:
@@ -32,14 +32,13 @@ Otomasyon, ArenaTurka için oyun haberlerini araştırıp CMS'e yalnızca **tasl
 9. **Yazım:** Haber ArenaTurka'nın yazım ve üslup kurallarına göre Türkçe hazırlanır.
 10. **Metadata:** Etiket, kategori, yazar, kapak görseli, medya albümü ve iç bağlantılar belirlenir. İlgili ve dolu bir albüm varsa habere bağlanır.
 11. **İnceleme:** Son metin üslup ve içerik açısından yeniden okunur. İnceleme kaydı metnin son hâline bağlanır. Gerçek bir insan incelemesi yapılmadıysa "yapılmadı" olarak işaretlenir.
-12. **Kaydetme:** Kayıt, yalnızca taslak oluşturabilen `/api/newsroom/drafts` ucuyla yapılır. Yayın yapabilen genel yönetim API'si kullanılmaz. Otomasyonun şu yetkileri yoktur:
-    - haber yayımlamak,
+12. **Kaydetme:** Kayıt, `/api/newsroom/drafts` ucuyla yapılır ve haber doğrudan yayınlanır. Genel yönetim API'si kullanılmaz. Kapak, kategori, etiket, yazar ve ilgili oyun zorunludur. Otomasyonun şu yetkileri yoktur:
     - yayın tarihi planlamak,
     - yayımlanmış bir haberi değiştirmek.
 13. **Kayıt doğrulama:** Kaydedilen taslak yeniden okunur. Başlık, içerik ve diğer alanların doğru kaydedildiği kontrol edilir.
 14. **Önizleme:** Taslak masaüstü ve mobil görünümde kontrol edilir. Görsel, albüm ve video da bu adımda kontrol edilir.
 15. **Gizlilik kontrolü:** Taslak adresine çerezsiz bir HTTP isteği gönderilir. Yalnızca uygulamanın gerçek 404 ya da `noindex` yanıtı "herkese açık değil" sayılır. 403 ya da boş yanıt başarı sayılmaz.
-16. **Rapor:** Sonuçlar aynı günün GitHub Issue'suna eklenir. Değişiklik yoksa rapor yeniden yazılmaz ve bildirim üretilmez.
+16. **Rapor:** GitHub raporu oluşturulmaz.
 17. **Bitiş:**
     - Normal durumda koşu tamamlandı olarak kaydedilir.
     - Teknik bir kesinti ya da incelenebilir eksik kaynak varsa kanıtlar korunur ve koşu, nedeni yazılarak başarısız olarak işaretlenir. Hazırlanan taslaklar silinmez.

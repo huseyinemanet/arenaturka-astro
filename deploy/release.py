@@ -412,11 +412,16 @@ def verify_newsroom_drafts(base, data, cookie, csrf):
     with closing(sqlite3.connect(data / 'arena.sqlite')) as db, db:
         author = db.execute("INSERT INTO members(login,display_name,registered_at) VALUES(?,?,?)", (unique, 'Release newsroom', int(time.time()))).lastrowid
         category = db.execute('INSERT INTO categories(name,slug) VALUES(?,?)', (unique, unique)).lastrowid
+        game = db.execute("INSERT INTO games(igdb_id,name,url) VALUES(?,?,'https://www.igdb.com/games/release')", (secrets.randbelow(10**9) + 10**9, unique)).lastrowid
     status, _, body = request(base, '/api/newsroom/drafts', cookie=cookie)
     if status != 200 or json.loads(body).get('csrf') != csrf:
         raise RuntimeError('Newsroom draft endpoint did not return the session CSRF token')
     fields = {'csrf': csrf, 'event_key': unique, 'title': unique, 'slug': unique, 'content': '<p>Release newsroom draft</p>',
-              'category_id': category, 'author_id': author}
+              'category_id': category, 'author_id': author,
+              'cover': '/media/' + 'a' * 24 + '.jpg', 'new_tags': [unique], 'game_id': game}
+    status, missing = newsroom_draft_request(base, cookie, {k: v for k, v in fields.items() if k != 'game_id'})
+    if status != 400 or missing.get('code') != 'required_field':
+        raise RuntimeError('Newsroom endpoint accepted a draft without a related game')
     status, created = newsroom_draft_request(base, cookie, fields)
     if status != 201 or created.get('status') != 'draft' or not created.get('id'):
         raise RuntimeError('Newsroom draft endpoint could not create a draft')
@@ -433,9 +438,9 @@ def verify_newsroom_drafts(base, data, cookie, csrf):
     status, stale = newsroom_draft_request(base, cookie, {**update, 'content': '<p>Stale newsroom overwrite</p>'})
     if status != 409 or stale.get('code') != 'conflict':
         raise RuntimeError('Stale newsroom draft save was not rejected')
-    status, _ = newsroom_draft_request(base, cookie, {**fields, 'event_key': unique + '-publish', 'title': unique + ' publish', 'slug': unique + '-publish', 'status': 'published'})
+    status, _ = newsroom_draft_request(base, cookie, {**fields, 'event_key': unique + '-publish', 'title': unique + ' publish', 'slug': unique + '-publish', 'status': 'scheduled'})
     if status != 403:
-        raise RuntimeError('Newsroom endpoint accepted a publication request')
+        raise RuntimeError('Newsroom endpoint accepted a scheduling request')
     if request(base, '/api/manage', {'action': 'archive-post', 'csrf': csrf, 'id': identity, 'version': updated['version']}, 'https://arenaturka.com', cookie)[0] != 303:
         raise RuntimeError('Newsroom gate could not archive its fixture')
     with closing(sqlite3.connect(data / 'arena.sqlite')) as db:
@@ -521,8 +526,10 @@ def verify_newsroom_token(base, data, cookie, csrf):
                 raise RuntimeError('Newsroom token reached a route outside its allow list: ' + path)
         if token_request(base, token, '/api/tags', {'csrf': token_csrf})[0] == 200:
             raise RuntimeError('Newsroom token was accepted for a write on a read-only route')
-        if token_request(base, token, '/api/newsroom/drafts', {'csrf': token_csrf, 'event_key': 'x', 'title': 't', 'content': '<p>x</p>', 'category_id': 1, 'author_id': 1, 'status': 'published'})[0] != 403:
-            raise RuntimeError('Newsroom token accepted a publication request')
+        if token_request(base, token, '/api/newsroom/game-profile?game_id=0')[0] != 400:
+            raise RuntimeError('Newsroom token could not reach the game profile endpoint')
+        if token_request(base, token, '/api/newsroom/drafts', {'csrf': token_csrf, 'event_key': 'x', 'title': 't', 'content': '<p>x</p>', 'category_id': 1, 'author_id': 1, 'status': 'scheduled'})[0] != 403:
+            raise RuntimeError('Newsroom token accepted a scheduling request')
         if token_request(base, token, '/api/newsroom/drafts', {'csrf': token_csrf}, 'https://foreign.invalid')[0] != 403:
             raise RuntimeError('Newsroom token accepted a foreign origin')
         if token_request(base, token, '/api/newsroom/media', {'csrf': 'invalid', 'source_url': 'https://example.com/x.png', 'alt': 'a'})[0] != 403:

@@ -8,7 +8,7 @@ import {digest,safeEqual} from './core.mjs';
 // and album lookups (see middleware), so it can neither publish nor reach any
 // other admin route, and it can never mint or revoke itself. Only a SHA-256
 // digest is stored; the raw value is shown once.
-const ROUTES={'/api/newsroom/drafts':['GET','POST'],'/api/newsroom/media':['POST'],'/api/tags':['GET'],'/api/albums':['GET']};
+const ROUTES={'/api/newsroom/drafts':['GET','POST'],'/api/newsroom/media':['POST'],'/api/tags':['GET'],'/api/albums':['GET'],'/api/post-game-search':['GET'],'/api/game-import':['GET','POST'],'/api/newsroom/game-profile':['GET','POST']};
 export const NEWSROOM_TOKEN_ROUTES=ROUTES;
 export const newsroomTokenAllows=(pathname,method)=>Object.hasOwn(ROUTES,pathname)&&ROUTES[pathname].includes(method);
 export const NEWSROOM_TOKEN_DAYS=365;

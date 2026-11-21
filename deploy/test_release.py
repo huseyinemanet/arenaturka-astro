@@ -430,8 +430,9 @@ class ReleaseSafetyTests(unittest.TestCase):
             with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
                 db.execute('CREATE TABLE members(id INTEGER PRIMARY KEY,login TEXT,display_name TEXT,registered_at INTEGER)')
                 db.execute('CREATE TABLE categories(id INTEGER PRIMARY KEY,name TEXT,slug TEXT)')
+                db.execute('CREATE TABLE games(id INTEGER PRIMARY KEY,igdb_id INTEGER,name TEXT,url TEXT)')
                 db.execute('CREATE TABLE posts(id INTEGER PRIMARY KEY,title TEXT)')
-            responses = iter([(201, {'id': 1, 'version': 1, 'status': 'draft'}), (201, {'id': 2, 'version': 1, 'status': 'draft'})])
+            responses = iter([(400, {'code': 'required_field'}), (201, {'id': 1, 'version': 1, 'status': 'draft'}), (201, {'id': 2, 'version': 1, 'status': 'draft'})])
             with patch.object(release, 'request', return_value=(200, {}, release.json.dumps({'csrf': 'csrf'}).encode())), \
                     patch.object(release, 'newsroom_draft_request', side_effect=lambda *args, **kwargs: next(responses)):
                 with self.assertRaisesRegex(RuntimeError, 'retry by event key'):
@@ -443,10 +444,13 @@ class ReleaseSafetyTests(unittest.TestCase):
             with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
                 db.execute('CREATE TABLE members(id INTEGER PRIMARY KEY,login TEXT,display_name TEXT,registered_at INTEGER)')
                 db.execute('CREATE TABLE categories(id INTEGER PRIMARY KEY,name TEXT,slug TEXT)')
+                db.execute('CREATE TABLE games(id INTEGER PRIMARY KEY,igdb_id INTEGER,name TEXT,url TEXT)')
                 db.execute('CREATE TABLE posts(id INTEGER PRIMARY KEY,title TEXT)')
             def respond(base, cookie, fields, origin='https://arenaturka.com'):
-                if fields.get('status') == 'published':
-                    return 201, {'id': 3, 'version': 1, 'status': 'published'}
+                if fields.get('status') == 'scheduled':
+                    return 201, {'id': 3, 'version': 1, 'status': 'scheduled'}
+                if 'game_id' not in fields:
+                    return 400, {'code': 'required_field'}
                 if 'id' not in fields:
                     if not respond.created:
                         respond.created = True
@@ -460,7 +464,7 @@ class ReleaseSafetyTests(unittest.TestCase):
             respond.created = False
             with patch.object(release, 'request', return_value=(200, {}, release.json.dumps({'csrf': 'csrf'}).encode())), \
                     patch.object(release, 'newsroom_draft_request', side_effect=respond):
-                with self.assertRaisesRegex(RuntimeError, 'accepted a publication request'):
+                with self.assertRaisesRegex(RuntimeError, 'accepted a scheduling request'):
                     release.verify_newsroom_drafts('http://candidate', data, 'cookie', 'csrf')
 
     def test_newsroom_media_gate_fails_when_a_private_target_is_accepted(self):

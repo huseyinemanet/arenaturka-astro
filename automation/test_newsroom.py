@@ -33,10 +33,10 @@ class NewsroomTests(unittest.TestCase):
             state['events']['one'] = event
         token=self.room.run('start',now=self.now+86400)['token']
         with self.assertRaises(ValueError): self.room.run('record',token,{**event,'status':'selected'},now=self.now+86401)
-    def test_draft_only_rejects_new_publication_intents_and_receipts(self):
-        for status in ('publish_intent','published'):
-            with self.assertRaisesRegex(ValueError,'Draft-only'):
-                self.room.run('record',self.token,{'event_key':'new','status':status,'reason':'not allowed'},now=self.now+1)
+    def test_publication_intent_is_recordable_but_receipt_needs_verification(self):
+        self.room.run('record',self.token,{'event_key':'new','status':'publish_intent','reason':'ok'},now=self.now+1)
+        with self.assertRaises(ValueError):
+            self.room.run('record',self.token,{'event_key':'new2','status':'published','reason':'no receipt'},now=self.now+1)
     def test_uncertain_write_blocks_completion(self):
         self.room.run('record',self.token,{'event_key':'one','status':'save_intent','reason':'save'},now=self.now+1)
         with self.assertRaises(ValueError): self.room.run('complete',self.token,now=self.now+2)

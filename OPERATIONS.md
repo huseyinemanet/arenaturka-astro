@@ -68,7 +68,7 @@ The editor lists the last 50 coherent saved states; the authenticated comparison
 
 The canonical release.py now requires real HTTP post/page stale-save rejection, archive/trash protection and history restoration on the disposable upgraded live-data copy. Previous-image content writes must still be captured by the new triggers. These checks run before the production switch and are recorded as content-conflicts-and-history in release-state.json. All existing tests, schema/data-preservation gates and live health checks still apply. A rollback retains the upgraded database and history; the old image's HTTP UI itself still has its old behavior.
 
-The draft-only newsroom endpoint `/api/newsroom/drafts` reuses this save path with the existing admin session, elevation, Origin and CSRF checks. It never publishes or changes non-draft records; migration 0018 binds hashed event keys so retries replay instead of duplicating drafts. release.py requires the `newsroom-draft-endpoint` candidate gate. See docs/NEWSROOM_DRAFTS.md.
+The newsroom endpoint `/api/newsroom/drafts` reuses this save path with the existing admin session (or the newsroom token), Origin and CSRF checks. It saves a draft or, only with an explicit `status: published`, publishes; it requires cover, tags and a related game, never schedules and never changes non-draft records. `/api/newsroom/game-profile` and `/api/game-import` let the token add catalog games and store their Turkish description and story; migration 0018 binds hashed event keys so retries replay instead of duplicating drafts. release.py requires the `newsroom-draft-endpoint` candidate gate. See docs/NEWSROOM_DRAFTS.md.
 
 ## Media versions and reversible propagation
 

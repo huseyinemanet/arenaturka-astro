@@ -2,6 +2,8 @@
 
 Her yazarın kısa bir üslup kartı var. Otomasyon haberi yazarken yalnız seçilen yazarın kartını okur. Kartlar üslubu belirler; bilgi, kaynak ve Türkçe kuralları `automation/HEADLESS.md` ile aynı kalır.
 
+Ana ses Monday tarzıdır (kuru, ironik, sıcak; bkz. VOICE_REFERENCE.md ve HEADLESS.md). Kart yalnız vurguyu ayarlar; çelişirse Monday kazanır.
+
 Ortak kurallar (her kart için geçerli):
 - Bilgi ciddi kalır, üslup değişir. Mizah ve yorum yalnız yorum cümlelerindedir; rakam, tarih, isim ve iddialar kaynaktaki gibidir.
 - Uydurma alıntı, oynamış gibi yazma, söylentiyi kesinleştirme yok.

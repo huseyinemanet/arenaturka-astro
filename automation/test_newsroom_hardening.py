@@ -79,9 +79,9 @@ class HardeningTests(unittest.TestCase):
     # Schedule gaps are visible.
     def test_missed_slots_today_are_reported(self):
         plan = self.room.run('plan', now=self.now)
-        self.assertEqual(plan['missed_slots_today'], ['11:00', '12:00'])
+        self.assertEqual(plan['missed_slots_today'], ['10:00', '11:00', '12:00'])
         evening = datetime(2026, 11, 20, 22, tzinfo=IST).timestamp()
-        self.assertEqual(len(self.room.run('plan', now=evening)['missed_slots_today']), 6)
+        self.assertEqual(len(self.room.run('plan', now=evening)['missed_slots_today']), 8)
 
     # Archive: old finished work leaves the hot state, keys stay closed.
     def test_old_terminal_events_and_cycles_are_archived(self):

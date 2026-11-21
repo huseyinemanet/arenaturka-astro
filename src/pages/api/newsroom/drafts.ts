@@ -19,7 +19,7 @@ function draftView(id:number){
  if(!post)return null;
  const tags=all<{id:number;name:string}>('SELECT t.id,t.name FROM post_tags pt JOIN tags t ON t.id=pt.tag_id WHERE pt.post_id=? ORDER BY t.id',id);
  return {id:post.id,title:post.title,slug:post.slug,content:post.content,excerpt:post.excerpt,category_id:post.category_id,author_id:post.author_id,cover:post.cover,status:post.status,
-  tags,version:contentVersion('post',id),created_at:post.created_at,updated_at:post.updated_at,editor:'/admin/duzenle/'+id,preview:'/'+post.slug+'?preview=1'};
+  tags,game:one<{game_id:number}>('SELECT game_id FROM post_games WHERE post_id=?',id)?.game_id??null,version:contentVersion('post',id),created_at:post.created_at,updated_at:post.updated_at,editor:'/admin/duzenle/'+id,preview:'/'+post.slug+'?preview=1'};
 }
 
 export const GET=({url,locals}:Pick<APIContext,'url'|'locals'>)=>{

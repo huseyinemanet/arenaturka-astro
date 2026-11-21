@@ -24,8 +24,8 @@ type SaveResult = {id?:number; version?:number; error?:string; status?:number; c
 export async function savePost(form:FormData,{now,admin}:Pick<ManagementActionInput,'now'|'admin'>,{restoring=false,newsroom}:SaveOptions={}):Promise<SaveResult>{
  const id=Number(form.get('id'))||0,existing=id?one('SELECT * FROM posts WHERE id=?',id):null;
  if(id&&!existing)return {error:'Haber bulunamadı',status:404};
- const gameSelection=!restoring&&!newsroom&&form.has('post_game_id')?{
-  id:Number(form.get('post_game_id')),version:Number(form.get('game_control_version')),
+ const gameSelection=!restoring&&form.has('post_game_id')?{
+  id:Number(form.get('post_game_id')),version:newsroom?1:Number(form.get('game_control_version')),
  }:null;
  if(gameSelection&&(!Number.isSafeInteger(gameSelection.id)||gameSelection.id<0||
   !Number.isSafeInteger(gameSelection.version)||gameSelection.version<1))return {error:'Oyun seçimi geçersiz.',status:400};
@@ -34,7 +34,6 @@ export async function savePost(form:FormData,{now,admin}:Pick<ManagementActionIn
  const title=restoring?String(form.get('title')||''):String(form.get('title')||'').trim().slice(0,300),content=restoring?String(form.get('content')||''):cleanHtml(String(form.get('content')||''));
  const category=Number(form.get('category_id')),author=Number(form.get('author_id')),status=String(form.get('status'));
  if(!title||!plain(content)||!one('SELECT id FROM categories WHERE id=?',category)||!one('SELECT id FROM members WHERE id=?',author)||!['draft','published'].includes(status))return {error:'Başlık, içerik, kategori ve yazar geçerli olmalı',status:400};
- if(newsroom&&status!=='draft')return {error:'Bu işlem yalnız taslak kaydeder.',status:403,code:'draft_only'};
  let slug=restoring?String(form.get('slug')||''):slugify(String(form.get('slug')||title));
  if(one('SELECT id FROM pages WHERE slug=?',slug)||one('SELECT page_id FROM page_slug_history WHERE slug=?',slug)||RESERVED_SLUGS.has(slug))return {error:'Bu adres bir site sayfası için ayrılmış. Farklı bir kalıcı bağlantı seçin.',status:409};
  const owner=slugOwner(slug);
@@ -51,7 +50,7 @@ export async function savePost(form:FormData,{now,admin}:Pick<ManagementActionIn
   if(tagSelection?.tags?.some(tag=>tag.id&&!one('SELECT id FROM tags WHERE id=?',tag.id)))return {error:'Seçilen etiket artık mevcut değil.',status:409};
   if(gameSelection){
    const version=id?Number(one('SELECT control_version FROM game_match_state WHERE post_id=?',id)?.control_version||1):1;
-   if(gameSelection.version!==version)return {error:'Oyun eşleşmesi değişti. Haberi yenileyip tekrar dene.',status:409,conflict:true};
+   if(!newsroom&&gameSelection.version!==version)return {error:'Oyun eşleşmesi değişti. Haberi yenileyip tekrar dene.',status:409,conflict:true};
    if(gameSelection.id&&!one('SELECT id FROM games WHERE id=?',gameSelection.id))return {error:'Seçilen oyun artık katalogda yok.',status:409};
   }
   const sponsorError=publicationError(id,status);if(sponsorError)return {error:sponsorError,status:409};
@@ -61,7 +60,7 @@ export async function savePost(form:FormData,{now,admin}:Pick<ManagementActionIn
   else target=Number(run('INSERT INTO posts(title,slug,content,excerpt,category_id,author_id,status,cover,search_text,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)',title,slug,albumCheck.content,excerpt,category,author,status,cover,search,now,now).lastInsertRowid);
   if(tagSelection)replacePostTags(target,tagSelection.tags);
   if(gameSelection)editAssignment(db,{postId:target,contentVersion:contentVersion('post',target),
-   controlVersion:gameSelection.version,mode:gameSelection.id?'manual':'auto',gameId:gameSelection.id});
+   controlVersion:newsroom?Number(one('SELECT control_version FROM game_match_state WHERE post_id=?',target)?.control_version||1):gameSelection.version,mode:gameSelection.id?'manual':'auto',gameId:gameSelection.id});
   if(newsroom)bindNewsroomDraft(target,newsroom,now);
   },now,{transaction:false});
   return saved?{id:target}:{error:'Bu kalıcı bağlantı başka bir habere ait',status:409};

@@ -35,7 +35,7 @@ class FakeCms:
     def post(self, payload):
         state = self.room.run('status')
         self.calls.append(('post', state['events'][payload['event_key']]['status'], dict(payload)))
-        assert payload['csrf'] == 'session-csrf' and 'status' not in payload
+        assert payload['csrf'] == 'session-csrf' and payload.get('status', 'draft') in ('draft', 'published')
         if self.fail_next_post == 'network-after-commit':
             self.fail_next_post = None
             self._write(payload)
@@ -53,9 +53,9 @@ class FakeCms:
     def _write(self, payload):
         identity = payload.get('id') or len(self.posts) + 1
         version = self.posts.get(identity, {}).get('version', 0) + 1
-        self.posts[identity] = {'title': payload['title'], 'status': 'draft', 'version': version}
+        self.posts[identity] = {'title': payload['title'], 'status': payload.get('status', 'draft'), 'version': version}
         self.bindings[payload['event_key']] = {'id': identity, 'version': version}
-        return {'id': identity, 'version': version, 'status': 'draft'}
+        return {'id': identity, 'version': version, 'status': payload.get('status', 'draft')}
 
 
 class SaveDraftTests(unittest.TestCase):
@@ -70,7 +70,7 @@ class SaveDraftTests(unittest.TestCase):
         body = Path(started['evidence_dir']) / 'body.html'
         body.write_text('<p>Metin</p>')
         self.spec = {'event_key': 'game:reveal', 'reason': 'Reviewed draft',
-                     'draft': {'title': 'Taslak', 'content_file': str(body), 'category_id': 1, 'author_id': 1, 'tag_ids': [1]}}
+                     'draft': {'title': 'Taslak', 'content_file': str(body), 'category_id': 1, 'author_id': 1, 'tag_ids': [1], 'cover': '/media/aaaaaaaaaaaaaaaaaaaaaaaa.jpg', 'game_id': 1, 'status': 'draft'}}
 
     def save(self, spec=None):
         return save_draft(self.room, self.token, spec or self.spec, self.cms, now=self.now, search=lambda *a: {'items': []})
@@ -117,13 +117,26 @@ class SaveDraftTests(unittest.TestCase):
         event = self.event()
         self.assertEqual((event['status'], event['blocker'], event['cms_id']), ('pending', 'human_action', 1))
 
-    def test_publication_requests_and_unknown_fields_are_refused_before_any_record(self):
-        for spec in ({**self.spec, 'status': 'published'},
-                     {**self.spec, 'draft': {**self.spec['draft'], 'status': 'published'}},
+    def test_unsupported_status_and_unknown_fields_are_refused_before_any_record(self):
+        for spec in ({**self.spec, 'status': 'scheduled'},
+                     {**self.spec, 'draft': {**self.spec['draft'], 'status': 'archived'}},
                      {**self.spec, 'draft': {**self.spec['draft'], 'publish_at': '2026-11-01T10:00'}}):
             with self.assertRaises(ValueError):
                 self.save(spec)
         self.assertNotIn('game:reveal', self.room.run('status')['events'])
+        self.assertEqual(self.cms.calls, [])
+
+    def test_default_is_direct_publication(self):
+        draft = {k: v for k, v in self.spec['draft'].items() if k != 'status'}
+        result = self.save({**self.spec, 'draft': draft})
+        self.assertEqual((result['ok'], result['status']), (True, 'published'))
+        self.assertEqual([c[2]['status'] for c in self.cms.calls if c[0] == 'post'], ['published'])
+
+    def test_missing_cover_tags_or_game_is_refused_before_any_record(self):
+        for field in ('cover', 'tag_ids', 'game_id'):
+            draft = {k: v for k, v in self.spec['draft'].items() if k != field}
+            with self.assertRaises(ValueError):
+                self.save({**self.spec, 'draft': draft})
         self.assertEqual(self.cms.calls, [])
 
     def test_failed_reread_verification_leaves_uncertain_write(self):

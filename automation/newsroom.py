@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draft-only newsroom ownership, planning and mechanical helpers; never publishes."""
+"""Newsroom ownership, planning and mechanical helpers; never publishes."""
 import argparse
 from contextlib import contextmanager
 from datetime import datetime
@@ -69,7 +69,7 @@ class Newsroom:
                     if not isinstance(manual_reason, str) or not manual_reason.strip():
                         raise ValueError('Manual start requires the explicit user instruction.')
                     slot = date.strftime('%Y-%m-%dT%H%M%S') + '-manual-' + secrets.token_hex(4)
-                elif not 11 <= date.hour <= 17:
+                elif not 10 <= date.hour <= 18:
                     return {'ok':True,'status':'outside_schedule'}
                 if lease and lease['expires'] > stamp:
                     return {'ok':True,'status':'busy'}
@@ -158,8 +158,6 @@ class Newsroom:
                 status = event.get('status')
                 if status not in ('selected','rejected','pending','save_intent','draft','publish_intent','published'):
                     raise ValueError('Invalid event status.')
-                if status in ('publish_intent','published'):
-                    raise ValueError('Draft-only automation: publication receipts and intents are disabled. Historical records remain unchanged.')
                 if event.get('blocker') is not None and event['blocker'] not in BLOCKERS:
                     raise ValueError('Invalid event blocker.')
                 if event.get('blocker') == 'transient':
@@ -226,6 +224,29 @@ def main():
         try:
             room = Newsroom()
             result = import_image(room, args.token, args.source_url, args.alt, CmsClient(session_cookie(room)))
+        except (OSError, ValueError, TypeError, KeyError) as error:
+            result = {'ok': False, 'error': str(error)}
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0 if result.get('ok') else 1
+    if len(sys.argv) > 1 and sys.argv[1] in ('game-find', 'game-add', 'game-profile', 'game-info'):
+        from newsroom_draft import CmsClient, session_cookie
+        import newsroom_games as games
+        parser = argparse.ArgumentParser(description='Find or add a catalog game and store its Turkish description/story.')
+        parser.add_argument('action'); parser.add_argument('name', nargs='?')
+        parser.add_argument('--token', required=True); parser.add_argument('--igdb-id', type=int)
+        parser.add_argument('--game-id', type=int); parser.add_argument('--summary-file'); parser.add_argument('--storyline-file')
+        args = parser.parse_args()
+        try:
+            room = Newsroom(); client = CmsClient(session_cookie(room))
+            read = lambda path: Path(path).read_text().strip() if path else ''
+            if args.action == 'game-find':
+                result = {'ok': True, 'games': games.find_game(client, args.name)}
+            elif args.action == 'game-add':
+                result = games.add_game(room, args.token, args.name, args.igdb_id, client)
+            elif args.action == 'game-info':
+                result = {'ok': True, **games.game_profile(room, args.token, args.game_id, client)}
+            else:
+                result = games.save_turkish_profile(room, args.token, args.game_id, read(args.summary_file), read(args.storyline_file), client)
         except (OSError, ValueError, TypeError, KeyError) as error:
             result = {'ok': False, 'error': str(error)}
         print(json.dumps(result, ensure_ascii=False, indent=2))

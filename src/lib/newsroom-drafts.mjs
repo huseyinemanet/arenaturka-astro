@@ -1,9 +1,9 @@
 import {createHash} from 'node:crypto';
 import {one,run} from './db.mjs';
 
-// Draft-only automation contract. Event keys are stored hashed; the binding of a
+// Newsroom automation contract (draft by default; publication only when status is 'published' is sent explicitly). Event keys are stored hashed; the binding of a
 // key to its draft is written in the same content transaction as the draft.
-export const NEWSROOM_FIELDS=new Set(['csrf','event_key','id','version','status','title','slug','content','excerpt','category_id','author_id','cover','tag_ids','new_tags']);
+export const NEWSROOM_FIELDS=new Set(['csrf','event_key','id','version','status','title','slug','content','excerpt','category_id','author_id','cover','tag_ids','new_tags','game_id']);
 export const NEWSROOM_BODY_LIMIT=2*1024*1024;
 const sha256=value=>createHash('sha256').update(value).digest('hex');
 export const newsroomKeyHash=key=>sha256('newsroom-event\0'+key);
@@ -21,7 +21,7 @@ export function parseNewsroomDraft(body){
  if(!body||typeof body!=='object'||Array.isArray(body))return fail('JSON nesnesi gerekli.');
  const unknown=Object.keys(body).filter(key=>!NEWSROOM_FIELDS.has(key));
  if(unknown.length)return fail('Desteklenmeyen alan: '+unknown.slice(0,5).join(', '));
- if(body.status!==undefined&&body.status!=='draft')return fail('Bu uç nokta yalnız taslak kaydeder.','draft_only',403);
+ if(body.status!==undefined&&body.status!=='draft'&&body.status!=='published')return fail('Bu uç nokta yalnız taslak kaydeder veya yayınlar.','draft_only',403);
  const key=typeof body.event_key==='string'?body.event_key.trim():'';
  if(!key||key.length>200||/[\u0000-\u001f\u007f]/.test(key))return fail('Geçerli bir event_key gerekli.');
  const id=body.id===undefined?0:body.id;
@@ -33,7 +33,13 @@ export function parseNewsroomDraft(body){
  if(!positive(body.category_id)||!positive(body.author_id))return fail('Kategori ve yazar kimliği gerekli.');
  if(body.tag_ids!==undefined&&(!Array.isArray(body.tag_ids)||body.tag_ids.length>50||!body.tag_ids.every(positive)))return fail('Geçersiz etiket seçimi.');
  if(body.new_tags!==undefined&&(!Array.isArray(body.new_tags)||body.new_tags.length>50||!body.new_tags.every(name=>text(name,150)&&name.trim())))return fail('Geçersiz yeni etiket.');
- const draft={id,title:body.title,slug:body.slug??'',content:body.content,excerpt:body.excerpt??'',category_id:body.category_id,author_id:body.author_id,cover:body.cover??'',
+ // Every news item must carry a cover, tags and a related game; nothing is left blank.
+ if(typeof body.cover!=='string'||!body.cover.trim())return fail('Kapak görseli zorunlu.','required_field');
+ const tagCount=(body.tag_ids?.length||0)+(body.new_tags?.length||0);
+ if((!id||body.tag_ids!==undefined||body.new_tags!==undefined)&&tagCount<1)return fail('En az bir etiket zorunlu.','required_field');
+ if(body.game_id!==undefined&&!positive(body.game_id))return fail('Geçersiz oyun kimliği.');
+ if(!id&&body.game_id===undefined)return fail('İlgili oyun zorunlu; oyun yoksa önce katalogda oluşturun.','required_field');
+ const draft={id,game_id:body.game_id??null,status:body.status??'draft',title:body.title,slug:body.slug??'',content:body.content,excerpt:body.excerpt??'',category_id:body.category_id,author_id:body.author_id,cover:body.cover??'',
   tag_ids:body.tag_ids===undefined?null:[...new Set(body.tag_ids)].sort((a,b)=>a-b),new_tags:body.new_tags===undefined?null:body.new_tags.map(name=>name.trim())};
  // The captured version is excluded: a retry must resend the same version anyway.
  return {key,version:id?body.version:undefined,draft,binding:{keyHash:newsroomKeyHash(key),requestHash:sha256(JSON.stringify(draft))}};
@@ -41,7 +47,7 @@ export function parseNewsroomDraft(body){
 
 export function newsroomDraftForm(draft,version,csrf){
  const form=new FormData();
- const fields={action:'save-post',csrf,id:draft.id||'',version:version??'',title:draft.title,slug:draft.slug,content:draft.content,excerpt:draft.excerpt,category_id:draft.category_id,author_id:draft.author_id,cover:draft.cover||'',status:'draft'};
+ const fields={action:'save-post',csrf,id:draft.id||'',version:version??'',title:draft.title,slug:draft.slug,content:draft.content,excerpt:draft.excerpt,category_id:draft.category_id,author_id:draft.author_id,cover:draft.cover||'',...(draft.game_id?{post_game_id:draft.game_id}:{}),status:draft.status||'draft'};
  for(const [key,value] of Object.entries(fields))form.append(key,String(value));
  if(draft.tag_ids||draft.new_tags){
   form.append('tag_picker','1');
@@ -71,7 +77,7 @@ export function newsroomReplay(parsed){
  const state=newsroomBindingState(row);
  if(!state?.exists)return {error:'Bu olay için oluşturulan taslak silinmiş; yeniden oluşturulmaz.',code:'deleted',status:410,id:row.post_id};
  if(parsed.draft.id&&parsed.draft.id!==row.post_id)return {error:'Bu event_key başka bir taslağa bağlı.',code:'bound_elsewhere',status:409,id:row.post_id};
- if(row.request_hash===parsed.binding.requestHash&&state.unchanged_since_write)return state.status==='draft'?{replayed:true,id:row.post_id,version:state.version}:{error:'Bu kayıt artık taslak değil.',code:'not_draft',status:409,id:row.post_id};
+ if(row.request_hash===parsed.binding.requestHash&&state.unchanged_since_write)return state.status===parsed.draft.status?{replayed:true,id:row.post_id,version:state.version}:{error:'Bu kaydın durumu artık istenen durum değil.',code:'not_draft',status:409,id:row.post_id};
  if(!parsed.draft.id)return {error:'Bu olay için taslak zaten var; yakalanan sürümle güncelleyin.',code:'already_created',status:409,id:row.post_id};
  return null;
 }
