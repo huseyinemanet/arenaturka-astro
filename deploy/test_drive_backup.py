@@ -185,8 +185,16 @@ class RepositoryTests(unittest.TestCase):
                 prepare.assert_not_called()
 
     def test_backup_roundtrip_and_same_day_idempotency(self):
-        with patch.object(b,'RAM',self.staging), patch.object(b,'STATE',self.root/'state'), patch.object(b,'reserve_ram'), patch.object(b,'prepare',side_effect=fixture):
-            first=b.backup(self.repo);second=b.backup(self.repo)
+        restore = self.repo.call
+
+        def check_staging(*args, **kwargs):
+            if args[0] == 'restore':
+                self.assertEqual(list(self.staging.glob('run-*/recovery')), [])
+            return restore(*args, **kwargs)
+
+        with patch.object(self.repo, 'call', side_effect=check_staging):
+            with patch.object(b,'RAM',self.staging), patch.object(b,'STATE',self.root/'state'), patch.object(b,'reserve_ram'), patch.object(b,'prepare',side_effect=fixture):
+                first=b.backup(self.repo);second=b.backup(self.repo)
         self.assertEqual(first['snapshot'],second['snapshot']);self.assertTrue(second['unchanged'])
         self.assertEqual(len(self.repo.verified()),1)
 

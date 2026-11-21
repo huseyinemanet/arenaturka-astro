@@ -323,9 +323,9 @@ class Repository:
 
 
 def reserve_ram():
-    # Include both staging and restored bytes, with 256 MiB working headroom.
+    # Staging is released before restore, so only one copy needs space at a time.
     size = int(run(['du', '-sb', APP / 'data']).split()[0])
-    required = 2 * (size + 320 * 1024**2) + 256 * 1024**2
+    required = size + (320 + 256) * 1024**2
     available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()
                          if line.startswith('MemAvailable:'))) * 1024
     if shutil.disk_usage('/dev/shm').free < required or available < required + 256 * 1024**2:
@@ -374,6 +374,7 @@ def backup(repo):
         if len(matches) != 1:
             raise BackupError('snapshot_not_unique')
         sid = matches[0]['id']
+        shutil.rmtree(root)
         target = temp / 'restored'
         print(json.dumps({'phase':'download_verify'}),flush=True)
         repo.call('restore', sid, '--target', target)

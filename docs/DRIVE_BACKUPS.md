@@ -65,7 +65,8 @@ lock prevents overlapping backup/check runs. Restic locks are never force-unlock
 Normal stale-lock cleanup runs only when every observed lock belongs to a dead
 PID of the current host/user. Live and foreign-host locks are left alone.
 
-After upload, the entire snapshot is downloaded, hashes and SQLite integrity,
+After upload and snapshot identification, the staging copy is removed to free RAM.
+The entire snapshot is then downloaded, and hashes, SQLite integrity,
 foreign keys, media references and record counts are checked. Only then is it
 promoted from `pending` to `verified`. Retention explicitly selects the newest
 snapshot on each of seven successful Istanbul dates, independent of Restic path
