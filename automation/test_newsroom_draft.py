@@ -280,10 +280,11 @@ class WritingGuardTests(unittest.TestCase):
             check_turkish({'title': 'Resmî açıklama', 'content': '<p>Kısa</p>'})
         check_turkish({'title': 'Mega Man', 'content': ascii_text.replace('acikladi', 'açıkladı')})
         check_turkish({'title': 'Kısa', 'content': '<p>Metin</p>'})
-        for bad in ('Bu, başarı anlamına gelmiyor.', 'Bu bir ret demek değil.', 'Oyun — yeniden — geliyor.', 'Ganimet -her zamanki gibi- var.', 'Oyun - yeniden - geliyor.', 'Oyun – yeniden geliyor.'):
+        for bad in ('Bu, başarı anlamına gelmiyor.', 'Bu bir ret demek değil.', 'Oyun — yeniden — geliyor.', 'Ganimet -her zamanki gibi- var.', 'Oyun - yeniden - geliyor.', 'Oyun – yeniden geliyor.',
+                    'Soru "yapay zeka kaliteyi düşürür mü" değil, hangi hızda devreye gireceği.', 'Mesele fiyat değil, zamanlama.'):
             with self.assertRaisesRegex(ValueError, 'Banned phrasing'):
                 check_turkish({'title': 'Başlık', 'content': '<p>' + bad + '</p>'})
-        check_turkish({'title': 'Başlık', 'content': '<p>Bu, konsolun uyumlu olduğu anlamına geliyor; 2020–2024 arası, 18-30 Kasım, Switch-2, -5 derece ve Cricket 26 – The Official Game.</p>'})
+        check_turkish({'title': 'Başlık', 'content': '<p>Mesele yalnızca fiyat değil, zamanlama da önemli. Oyun ücretsiz değil, ama indirimde.</p><p>Bu, konsolun uyumlu olduğu anlamına geliyor; 2020–2024 arası, 18-30 Kasım, Switch-2, -5 derece ve Cricket 26 – The Official Game.</p>'})
 
     def test_source_denial_is_classified_and_not_retried(self):
         from newsroom_draft import import_image

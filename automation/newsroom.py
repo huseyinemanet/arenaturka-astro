@@ -69,7 +69,7 @@ class Newsroom:
                     if not isinstance(manual_reason, str) or not manual_reason.strip():
                         raise ValueError('Manual start requires the explicit user instruction.')
                     slot = date.strftime('%Y-%m-%dT%H%M%S') + '-manual-' + secrets.token_hex(4)
-                elif not 10 <= date.hour <= 18:
+                elif not 9 <= date.hour <= 18:
                     return {'ok':True,'status':'outside_schedule'}
                 if lease and lease['expires'] > stamp:
                     return {'ok':True,'status':'busy'}

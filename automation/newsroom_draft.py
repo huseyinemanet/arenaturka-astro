@@ -114,6 +114,7 @@ BANNED_PHRASES = (
     ('ara söz çizgisi (" - " ya da " -söz-")', r'(?-i:(?:^|\s)[-–](?=\s*[a-zçğıöşü]))'),
     ('"anlamına gelmiyor/gelmez"', r'anlam[ıi]na gelm(iyor|ez|eyecek)'),
     ('"demek değil"', r'demek de[ğg]il'),
+    ('"Soru/mesele X değil, Y" karşıtlığı', r'\b(?:soru|mesele|sorun|konu|amaç|hedef|fark|asıl)\b(?:(?!yaln[ıi]z|sadece|s[ıi]rf)[^.!?<]){0,160}?\bde[ğg]il,'),
 )
 
 

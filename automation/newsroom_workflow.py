@@ -123,7 +123,7 @@ def resume_plan(state, root, date):
     cycle = state['cycles'].get((state.get('lease') or {}).get('slot'), {})
     # Scheduled hours today that never started (app closed or computer asleep).
     day = date.strftime('%Y-%m-%d')
-    missed = [f'{hour:02d}:00' for hour in range(10, min(date.hour, 19))
+    missed = [f'{hour:02d}:00' for hour in range(9, min(date.hour, 19))
               if f'{day}T{hour:02d}' not in state['cycles']]
     return {'cycle_work': {k: cycle.get(k, []) for k in ('new_work', 'backlog_work')},
             'limits': cycle.get('limits') or DEFAULT_LIMITS,

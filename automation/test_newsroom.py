@@ -57,7 +57,6 @@ class NewsroomTests(unittest.TestCase):
         state=self.room.run('status',now=evening+5)
         self.assertEqual(state['cycles'][result['slot']]['trigger'],'explicit_user')
         self.assertEqual(state['events']['manual-event']['status'],'pending')
-        self.assertEqual(self.room.run('start',now=evening+6)['status'],'outside_schedule')
     def test_failed_cycle_can_resume_and_outside_schedule_cannot_start(self):
         self.room.run('fail',self.token,now=self.now+1,reason='CMS session expired')
         failed=[c for c in self.room.run('status')['cycles'].values() if c['status']=='failed']

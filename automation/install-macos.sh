@@ -1,7 +1,7 @@
 #!/bin/zsh
 # Install, remove or inspect the macOS launchd agent for the hourly newsroom run.
 #   automation/install-macos.sh install | uninstall | status | run-now
-# The agent fires at 10:00-18:00 local time. launchd runs a missed slot once after
+# The agent fires at 09:00-18:00 local time. launchd runs a missed slot once after
 # the Mac wakes; a closed lid or powered-off Mac still means no run.
 set -eu
 ROOT=${0:A:h:h}
@@ -13,9 +13,9 @@ case ${1:-status} in
     chmod 700 "$ROOT/automation/scheduled-run.sh"
     mkdir -p "$ROOT/.editorial/scheduled" "$HOME/Library/LaunchAgents"
     hours=""
-    # Hourly 10:00-18:00; idle hours never call the model anyway.
-    for h in ${=ARENA_NEWSROOM_HOURS:-10 11 12 13 14 15 16 17 18}; do
-      (( h >= 10 && h <= 18 )) || { print "Hour $h is outside the 10-18 schedule"; exit 2; }
+    # Hourly 09:00-18:00; idle hours never call the model anyway.
+    for h in ${=ARENA_NEWSROOM_HOURS:-9 10 11 12 13 14 15 16 17 18}; do
+      (( h >= 9 && h <= 18 )) || { print "Hour $h is outside the 9-18 schedule"; exit 2; }
       hours+="<dict><key>Hour</key><integer>$h</integer><key>Minute</key><integer>0</integer></dict>"
     done
     cat > "$PLIST" <<EOF
@@ -34,7 +34,7 @@ EOF
     plutil -lint "$PLIST" >/dev/null
     launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
     launchctl bootstrap "$DOMAIN" "$PLIST"
-    print "Installed $LABEL at ${ARENA_NEWSROOM_HOURS:-10 11 12 13 14 15 16 17 18}:00. Disable the Codex task to avoid duplicate attempts."
+    print "Installed $LABEL at ${ARENA_NEWSROOM_HOURS:-9 10 11 12 13 14 15 16 17 18}:00. Disable the Codex task to avoid duplicate attempts."
     ;;
   uninstall)
     launchctl bootout "$DOMAIN/$LABEL" 2>/dev/null || true
@@ -43,6 +43,6 @@ EOF
     launchctl print "$DOMAIN/$LABEL" 2>/dev/null | grep -E "state =|last exit code|runs =" || print "$LABEL is not loaded."
     ls -1t "$ROOT/.editorial/scheduled/"*.log 2>/dev/null | head -1 | xargs -I{} tail -n 5 {} ;;
   run-now)
-    launchctl kickstart "$DOMAIN/$LABEL" && print "Triggered; the runner exits immediately outside 10:00-18:00." ;;
+    launchctl kickstart "$DOMAIN/$LABEL" && print "Triggered; the runner exits immediately outside 09:00-18:00." ;;
   *) print "usage: $0 install|uninstall|status|run-now"; exit 2 ;;
 esac
