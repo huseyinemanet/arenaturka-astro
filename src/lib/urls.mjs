@@ -1,4 +1,4 @@
-import {SECTIONS} from './sections.mjs';
+import {SECTIONS,sectionOf,sectionPath} from './sections.mjs';
 import {slugify,SITE} from './core.mjs';
 export const pagePath=(base,page=1)=>page>1?base+'/sayfa/'+page:base;
 export const searchSegment=q=>encodeURIComponent(String(q).normalize('NFC').trim().replace(/\s+/g,'-'));
@@ -37,6 +37,20 @@ export function internalHref(value){
 export const tagDirectoryPath=(q='',letter='')=>'/konu-etiketleri'+(q?'/arama/'+searchSegment(q):letter?'/harf/'+encodeURIComponent(letter):'');
 export function archivePath(q='',category=null){const base=category?categoryPath(category):q==='hile'?'/hileler':q==='inceleme'?'/incelemeler':null;return category?searchPath(q,base):base||searchPath(q);}
 const SECTION_NAV={teknoloji:'tech',otomobil:'auto'};
+export function articleNavigation(categoryName){
+ const section=sectionOf('',categoryName);
+ const primary=SECTION_NAV[section]||'news';
+ const category=categoryName?{name:categoryName,path:categoryPath({name:categoryName})}:null;
+ return {section,primary,category};
+}
+export function articleBreadcrumbs(path,title,{section,primary,category}){
+ const crumbs=[{name:'ArenaTurka',path:'/'}];
+ if(primary==='news'&&category?.name!=='Haberler')crumbs.push({name:'Haberler',path:'/haberler'});
+ const sectionInfo=SECTIONS[section];
+ if(sectionInfo)crumbs.push({name:sectionInfo.short,path:sectionPath(section)});
+ if(category)crumbs.push(category);
+ return [...crumbs,{name:title,path}];
+}
 function sectionNavKey(path){
  const m=/^\/(bolum|kategori)\/([^/]+)/.exec(path);if(!m)return '';
  if(m[1]==='bolum')return SECTION_NAV[m[2]]||'';

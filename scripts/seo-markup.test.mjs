@@ -13,6 +13,9 @@ run("INSERT INTO categories VALUES(1,'Test','','test')");
 for(let id=1;id<=30;id++)run("INSERT INTO posts(id,title,slug,content,category_id,author_id,created_at,updated_at,search_text) VALUES(?,? ,?, '<p>Özgün gövde</p>',1,1,100,101,'hile')",id,'Haber '+id,'haber-'+id);
 const {nativePage,nativeRows,optimizePublicImages}=await import('../src/lib/theme.mjs');
 const {structuredData}=await import('../src/lib/seo.mjs');
+const {articleBreadcrumbs,articleNavigation}=await import('../src/lib/urls.mjs');
+const {producerAttributes}=await import('../src/lib/producer-attributes.ts');
+const {submenuFor}=await import('../src/lib/native-page-data.ts');
 const {legacyPath}=await import('../src/lib/public-routes.mjs');
 const {GET}=await import('../src/pages/tema-servis/native-news.ts');
 const nodes=html=>findAll(n=>n.type==='tag',parseDocument(html).children);
@@ -73,6 +76,28 @@ test('Structured data retains actual authors/timestamps and adds organization wi
  const data=structuredData('/haber-30','Haber 30','Description'),article=data.find(n=>n['@type']==='BlogPosting');
  assert.equal(article.author.name,'Kaynak Yazar');assert.equal(article.datePublished,new Date(100000).toISOString());assert.equal(article.dateModified,new Date(101000).toISOString());
  assert.equal(article.publisher['@id'],data.find(n=>n['@type']==='Organization')['@id']);
+});
+test('Article navigation follows the category across menus and structured breadcrumbs',()=>{
+ const cases=[
+  ['Otomobil Haberleri','otomobil-haberleri','auto','/bolum/otomobil'],
+  ['Yapay Zeka','yapay-zeka','tech','/bolum/teknoloji'],
+  ['Test','test','news','/haberler'],
+ ];
+ run("INSERT INTO categories VALUES(2,'Otomobil Haberleri','','otomobil-haberleri'),(3,'Yapay Zeka','','yapay-zeka')");
+ for(const [category,slug,primary,sectionPath] of cases){
+  const path='/haber-30',categoryPath='/kategori/'+slug;
+  const article={...posts[0],category};
+  const navigation=articleNavigation(category);
+  const context={publicPath:path,articleNavigation:navigation};
+  const active=key=>producerAttributes('a',{'data-nav':key},context)['aria-current'];
+  assert.deepEqual(['news','auto','tech'].filter(key=>active(key)==='true'),[primary]);
+  const selected=submenuFor(path,category,navigation).filter(item=>active(item.key)==='true');
+  assert.deepEqual(selected.map(item=>new URL(item.href).pathname),[categoryPath]);
+  const crumbs=articleBreadcrumbs(path,article.title,navigation);
+  assert.deepEqual(crumbs.map(crumb=>crumb.path),['/',sectionPath,categoryPath,path]);
+  const schema=structuredData(path,article.title,'Description',{post:article}).find(node=>node['@type']==='BreadcrumbList');
+  assert.deepEqual(schema.itemListElement.map(item=>[item.name,new URL(item.item).pathname]),crumbs.map(crumb=>[crumb.name,crumb.path]));
+ }
 });
 test('Legacy forum URLs resolve only published known topics and categories',()=>{
  const check=path=>legacyPath(new URL(path,'https://arenaturka.com'));

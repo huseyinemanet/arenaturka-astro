@@ -4,7 +4,7 @@ import {inputClasses} from './control-primitives/input';
 import {textareaClasses} from './control-primitives/textarea';
 import {labelClasses} from './control-primitives/label';
 import {nativeSelectClasses} from './control-primitives/native-select';
-export type ProducerContext={parentClass?:string;choiceLabel?:boolean;management?:boolean;publicPath?:string};
+export type ProducerContext={parentClass?:string;choiceLabel?:boolean;management?:boolean;publicPath?:string;articleNavigation?:App.Locals['articleNavigation']};
 type Attributes=Record<string,any>;
 export const present=(value:unknown)=>value!==undefined&&value!==null&&value!==false;
 export function imageLoadingAttributes(attributes:Attributes):Attributes{

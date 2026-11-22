@@ -2,7 +2,7 @@ import {writingText} from './writing-style.mjs';
 import {pageBySlug} from './pages.mjs';
 import {one} from './db.mjs';
 import {SITE,plain} from './core.mjs';
-import {articleRoute,authorPath,categoryPath,postPath} from './urls.mjs';
+import {articleRoute,authorPath,articleBreadcrumbs,articleNavigation,postPath} from './urls.mjs';
 // Category labels are explicit editorial evidence; historical forum imports remain generic.
 export function articleSchemaType(post){
  if(post.source_message_id)return 'BlogPosting';
@@ -13,10 +13,10 @@ export function articleSchemaType(post){
 }
 export function structuredData(path,title,description,context={}){
  const url=SITE+path,match=articleRoute(path),post=Object.hasOwn(context,'post')?context.post:match?one("SELECT p.*,m.display_name author,m.login author_login,c.name category FROM posts p JOIN members m ON m.id=p.author_id JOIN categories c ON c.id=p.category_id WHERE p.slug=? AND p.status='published'",match.slug):null;
- const crumbs=[{name:'Anasayfa',url:SITE+'/'}];
- if(post){crumbs.push({name:'Haberler',url:SITE+'/haberler'});if(post.category)crumbs.push({name:writingText(post.category),url:SITE+categoryPath({name:post.category})});}
- if(path!=='/')crumbs.push({name:writingText(title).replace(/ · ArenaTurka$/,''),url});
- const result=path==='/'?[]:[{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:crumbs.map((c,i)=>({'@type':'ListItem',position:i+1,name:c.name,item:c.url}))}];
+ const crumbs=post?articleBreadcrumbs(path,post.title,articleNavigation(post.category)):[
+  {name:'Anasayfa',path:'/'},{name:title.replace(/ · ArenaTurka$/,''),path}
+ ];
+ const result=path==='/'?[]:[{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:crumbs.map((c,i)=>({'@type':'ListItem',position:i+1,name:writingText(c.name),item:SITE+c.path}))}];
  result.push({'@context':'https://schema.org','@type':'Organization','@id':SITE+'/#organization',name:'ArenaTurka',url:SITE,logo:SITE+'/tema/assets/logo-symbol.svg'});
  if(post)result.push({'@context':'https://schema.org','@type':articleSchemaType(post),headline:writingText(post.title),description:writingText(plain(description)),mainEntityOfPage:SITE+postPath(post),url:SITE+postPath(post),inLanguage:'tr-TR',datePublished:new Date(post.created_at*1000).toISOString(),dateModified:new Date(Math.max(post.updated_at,post.created_at)*1000).toISOString(),author:{'@type':'Person',name:writingText(post.author),url:SITE+authorPath({login:post.author_login})},publisher:{'@id':SITE+'/#organization'},...(post.cover?{image:[new URL(post.cover,SITE).href]}:{})});
  else if(/^\/profil\/[^/]+(?:\/yorumlar)?(?:\/sayfa\/[1-9]\d*)?$/.test(path)){

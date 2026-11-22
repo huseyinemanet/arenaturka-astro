@@ -1,0 +1,39 @@
+---
+import Icon from '../Icon.astro';
+import Control from '../controls/Control.astro';
+import type {articleBreadcrumbs} from '../../lib/urls.mjs';
+import {writingText} from '../../lib/writing-style.mjs';
+
+interface Props {crumbs:ReturnType<typeof articleBreadcrumbs>}
+const {crumbs}=Astro.props;
+const [home,...trail]=crumbs;
+const current=trail.pop();
+---
+{home&&current&&(
+ <nav aria-label="İçerik yolu" class="at-1p2bleo hidden-1j6ry8 article-breadcrumb">
+  <ol class="breadcrumb-list">
+   <li>
+    <Control tag="a" aria-label="Anasayfa" class="at-1fmt7o9 at-1pypo2y" href={home.path}>
+     <div class="at-mbuqhx-container"><Icon name="home" width="100%" height="100%"/></div>
+     <div class="at-1vf8hbg"><p class="at-text at-styles-preset-1ypslry">{home.name}</p></div>
+    </Control>
+   </li>
+   {trail.map(crumb=>(
+    <li>
+     <div class="at-1gustub-container"><Icon name="chevron" width="100%" height="100%"/></div>
+     <div class="at-18bpe2z">
+      <p class="at-text at-styles-preset-1ypslry">
+       <Control tag="a" class="at-text at-styles-preset-evfgg7" href={crumb.path}>{writingText(crumb.name)}</Control>
+      </p>
+     </div>
+    </li>
+   ))}
+   <li aria-current="page">
+    <div class="at-1l89srk-container"><Icon name="chevron" width="100%" height="100%"/></div>
+    <div class="at-1d39uph">
+     <p class="at-text at-styles-preset-1ypslry" style="--at-text-color:rgb(74, 86, 97)">{writingText(current.name)}</p>
+    </div>
+   </li>
+  </ol>
+ </nav>
+)}

@@ -19,7 +19,7 @@ if(management&&['input','select','textarea'].includes(Tag)&&attributes.type!=='h
  }
 }
 if(Tag==='label'&&field)attributes.for=field.id;
-const output=producerAttributes(Tag,attributes,{parentClass,choiceLabel,management,publicPath:Astro.locals.publicPath});
+const output=producerAttributes(Tag,attributes,{parentClass,choiceLabel,management,publicPath:Astro.locals.publicPath,articleNavigation:Astro.locals.articleNavigation});
 if(initiallyHidden)output.hidden=true;
 const select=Tag==='select'&&output['data-slot']==='native-select'&&!attributes['data-slot'];
 const voidElement=['input','img'].includes(Tag);

@@ -22,9 +22,13 @@ import {renderEmptyState} from '../SharedEmpty';
 import {contentVersion} from '../../lib/content-history.mjs';
 import {nativeImageAttributes} from '../../lib/native-images';
 import type {NativeRenderOptions,PostTemplateSource} from '../../lib/render-models';
+import {articleBreadcrumbs,articleNavigation} from '../../lib/urls.mjs';
 interface Props {page:'home'|'about'|'detail';posts?:PostTemplateSource[];options?:NativeRenderOptions;management?:boolean}
 const {page,posts=[],options={},management=false}=Astro.props;
-const chrome=loadChrome(Astro.url?.pathname,options.post?.category||(/^\/kategori\//.test(Astro.url?.pathname||'')?categoryNameForPath(Astro.url.pathname):'')),featured=options.featured||[];
+const navigation=page==='detail'?articleNavigation(options.post.category):undefined;
+if(navigation)Astro.locals.articleNavigation=navigation;
+const breadcrumbs=navigation&&options.post?articleBreadcrumbs(Astro.url.pathname,options.post.title,navigation):[];
+const chrome=loadChrome(Astro.url?.pathname,options.post?.category||(/^\/kategori\//.test(Astro.url?.pathname||'')?categoryNameForPath(Astro.url.pathname):''),navigation),featured=options.featured||[];
 const inlineEdit=page==='detail'&&!management&&!!Astro.locals.admin&&!!options.post?.id&&!Astro.url.searchParams.has('preview');
 // The discovery sidebar replaces both legacy blocks. Keep fallback layouts intact.
 const games=page==='home'&&!options.sidebar?nativeGames():[],cheats=page==='home'&&!options.sidebar?nativeCheats():[];
@@ -42,7 +46,7 @@ const optimizedCount=(html:string)=>(html.match(/data-optimized-image=/g)||[]).l
 const prefixUsesImage=optimizedCount(prefix)>optimizedCount(options.prefix||'');
 const firstOptimized=firstFeature||(!prefixUsesImage&&options.content===undefined&&!Astro.slots.has('rows')?posts.find(optimizable):undefined);
 ---
-{page==='about'?<AboutFrame values={values} chrome={chrome} management={management}><slot/><Fragment set:html={nativeRichImages(options.content||'',true)}/></AboutFrame>:page==='detail'?<ArticleFrame values={values} chrome={chrome} related={options.related} next={options.next} talking={options.talking} sidebar={options.sidebar} games={games}>
+{page==='about'?<AboutFrame values={values} chrome={chrome} management={management}><slot/><Fragment set:html={nativeRichImages(options.content||'',true)}/></AboutFrame>:page==='detail'?<ArticleFrame breadcrumbs={breadcrumbs} values={values} chrome={chrome} related={options.related} next={options.next} talking={options.talking} sidebar={options.sidebar} games={games}>
  <Fragment slot="body">{inlineEdit&&<span data-inline-body-start hidden></span>}{sponsor&&<aside class="article-sponsor-disclosure" aria-label="Ücretli iş birliği"><strong>Sponsorlu içerik</strong><span>Bu içerik {sponsor.brand} ile ücretli iş birliği kapsamında yayımlanmıştır.</span></aside>}<Fragment set:html={sponsor?sponsoredHTML(body):body}/><ArticleGameCard game={primaryGame(db,options.post.id,{preview:!!Astro.locals.admin&&Astro.url.searchParams.has('preview')})}/><ArticleTags tags={tags}/></Fragment>
  <Comments slot="comments" post={options.post} comments={options.comments} page={options.page} member={options.member} availability={options.availability}/>
 </ArticleFrame>:<HomeFrame sidebar={options.sidebar} values={values} chrome={chrome} featured={featured} priorityPost={firstOptimized} games={games} cheats={cheats}>

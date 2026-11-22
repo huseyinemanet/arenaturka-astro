@@ -7,6 +7,7 @@ import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {parseDocument} from 'htmlparser2';
+import {findAll,textContent} from 'domutils';
 import {createHash} from 'node:crypto';
 import {astroRenderer} from './helpers/render-astro.mjs';
 const dir=mkdtempSync(join(tmpdir(),'arena-native-page-'));process.env.DATA_DIR=dir;
@@ -32,9 +33,11 @@ const normalize=(html,discovery=false)=>{
   if(discovery&&(n.attribs?.class||'').split(' ').some(c=>['at-htyw','at-18g74zb','article-recommendations','article-next','article-share'].includes(c)))return null;
   // Reporting moved from the legacy inline form into a separately verified menu/dialog.
   if(discovery&&(n.attribs?.class||'').split(' ').some(c=>['comment-report','comment-actions'].includes(c)))return null;
+  if(discovery&&n.attribs?.['aria-label']==='İçerik yolu')return null;
   if(n.type==='text')return n.data.trim()?['text',n.data]:null;
   if(n.type==='comment')return n.data.trim()?['comment',n.data]:null;
   const attributes=Object.fromEntries(Object.entries(n.attribs||{}).sort(([a],[b])=>a.localeCompare(b)));
+  if(discovery&&attributes['data-nav']==='news')attributes.class=attributes.class.replace('at-v-1xd71ci','at-v-l55kpu');
   if(searchShell&&attributes.class){attributes.class=attributes.class.split(' ').filter(c=>!c.startsWith('astro-')).join(' ');if(!attributes.class)delete attributes.class;}
   return [n.name||n.type,attributes,(n.children||[]).map(child=>visit(child,searchShell)).filter(Boolean)];
  };
@@ -61,6 +64,28 @@ test('Native home, archive, empty and about frames preserve the legacy DOM',asyn
  await compare('home',posts.slice(0,3),{title:'Arama: İzmir & İstanbul',prefix:'<p>Önek &amp; içerik</p>',pagination:'<nav aria-label="Sayfalar"><a href="/haberler/sayfa/2">2</a></nav>'});
  await compare('home',[],{title:'Boş',content:'<p>Sonuç yok.</p>'});
  await compare('about',[],{content:'<article class="static-page"><h1>Hakkımızda</h1><p>İçerik &amp; anlam.</p><img src="/tema/assets/6bdcba94dbe4f7df.png" alt="Görsel"/></article>'});
+});
+
+test('Article chrome renders its current section, category and breadcrumb links',async()=>{
+ run("INSERT INTO categories VALUES(2,'Otomobil Haberleri','','otomobil-haberleri'),(3,'Yapay Zeka','','yapay-zeka')");
+ for(const [category,key,sectionPath,categoryPath] of [
+  ['Otomobil Haberleri','auto','/bolum/otomobil','/kategori/otomobil-haberleri'],
+  ['Yapay Zeka','tech','/bolum/teknoloji','/kategori/yapay-zeka'],
+  [posts[0].category,'news','/haberler','/kategori/oyun-teknoloji'],
+ ]){
+  const post={...posts[0],category},publicPath='/'+post.slug;
+  const html=await renderer.render('src/components/native/NativePage.astro',{page:'detail',options:{post,comments:[],page:1}},{},{locals:{publicPath}});
+  const nodes=parseDocument(html).children;
+  const active=findAll(n=>n.name==='a'&&n.attribs['aria-current']==='true',nodes);
+  const top=active.filter(n=>n.attribs.class.includes('site-nav-item'));
+  const submenu=active.filter(n=>n.attribs.class.includes('site-platform-item'));
+  assert.deepEqual(top.map(n=>n.attribs['data-nav']),[key,key,key]);
+  assert(submenu.length>0);
+  assert(submenu.every(n=>new URL(n.attribs.href,'https://arenaturka.com').pathname===categoryPath));
+  const [breadcrumb]=findAll(n=>n.name==='nav'&&n.attribs['aria-label']==='İçerik yolu',nodes);
+  assert.deepEqual(findAll(n=>n.name==='a',[breadcrumb]).map(n=>n.attribs.href),['/',sectionPath,categoryPath]);
+  assert.equal(textContent(findAll(n=>n.name==='li'&&n.attribs['aria-current']==='page',[breadcrumb])[0]).trim(),post.title);
+ }
 });
 
 test('Native member hosts, article scaffolding, rich content and comments preserve semantics',async()=>{

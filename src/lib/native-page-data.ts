@@ -7,6 +7,7 @@ import {publicFooterPages} from './pages.mjs';
 import {siteSetting} from './site-settings.mjs';
 import {SITE,slugify} from './core.mjs';
 import {SECTIONS,MIXED_SUBMENU,sectionOf,sectionPath} from './sections.mjs';
+import type {articleNavigation} from './urls.mjs';
 import type {PostTemplateSource,NativeChromeData} from './render-models';
 
 // The legacy escaped projection remains the differential reference. Astro receives
@@ -19,23 +20,27 @@ export type SubmenuItem={key:string;label:string;href:string;cls:string};
 const SUBMENU_CLASSES=['at-1hh989g','at-1t5xfka','at-meeqpu','at-16ap30a','at-1r5mp86'];
 const withClasses=(items:Omit<SubmenuItem,'cls'>[]):SubmenuItem[]=>items.map((item,i)=>({...item,cls:SUBMENU_CLASSES[i%SUBMENU_CLASSES.length]+'-container'}));
 // One shared sub menu: platforms for game pages, the section's existing categories elsewhere.
-export function submenuFor(pathname?:string,categoryName=''):SubmenuItem[]{
- const key=sectionOf(pathname,categoryName),section=(SECTIONS as Record<string,{title:string;categories:string[]}>)[key];
+export function submenuFor(pathname?:string,categoryName='',navigation?:ReturnType<typeof articleNavigation>):SubmenuItem[]{
+ const key=navigation?.section??sectionOf(pathname,categoryName),section=(SECTIONS as Record<string,{title:string;categories:string[]}>)[key];
 
  if(key==='genel'){
   const names=new Set(all<{name:string}>('SELECT name FROM categories').map(c=>c.name));
   return withClasses(MIXED_SUBMENU.filter(n=>names.has(n)).map(n=>({key:'sub-'+slugify(n),label:n,href:SITE+'/kategori/'+slugify(n)})));
  }
- if(!section)return withClasses(['PC','PlayStation','Xbox','Nintendo','Mobil'].map(p=>({key:'platform-'+p.toLowerCase(),label:p,href:SITE+'/platform/'+p.toLowerCase()})));
+ if(!section){
+  const items=['PC','PlayStation','Xbox','Nintendo','Mobil'].map(p=>({key:'platform-'+p.toLowerCase(),label:p,href:SITE+'/platform/'+p.toLowerCase()}));
+  if(navigation?.category)items.unshift({key:'sub-'+slugify(navigation.category.name),label:navigation.category.name,href:SITE+navigation.category.path});
+  return withClasses(items);
+ }
  const existing=new Set(all<{name:string}>('SELECT name FROM categories').map(c=>c.name));
  return withClasses([{key:'sub-'+key,label:'Tümü',href:SITE+sectionPath(key)},...section.categories.filter(n=>existing.has(n)).map(n=>({key:'sub-'+slugify(n),label:n,href:SITE+'/kategori/'+slugify(n)}))]);
 }
-export function loadChrome(pathname?:string,categoryName=''):NativeChromeData{
+export function loadChrome(pathname?:string,categoryName='',navigation?:ReturnType<typeof articleNavigation>):NativeChromeData{
  const latest=all<{slug:string;title:string}>("SELECT slug,title FROM posts WHERE status='published' ORDER BY created_at DESC,id DESC LIMIT 5");
  const pages=publicFooterPages();
  const values:Record<string,string>={asset_base:'/tema/assets/',home_url:SITE+'/',news_url:SITE+'/haberler',games_url:SITE+'/oyunlar',reviews_url:SITE+'/incelemeler',tech_url:SITE+'/bolum/teknoloji',auto_url:SITE+'/bolum/otomobil',cheats_url:SITE+'/hileler',copyright:'© '+new Date().getFullYear()+' '+siteSetting('copyright_name'),footer_note:siteSetting('footer_note')};
  for(const p of ['PC','PlayStation','Xbox','Nintendo','Mobil'])values['platform_'+p.toLowerCase()]=SITE+'/platform/'+p.toLowerCase();
- return {latest,pages,values,submenu:submenuFor(pathname,categoryName)};
+ return {latest,pages,values,submenu:submenuFor(pathname,categoryName,navigation)};
 }
 export {avatarURL,memberBadge};
 
