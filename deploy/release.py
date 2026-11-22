@@ -953,6 +953,8 @@ def verify_password_capacity(base, data, cookie, container):
         return request(base, '/api/login' if admin else '/giris', fields, 'https://arenaturka.com', member_cookie,
                        extra_headers={'X-Real-IP':'198.51.100.'+str(index+1)})[0]
     def signal(pid, value):
+        if not isinstance(pid, int) or pid <= 0:
+            raise RuntimeError('Password candidate signal requires a positive worker PID')
         command('docker','exec',container,'node','-e','process.kill(Number(process.argv[1]),process.argv[2])',str(pid),value)
     def wait_state(predicate):
         for _ in range(100):
@@ -973,10 +975,10 @@ def verify_password_capacity(base, data, cookie, container):
             results=[future.result() for future in futures]
         if 503 not in results or any(status not in (303,401,503) for status in results):
             raise RuntimeError('Password saturation did not fail fast and recover cleanly')
-        wait_state(lambda s:s['active']==0 and s['waiting']==0)
         # Test real socket cancellation of queued and active HTTP work. No
         # plaintext password or authentication secret is stored in a job table.
-        state=password_capacity_status(base,cookie);paused=state['pid'];cancelled=state['counts']['cancelled']
+        state=wait_state(lambda s:s['active']==0 and s['waiting']==0 and s['ready'] and s['pid']>0)
+        paused=state['pid'];cancelled=state['counts']['cancelled']
         signal(paused,'SIGSTOP')
         def open_login(index):
             connection=http.client.HTTPConnection(address.hostname,address.port,timeout=10)
