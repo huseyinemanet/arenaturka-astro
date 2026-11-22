@@ -285,7 +285,18 @@ class WritingGuardTests(unittest.TestCase):
             check_turkish({'title': 'Mega Man', 'content': ascii_text})
         with self.assertRaisesRegex(ValueError, 'Circumflex'):
             check_turkish({'title': 'Resmî açıklama', 'content': '<p>Kısa</p>'})
-        check_turkish({'title': 'Mega Man', 'content': ascii_text.replace('acikladi', 'açıkladı')})
+        check_turkish({'title': 'Mega Man', 'content': ascii_text.replace('acikladi', 'açıkladı').replace('tasarim', 'tasarım')})
+        # Folded title/excerpt/tags are refused even when the body has real Turkish letters.
+        good = '<p>' + ' '.join(['Şirket yarışmanın kazananını açıkladı ve tasarım oyunda yer alacak'] * 6) + '</p>'
+        for field, value in (('title', 'Tesla FSD v15 yayinda: cukur ve okul bolgesi'), ('excerpt', 'Tesla surumu dagitima acti.'),
+                             ('title', 'Samsung Canli Bildirimler yenileniyor')):
+            with self.assertRaisesRegex(ValueError, 'missing in ' + field):
+                check_turkish({'title': 'Başlık', 'excerpt': 'Özet', 'content': good, field: value})
+        with self.assertRaisesRegex(ValueError, 'new_tags'):
+            check_turkish({'title': 'Başlık', 'content': good, 'new_tags': ['islemci', 'Yapay zeka sifirdan']})
+        check_turkish({'title': 'Tesla FSD v15 yayında: çukur ve okul bölgesi', 'excerpt': 'Tesla sürümü dağıtıma açtı.',
+                       'content': good, 'new_tags': ['işlemci']})
+        check_turkish({'title': 'Oyuncular raflarda ve konsollarda yeni rekor', 'content': '<p>Bunlardan biri duyurdu; kaybetti.</p>'})
         check_turkish({'title': 'Kısa', 'content': '<p>Metin</p>'})
         for bad in ('Bu, başarı anlamına gelmiyor.', 'Bu bir ret demek değil.', 'Oyun — yeniden — geliyor.', 'Ganimet -her zamanki gibi- var.', 'Oyun - yeniden - geliyor.', 'Oyun – yeniden geliyor.',
                     'Soru "yapay zeka kaliteyi düşürür mü" değil, hangi hızda devreye gireceği.', 'Mesele fiyat değil, zamanlama.'):

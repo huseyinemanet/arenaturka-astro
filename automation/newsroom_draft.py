@@ -97,13 +97,56 @@ def write_evidence(room, slot, key, name, data):
     return str(path)
 
 
+# ASCII-folded Turkish (ı→i, ş→s, ğ→g, ö→o, ü→u, ç→c) that is not a valid word as written. The
+# model once folded only the title and excerpt while the body was correct, so every field is checked.
+FOLDED_WORDS = frozenset("""
+acikladi aciklama aciklamasi aciklayan acilacak acildi acilis agir agirlikli alinacak aliyor anlasma
+anlasmasi anlatiyor anlatti ayrica bagimsiz baglanti bakanligi basardi basari basarili baska basladi
+baslangic baslayan baslik bitirdigini bolge bolgesi bolumu calisan calisanlari calisiyor calisma canli
+cikacak cikan cikarma cikis cikti cipte cozum cozumleri cozunurluk cozunurlukte cukur cukurlari dagitildi
+dagitim dagitima dogru dogrudan dogruladi dogrulandi dogum dokturdu dokuldu donem donemi doneminde donus
+donusum dustu dusuk dusunce dusunuyor dusuyor gecmis gelisme gelismeler gelistirici gelistiriciler
+gelistiricisi gorev gorunum gorus gosterge guclu guncelleme guncellendi gunler gunluk gunumuz gunun guvenli
+guvenlik hacklendigi hayatini hayranlari hizi hizina icin iddiasi ilginc iliskisi islemci islemcisi isten
+iyilestirme kalici karari kararini karsi karsilik kaydirma kisaca kisiler kucuk kullanici kullanicilar
+kullanim kullanima kutuphane monitorler monitorlerde monitorlerinde monitoru ogrenci ogretmen oldugu
+oldugundan oldugunu olduklari onceden onceki onemli onlem ozelligi ozellik ozellikle ozellikleri saldirganlar
+saldiri saldirisi sendikalasma sikayet siniri sinirli sinirsiz sirket sirkete sirketi sirketin sonuclari
+soyledi soyluyor sozcu sozlesme suc supheli surumu tanitim tanitti tasarim tasarimi tasarladi tasiyip tasiyor
+turkce turkiye ucak ucretsiz ucuncu ugrasiyor uretici uretim urun urunler urunu ustelik uygulamasi uzerinde
+uzerine yaklasik yaklasiyor yaklastiriyor yapilacak yapilan yapilmis yapimci yapimcilari yaratici yaraticilar
+yaraticilari yasadi yasam yasinda yayimlandi yayinci yayinda yayinlandi yazilim yazilimi yildir yilin yillar
+yillik yuksek yuzde yuzlerce zaaflarini
+""".split())
+FOLDED_SUFFIX = re.compile(
+    r'[a-z]{3,}(?:lari|larin|larini|larina|ligi|ligini|liginin|dugu|dugunu|duklari|diklari|acagi|ecegi)')
+
+
+def folded_turkish(text):
+    """ASCII-folded Turkish words found in text (empty when none)."""
+    found = []
+    for word in re.findall(r'[A-Za-z]+', text):
+        low = word.lower()
+        if (low in FOLDED_WORDS or FOLDED_SUFFIX.fullmatch(low)) and low not in found:
+            found.append(low)
+    return found
+
+
 def check_turkish(draft):
     """Mechanical writing guard: real Turkish letters, no circumflex vowels."""
-    text = ' '.join(re.sub(r'<[^>]+>', ' ', str(draft.get(k) or '')) for k in ('title', 'excerpt', 'content'))
-    if re.search('[âîûÂÎÛ]', text):
+    strip = lambda value: re.sub(r'<[^>]+>', ' ', str(value or ''))
+    fields = {k: strip(draft.get(k)) for k in ('title', 'excerpt', 'content')}
+    tags = ' '.join(str(t) for t in (draft.get('new_tags') or []))
+    text = ' '.join(fields.values())
+    if re.search('[âîûÂÎÛ]', text + ' ' + tags):
         raise ValueError('Circumflex letters are not allowed (use a, i, u).')
     if len(text.split()) >= 40 and not re.search('[çğıöşüÇĞİÖŞÜ]', text):
         raise ValueError('Turkish letters (ç, ğ, ı, ö, ş, ü, İ) are missing; rewrite the text in proper Turkish.')
+    for name, value in {**fields, 'new_tags': tags}.items():
+        folded = folded_turkish(value)
+        if folded:
+            raise ValueError('Turkish letters are missing in %s (ASCII-folded: %s); write the real letters '
+                             '(ç, ğ, ı, ö, ş, ü, İ) in title, excerpt, content and tags.' % (name, ', '.join(folded[:8])))
     found = [label for label, pattern in BANNED_PHRASES if re.search(pattern, text, re.IGNORECASE)]
     if found:
         raise ValueError('Banned phrasing (HEADLESS.md Yazım): ' + ', '.join(found) + '. Rewrite those sentences.')

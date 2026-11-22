@@ -2,7 +2,7 @@
 
 ## Yazım ve inceleme
 
-Şapkalı harf kullanma: U+00E2, U+00EE, U+00FB ve büyük harf karşılıkları U+00C2, U+00CE, U+00DB yerine normal a, i, u / A, I, U yaz. Başlık, kısa açıklama, gövde, görsel alt metni, altyazı ve oluşturulan etiketlerde bu kuralı uygula. Normal Türkçe ç, ğ, ı, ö, ş, ü harflerini koru. Son okumada bu karakterleri denetle; kaynak URL'lerini değiştirme.
+Şapkalı harf kullanma: U+00E2, U+00EE, U+00FB ve büyük harf karşılıkları U+00C2, U+00CE, U+00DB yerine normal a, i, u / A, I, U yaz. Başlık, kısa açıklama, gövde, görsel alt metni, altyazı ve oluşturulan etiketlerde bu kuralı uygula. Normal Türkçe ç, ğ, ı, ö, ş, ü ve İ harflerini koru; başlık, kısa açıklama ve etiketlerde de ASCII'ye çevrilmiş yazım (icin, yayinda, cukur) kabul edilmez, yalnız slug ASCII olur. Son okumada bu karakterleri denetle; kaynak URL'lerini değiştirme.
 
 Özgün Türkçe, Monday v2 oyuncu sesi ve people-first v1 uygulanır. VOICE_REFERENCE.md dosyasının tamamını oku; tarihli örnekteki olguları kullanma. Giriş, orta açıklamalar ve kapanış aynı doğal sesi taşısın. Nötr özetin başına/sonuna espri eklemek yeterli değildir. Espri kotası, dolgu, clickbait, sabit SSS, zorunlu uzunluk, uzun çizgi ve yapay deneyim yok. Teknik adımlar açık, hassas konular saygılı olsun.
 
