@@ -1,3 +1,7 @@
+.native-article-body :is(ul,ol) > li + li:where(:not(.article-game-card *)) {
+ margin-block-start:.35em;
+}
+
 /* shadcn Table's quiet separators and spacing, adapted to stored article HTML. */
 :is(.arena-single-page .native-article-body .article-table-scroll,.admin-surface .pell .visual-editor table) {
  width:100%; max-width:100%; margin:28px 0; overflow-x:auto;

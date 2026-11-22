@@ -1,5 +1,5 @@
 import {parseDocument} from 'htmlparser2';
-import {getOuterHTML,textContent} from 'domutils';
+import {getOuterHTML,removeElement,textContent} from 'domutils';
 const serialize=node=>getOuterHTML(node,{encodeEntities:'utf8'});
 const blocks=new Set(['address','article','aside','blockquote','div','dl','fieldset','figure','footer','form','h1','h2','h3','h4','h5','h6','header','hr','main','nav','ol','p','pre','section','table','ul']);
 const containers=new Set(['div','article','section','blockquote']);
@@ -17,10 +17,23 @@ export function normalizeContent(html,tags=[]){
    break;
   }
  }
- // Legacy movie cards start at h3; move the whole outline beneath the article h1.
  const headings=[];
- const collect=nodes=>{for(const n of nodes){if(/^h[1-6]$/.test(n.name||''))headings.push(n);if(n.name!=='pre'&&n.name!=='code'&&n.children)collect(n.children);}};
- collect(doc.children);
+ const prepareBlocks=nodes=>{
+  for(const node of nodes){
+   if(/^h[1-6]$/.test(node.name||''))headings.push(node);
+   if(node.name==='pre'||node.name==='code'||!node.children)continue;
+   if(node.name==='ul'||node.name==='ol'){
+    // The article theme preserves newlines, so HTML indentation between items
+    // would render as empty lines. Keep whitespace authored inside each item.
+    for(const child of [...node.children]){
+     if(child.type==='text'&&/^[\t\n\f\r ]*$/.test(child.data))removeElement(child);
+    }
+   }
+   prepareBlocks(node.children);
+  }
+ };
+ prepareBlocks(doc.children);
+ // Legacy movie cards start at h3; move the whole outline beneath the article h1.
  if(headings.length){
   const shift=Math.max(0,Math.min(...headings.map(n=>Number(n.name[1])))-2);
   let previous=1;

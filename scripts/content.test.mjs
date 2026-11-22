@@ -1,5 +1,10 @@
 import test from 'node:test';import assert from 'node:assert/strict';
 import {normalizeContent} from '../src/lib/content.mjs';
+
+test('article list formatting ignores HTML indentation and preserves item text breaks',()=>{
+ const html='<ul>\n <li>İlk\n satır<ol>\n  <li>A</li>\n  <li>B</li>\n </ol></li>\n <li>Son<br>satır</li>\n</ul>';
+ assert.equal(normalizeContent(html),'<ul><li>İlk\n satır<ol><li>A</li><li>B</li></ol></li><li>Son<br>satır</li></ul>');
+});
 test('Paragraphs replace blank lines while meaningful content and code remain intact',()=>{
  assert.equal(normalizeContent('Bir <strong>iki</strong><br><br>Üç<br><br>#Oyun',['Oyun']),'<p>Bir <strong>iki</strong></p><p>Üç</p>');
  assert.equal(normalizeContent('<pre>a\n\nb<br><br>c</pre><p>Son</p>'),'<pre>a\n\nb<br><br>c</pre><p>Son</p>');
