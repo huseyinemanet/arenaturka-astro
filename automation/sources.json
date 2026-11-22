@@ -3,26 +3,6 @@
   "timezone": "Europe/Istanbul",
   "sources": [
     {
-      "name": "IGN",
-      "url": "https://www.ign.com/news",
-      "role": "global",
-      "access": {
-        "preferred": "unavailable_in_current_environment",
-        "status": "policy_blocked",
-        "verified_on": "2026-10-21",
-        "reason": "Reader non-retryable error; browser site-safety gate explicitly denied access. Root cause of domain classification is unavailable.",
-        "coverage_alternatives": [
-          "GameSpot",
-          "PC Gamer",
-          "GamesRadar+",
-          "VGC",
-          "Gematsu"
-        ],
-        "retry_rule": "Do not bypass the policy via another tool, proxy, mirror or feed. Recheck only after the environment policy changes. Alternative reporting does not count as this source read."
-      },
-      "section": "oyun"
-    },
-    {
       "name": "GameSpot",
       "url": "https://www.gamespot.com/category/news/",
       "role": "global",
@@ -43,26 +23,6 @@
         "preferred": "http_feed_discovery",
         "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true
-      },
-      "section": "oyun"
-    },
-    {
-      "name": "Eurogamer",
-      "url": "https://www.eurogamer.net/",
-      "role": "global",
-      "access": {
-        "preferred": "unavailable_in_current_environment",
-        "status": "policy_blocked",
-        "verified_on": "2026-10-21",
-        "reason": "Reader non-retryable error; browser site-safety gate explicitly denied access. Root cause of domain classification is unavailable.",
-        "coverage_alternatives": [
-          "GameSpot",
-          "PC Gamer",
-          "GamesRadar+",
-          "VGC",
-          "Gematsu"
-        ],
-        "retry_rule": "Do not bypass the policy via another tool, proxy, mirror or feed. Recheck only after the environment policy changes. Alternative reporting does not count as this source read."
       },
       "section": "oyun"
     },
@@ -308,20 +268,6 @@
       }
     },
     {
-      "name": "Ars Technica",
-      "url": "https://arstechnica.com/",
-      "feed_url": "https://arstechnica.com/feed/",
-      "role": "global",
-      "section": "teknoloji",
-      "access": {
-        "preferred": "http_feed_discovery",
-        "fallback": "rendered_browser_after_empty_or_stale_response_only",
-        "require_article_timestamp": true,
-        "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
-      }
-    },
-    {
       "name": "GSMArena",
       "url": "https://www.gsmarena.com/news.php3",
       "feed_url": "https://www.gsmarena.com/rss-news-reviews.php3",
@@ -406,34 +352,6 @@
       }
     },
     {
-      "name": "InsideEVs",
-      "url": "https://insideevs.com/news/",
-      "feed_url": "https://insideevs.com/rss/news/all/",
-      "role": "ev",
-      "section": "otomobil",
-      "access": {
-        "preferred": "http_feed_discovery",
-        "fallback": "rendered_browser_after_empty_or_stale_response_only",
-        "require_article_timestamp": true,
-        "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
-      }
-    },
-    {
-      "name": "Motor1",
-      "url": "https://www.motor1.com/news/",
-      "feed_url": "https://www.motor1.com/rss/news/all/",
-      "role": "global",
-      "section": "otomobil",
-      "access": {
-        "preferred": "http_feed_discovery",
-        "fallback": "rendered_browser_after_empty_or_stale_response_only",
-        "require_article_timestamp": true,
-        "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
-      }
-    },
-    {
       "name": "Variety",
       "url": "https://variety.com/",
       "feed_url": "https://variety.com/feed/",
@@ -474,48 +392,6 @@
         "verified_on": "2026-11-22",
         "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
       }
-    },
-    {
-      "name": "Push Square",
-      "url": "https://www.pushsquare.com/",
-      "feed_url": "https://www.pushsquare.com/feeds/latest",
-      "role": "global",
-      "access": {
-        "preferred": "http_feed_discovery",
-        "fallback": "rendered_browser_after_empty_or_stale_response_only",
-        "require_article_timestamp": true,
-        "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
-      },
-      "section": "oyun"
-    },
-    {
-      "name": "Nintendo Life",
-      "url": "https://www.nintendolife.com/",
-      "feed_url": "https://www.nintendolife.com/feeds/latest",
-      "role": "global",
-      "access": {
-        "preferred": "http_feed_discovery",
-        "fallback": "rendered_browser_after_empty_or_stale_response_only",
-        "require_article_timestamp": true,
-        "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
-      },
-      "section": "oyun"
-    },
-    {
-      "name": "Pure Xbox",
-      "url": "https://www.purexbox.com/",
-      "feed_url": "https://www.purexbox.com/feeds/latest",
-      "role": "global",
-      "access": {
-        "preferred": "http_feed_discovery",
-        "fallback": "rendered_browser_after_empty_or_stale_response_only",
-        "require_article_timestamp": true,
-        "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
-      },
-      "section": "oyun"
     },
     {
       "name": "TheGamer",
