@@ -1,5 +1,5 @@
 {
-  "version": 5,
+  "version": 6,
   "timezone": "Europe/Istanbul",
   "sources": [
     {
@@ -278,6 +278,202 @@
         "require_article_timestamp": true
       },
       "section": "oyun"
+    },
+    {
+      "name": "The Verge",
+      "url": "https://www.theverge.com/",
+      "feed_url": "https://www.theverge.com/rss/index.xml",
+      "role": "global",
+      "section": "teknoloji",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "Engadget",
+      "url": "https://www.engadget.com/",
+      "feed_url": "https://www.engadget.com/rss.xml",
+      "role": "global",
+      "section": "teknoloji",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "Ars Technica",
+      "url": "https://arstechnica.com/",
+      "feed_url": "https://arstechnica.com/feed/",
+      "role": "global",
+      "section": "teknoloji",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "GSMArena",
+      "url": "https://www.gsmarena.com/news.php3",
+      "feed_url": "https://www.gsmarena.com/rss-news-reviews.php3",
+      "role": "phones",
+      "section": "teknoloji",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "Android Authority",
+      "url": "https://www.androidauthority.com/news/",
+      "feed_url": "https://www.androidauthority.com/feed/",
+      "role": "phones",
+      "section": "teknoloji",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "9to5Google",
+      "url": "https://9to5google.com/",
+      "feed_url": "https://9to5google.com/feed/",
+      "role": "phones",
+      "section": "teknoloji",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "Webrazzi",
+      "url": "https://webrazzi.com/",
+      "feed_url": "https://webrazzi.com/feed/",
+      "role": "local",
+      "section": "teknoloji",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "DonanimHaber",
+      "url": "https://www.donanimhaber.com/",
+      "feed_url": "https://www.donanimhaber.com/rss/tum/",
+      "role": "local",
+      "section": "teknoloji",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "Electrek",
+      "url": "https://electrek.co/",
+      "feed_url": "https://electrek.co/feed/",
+      "role": "ev",
+      "section": "otomobil",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "InsideEVs",
+      "url": "https://insideevs.com/news/",
+      "feed_url": "https://insideevs.com/rss/news/all/",
+      "role": "ev",
+      "section": "otomobil",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "Motor1",
+      "url": "https://www.motor1.com/news/",
+      "feed_url": "https://www.motor1.com/rss/news/all/",
+      "role": "global",
+      "section": "otomobil",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "Variety",
+      "url": "https://variety.com/",
+      "feed_url": "https://variety.com/feed/",
+      "role": "global",
+      "section": "eglence",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "Deadline",
+      "url": "https://deadline.com/",
+      "feed_url": "https://deadline.com/feed/",
+      "role": "global",
+      "section": "eglence",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
+    },
+    {
+      "name": "IndieWire",
+      "url": "https://www.indiewire.com/",
+      "feed_url": "https://www.indiewire.com/feed/",
+      "role": "global",
+      "section": "eglence",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      }
     }
   ],
   "watchlist": [
@@ -286,5 +482,52 @@
       "reason": "User-selected launch coverage; verify every date from current primary sources."
     }
   ],
-  "discovery_note": "newsroom.py scan discovers same-origin RSS/Atom through HTTP on allowed sources. Feeds are candidate discovery, never full article or coverage evidence. Policy/access denials must not be bypassed. Empty/stale/JS-only results may use the documented browser fallback."
+  "discovery_note": "newsroom.py scan discovers same-origin RSS/Atom through HTTP on allowed sources. Feeds are candidate discovery, never full article or coverage evidence. Policy/access denials must not be bypassed. Empty/stale/JS-only results may use the documented browser fallback.",
+  "sections": {
+    "oyun": {
+      "requires_game": true,
+      "categories": [
+        "Oyun Haberleri",
+        "Espor",
+        "Oyun Rehberleri ve Taktikler",
+        "Oyun Performansi",
+        "Oyun Sorunlari ve Cozumleri",
+        "Oyun Hileleri",
+        "(oyun adi kategorileri)"
+      ]
+    },
+    "teknoloji": {
+      "requires_game": false,
+      "daily_limit": 15,
+      "categories": [
+        "Donanim",
+        "Yazilim ve Isletim Sistemleri",
+        "Mobil Teknoloji",
+        "Yapay Zeka",
+        "Siber Guvenlik",
+        "Internet Kulturu",
+        "Teknoloji Haberleri",
+        "Sosyal Medya",
+        "Giyilebilir Teknoloji",
+        "Akilli Ev"
+      ]
+    },
+    "otomobil": {
+      "requires_game": false,
+      "daily_limit": 8,
+      "categories": [
+        "Otomobil Haberleri",
+        "Elektrikli Araclar"
+      ]
+    },
+    "eglence": {
+      "requires_game": false,
+      "daily_limit": 8,
+      "categories": [
+        "Dizi ve Film Haberleri",
+        "Dizi ve Film Onerileri",
+        "Dizi ve Film Incelemeleri"
+      ]
+    }
+  }
 }

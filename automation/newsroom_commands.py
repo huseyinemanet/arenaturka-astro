@@ -198,7 +198,7 @@ def scan(config, state, cache, now, get=fetch):
                 listing = xbox_listing(url, since, now, get)
                 for item in listing.pop('items'):
                     if item['url'] not in seen and item['url'] not in known:
-                        candidates.append({**item, 'source': name, 'fact_verified': False})
+                        candidates.append({**item, 'source': name, 'section': source.get('section', 'oyun'), 'fact_verified': False})
                         seen[item['url']] = now.isoformat()
                 outcomes.append({'source': name, 'status': 'listing_verified' if listing['window_covered']
                                  else 'listing_incomplete', **listing})
@@ -223,7 +223,7 @@ def scan(config, state, cache, now, get=fetch):
             items = parse_feed(get(feed_url), feed_url, since, now, stats)
             for item in items:
                 if item['url'] not in seen and item['url'] not in known:
-                    candidates.append({**item, 'source': name, 'fact_verified': False})
+                    candidates.append({**item, 'source': name, 'section': source.get('section', 'oyun'), 'fact_verified': False})
                     seen[item['url']] = now.isoformat()
             covered_through = recorded.get('covered_through')
             coverage_current = (recently_covered and covered_through and all(
