@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "timezone": "Europe/Istanbul",
   "sources": [
     {
@@ -474,6 +474,482 @@
         "verified_on": "2026-11-22",
         "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
       }
+    },
+    {
+      "name": "Push Square",
+      "url": "https://www.pushsquare.com/",
+      "feed_url": "https://www.pushsquare.com/feeds/latest",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "oyun"
+    },
+    {
+      "name": "Nintendo Life",
+      "url": "https://www.nintendolife.com/",
+      "feed_url": "https://www.nintendolife.com/feeds/latest",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "oyun"
+    },
+    {
+      "name": "Pure Xbox",
+      "url": "https://www.purexbox.com/",
+      "feed_url": "https://www.purexbox.com/feeds/latest",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "oyun"
+    },
+    {
+      "name": "TheGamer",
+      "url": "https://www.thegamer.com/",
+      "feed_url": "https://www.thegamer.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "oyun"
+    },
+    {
+      "name": "Game Rant",
+      "url": "https://gamerant.com/",
+      "feed_url": "https://gamerant.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "oyun"
+    },
+    {
+      "name": "Polygon",
+      "url": "https://www.polygon.com/",
+      "feed_url": "https://www.polygon.com/rss/index.xml",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "oyun"
+    },
+    {
+      "name": "TechCrunch",
+      "url": "https://techcrunch.com/",
+      "feed_url": "https://techcrunch.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "Wired",
+      "url": "https://www.wired.com/",
+      "feed_url": "https://www.wired.com/feed/rss",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "TechRadar",
+      "url": "https://www.techradar.com/",
+      "feed_url": "https://www.techradar.com/rss",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "Tom's Hardware",
+      "url": "https://www.tomshardware.com/",
+      "feed_url": "https://www.tomshardware.com/feeds/all",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "Wccftech",
+      "url": "https://wccftech.com/",
+      "feed_url": "https://wccftech.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "The Next Web",
+      "url": "https://thenextweb.com/",
+      "feed_url": "https://thenextweb.com/feed",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "CNET",
+      "url": "https://www.cnet.com/",
+      "feed_url": "https://www.cnet.com/rss/news/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "9to5Mac",
+      "url": "https://9to5mac.com/",
+      "feed_url": "https://9to5mac.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "XDA Developers",
+      "url": "https://www.xda-developers.com/",
+      "feed_url": "https://www.xda-developers.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "BleepingComputer",
+      "url": "https://www.bleepingcomputer.com/",
+      "feed_url": "https://www.bleepingcomputer.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "The Hacker News",
+      "url": "https://thehackernews.com/",
+      "feed_url": "https://feeds.feedburner.com/TheHackersNews",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "ShiftDelete",
+      "url": "https://shiftdelete.net/",
+      "feed_url": "https://shiftdelete.net/feed",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "Technopat",
+      "url": "https://www.technopat.net/",
+      "feed_url": "https://www.technopat.net/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "Teknoblog",
+      "url": "https://www.teknoblog.com/",
+      "feed_url": "https://www.teknoblog.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "Tamindir",
+      "url": "https://www.tamindir.com/",
+      "feed_url": "https://www.tamindir.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "Chip Online",
+      "url": "https://www.chip.com.tr/",
+      "feed_url": "https://www.chip.com.tr/rss",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "teknoloji"
+    },
+    {
+      "name": "Car and Driver",
+      "url": "https://www.caranddriver.com/",
+      "feed_url": "https://www.caranddriver.com/rss/all.xml/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "otomobil"
+    },
+    {
+      "name": "Jalopnik",
+      "url": "https://jalopnik.com/",
+      "feed_url": "https://jalopnik.com/rss",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "otomobil"
+    },
+    {
+      "name": "Carscoops",
+      "url": "https://www.carscoops.com/",
+      "feed_url": "https://www.carscoops.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "otomobil"
+    },
+    {
+      "name": "Teslarati",
+      "url": "https://www.teslarati.com/",
+      "feed_url": "https://www.teslarati.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "otomobil"
+    },
+    {
+      "name": "CleanTechnica",
+      "url": "https://cleantechnica.com/",
+      "feed_url": "https://cleantechnica.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "otomobil"
+    },
+    {
+      "name": "electrive",
+      "url": "https://www.electrive.com/",
+      "feed_url": "https://www.electrive.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "otomobil"
+    },
+    {
+      "name": "Auto Express",
+      "url": "https://www.autoexpress.co.uk/",
+      "feed_url": "https://www.autoexpress.co.uk/feed/all",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "otomobil"
+    },
+    {
+      "name": "The Hollywood Reporter",
+      "url": "https://www.hollywoodreporter.com/",
+      "feed_url": "https://www.hollywoodreporter.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "eglence"
+    },
+    {
+      "name": "Screen Rant",
+      "url": "https://screenrant.com/",
+      "feed_url": "https://screenrant.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "eglence"
+    },
+    {
+      "name": "Collider",
+      "url": "https://collider.com/",
+      "feed_url": "https://collider.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "eglence"
+    },
+    {
+      "name": "/Film",
+      "url": "https://www.slashfilm.com/",
+      "feed_url": "https://www.slashfilm.com/feed/",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "eglence"
+    },
+    {
+      "name": "Beyazperde",
+      "url": "https://www.beyazperde.com/",
+      "feed_url": "https://www.beyazperde.com/rss/haberler.xml",
+      "role": "global",
+      "access": {
+        "preferred": "http_feed_discovery",
+        "fallback": "rendered_browser_after_empty_or_stale_response_only",
+        "require_article_timestamp": true,
+        "verified_on": "2026-11-22",
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+      },
+      "section": "eglence"
     }
   ],
   "watchlist": [
