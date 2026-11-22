@@ -1,3 +1,4 @@
+import {SECTIONS} from './sections.mjs';
 import {slugify,SITE} from './core.mjs';
 export const pagePath=(base,page=1)=>page>1?base+'/sayfa/'+page:base;
 export const searchSegment=q=>encodeURIComponent(String(q).normalize('NFC').trim().replace(/\s+/g,'-'));
@@ -35,5 +36,14 @@ export function internalHref(value){
 }
 export const tagDirectoryPath=(q='',letter='')=>'/konu-etiketleri'+(q?'/arama/'+searchSegment(q):letter?'/harf/'+encodeURIComponent(letter):'');
 export function archivePath(q='',category=null){const base=category?categoryPath(category):q==='hile'?'/hileler':q==='inceleme'?'/incelemeler':null;return category?searchPath(q,base):base||searchPath(q);}
-export function navKey(path){if(path==='/')return 'home';if(/^\/hileler(?:\/|$)/.test(path))return 'cheats';if(/^\/incelemeler(?:\/|$)/.test(path))return 'reviews';if(/^\/(?:oyunlar|oyun|kategori)(?:\/|$)/.test(path))return 'games';if(/^\/platform\//.test(path))return 'platform';if(/^\/(?:haberler|yazi|arama)(?:\/|$)/.test(path))return 'news';if(articleRoute(path))return 'news';return '';}
+const SECTION_NAV={teknoloji:'tech',otomobil:'auto'};
+function sectionNavKey(path){
+ const m=/^\/(bolum|kategori)\/([^/]+)/.exec(path);if(!m)return '';
+ if(m[1]==='bolum')return SECTION_NAV[m[2]]||'';
+ for(const [key,section] of Object.entries(SECTIONS))if(section.categories.some(n=>slugify(n)===m[2]))return SECTION_NAV[key]||'';
+ return '';
+}
+// Sub menu items carry data-nav="sub-<slug>"; both /bolum/<section> and /kategori/<slug> paths activate theirs.
+export const subNavActive=(key,path)=>/^\/(?:bolum|kategori)\//.test(path)&&key==='sub-'+path.split('/')[2];
+export function navKey(path){if(path==='/')return 'home';const section=sectionNavKey(path);if(section)return section;if(/^\/hileler(?:\/|$)/.test(path))return 'cheats';if(/^\/incelemeler(?:\/|$)/.test(path))return 'reviews';if(/^\/(?:oyunlar|oyun|kategori)(?:\/|$)/.test(path))return 'games';if(/^\/platform\//.test(path))return 'platform';if(/^\/(?:haberler|yazi|arama)(?:\/|$)/.test(path))return 'news';if(articleRoute(path))return 'news';return '';}
 export const canonicalURL=path=>new URL(path,SITE).href;

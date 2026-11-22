@@ -10,6 +10,7 @@ import ArticleFrame from './ArticleFrame.astro';
 import PostCard from './PostCard.astro';
 import LoadMore from './LoadMore.astro';
 import Comments from './Comments.astro';
+import {categoryNameForPath} from '../../lib/native-page-data';
 import {loadChrome,nativeGames,nativeCheats,postValues,nativeRichImages} from '../../lib/native-page-data';
 import {normalizeContent} from '../../lib/content.mjs';
 import {all,db} from '../../lib/db.mjs';
@@ -23,7 +24,7 @@ import {nativeImageAttributes} from '../../lib/native-images';
 import type {NativeRenderOptions,PostTemplateSource} from '../../lib/render-models';
 interface Props {page:'home'|'about'|'detail';posts?:PostTemplateSource[];options?:NativeRenderOptions;management?:boolean}
 const {page,posts=[],options={},management=false}=Astro.props;
-const chrome=loadChrome(),featured=options.featured||[];
+const chrome=loadChrome(Astro.url?.pathname,options.post?.category||(/^\/kategori\//.test(Astro.url?.pathname||'')?categoryNameForPath(Astro.url.pathname):'')),featured=options.featured||[];
 const inlineEdit=page==='detail'&&!management&&!!Astro.locals.admin&&!!options.post?.id&&!Astro.url.searchParams.has('preview');
 // The discovery sidebar replaces both legacy blocks. Keep fallback layouts intact.
 const games=page==='home'&&!options.sidebar?nativeGames():[],cheats=page==='home'&&!options.sidebar?nativeCheats():[];
@@ -45,6 +46,7 @@ const firstOptimized=firstFeature||(!prefixUsesImage&&options.content===undefine
  <Fragment slot="body">{inlineEdit&&<span data-inline-body-start hidden></span>}{sponsor&&<aside class="article-sponsor-disclosure" aria-label="Ücretli iş birliği"><strong>Sponsorlu içerik</strong><span>Bu içerik {sponsor.brand} ile ücretli iş birliği kapsamında yayımlanmıştır.</span></aside>}<Fragment set:html={sponsor?sponsoredHTML(body):body}/><ArticleGameCard game={primaryGame(db,options.post.id,{preview:!!Astro.locals.admin&&Astro.url.searchParams.has('preview')})}/><ArticleTags tags={tags}/></Fragment>
  <Comments slot="comments" post={options.post} comments={options.comments} page={options.page} member={options.member} availability={options.availability}/>
 </ArticleFrame>:<HomeFrame sidebar={options.sidebar} values={values} chrome={chrome} featured={featured} priorityPost={firstOptimized} games={games} cheats={cheats}>
+ <Fragment slot="sections"><slot name="sections"/></Fragment>
  <Fragment slot="rows"><slot name="prefix"/><Fragment set:html={prefix}/>{Astro.slots.has('rows')?<slot name="rows"/>:options.content!==undefined?<Fragment set:html={nativeRichImages(options.content,!firstFeature&&!prefixUsesImage)}/>:posts.length?posts.map(post=><PostCard post={post} heading={featured.length?'h3':'h2'} priority={!firstFeature&&post===firstOptimized}/>):!featured.length?<Fragment set:html={renderEmptyState({icon:'file',title:'Henüz haber yok',description:'Haberler yayımlandığında burada görünecek.'})}/>:null}</Fragment>
  <Fragment slot="more">{options.more&&posts.length?<LoadMore/>:<Fragment set:html={nativeRichImages(options.pagination||'')}/>}</Fragment>
 </HomeFrame>}

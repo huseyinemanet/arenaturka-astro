@@ -46,6 +46,8 @@ export const uiIcons = {
   "nav-news": "IconFileOutline12",
   "nav-games": "IconGamepad2Outline12",
   "nav-reviews": "IconStarOutline12",
+  "nav-tech": "IconLaptopOutline12",
+  "nav-auto": "IconCarOutline12",
   "nav-cheats": "IconCodeOutline12",
   "nav-community": "IconFlag2Outline12",
   "logout": "IconArrowDoorOutOutline12",

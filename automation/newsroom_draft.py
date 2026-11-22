@@ -20,6 +20,7 @@ ENDPOINT = '/api/newsroom/drafts'
 MEDIA_ENDPOINT = '/api/newsroom/media'
 TOKEN_ENDPOINT = '/api/newsroom/token'
 UA = 'ArenaTurkaNewsroom/1.0 (+https://arenaturka.com/iletisim)'
+SECTIONS = ('oyun', 'teknoloji', 'otomobil', 'eglence', 'rehber')
 FIELDS = {'title', 'slug', 'content', 'excerpt', 'category_id', 'author_id', 'cover', 'tag_ids', 'new_tags', 'game_id'}
 RESPONSE_LIMIT = 4 * 1024 * 1024
 
@@ -139,7 +140,10 @@ def load_spec(room, spec):
     missing = [name for name in ('cover', 'category_id', 'author_id') if not draft.get(name)]
     if not (draft.get('tag_ids') or draft.get('new_tags')) and not spec.get('cms_id'):
         missing.append('tag_ids/new_tags')
-    if not draft.get('game_id') and not spec.get('cms_id'):
+    section = spec.get('section', 'oyun')
+    if section not in SECTIONS:
+        raise ValueError('Unsupported section: ' + str(section))
+    if section == 'oyun' and not draft.get('game_id') and not spec.get('cms_id'):
         missing.append('game_id (oyun yoksa once /admin/oyunlar?yeni=1 ile ekle)')
     if missing:
         raise ValueError('Zorunlu alanlar bos: ' + ', '.join(missing))

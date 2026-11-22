@@ -40,6 +40,7 @@ export function loadPublicArchive(r){
  if(tag){where+=" AND EXISTS(SELECT 1 FROM post_tags pt WHERE pt.post_id=p.id AND pt.tag_id=?)";args.push(r.tag.id);}
  else {
   if(r.category?.id){where+=' AND p.category_id=?';args.push(r.category.id);}
+  if(r.categoryIds){where+=r.categoryIds.length?' AND p.category_id IN ('+r.categoryIds.map(()=>'?').join(',')+')':' AND 0';args.push(...r.categoryIds);}
   if(r.q){where+=" AND p.search_text LIKE ? ESCAPE '\\'";args.push('%'+searchable(r.q).replace(/[\\%_]/g,'\\$&')+'%');}
  }
  const total=one('SELECT COUNT(*) n FROM posts p'+where,...args).n;if(r.page>1&&(r.page-1)*limit>=total)return null;

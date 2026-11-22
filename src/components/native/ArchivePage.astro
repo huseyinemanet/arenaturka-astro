@@ -22,8 +22,12 @@ const title=r.kind==='author'?r.author.display_name+' · Profili':r.kind==='tag-
 const sidebar=r.kind==='tag-directory'?loadListingSidebar():r.kind==='tag'?loadListingSidebar({tagId:r.tag.id}):r.kind==='author'?loadListingSidebar({authorId:r.author.id}):r.kind==='archive'&&(!!r.category||['/haberler','/incelemeler','/hileler'].includes(r.base||'')||r.base?.startsWith('/platform/'))?loadListingSidebar({excludeIds:posts.map(post=>post.id)}):undefined;
 const cover=r.kind==='archive'&&r.page===1&&!r.q&&r.category&&r.base===categoryPath(r.category)?r.category?.cover_url:null;
 const empty=!total?(r.kind==='author'?renderAuthorEmpty():renderEmptyState({icon:r.q?'search':'file',title:r.q?'Sonuç bulunamadı':'Henüz haber yok',description:r.q?'Aramanı değiştirerek tekrar dene.':'Bu alandaki haberler yayımlandığında burada görünecek.',href:r.q?'/haberler':undefined,action:'Tüm haberleri gör'})):undefined;
+// Main menu sections share the home page's featured grid: the first five posts of the first page.
+const mainSection=r.kind==='archive'&&r.page===1&&!!r.base&&(['/haberler','/incelemeler','/hileler'].includes(r.base)||r.base.startsWith('/bolum/'));
+const featured=mainSection&&!empty&&posts.length>=5?posts.slice(0,5):[];
+const listPosts=featured.length?posts.slice(5):posts;
 ---
-<NativePage page="home" posts={posts} options={{sidebar,title,pagination:pagination(r,total,limit),...(empty!==undefined?{content:empty}:{})}}>
+<NativePage page="home" posts={listPosts} options={{sidebar,title,...(featured.length?{featured}:{}),pagination:pagination(r,total,limit),...(empty!==undefined?{content:empty}:{})}}>
  <Fragment slot="prefix">{cover&&r.kind==='archive'&&<figure class="archive-category-cover">
   <PublicImage attributes={{src:cover,alt:'',width:'960',height:'320'}} priority={true}/>
   {r.category?.description&&<figcaption>{r.category.description}</figcaption>}

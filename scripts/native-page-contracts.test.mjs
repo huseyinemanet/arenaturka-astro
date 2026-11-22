@@ -23,6 +23,8 @@ const posts=all(postSelect+' ORDER BY p.id');
 const normalize=(html,discovery=false)=>{
  html=enhanceControls(html);
  const visit=(n,searchShell=false)=>{
+  // The sub menu now follows the page section (covered by its own test); skip its items here.
+  if((n.children||[]).some(child=>/^(platform|sub)-/.test(child.attribs?.['data-nav']||'')))return null;
   if(n.name==='script'&&n.attribs?.src?.includes('/HeaderSearch.astro?astro&type=script'))return null;
   // The mobile disclosure is intentional; its unchanged search form is compared below.
   if((n.attribs?.class||'').split(' ').includes('header-search-shell'))return visit(n.children.find(child=>child.name==='form'),true);
@@ -192,4 +194,14 @@ test('Discovery sidebar makes the legacy talking payload invisible',async()=>{
  const withTalking=await renderer.render('src/components/native/NativePage.astro',{page:'detail',options:{...options,talking:posts.slice(1,4)}});
  const withoutTalking=await renderer.render('src/components/native/NativePage.astro',{page:'detail',options:{...options,talking:[]}});
  assert.deepEqual(normalize(withTalking,true),normalize(withoutTalking,true));
+});
+
+test('General pages show the mixed sub menu while game pages keep platforms',async()=>{
+ run("INSERT OR IGNORE INTO categories(name,slug,description) VALUES('Donanım','donanim',''),('Yapay Zeka','yapay-zeka','')");
+ const labels=html=>[...html.matchAll(/data-nav="(?:platform|sub)-[^"]*"[^>]*>[\s\S]*?<p[^>]*>([^<]*)<\/p>/g)].map(m=>m[1]);
+ const general=await renderer.render('src/components/native/NativePage.astro',{page:'home',options:{title:'Ana sayfa'}},{},{request:new Request('http://localhost/')});
+ assert.ok(labels(general).includes('Donanım')&&labels(general).includes('Yapay Zeka'),labels(general).join());
+ assert.ok(!labels(general).includes('PlayStation'));
+ const game=await renderer.render('src/components/native/NativePage.astro',{page:'home',options:{title:'Ana sayfa'}},{},{request:new Request('http://localhost/platform/pc')});
+ assert.ok(labels(game).includes('PlayStation'));
 });

@@ -5,12 +5,15 @@ import {db} from '../../lib/db.mjs';
 import GameDirectory from '../../components/native/GameDirectory.astro';
 import {publicGames} from '../../lib/games/profiles.mjs';
 import {pagination} from '../../lib/pagination.mjs';
+import {loadGamePosts} from '../../lib/public-page-data';
 import NativePage from '../../components/native/NativePage.astro';
 const games=publicGames(db);
 const limit=48;
 const requestedPage=Number(Astro.url.searchParams.get('sayfa'));
 const page=Math.min(Math.max(1,Math.ceil(games.length/limit)),Number.isSafeInteger(requestedPage)&&requestedPage>0?requestedPage:1);
 const visible=games.slice((page-1)*limit,page*limit);
+const gamePosts=page===1?loadGamePosts(5):[];
+const featured=gamePosts.length>=5?gamePosts:[];
 const pages=pagination({page},games.length,limit,n=>n===1?'/oyunlar':'/oyunlar?sayfa='+n,'Oyun listesi sayfaları');
 ---
-<Site pollSidebar title="Oyunlar · ArenaTurka" ><NativePage page="home" options={{title:'Oyunlar',sidebar:loadListingSidebar(),pagination:pages}}><GameDirectory slot="rows" games={visible}/></NativePage></Site>
+<Site pollSidebar title="Oyunlar · ArenaTurka" ><NativePage page="home" options={{title:'Oyunlar',...(featured.length?{featured}:{}),sidebar:loadListingSidebar(),pagination:pages}}><GameDirectory slot="rows" games={visible}/></NativePage></Site>

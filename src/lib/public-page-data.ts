@@ -2,6 +2,7 @@ import {siteSetting} from './site-settings.mjs';
 import type {PostWithAuthor,PostCard} from './db-types';
 import type {CommentEntry,PublicRoute} from './render-models';
 import {one,all,postSelect,cardSelect} from './db.mjs';
+import {SECTIONS,sectionCategoryIds,sectionPath} from './sections.mjs';
 
 export function loadHomePosts(){
  return all<PostCard>(cardSelect+" WHERE p.status='published' ORDER BY p.created_at DESC,p.id DESC LIMIT 15");
@@ -55,4 +56,20 @@ export function publicRouteVisible(route:PublicRoute,preview:boolean){
   return !!post&&(preview||post.status==='published')&&!(route.page>1&&(route.page-1)*30>=post.comments);
  }
  return true;
+}
+
+// Latest posts per site section for the home page blocks; sections without posts are skipped.
+export function loadHomeSections(perSection=4){
+ const categories=all<{id:number;name:string}>('SELECT id,name FROM categories');
+ return Object.entries(SECTIONS as Record<string,{short:string;categories:string[]}>).flatMap(([key,section])=>{
+  const ids=sectionCategoryIds(key,categories);
+  if(!ids.length)return [];
+  const posts=all<PostCard>(cardSelect+" WHERE p.status='published' AND p.category_id IN ("+ids.map(()=>'?').join(',')+") ORDER BY p.created_at DESC,p.id DESC LIMIT ?",...ids,perSection);
+  return posts.length?[{key,title:section.short,href:sectionPath(key),posts}]:[];
+ });
+}
+
+// Latest published posts attached to a game, for the Oyunlar page featured grid.
+export function loadGamePosts(limit=5){
+ return all<PostCard>(cardSelect+" WHERE p.status='published' AND p.id IN (SELECT post_id FROM post_games) ORDER BY p.created_at DESC,p.id DESC LIMIT ?",limit);
 }

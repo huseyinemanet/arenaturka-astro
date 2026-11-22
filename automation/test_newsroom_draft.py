@@ -139,6 +139,13 @@ class SaveDraftTests(unittest.TestCase):
                 self.save({**self.spec, 'draft': draft})
         self.assertEqual(self.cms.calls, [])
 
+    def test_game_not_required_outside_game_section(self):
+        draft = {k: v for k, v in self.spec['draft'].items() if k != 'game_id'}
+        result = self.save({**self.spec, 'section': 'teknoloji', 'draft': draft})
+        self.assertTrue(result['ok'])
+        with self.assertRaises(ValueError):
+            self.save({**self.spec, 'section': 'bilinmeyen', 'draft': draft})
+
     def test_failed_reread_verification_leaves_uncertain_write(self):
         self.cms.reread_status = 'published'
         result = self.save()

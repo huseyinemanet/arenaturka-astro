@@ -1,3 +1,4 @@
+import {SECTIONS,sectionPath,sectionCategoryIds} from './sections.mjs';
 import {categoryOrderClause} from './category-order.mjs';
 import {pageBySlug} from './pages.mjs';
 import {all,one} from './db.mjs';
@@ -21,7 +22,7 @@ export function resolvePublicRoute(path){
   if(parts.length===3&&['arama','harf'].includes(parts[1])){const q=parts[1]==='arama'?parts[2].replace(/-/g,' '):'',letter=parts[1]==='harf'?parts[2]:'';return {kind:'tag-directory',q,letter,page,base:tagDirectoryPath(q,letter)};}
   if(parts.length===2){const tag=one('SELECT * FROM tags WHERE normalized=?',parts[1]);return tag?{kind:'tag',tag,page,base:tagPath(tag)}:null;}return null;
  }
- let category=null,q='',title='',base='',kind='archive';
+ let category=null,categoryIds=null,q='',title='',base='',kind='archive';
  if(parts.length===1&&['haberler','hileler','incelemeler'].includes(parts[0])){
   title={haberler:'Haberler',hileler:'Oyun Hileleri',incelemeler:'İncelemeler'}[parts[0]];
   if(parts[0]==='hileler'){
@@ -31,10 +32,11 @@ export function resolvePublicRoute(path){
   base='/'+parts[0];
  }
  else if(parts[0]==='platform'&&parts.length===2){const platforms={pc:'PC',playstation:'PlayStation',xbox:'Xbox',nintendo:'Nintendo',mobil:'Mobil'};if(!platforms[parts[1]])return null;q=platforms[parts[1]];title=q+' Haberleri';base='/platform/'+parts[1];}
+ else if(parts[0]==='bolum'&&parts.length===2){if(!SECTIONS[parts[1]])return null;title=SECTIONS[parts[1]].title;base=sectionPath(parts[1]);categoryIds=sectionCategoryIds(parts[1],categories);}
  else if(parts[0]==='arama'&&parts.length===2){q=parts[1].replace(/-/g,' ').slice(0,150);title='Arama: '+q;base=searchPath(q);}
  else if(parts[0]==='kategori'&&[2,4].includes(parts.length)){category=categories.find(c=>categoryPath(c)==='/kategori/'+parts[1]);if(!category)return null;if(parts.length===4){if(parts[2]!=='arama')return null;q=parts[3].replace(/-/g,' ').slice(0,150);}title=category.name+(q?' · '+q:'');base=archivePath(q,category);}
  else return null;
- return {kind,q,category,title,base,page,categories};
+ return {kind,q,category,categoryIds,title,base,page,categories};
 }
 export {loadPublicArchive} from './public-archive-data.mjs';
 import {loadPublicArchive} from './public-archive-data.mjs';

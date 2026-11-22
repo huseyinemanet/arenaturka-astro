@@ -60,7 +60,7 @@ export type PublicArchiveModel = {
 };
 
 /** Native server composition. Rich HTML remains separate from raw text values. */
-export type NativeChromeData={latest:Pick<PostWithAuthor,'slug'|'title'>[];pages:{slug:string;title:string}[];values:Record<string,string>};
+export type NativeChromeData={latest:Pick<PostWithAuthor,'slug'|'title'>[];pages:{slug:string;title:string}[];values:Record<string,string>;submenu?:{key:string;label:string;href:string;cls:string}[]};
 export type NativeFrameProps={sidebar?:import('./article-sidebar').ArticleSidebar;values:Record<string,string>;chrome:NativeChromeData;next?:PostTemplateSource;featured?:PostTemplateSource[];related?:(PostTemplateSource & {recommendation_reason?:string})[];talking?:(PostTemplateSource & {recent_comments:number})[];games?:Record<string,string>[];cheats?:PostTemplateSource[];management?:boolean;priorityPost?:PostTemplateSource};
 export type NativeCardKind='row'|'feature0'|'feature1'|'feature2'|'feature3'|'feature4'|'cheat'|'related0'|'related1'|'related2';
 export type NativeCardProps={post:PostTemplateSource;kind?:NativeCardKind;heading?:'h2'|'h3';priority?:boolean};
