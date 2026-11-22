@@ -12,17 +12,22 @@ const NEXT_PRICE='game_price_next_at';
 const parse=value=>{try{const x=JSON.parse(value||'{}');return x&&typeof x==='object'?x:{};}catch{return {};}};
 export const readRecord=(db,key)=>parse(db.prepare('SELECT value FROM settings WHERE key=?').get(key)?.value);
 export const writeRecord=(db,key,value)=>db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key,JSON.stringify(value));
-const games=db=>db.prepare('SELECT id,name,metadata FROM games ORDER BY id').all().map(row=>({...row,meta:parse(row.metadata)}));
+// The worker polls these scans on every tick, so SQLite extracts only the needed JSON fields and all
+// per-game records come from one prefix query instead of parsing every game's full metadata in JavaScript.
+const records=(db,prefix)=>new Map(db.prepare('SELECT key,value FROM settings WHERE key LIKE ?').all(prefix+'%').map(row=>[row.key,row.value]));
+const list=value=>{try{const x=JSON.parse(value||'[]');return Array.isArray(x)?x:[];}catch{return [];}};
+const recordOf=(map,key)=>parse(map.get(key));
 
 // ---- Turkish translation -------------------------------------------------
 // Off unless an administrator sets settings.game_translation_enabled='1'; the OpenAI key and the game AI
 // switch alone never start paid translation or show stored translations.
 export const translationEnabled=db=>db.prepare("SELECT value FROM settings WHERE key='game_translation_enabled'").get()?.value==='1';
 export function nextTranslation(db,now=Date.now()){
- for(const row of games(db)){
-  const game={name:row.name,summary:row.meta.summary,storyline:row.meta.storyline};
+ const stored=records(db,'game_tr:');
+ for(const row of db.prepare("SELECT id,name,json_extract(metadata,'$.summary') summary,json_extract(metadata,'$.storyline') storyline FROM games WHERE json_valid(metadata) ORDER BY id").all()){
+  const game={name:row.name,summary:row.summary,storyline:row.storyline};
   if(!game.summary&&!game.storyline)continue;
-  const hash=translationHash(game),rec=readRecord(db,trKey(row.id));
+  const hash=translationHash(game),rec=recordOf(stored,trKey(row.id));
   if(rec.hash===hash&&rec.done)continue;
   if(Number(rec.retryAt)>now)continue;
   return {id:row.id,game,hash};
@@ -68,9 +73,10 @@ export function steamAppId(meta){for(const url of meta?.websites||[]){const m=ST
 export function nextPrice(db,now=Date.now()){
  if(Number(readRecord(db,NEXT_PRICE).at||0)>now)return null;
  let best=null;
- for(const row of games(db)){
-  const appId=steamAppId(row.meta);if(!appId)continue;
-  const rec=readRecord(db,priceKey(row.id));
+ const stored=records(db,'game_price:');
+ for(const row of db.prepare("SELECT id,json_extract(metadata,'$.websites') websites FROM games WHERE metadata LIKE '%store.steampowered.com/app/%' AND json_valid(metadata) ORDER BY id").all()){
+  const appId=steamAppId({websites:list(row.websites)});if(!appId)continue;
+  const rec=recordOf(stored,priceKey(row.id));
   if(Number(rec.retryAt)>now||(rec.at&&rec.at>now-DAY&&rec.appId===appId))continue;
   if(!best||Number(rec.at||0)<best.age)best={id:row.id,appId,age:Number(rec.at||0)};
  }

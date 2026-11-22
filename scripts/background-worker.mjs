@@ -3,11 +3,11 @@ import {indexNowTick} from '../src/lib/indexnow.mjs';
 import {jobs} from '../src/lib/background-jobs.mjs';
 import {processWorkerTick} from '../src/lib/job-worker.mjs';
 import {setTimeout as pause} from 'node:timers/promises';
-const owner=jobs.newOwner();let stopping=false;
+const owner=jobs.newOwner();let stopping=false,nextSchedule=0;
 jobs.db.exec('PRAGMA busy_timeout=100');
 for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>{stopping=true;});
 while(!stopping){
- try{jobs.heartbeat();scheduleGames(jobs);const worked=await processWorkerTick(owner);await indexNowTick(jobs.db);await pause(worked?25:500);}
+ try{jobs.heartbeat();if(Date.now()>=nextSchedule){scheduleGames(jobs);nextSchedule=Date.now()+2000;}const worked=await processWorkerTick(owner);await indexNowTick(jobs.db);await pause(worked?25:500);}
  catch{console.error('Background worker temporarily unavailable');await pause(1000);}
 }
 jobs.release(owner);jobs.db.close();
