@@ -1216,8 +1216,8 @@ def stop_isolated_container(name):
 def isolated_media_gate(image, data, previous=False):
     """Media metadata gate on its own container and upgraded database copy.
 
-    The media worker rescans the whole library, so this gate is slow but shares
-    no state with the other isolated checks; release.py runs it concurrently.
+    The media worker rescans the whole library. Run it without another
+    isolated runtime competing for CPU and database I/O.
     """
     name = 'arenaturka-release-media-' + secrets.token_hex(5)
     token, csrf, _ = isolated_session(data, name)
@@ -1235,9 +1235,8 @@ def isolated_media_gate(image, data, previous=False):
         stop_isolated_container(name)
 
 
-def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=False, quiet=None):
-    """skip_media: the media gate runs separately (isolated_media_gate).
-    quiet: called before the timing-sensitive gates; they must not share CPU with it."""
+def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=False):
+    """skip_media: the media gate runs separately (isolated_media_gate)."""
     name = 'arenaturka-release-check-' + secrets.token_hex(5)
     token, csrf, admin_id = isolated_session(data, name)
     try:
@@ -1315,9 +1314,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=Fal
             if not skip_media:
                 verify_media_conflicts(base, data, cookie, csrf)
             verify_member_conflicts(base, data, cookie, csrf)
-            # Timing-sensitive gates run last and alone (own temp directories, no shared state).
-            if quiet:
-                quiet()
+            # Timing-sensitive gates run after the separate media and unit tests.
             command('docker','exec','-w','/app',name,'node','--test','scripts/password-capacity.test.mjs',stream=True)
             command('docker','exec','-w','/app',name,'node','--test','scripts/database-admission.test.mjs',stream=True)
             command('docker','exec',name,'node','scripts/check-password-process.mjs',stream=True)
@@ -1347,9 +1344,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=Fal
         stop_isolated_container(name)
 
 
-def isolated_verify(image, previous, root, quiet_extra=None):
-    """quiet_extra: another concurrent job (the release unit tests) to finish before the
-    timing-sensitive gates, alongside the media chain."""
+def isolated_verify(image, previous, root, wait_for_unit_tests=None):
     with tempfile.TemporaryDirectory(prefix='arena-release-', dir='/dev/shm') as temporary:
         data = Path(temporary)
         with closing(sqlite3.connect('file:' + str(root / 'data/arena.sqlite') + '?mode=ro', uri=True)) as source, \
@@ -1368,10 +1363,12 @@ def isolated_verify(image, previous, root, quiet_extra=None):
         os.chown(data / 'arena.sqlite', 1000, 1000)
         summary = verify_upgrade(image, data)
         lap('schema-upgrade-verification')
-        # The media gate (full-library worker scans) gets its own copy of the same upgraded
-        # database and runs candidate then previous image there, concurrently with the rest.
-        with tempfile.TemporaryDirectory(prefix='arena-release-media-', dir='/dev/shm') as media_temporary, \
-                ThreadPoolExecutor(max_workers=1) as media_pool:
+        if wait_for_unit_tests:
+            wait_for_unit_tests()
+            lap('python-release-unit-tests')
+        # Avoid overlapping isolated runtimes during full-library media scans.
+        # Preserve the separate upgraded copy for the candidate and previous media checks.
+        with tempfile.TemporaryDirectory(prefix='arena-release-media-', dir='/dev/shm') as media_temporary:
             media_data = Path(media_temporary)
             with closing(sqlite3.connect(data / 'arena.sqlite')) as source, \
                     closing(sqlite3.connect(media_data / 'arena.sqlite')) as copy:
@@ -1380,23 +1377,14 @@ def isolated_verify(image, previous, root, quiet_extra=None):
             os.chown(media_data, 1000, 1000)
             os.chown(media_data / 'arena.sqlite', 1000, 1000)
 
-            def media_chain():
-                isolated_media_gate(image, media_data)
-                isolated_media_gate(previous, media_data, previous=True)
-
-            media_future = media_pool.submit(media_chain)
-            def quiet():
-                if quiet_extra:
-                    quiet_extra()
-                media_future.result()
-
-            fixtures = isolated_runtime(image, data, skip_media=True, quiet=quiet)
+            isolated_media_gate(image, media_data)
+            isolated_media_gate(previous, media_data, previous=True)
+            lap('media-gate-chain')
+            fixtures = isolated_runtime(image, data, skip_media=True)
             lap('candidate-isolated-runtime-gates (media gate excluded)')
             # Same upgraded database, same auth/write/worker checks, immutable old ID.
             isolated_runtime(previous, data, core_tests=False, fixtures=fixtures, skip_media=True)
             lap('previous-image-runtime-gates (media gate excluded)')
-            media_future.result()
-            lap('media-gate-chain (waited after the rest)')
             for checked in (data, media_data):
                 command('docker', 'run', '--rm', '-v', str(checked) + ':/data', image,
                         'node', 'scripts/migrate.mjs', '--check')
@@ -1563,9 +1551,7 @@ def deploy(root, secret):
         # checks; start them together and require both results before the switch.
         npm_future = pool.submit(scan_npm_packages, image)
         os_future = pool.submit(scan_os_packages, image, stage / 'os-security-scan.json')
-        migration_summary = isolated_verify(image, previous, root, quiet_extra=unit_tests.result)
-        unit_tests.result()
-        lap('python-release-unit-tests (waited after isolated verification)')
+        migration_summary = isolated_verify(image, previous, root, wait_for_unit_tests=unit_tests.result)
         npm_scan = npm_future.result()
         os_scan = os_future.result()
         lap('security-scans (waited after isolated verification)')
