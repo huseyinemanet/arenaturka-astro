@@ -21,7 +21,7 @@ MEDIA_ENDPOINT = '/api/newsroom/media'
 TOKEN_ENDPOINT = '/api/newsroom/token'
 UA = 'ArenaTurkaNewsroom/1.0 (+https://arenaturka.com/iletisim)'
 SECTIONS = ('oyun', 'teknoloji', 'otomobil', 'eglence', 'rehber')
-FIELDS = {'title', 'slug', 'content', 'excerpt', 'category_id', 'author_id', 'cover', 'tag_ids', 'new_tags', 'game_id'}
+FIELDS = {'title', 'slug', 'content', 'excerpt', 'category_id', 'author_id', 'cover', 'tag_ids', 'new_tags', 'game_id', 'section'}
 RESPONSE_LIMIT = 4 * 1024 * 1024
 
 
@@ -148,6 +148,8 @@ def load_spec(room, spec):
     if missing:
         raise ValueError('Zorunlu alanlar bos: ' + ', '.join(missing))
     draft['status'] = wanted
+    if section != 'oyun':
+        draft['section'] = section
     return spec['event_key'], draft
 
 

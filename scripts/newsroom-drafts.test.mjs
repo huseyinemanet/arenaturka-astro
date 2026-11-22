@@ -77,6 +77,14 @@ test('cover, tags and related game are mandatory and the game is linked',async()
  assert.equal((await read({id:ok.body.id})).body.draft.game,1);
 });
 
+test('game is only required for the game section',async()=>{
+ const {game_id,...noGame}=base;
+ const bad=await save({...noGame,event_key:'sec-bad-'+Math.random(),section:'bilinmeyen'});assert.ok(bad.status>=400,JSON.stringify(bad.body));
+ const gameSection=await save({...noGame,event_key:'sec-game-'+Math.random(),section:'oyun'});assert.ok(gameSection.status>=400,JSON.stringify(gameSection.body));
+ const ok=await save({...noGame,event_key:'sec-ok-'+Math.random(),section:'otomobil'});assert.equal(ok.status,201,JSON.stringify(ok.body));
+ assert.equal(one('SELECT COUNT(*) n FROM post_games WHERE post_id=?',ok.body.id).n,0);
+});
+
 test('explicit published status publishes a draft once and replays safely',async()=>{
  const draft=await save({...base,event_key:'to-publish',slug:'yayin-test'});
  assert.equal(one('SELECT status FROM posts WHERE id=?',draft.body.id).status,'draft');

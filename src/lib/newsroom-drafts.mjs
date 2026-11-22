@@ -3,7 +3,8 @@ import {one,run} from './db.mjs';
 
 // Newsroom automation contract (draft by default; publication only when status is 'published' is sent explicitly). Event keys are stored hashed; the binding of a
 // key to its draft is written in the same content transaction as the draft.
-export const NEWSROOM_FIELDS=new Set(['csrf','event_key','id','version','status','title','slug','content','excerpt','category_id','author_id','cover','tag_ids','new_tags','game_id']);
+export const NEWSROOM_SECTIONS=['oyun','teknoloji','otomobil','eglence','rehber'];
+export const NEWSROOM_FIELDS=new Set(['csrf','event_key','id','version','status','title','slug','content','excerpt','category_id','author_id','cover','tag_ids','new_tags','game_id','section']);
 export const NEWSROOM_BODY_LIMIT=2*1024*1024;
 const sha256=value=>createHash('sha256').update(value).digest('hex');
 export const newsroomKeyHash=key=>sha256('newsroom-event\0'+key);
@@ -38,7 +39,9 @@ export function parseNewsroomDraft(body){
  const tagCount=(body.tag_ids?.length||0)+(body.new_tags?.length||0);
  if((!id||body.tag_ids!==undefined||body.new_tags!==undefined)&&tagCount<1)return fail('En az bir etiket zorunlu.','required_field');
  if(body.game_id!==undefined&&!positive(body.game_id))return fail('Geçersiz oyun kimliği.');
- if(!id&&body.game_id===undefined)return fail('İlgili oyun zorunlu; oyun yoksa önce katalogda oluşturun.','required_field');
+ if(body.section!==undefined&&!NEWSROOM_SECTIONS.includes(body.section))return fail('Geçersiz bölüm.');
+ // Only game news must be tied to a catalog game; other sections never are.
+ if(!id&&body.game_id===undefined&&(body.section===undefined||body.section==='oyun'))return fail('İlgili oyun zorunlu; oyun yoksa önce katalogda oluşturun.','required_field');
  const draft={id,game_id:body.game_id??null,status:body.status??'draft',title:body.title,slug:body.slug??'',content:body.content,excerpt:body.excerpt??'',category_id:body.category_id,author_id:body.author_id,cover:body.cover??'',
   tag_ids:body.tag_ids===undefined?null:[...new Set(body.tag_ids)].sort((a,b)=>a-b),new_tags:body.new_tags===undefined?null:body.new_tags.map(name=>name.trim())};
  // The captured version is excluded: a retry must resend the same version anyway.
