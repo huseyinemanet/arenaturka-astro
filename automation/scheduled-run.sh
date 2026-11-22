@@ -17,7 +17,7 @@ DRY=${ARENA_NEWSROOM_DRY_RUN:-}
 json() { "$PY" -I -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1], {}, {'d': d}))" "$1"; }
 
 # Lightweight defaults: few stories per run and a cheaper model. Override per machine.
-LIMITS=(--max-new "${ARENA_NEWSROOM_MAX_NEW:-3}" --max-backlog "${ARENA_NEWSROOM_MAX_BACKLOG:-1}")
+LIMITS=(--max-new "${ARENA_NEWSROOM_MAX_NEW:-5}" --max-backlog "${ARENA_NEWSROOM_MAX_BACKLOG:-1}")
 MODEL=${ARENA_NEWSROOM_MODEL:-sonnet}
 if [[ -n ${ARENA_NEWSROOM_MANUAL_REASON:-} ]]; then
   # Only for an explicit user-requested run outside the schedule (e.g. a test).
