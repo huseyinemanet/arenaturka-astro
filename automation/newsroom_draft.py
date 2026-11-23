@@ -190,6 +190,8 @@ def load_spec(room, spec):
         missing.append('game_id (oyun yoksa once /admin/oyunlar?yeni=1 ile ekle)')
     if missing:
         raise ValueError('Zorunlu alanlar bos: ' + ', '.join(missing))
+    if not spec.get('cms_id') and 'href="https://arenaturka.com/' not in str(draft.get('content') or ''):
+        raise ValueError('Haberde en az bir site ici baglanti olmali (ilgili haber, yoksa kategori ya da etiket sayfasi; HEADLESS.md Site ici linkleme).')
     draft['status'] = wanted
     if section != 'oyun':
         draft['section'] = section

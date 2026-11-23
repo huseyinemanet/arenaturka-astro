@@ -18,3 +18,6 @@ RESEARCH.md'deki bes olcut bolum disinda da gecerlidir. "Oyuncuya etkisi" teknol
 
 ## Tekrar kontrolu
 Teknoloji ve otomobil kaynaklari ayni basin bultenini yayimlar. Yazmadan once sitede ayni urun, model veya olay icin arama yap (CMS.md tekrar korumasi bolumlere de uygulanir). Ayni olay icin ikinci haber yalniz somut yeni bilgi varsa yazilir.
+
+## Kategori sayfasi adresleri (site ici baglanti icin)
+`https://arenaturka.com/kategori/` + slug: oyun-haberleri, donanim, yazilim-ve-isletim-sistemleri, mobil-teknoloji, yapay-zeka, siber-guvenlik, internet-kulturu, dizi-ve-film-haberleri, dizi-ve-film-onerileri, dizi-ve-film-incelemeleri, otomobil-haberleri, elektrikli-araclar. Etiket sayfasi: `https://arenaturka.com/konu-etiketleri/` + `tags` komutunun verdigi `normalized` (ornek: signal).

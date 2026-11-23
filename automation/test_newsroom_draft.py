@@ -68,12 +68,18 @@ class SaveDraftTests(unittest.TestCase):
         self.token = started['token']
         self.cms = FakeCms(self.room)
         body = Path(started['evidence_dir']) / 'body.html'
-        body.write_text('<p>Metin</p>')
+        body.write_text('<p>Metin <a href="https://arenaturka.com/kategori/donanim">Donanım</a></p>')
         self.spec = {'event_key': 'game:reveal', 'reason': 'Reviewed draft',
                      'draft': {'title': 'Taslak', 'content_file': str(body), 'category_id': 1, 'author_id': 1, 'tag_ids': [1], 'cover': '/media/aaaaaaaaaaaaaaaaaaaaaaaa.jpg', 'game_id': 1, 'status': 'draft'}}
 
     def save(self, spec=None):
         return save_draft(self.room, self.token, spec or self.spec, self.cms, now=self.now, search=lambda *a: {'items': []})
+
+    def test_new_story_without_internal_link_is_refused(self):
+        body = Path(self.spec['draft']['content_file'])
+        body.write_text('<p>Metin <a href="https://example.com/x">Dış</a></p>')
+        with self.assertRaisesRegex(ValueError, 'site ici baglanti'):
+            self.save()
 
     def event(self):
         return self.room.run('status')['events']['game:reveal']
@@ -84,7 +90,7 @@ class SaveDraftTests(unittest.TestCase):
         self.assertEqual(result['id'], 1)
         post = next(call for call in self.cms.calls if call[0] == 'post')
         self.assertEqual(post[1], 'save_intent')
-        self.assertEqual(post[2]['content'], '<p>Metin</p>')
+        self.assertEqual(post[2]['content'], '<p>Metin <a href="https://arenaturka.com/kategori/donanim">Donanım</a></p>')
         self.assertEqual(self.cms.calls[-1], ('get', 'game:reveal', 1))
         event = self.event()
         self.assertEqual((event['status'], event['cms_id'], event['cms_version']), ('draft', 1, 1))
@@ -383,7 +389,7 @@ class TokenCredentialTests(unittest.TestCase):
         from newsroom_commands import verify_preview
         client = Mock(); get = Mock(side_effect=AssertionError('no page fetch'))
         client.get.return_value = (200, {'draft': {'status': 'draft', 'title': 'T', 'cover': 'https://x/y.webp', 'preview': '/t?preview=1',
-                                                   'content': '<p>a</p><p>b</p><p>c</p>'}})
+                                                   'content': '<p>a</p><p>b</p><p>c <a href="https://arenaturka.com/kategori/donanim">d</a></p>'}})
         result = verify_preview(5, client, get, self.TOKEN)
         self.assertTrue(result['ok']); self.assertFalse(result['rendered'])
 
