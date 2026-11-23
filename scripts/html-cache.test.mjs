@@ -48,3 +48,16 @@ test('aborted followers detach; failed leaders release flights; deadline and bod
  const race=fixture();const stream=new ReadableStream({pull(c){c.enqueue(new TextEncoder().encode('old'));race.change();c.close();}},{highWaterMark:0});await race.cache.serve(request(),async()=>new Response(stream,{headers:{'Content-Type':'text/html'}}),race.options);assert.equal(race.cache.snapshot().entries,0);
  let clock=1000;const inv={begin:()=>({epoch:'fixed',generation:1}),current:()=>true};const cache=createHtmlCache({config:htmlCacheConfig({ARENA_HTML_CACHE:'1'}),invalidation:inv,eligible:()=>true,resolve:()=>({expires:1001}),now:()=>clock});await cache.serve(request(),async()=>html(),{verified:()=>true});clock=1001;await cache.serve(request(),async()=>html(),{verified:()=>true});assert.equal(cache.snapshot().EXPIRED,1);assert.equal(cache.snapshot().entries,0);
 });
+test('stored bodies are compressed, served byte-identical and accounted by stored size',async()=>{
+ const body='<p>'+'Haber metni '.repeat(20000)+'</p>';
+ const f=fixture({maxBytes:1024*1024,maxEntryBytes:1024*1024});let renders=0;const render=async()=>{renders++;return html(body);};
+ await f.cache.serve(request(),render,f.options);
+ const snap=f.cache.snapshot();assert(snap.storedRawBytes>=body.length);assert(snap.storedBodyBytes<snap.storedRawBytes/5,'compressed');assert(snap.storedBytes<snap.storedRawBytes/5);
+ const hit=await f.cache.serve(request(),render,f.options);assert.equal(renders,1);assert.equal(await hit.text(),body);assert.equal(hit.headers.get('content-encoding'),null);
+ f.advance(60000);f.advance(60000);await f.cache.serve(request(),render,f.options);
+ assert.equal(f.cache.snapshot().storedRawBytes,body.length);
+});
+test('incompressible or tiny bodies are stored uncompressed and still match',async()=>{
+ const f=fixture();const render=async()=>html('x');
+ await f.cache.serve(request(),render,f.options);assert.equal(await (await f.cache.serve(request(),render,f.options)).text(),'x');assert.equal(f.cache.snapshot().storedBodyBytes,1);
+});

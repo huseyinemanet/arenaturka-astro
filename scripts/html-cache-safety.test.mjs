@@ -31,3 +31,10 @@ test('response gate rejects cookies, redirects, errors, private headers and unve
  const asset=new Response('asset',{headers:{'Content-Type':'text/javascript','Cache-Control':'public, max-age=14400'}});
  assert.equal(enforceHtmlPrivacy(request('/tema/comments.js?v=1'),asset).headers.get('cache-control'),'public, max-age=14400');
 });
+test('inert analytics cookies do not block lookup but any other cookie still does',()=>{
+ for(const cookie of ['_ga=GA1.1.1.1','_ga=GA1.1.1.1; _ga_AB12CD=GS1.1.x; _gid=g','cf_clearance=x; __cf_bm=y','_gcl_au=1.1; _gat_gtag_UA_1=1']){
+  assert.equal(htmlRequestPolicy(request('/',{headers:{Cookie:cookie}})).candidate,true,cookie);
+ }
+ for(const cookie of ['_ga=1; arena_member=x','_ga=1; unknown=v','arena_admin=x; _ga=1','_ga','_gax=1','_ga_=1',';','_ga=1;arena_poll_visitor=v','__Host-arena_member=x'])
+  assert.equal(htmlRequestPolicy(request('/',{headers:{Cookie:cookie}})).candidate,false,cookie);
+});

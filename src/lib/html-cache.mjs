@@ -1,4 +1,7 @@
 import {performance} from 'node:perf_hooks';
+import {promisify} from 'node:util';
+import {gzip,gunzip} from 'node:zlib';
+const gzipAsync=promisify(gzip),gunzipAsync=promisify(gunzip);
 import {htmlRequestPolicy,htmlResponsePolicy} from './html-cache-safety.mjs';
 export function htmlCacheConfig(env=process.env){
  const number=(key,fallback,max)=>{if(env[key]===undefined)return fallback;const value=Number(env[key]);if(!Number.isSafeInteger(value)||value<1||value>max)throw new Error('Invalid HTML cache limit: '+key);return value;};
@@ -6,12 +9,13 @@ export function htmlCacheConfig(env=process.env){
 }
 // No key/URL/identity is exposed by snapshot. Payloads and queues are bounded.
 export function createHtmlCache({config,invalidation,eligible,resolve,now=Date.now}){
- const entries=new Map(),flights=new Map();let bytes=0,bodyBytes=0,waiters=0,lastGeneration='';
+ const entries=new Map(),flights=new Map();let bytes=0,bodyBytes=0,rawBytes=0,waiters=0,lastGeneration='';
  const counts={HIT:0,MISS:0,BYPASS:0,EXPIRED:0,EVICTED:0,generationMismatch:0,waitCount:0,waitMs:0,waitMaxMs:0,waitTimeout:0,saturated:0,oversized:0,readError:0};
- const remove=(key,reason)=>{const entry=entries.get(key);if(!entry)return;bytes-=entry.bytes;bodyBytes-=entry.body.length;entries.delete(key);if(reason)counts[reason]++;};
+ const remove=(key,reason)=>{const entry=entries.get(key);if(!entry)return;bytes-=entry.bytes;bodyBytes-=entry.body.length;rawBytes-=entry.rawLength;entries.delete(key);if(reason)counts[reason]++;};
  const clear=()=>{for(const key of entries.keys())remove(key);};
  const fresh=token=>{try{if(invalidation.current(token))return true;counts.generationMismatch++;clear();return false;}catch{counts.readError++;clear();return false;}};
- const response=entry=>new Response(entry.body,{status:200,headers:JSON.parse(entry.headers.toString('utf8'))});
+ // Entries may be stored gzip-compressed; inflate off the event loop for a HIT.
+ const response=async entry=>new Response(entry.gz?await gunzipAsync(entry.body):entry.body,{status:200,headers:JSON.parse(entry.headers.toString('utf8'))});
  const get=(key,token)=>{const entry=entries.get(key);if(!entry)return null;if(now()>=entry.expires){remove(key,'EXPIRED');return null;}if(!fresh(token))return null;entries.delete(key);entries.set(key,entry);return entry;};
  const bypass=render=>{counts.BYPASS++;return render(false);};
  async function wait(flight,signal){
@@ -22,7 +26,7 @@ export function createHtmlCache({config,invalidation,eligible,resolve,now=Date.n
   finally{flight.listeners.delete(complete);clearTimeout(timer);signal?.removeEventListener('abort',abort);waiters--;const ms=performance.now()-started;counts.waitMs+=ms;counts.waitMaxMs=Math.max(counts.waitMaxMs,ms);}
  }
  return {
-  snapshot:()=>({...counts,entries:entries.size,storedBytes:bytes,storedBodyBytes:bodyBytes,flights:flights.size,waiters,limits:{...config}}),
+  snapshot:()=>({...counts,entries:entries.size,storedBytes:bytes,storedBodyBytes:bodyBytes,storedRawBytes:rawBytes,flights:flights.size,waiters,limits:{...config}}),
   async serve(request,render,{verified=()=>false,setCookie=()=>false,resolved=()=>{}}={}){
    if(!config.enabled||request.method!=='GET'||!htmlRequestPolicy(request).candidate||!eligible(request))return bypass(render);
    // This fence precedes route resolution and all content reads.
@@ -30,10 +34,10 @@ export function createHtmlCache({config,invalidation,eligible,resolve,now=Date.n
    const generation=token.epoch+':'+token.generation;
    if(lastGeneration&&lastGeneration!==generation){counts.generationMismatch++;clear();}lastGeneration=generation;
    const route=resolve(request);if(!route||!fresh(token))return bypass(render);resolved(route);
-   const key=generation+':'+request.url,hit=get(key,token);if(hit){counts.HIT++;return response(hit);}
+   const key=generation+':'+request.url,hit=get(key,token);if(hit){counts.HIT++;return await response(hit);}
    if(flights.has(key)){
     const completed=await wait(flights.get(key),request.signal);
-    if(completed){const shared=get(key,token);if(shared){counts.HIT++;return response(shared);}}
+    if(completed){const shared=get(key,token);if(shared){counts.HIT++;return await response(shared);}}
     return bypass(render); // Never share a private, failed, oversized or stale leader response.
    }
    if(flights.size>=config.maxFlights){counts.saturated++;return bypass(render);}
@@ -53,15 +57,15 @@ export function createHtmlCache({config,invalidation,eligible,resolve,now=Date.n
       return new Response(stream,{status:result.status,headers:result.headers});
      }
     }
-    const body=Buffer.concat(chunks,length),headers=Buffer.from(JSON.stringify([...result.headers].filter(([name])=>!['x-request-id','server-timing','date','content-length','connection','transfer-encoding'].includes(name))));
+    const raw=Buffer.concat(chunks,length),packed=await gzipAsync(raw,{level:6}),gz=packed.length<raw.length,body=gz?packed:raw,headers=Buffer.from(JSON.stringify([...result.headers].filter(([name])=>!['x-request-id','server-timing','date','content-length','connection','transfer-encoding'].includes(name))));
     const size=body.length+headers.length+key.length*2;
     const expires=Math.min(start+config.ttlMs,route.expires??Infinity);
     if(size<=config.maxBytes&&now()<expires&&now()-start<config.waitMs&&!request.signal.aborted&&verified()&&!setCookie()&&fresh(token)){
      for(const [old,item]of entries)if(now()>=item.expires)remove(old,'EXPIRED');
      while(entries.size>=config.maxEntries||bytes+size>config.maxBytes)remove(entries.keys().next().value,'EVICTED');
-     entries.set(key,{body,headers,bytes:size,expires});bytes+=size;bodyBytes+=body.length;stored=true;
+     entries.set(key,{body,gz,rawLength:raw.length,headers,bytes:size,expires});bytes+=size;bodyBytes+=body.length;rawBytes+=raw.length;stored=true;
     }
-    return new Response(body,{status:result.status,headers:result.headers});
+    return new Response(raw,{status:result.status,headers:result.headers});
    }finally{flights.delete(key);for(const complete of flight.listeners)complete(stored);flight.listeners.clear();}
   },
  };

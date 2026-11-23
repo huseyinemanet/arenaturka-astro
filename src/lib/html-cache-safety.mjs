@@ -1,5 +1,10 @@
 // Eligibility only. No cache, provider, public cache headers or storage here.
 const privatePath=path=>/^\/(?:admin|api|auth|giris|kayit|hesabim|parolami-unuttum|parola-sifirla|eposta-dogrula|iletisim|is-birligi|yorum-gonder|yorum-bildir|tema-servis)(?:\/|$)/.test(path);
+// Third-party analytics/CDN cookies never change server HTML. Only names are
+// inspected, never values. Any other name, an empty header or a malformed pair
+// still bypasses, so every arena_* cookie stays personal by default.
+const inertCookie=name=>/^(?:_ga|_ga_[A-Z0-9]+|_gid|_gat(?:_[A-Za-z0-9_-]+)?|_gcl_(?:au|aw|dc)|cf_clearance|__cf_bm)$/.test(name);
+const inertCookieHeader=value=>{const pairs=value.split(';').map(part=>part.trim()).filter(Boolean);return pairs.length>0&&pairs.every(pair=>pair.includes('=')&&inertCookie(pair.slice(0,pair.indexOf('='))));};
 const candidatePath=path=>path==='/'||/^\/(?:haberler|hileler|incelemeler)(?:\/sayfa\/[1-9]\d*)?$/.test(path)||/^\/(?:kategori|platform)\/[^/]+(?:\/sayfa\/[1-9]\d*)?$/.test(path)||/^\/[^/.]+(?:\/yorumlar\/sayfa\/[1-9]\d*)?$/.test(path);
 export function htmlRequestPolicy(request){
  const url=new URL(request.url);
@@ -9,8 +14,8 @@ export function htmlRequestPolicy(request){
  if(request.headers.has('range'))return {candidate:false,reason:'range'};
  if(privatePath(url.pathname))return {candidate:false,reason:'private-path'};
  if(request.headers.has('authorization'))return {candidate:false,reason:'authorization'};
- // Unknown, empty, expired and invalid cookies also bypass. Never inspect values.
- if(request.headers.has('cookie'))return {candidate:false,reason:'cookie'};
+ // Unknown, empty, expired and invalid cookies also bypass. Only allowlisted inert analytics names are ignored.
+ if(request.headers.has('cookie')&&!inertCookieHeader(request.headers.get('cookie')))return {candidate:false,reason:'cookie'};
  if(url.search||url.href.includes('?'))return {candidate:false,reason:'query'};
  if(!candidatePath(url.pathname))return {candidate:false,reason:'route'};
  return {candidate:true,reason:'candidate'};
