@@ -5,6 +5,9 @@ import {createHtmlInvalidation} from './html-invalidation.mjs';
 import {createHtmlCache,htmlCacheConfig} from './html-cache.mjs';
 import {setPerformanceCacheSnapshot} from './request-performance.mjs';
 const config=htmlCacheConfig();
+const readSwitch=db.prepare("SELECT value FROM settings WHERE key='html_cache_enabled'");
+// Default is off. The administrator setting is read per request, so no release is needed to change it.
+const switchOn=()=>readSwitch.get()?.value==='1';
 const origin=new URL(SEO.origin);
 export function pilotRequest(request){
  const url=new URL(request.url),route=articleRoute(url.pathname);
@@ -16,7 +19,7 @@ export function pilotRequest(request){
  if(['if-none-match','if-modified-since','if-match','if-unmodified-since','forwarded'].some(name=>request.headers.has(name)))return false;
  return true;
 }
-const pilot=config.enabled?createHtmlCache({config,invalidation:createHtmlInvalidation(db),eligible:pilotRequest,resolve(request){
+const pilot=config.enabled?createHtmlCache({config,invalidation:createHtmlInvalidation(db),eligible:pilotRequest,active:switchOn,resolve(request){
  const slug=new URL(request.url).pathname.slice(1);
  const post=db.prepare("SELECT id,created_at FROM posts WHERE slug=? AND status='published' AND NOT EXISTS(SELECT 1 FROM pages WHERE slug=?) AND NOT EXISTS(SELECT 1 FROM post_slug_history WHERE slug=?)").get(slug,slug,slug);
  if(!post)return null;
@@ -28,7 +31,8 @@ const pilot=config.enabled?createHtmlCache({config,invalidation:createHtmlInvali
  // minute as well as exact poll/comment boundaries; client clocks keep updating.
  return {hasPolls:poll.total>0,expires:Math.min(Math.floor(now/60000)*60000+60000,closes>now?closes:Infinity,poll?.ends_at?poll.ends_at*1000:Infinity)};
 }}):null;
-export const htmlCacheSnapshot=()=>pilot?.snapshot()||{enabled:false};
+export const htmlCacheSnapshot=()=>pilot?{...pilot.snapshot(),enabled:true,on:switchOn()}:{enabled:false,on:false,paused:false,entries:0,HIT:0,MISS:0};
+export const clearHtmlCache=()=>pilot?.clear();
 setPerformanceCacheSnapshot(htmlCacheSnapshot);
 export async function withHtmlCache(context,render){
  if(!pilot)return render(false);

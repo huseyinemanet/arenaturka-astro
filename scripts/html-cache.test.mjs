@@ -61,3 +61,32 @@ test('incompressible or tiny bodies are stored uncompressed and still match',asy
  const f=fixture();const render=async()=>html('x');
  await f.cache.serve(request(),render,f.options);assert.equal(await (await f.cache.serve(request(),render,f.options)).text(),'x');assert.equal(f.cache.snapshot().storedBodyBytes,1);
 });
+function switched({fail=false}={}){let on=true,time=1000,generation=1,broken=false;
+ const token=()=>{if(broken)throw new Error('read');return {epoch:'a'.repeat(32),generation};};
+ const cache=createHtmlCache({config:{...htmlCacheConfig({ARENA_HTML_CACHE:'1'})},invalidation:{begin:()=>token(),current:t=>{if(broken)throw new Error('read');return t.generation===generation;}},eligible:()=>true,resolve:()=>({expires:time+50000}),active:()=>{if(fail)throw new Error('switch read');return on;},now:()=>time});
+ const options={verified:()=>true,setCookie:()=>false};
+ return {cache,options,set:v=>{on=v;},advance:ms=>{time+=ms;},break:v=>{broken=v;}};}
+test('administrator switch: off serves nothing and empties memory at once, on resumes without restart',async()=>{
+ const f=switched();let renders=0;const render=async()=>{renders++;return html('Page '+renders);};
+ await f.cache.serve(request(),render,f.options);assert.equal(f.cache.snapshot().entries,1);
+ assert.equal(await (await f.cache.serve(request(),render,f.options)).text(),'Page 1');
+ f.set(false);const off=await f.cache.serve(request(),render,f.options);assert.equal(await off.text(),'Page 2');assert.equal(f.cache.snapshot().entries,0);
+ await f.cache.serve(request(),render,f.options);assert.equal(renders,3);assert.equal(f.cache.snapshot().entries,0);
+ f.set(true);await f.cache.serve(request(),render,f.options);assert.equal(f.cache.snapshot().entries,1);assert.equal(await (await f.cache.serve(request(),render,f.options)).text(),'Page 4');
+});
+test('an unreadable switch counts as off',async()=>{
+ const f=switched({fail:true});await f.cache.serve(request(),async()=>html(),f.options);assert.equal(f.cache.snapshot().entries,0);
+});
+test('repeated read errors pause the cache by itself, then it recovers after the cooldown',async()=>{
+ const f=switched();let renders=0;const render=async()=>{renders++;return html('x');};
+ await f.cache.serve(request(),render,f.options);assert.equal(f.cache.snapshot().entries,1);
+ f.break(true);for(let i=0;i<3;i++)await f.cache.serve(request(),render,f.options);
+ let snap=f.cache.snapshot();assert.equal(snap.paused,true);assert.equal(snap.tripped,1);assert.equal(snap.entries,0);
+ f.break(false);await f.cache.serve(request(),render,f.options);assert.equal(f.cache.snapshot().entries,0,'still paused');
+ f.advance(300000);await f.cache.serve(request(),render,f.options);assert.equal(f.cache.snapshot().entries,1);assert.equal(f.cache.snapshot().paused,false);
+});
+test('isolated read errors outside the window do not pause the cache',async()=>{
+ const f=switched();const render=async()=>html('x');
+ for(let i=0;i<3;i++){f.break(true);await f.cache.serve(request(),render,f.options);f.break(false);f.advance(61000);}
+ assert.equal(f.cache.snapshot().paused,false);await f.cache.serve(request(),render,f.options);assert.equal(f.cache.snapshot().entries,1);
+});

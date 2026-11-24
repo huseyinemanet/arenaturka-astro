@@ -1,4 +1,4 @@
-import {withHtmlCache} from './lib/html-cache-runtime.mjs';
+import {withHtmlCache,clearHtmlCache} from './lib/html-cache-runtime.mjs';
 import {enforceHtmlPrivacy} from './lib/html-cache-safety.mjs';
 import {withRequestPerformance,measureAsync} from './lib/request-performance.mjs';
 import {writingResponse} from './lib/writing-style.mjs';
@@ -25,7 +25,7 @@ let cacheGeneration='';
 const handleRequest:MiddlewareHandler=async(context,next)=>{
   const {request,url,cookies,locals}=context;
   const generation=String(one<{value:string}>("SELECT value FROM settings WHERE key='background_cache_generation'")?.value||'');
-  if(generation!==cacheGeneration){originalMedia.clear();await clearSoftwareVersionCache(DATA_DIR);cacheGeneration=generation;}
+  if(generation!==cacheGeneration){originalMedia.clear();clearHtmlCache();await clearSoftwareVersionCache(DATA_DIR);cacheGeneration=generation;}
   const googlePath=legacyGooglePath(url);
   if(['GET','HEAD'].includes(request.method)&&googlePath)return context.rewrite(googlePath);
   if(['GET','HEAD'].includes(request.method)&&!/^\/(?:api|admin|_theme|tema-servis|tema|media|avatar)(?:\/|$)/.test(url.pathname)){

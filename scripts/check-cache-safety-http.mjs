@@ -70,6 +70,9 @@ try{
  for(const path of ['/sitemap.xml','/rss.xml'])assert.equal((await get(path)).response.status,200);
  if(process.env.ARENA_TEST_HTML_CACHE==='1'){
   const metrics=async()=>JSON.parse((await get('/api/database-capacity',{Cookie:'arena_admin='+rawAdmin})).html).performance.htmlCache;
+  // The administrator switch defaults to off: the cache machinery is present but serves and stores nothing.
+  {const idle=await metrics();assert.equal(idle.on,false,'Switch defaults to off');await get('/fixture-34');await get('/fixture-34');const after=await metrics();assert.equal(after.HIT,idle.HIT,'Off switch never serves from memory');assert.equal(after.entries,0,'Off switch stores nothing');}
+  run("INSERT OR REPLACE INTO settings(key,value) VALUES('html_cache_enabled','1')");
   const cold=await get('/fixture-34');const before=await metrics();const hot=await get('/fixture-34');assert.equal(hot.html,cold.html,'HIT preserves the complete processed HTML');const warmed=await metrics();assert(warmed.HIT>before.HIT,'Pilot must actually HIT');assert(warmed.entries>0);assert(warmed.storedBytes<=8388608);
   const burstBefore=await metrics();const burst=await Promise.all(Array.from({length:10},()=>get('/fixture-33')));for(const item of burst){assert.equal(item.response.status,200);assert.equal(item.html,burst[0].html);}const burstAfter=await metrics();assert.equal(burstAfter.MISS-burstBefore.MISS,1);assert.equal(burstAfter.HIT-burstBefore.HIT,9);
   await get('/fixture-34'); // Rewarm after the burst, including one-entry eviction tests.

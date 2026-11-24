@@ -35,6 +35,9 @@ settingGroups.splice(1,0,{id:'maintenance',section:'genel',title:'Bakım modu',d
  {key:'maintenance_subject',label:'Görüntülenecek başlık',type:'text',default:'Bakım Modu',max:120,required:true},
  {key:'maintenance_message',label:'Görüntülenecek mesaj',type:'textarea',default:'Sevgili okurlar... Veritabanının eski bir yedeğini geri yüklemeye çalışıyoruz. Her şey yeniden hazır olduğunda site tekrar yayında olacak ve yeniden sizlerle birlikte olacağız!',max:1000,required:true}
 ]});
+settingGroups.splice(2,0,{id:'html-cache',section:'genel',title:'Sayfa önbelleği',description:'Açıkken sık okunan haber sayfalarının bir kopyası kısa süre bellekte tutulur ve ziyaretçilere hazır kopya verilir. Giriş yapmış üyeler, yönetim ve kişisel sayfalar hiçbir zaman kopyalanmaz. Kapatınca bellekteki kopyalar hemen silinir; yayın gerekmez.',fields:[
+ {key:'html_cache_enabled',label:'Sayfa önbelleği',type:'checkbox',default:'0',checkboxLabel:'Haber sayfalarını önbelleğe al',help:'İşaretli değilse her sayfa her seferinde yeniden hazırlanır. Bir sorun görürsen işareti kaldırıp kaydet; değişiklik hemen geçerli olur.'}
+]});
 settingGroups.splice(3,0,{id:'writing',section:'yazma',title:'Haber varsayılanları',description:'Yalnız yeni haberler için geçerlidir.',fields:[
  {key:'default_category_id',label:'Varsayılan haber kategorisi',type:'category',default:'0',help:'Yeni haberlerde seçili gelir; mevcut haberlerin kategorisi değişmez.'}
 ]});
