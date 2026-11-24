@@ -1,0 +1,15 @@
+---
+import RelatedCarousel from '../RelatedCarousel';
+import FeatureGrid from './FeatureGrid.astro';
+// Each slide is one complete five-card group, so the carousel moves a group at a time.
+// Controls are dots only. Without JavaScript the track scrolls horizontally and snaps.
+interface Props{groups:{key:string;title:string;posts:any[]}[];priorityPost?:any}
+const {groups,priorityPost}=Astro.props;
+---
+<div class="home-feature-carousel">
+ <RelatedCarousel client:visible columns={1} step={1} loop={false} duration={25} arrows={false} dots={true} label="Öne çıkan haber grupları" navLabel="Haber grupları" dotLabels={groups.map(group=>group.title)}>
+  <div class="home-feature-track" data-related-track>{groups.map((group,index)=><div class="home-feature-slide" role="group" aria-roledescription="slayt" aria-label={`${index+1} / ${groups.length}: ${group.title}`} data-slot="carousel-item">
+   <FeatureGrid posts={group.posts} priorityPost={index===0?priorityPost:undefined} label={index===0?'Öne çıkan haberler':group.title+' haberleri'}/>
+  </div>)}</div>
+ </RelatedCarousel>
+</div>

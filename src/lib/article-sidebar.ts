@@ -1,9 +1,10 @@
 import {all,cardSelect} from './db.mjs';
 import {tagPath} from './urls.mjs';
+import {normalize} from './games/detection.mjs';
 import type {PostWithAuthor,PostCard} from './db-types';
 
 export type ArticleSidebar={
- topic?:{name:string;url:string;count:number};
+ topic?:{name:string;url:string;count:number;cover?:{src:string;alt:string}};
  topics?:{heading:string;items:{name:string;url:string;count:number}[]};
  latestHeading?:string;
  heading:string;
@@ -12,6 +13,21 @@ export type ArticleSidebar={
 };
 const broadTags=new Set(['pc','playstation','xbox','nintendo','mobil','oyun','oyunlar','oyun-haberleri','teknoloji','haber','haberler','dizi','film']);
 const normalizedTitle=(value:string)=>value.normalize('NFKC').toLocaleLowerCase('tr').replace(/[^\p{L}\p{N}]+/gu,' ').trim();
+
+const igdbCover=(id:string)=>'https://images.igdb.com/igdb/image/upload/t_cover_big/'+id+'.jpg';
+/**
+ * A topic is a game when its name is a known alias of exactly one catalog game ("GTA 6" for
+ * "Grand Theft Auto VI"). An alias shared by several games never picks a cover.
+ */
+export function topicGameCover(topicName:string){
+ const alias=normalize(topicName.replace(/^#+/,''));
+ if(alias.length<2)return undefined;
+ const owners=all<{id:number;name:string;cover_id:string;cover:string|null}>(`SELECT g.id,g.name,g.cover_id,json_extract(profile.value,'$.cover') cover
+  FROM game_aliases a JOIN games g ON g.id=a.game_id LEFT JOIN settings profile ON profile.key='game_profile:'||g.id
+  WHERE a.normalized=? GROUP BY g.id`,alias);
+ const game=owners.length===1?owners[0]:undefined;
+ return game&&(game.cover||game.cover_id)?{src:game.cover||igdbCover(game.cover_id),alt:game.name+' kapak görseli'}:undefined;
+}
 
 /** Metadata-only ranking; derive metadata only for the eight displayed cards. */
 export function loadArticleSidebar(post:PostWithAuthor):ArticleSidebar{
@@ -44,7 +60,7 @@ export function loadArticleSidebar(post:PostWithAuthor):ArticleSidebar{
  const allTopic=usableTopic&&ranked.length>0&&ranked.every(p=>p.primary_match);
  const allShared=ranked.length>0&&ranked.every(p=>p.shared>0);
  const allCategory=ranked.length>0&&ranked.every(p=>p.category_match);
- return {topic:usableTopic?{name:usableTopic.name.replace(/^#+/,''),url:tagPath(usableTopic),count:usableTopic.count+Number(post.status==='published')}:undefined,
+ return {topic:usableTopic?{name:usableTopic.name.replace(/^#+/,''),url:tagPath(usableTopic),count:usableTopic.count+Number(post.status==='published'),cover:topicGameCover(usableTopic.name)}:undefined,
  heading:allTopic?`${usableTopic.name.replace(/^#+/,'')} gündemi`:allShared?'İlgili gelişmeler':allCategory?`${post.category} gündemi`:'Keşfetmeye devam et',related,latest};
 }
 

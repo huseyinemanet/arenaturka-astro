@@ -1,0 +1,13 @@
+---
+interface Props{items?:{key:string;label:string;href:string}[];values:Record<string,string>}
+const {items=[],values}=Astro.props;
+---
+{items.length>0&&<nav class="mobile-submenu" aria-label="Alt menü" style={`background-image:url(${values.asset_base}8dffb886cd35f49a.jpg)`}>
+ {items.map(item=><a class="mobile-submenu-item site-platform-item" data-nav={item.key} href={item.href}>{item.label}</a>)}
+</nav>}
+<style is:global>
+.mobile-submenu{display:flex;align-items:center;gap:2px;box-sizing:border-box;width:100%;height:44px;padding:0 12px;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scrollbar-width:none;background-color:#1d1d1d;background-repeat:repeat;background-size:340px auto}
+.mobile-submenu::-webkit-scrollbar{display:none}
+.mobile-submenu-item{flex:none;display:inline-flex;align-items:center;height:32px;padding:0 12px;border-radius:6px;font:500 14px/20px Inter,"Inter Placeholder",sans-serif;color:#d4d4d4;text-decoration:none;text-shadow:1px 1px 0 rgba(0,0,0,.5)}
+.mobile-submenu-item:hover,.mobile-submenu-item:focus-visible{color:#fff;background:rgba(255,255,255,.08)}
+</style>

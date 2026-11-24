@@ -4,10 +4,9 @@ import type {HomeRenderModel} from '../lib/render-models';
 import {siteSetting} from '../lib/site-settings.mjs';
 import Site from '../layouts/Site.astro';
 import SponsorCard from '../components/SponsorCard.astro';
-import {loadHomePosts} from '../lib/public-page-data';
-import HomeSections from '../components/native/HomeSections.astro';
+import {loadHomePosts,loadHomeFeatureGroups} from '../lib/public-page-data';
 import NativePage from '../components/native/NativePage.astro';
 const posts=loadHomePosts();
-const model:HomeRenderModel={featured:posts.slice(0,5),more:true,sidebar:loadListingSidebar({excludeIds:posts.map(p=>p.id)})};
+const model:HomeRenderModel={featured:posts.slice(0,5),featuredGroups:loadHomeFeatureGroups(posts),more:true,sidebar:loadListingSidebar({excludeIds:posts.map(p=>p.id)})};
 ---
-<Site capabilities={{commentForm:false,newsFeed:posts.length>5,video:false}} pollSidebar title={siteSetting('home_title')}><NativePage page="home" posts={posts.slice(5)} options={model}><HomeSections slot="sections"/><SponsorCard slot="prefix"/></NativePage></Site>
+<Site capabilities={{commentForm:false,newsFeed:posts.length>5,video:false}} pollSidebar title={siteSetting('home_title')}><NativePage page="home" posts={posts.slice(5)} options={model}><SponsorCard slot="prefix"/></NativePage></Site>

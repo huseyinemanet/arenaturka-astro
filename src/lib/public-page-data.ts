@@ -69,6 +69,17 @@ export function loadHomeSections(perSection=4){
  });
 }
 
+// Home carousel groups: exactly five posts each, so every slide fills the bento grid.
+// Latest news first, then games, then each site section. Groups with fewer than five posts are skipped.
+export function loadHomeFeatureGroups(latest:PostCard[]){
+ if(latest.length<5)return [];
+ const groups:{key:string;title:string;posts:PostCard[]}[]=[{key:'son',title:'Son Haberler',posts:latest.slice(0,5)}];
+ const games=loadGamePosts(5);
+ if(games.length===5)groups.push({key:'oyunlar',title:'Oyun',posts:games});
+ for(const section of loadHomeSections(5))if(section.posts.length===5)groups.push({key:section.key,title:section.title,posts:section.posts});
+ return groups;
+}
+
 // Latest published posts attached to a game, for the Oyunlar page featured grid.
 export function loadGamePosts(limit=5){
  return all<PostCard>(cardSelect+" WHERE p.status='published' AND p.id IN (SELECT post_id FROM post_games) ORDER BY p.created_at DESC,p.id DESC LIMIT ?",limit);

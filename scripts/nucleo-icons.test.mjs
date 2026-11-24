@@ -28,7 +28,7 @@ test('All responsive template UI icons use Nucleo and retain their original SVG 
    assert.deepEqual(shapes(svg.children),shapes(parseDocument(catalog[name]).children),name+' artwork was altered');
   }
  }
- assert.equal(count,99);
+ assert.equal(count,81);
 });
 
 test('Browser-generated loading and video icons also use original Nucleo assets',()=>{

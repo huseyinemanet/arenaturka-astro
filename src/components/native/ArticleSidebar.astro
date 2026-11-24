@@ -7,11 +7,14 @@ interface Props {sidebar:ArticleSidebar}
 const {sidebar}=Astro.props;
 ---
 <div class="article-context-sidebar">
- {sidebar.topic&&<a class="sidebar-topic" href={sidebar.topic.url}>
-  <span class="sidebar-eyebrow"><Fragment set:html={icon('tag',{size:14})}/>KONUYU KEŞFET</span>
-  <strong>{sidebar.topic.name}</strong>
-  <span class="sidebar-topic-count"><Fragment set:html={icon('news',{size:12})}/>{sidebar.topic.count} haber</span>
-  <span class="sidebar-topic-link">Tüm haberlere göz at <Fragment set:html={icon('chevron',{size:12})}/></span>
+ {sidebar.topic&&<a class={'sidebar-topic'+(sidebar.topic.cover?' has-cover':'')} href={sidebar.topic.url}>
+  {sidebar.topic.cover&&<img class="sidebar-topic-cover" src={sidebar.topic.cover.src} alt={sidebar.topic.cover.alt} width="56" height="75" loading="lazy" decoding="async"/>}
+  <span class="sidebar-topic-text">
+   <span class="sidebar-eyebrow">KONUYU KEŞFET</span>
+   <strong>{sidebar.topic.name}</strong>
+   <span class="sidebar-topic-count">{sidebar.topic.count} haber</span>
+  </span>
+  <span class="sidebar-topic-arrow" aria-hidden="true"><Fragment set:html={icon('chevron',{size:14})}/></span>
  </a>}
  {sidebar.topics&&sidebar.topics.items.length>0&&<section class="sidebar-topics" aria-labelledby="sidebar-topics-title">
   <header><span class="sidebar-eyebrow"><Fragment set:html={icon('tag',{size:14})}/> KEŞFET</span><h2 id="sidebar-topics-title">{sidebar.topics.heading}</h2></header>

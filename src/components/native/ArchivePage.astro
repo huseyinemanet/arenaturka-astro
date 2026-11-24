@@ -23,7 +23,8 @@ const sidebar=r.kind==='tag-directory'?loadListingSidebar():r.kind==='tag'?loadL
 const cover=r.kind==='archive'&&r.page===1&&!r.q&&r.category&&r.base===categoryPath(r.category)?r.category?.cover_url:null;
 const empty=!total?(r.kind==='author'?renderAuthorEmpty():renderEmptyState({icon:r.q?'search':'file',title:r.q?'Sonuç bulunamadı':'Henüz haber yok',description:r.q?'Aramanı değiştirerek tekrar dene.':'Bu alandaki haberler yayımlandığında burada görünecek.',href:r.q?'/haberler':undefined,action:'Tüm haberleri gör'})):undefined;
 // Main menu sections share the home page's featured grid: the first five posts of the first page.
-const mainSection=r.kind==='archive'&&r.page===1&&!!r.base&&(['/haberler','/incelemeler','/hileler'].includes(r.base)||r.base.startsWith('/bolum/'));
+// The news page itself is the archive, so it lists everything chronologically without a featured grid.
+const mainSection=r.kind==='archive'&&r.page===1&&!!r.base&&(['/incelemeler','/hileler'].includes(r.base)||r.base.startsWith('/bolum/'));
 const featured=mainSection&&!empty&&posts.length>=5?posts.slice(0,5):[];
 const listPosts=featured.length?posts.slice(5):posts;
 ---

@@ -10,5 +10,5 @@ const links=articleShareLinks(title,url);
  {links.map(link=><span class="article-share-item"><Control tag="a" class="icon-button article-share-button" data-ui-variant="outline" data-ui-size="icon" href={link.href} target={link.external?'_blank':undefined} rel="external nofollow noopener noreferrer" aria-label={link.label} aria-description={link.external?'Yeni sekmede açılır':undefined}>
  <Icon name={link.icon} size={link.icon==='mail'?16:18}/>
  </Control><span class="article-share-tooltip" aria-hidden="true">{link.label}</span></span>)}
-{editHref&&<Control tag="a" parentClass="article-share" class="button secondary article-share-edit" href={editHref} data-admin-edit-link><Icon name="edit" size={16}/>Haberi Düzenle</Control>}
+{editHref&&<span class="article-share-item article-share-edit-item"><Control tag="a" class="icon-button article-share-button article-share-edit" data-ui-variant="outline" data-ui-size="icon" href={editHref} aria-label="Haberi düzenle" data-admin-edit-link><Icon name="edit" size={16}/></Control><span class="article-share-tooltip" aria-hidden="true">Haberi düzenle</span></span>}
 </nav>
