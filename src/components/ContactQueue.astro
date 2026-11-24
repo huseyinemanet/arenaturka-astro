@@ -10,4 +10,15 @@ const labels:Record<string,string>={pending:'Bekliyor',failed:'Başarısız',sen
  <p>Mesaj içerikleri bu ekranda gösterilmez. SMTP kabulü gelen kutusuna teslim garantisi değildir. Başarısız gönderimler en fazla 5 kez otomatik denenir; kaydedilen mesajın yeniden gönderim süresi 7 gündür.</p>
  {!rows.length?<p>Henüz iletişim gönderimi yok.</p>:<ol>{rows.map(row=><li><div><strong>#{Number(row.id)} · {labels[String(row.status)]}</strong><span>Deneme: {Number(row.attempts)} · <RelativeTime value={Number(row.updated_at)}/></span></div>{row.retryable&&<form method="post" action="/api/manage"><input type="hidden" name="action" value="retry-contact-mail"/><input type="hidden" name="id" value={Number(row.id)}/><input type="hidden" name="csrf" value={Astro.locals.admin.csrf}/><Control tag="button" type="submit" class="button secondary small-button">Yeniden dene</Control></form>}</li>)}</ol>}
 </section>
-<style>.contact-mail-panel{margin-top:20px;padding:18px}.contact-mail-panel header,.contact-mail-panel li{display:flex;align-items:center;justify-content:space-between;gap:16px}.contact-mail-panel h2{margin:0}.contact-mail-panel p,.contact-mail-panel span{font:400 12px/1.6 Inter,Arial,sans-serif;color:#525252}.contact-mail-panel p{margin:8px 0}.contact-mail-panel ol{list-style:none;padding:0;margin:12px 0 0}.contact-mail-panel li{padding:12px 0;border-top:1px solid #ededed}.contact-mail-panel strong,.contact-mail-panel span{display:block}.contact-mail-panel strong{font-size:13px;font-weight:500}@media(max-width:600px){.contact-mail-panel header,.contact-mail-panel li{align-items:flex-start;flex-wrap:wrap}}</style>
+<style>
+.contact-mail-panel{margin-top:20px;padding:0;overflow:hidden}
+.contact-mail-panel header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 18px}
+.contact-mail-panel h2{margin:0}
+.contact-mail-panel header p{margin:4px 0 0;font-size:12px;color:var(--muted-foreground)}
+.contact-mail-panel>p{margin:0;padding:12px 18px;border-top:1px solid var(--border);font-size:12px;line-height:1.6;color:var(--muted-foreground)}
+.contact-mail-panel ol{list-style:none;padding:0;margin:0}
+.contact-mail-panel li{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 18px;border-top:1px solid var(--border)}
+.contact-mail-panel li strong{display:block;font-size:14px;font-weight:500}
+.contact-mail-panel li span{display:block;margin-top:2px;font-size:12px;color:var(--muted-foreground)}
+@media(max-width:600px){.contact-mail-panel header,.contact-mail-panel li{align-items:flex-start;flex-wrap:wrap;padding:12px 14px}.contact-mail-panel>p{padding:12px 14px}}
+</style>

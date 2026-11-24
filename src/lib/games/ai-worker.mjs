@@ -36,7 +36,7 @@ export async function runAI(job,{queue,now=Date.now(),client}={}){
  });
  if(!claimed)return false;
  let response,error='';try{response=cached?{result:cached,error:'',cost:0,inputTokens:0,outputTokens:0}:await api.extract(article);}catch(e){error=['openai-auth','openai-limited','openai-http','openai-missing-usage'].includes(e.message)?e.message:'openai-uncertain-request';}
- queue.commit(job,{done:true,phase:'AI oyun adayi incelendi',processed:1},()=>{
+ queue.commit(job,{done:true,phase:'AI oyun adayı incelendi',processed:1},()=>{
  // Unknown delivery/crash keeps full reservation; never automatically resubmit this version.
  if(reservation&&response)db.prepare("UPDATE game_ai_spend SET status='settled',charged_micros=?,input_tokens=?,output_tokens=? WHERE id=?").run(response.cost,response.inputTokens,response.outputTokens,reservation);
  if(error){db.prepare('UPDATE game_ai_runtime SET next_at=?,error=? WHERE id=1').run(now+3600000,error==='openai-auth'?error:'');}

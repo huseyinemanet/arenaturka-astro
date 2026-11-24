@@ -56,7 +56,7 @@ export async function runTranslate(job,{queue,now=Date.now(),client}={}){
  if(!claimed)return false;
  let response,error='';
  try{response=await api.translate(next.game);}catch(e){error=['openai-auth','openai-limited','openai-http','openai-missing-usage'].includes(e.message)?e.message:'openai-uncertain-request';}
- queue.commit(job,{done:true,phase:'Oyun metni Turkceye cevrildi',processed:1},()=>{
+ queue.commit(job,{done:true,phase:'Oyun metni Türkçeye çevrildi',processed:1},()=>{
   if(reservation&&response)db.prepare("UPDATE game_ai_spend SET status='settled',charged_micros=?,input_tokens=?,output_tokens=? WHERE id=?").run(response.cost,response.inputTokens,response.outputTokens,reservation);
   if(error)db.prepare('UPDATE game_ai_runtime SET next_at=?,error=? WHERE id=1').run(now+HOUR,error==='openai-auth'?error:'');
   const fresh=db.prepare('SELECT name,metadata FROM games WHERE id=?').get(next.id),meta=fresh?parse(fresh.metadata):{};
@@ -107,7 +107,7 @@ export async function runPrice(job,{queue,now=Date.now(),fetcher=fetch}={}){
   if(!response.ok)throw new Error('steam-http');
   price=parsePrice(await response.json(),next.appId);
  }catch(e){error=['steam-http','steam-unavailable','steam-invalid'].includes(e.message)?e.message:'steam-temporary';}
- queue.commit(job,{done:true,phase:'Steam fiyati guncellendi',processed:1},()=>{
+ queue.commit(job,{done:true,phase:'Steam fiyatı güncellendi',processed:1},()=>{
   if(!db.prepare('SELECT 1 FROM games WHERE id=?').get(next.id))return;
   const previous=readRecord(db,priceKey(next.id));
   if(error)writeRecord(db,priceKey(next.id),{...previous,appId:next.appId,retryAt:now+(error==='steam-temporary'?HOUR:6*HOUR),error});
