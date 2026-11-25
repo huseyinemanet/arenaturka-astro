@@ -33,7 +33,7 @@ Astro.locals.publicPolls=nativePolls?polls.map(p=>sharedPoll(p.id)).filter(Boole
 const hasPolls=Astro.locals.publicPolls.length>0;
 const {commentForm:hasCommentForm,newsFeed:hasNewsFeed,video:hasVideo}=capabilities;
 ---
-<BaseLayout title={title} robots={robots} toaster={hasPolls}>
+<BaseLayout title={title} robots={robots} toaster={hasPolls} fontLoading={siteSetting('public_font_loading')}>
  <slot/>
  <Fragment slot="head">
   <link rel="alternate" type="application/rss+xml" title="ArenaTurka RSS" href="/rss.xml"/>
@@ -42,7 +42,7 @@ const {commentForm:hasCommentForm,newsFeed:hasNewsFeed,video:hasVideo}=capabilit
   <meta property="og:site_name" content={siteSetting('site_title')}/><meta property="og:locale" content="tr_TR"/><meta property="og:image" content={socialImage}/>
   <meta name="twitter:card" content="summary_large_image"/><meta property="og:type" content={article?'article':'website'}/>
   <link rel="preconnect" href="https://res.cloudinary.com" crossorigin/>
-  <script type="application/ld+json" set:html={schema}></script><Analytics context={analytics}/>
+  <script type="application/ld+json" set:html={schema}></script><Analytics context={analytics} deferTracking={siteSetting('defer_tracking_script')==='1'}/>
  </Fragment>
  <Fragment slot="after-member">{hasCommentForm&&<CommentEnhancements/>}</Fragment>
  <Fragment slot="page-scripts">

@@ -2,17 +2,40 @@
 // Share the forum's GA4 property across the public Astro pages.
 const enabled = import.meta.env.PROD &&
   ['arenaturka.com', 'www.arenaturka.com'].includes(Astro.url.hostname) && !/^\/(?:is-birligi|iletisim|giris|kayit|parolami-unuttum|parola-sifirla|eposta-dogrula|hesabim|auth)(?:\/|$)/.test(Astro.url.pathname);
-const {context = {}} = Astro.props;
+const {context = {}, deferTracking = false} = Astro.props;
 ---
 <meta name="msvalidate.01" content="49987F785EDDA1271EDCE08667346AAE"/>
 <meta name="yandex-verification" content="69eafe5644ac1ceb"/>
 {enabled && <>
-  <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-KRNP581HEL"></script>
+  {!deferTracking && <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-KRNP581HEL"></script>}
   <script is:inline>
     window.dataLayer = window.dataLayer || [];
     function gtag() { window.dataLayer.push(arguments); }
     gtag('js', new Date());
     gtag('config', 'G-KRNP581HEL');
   </script>
+  {deferTracking && <script is:inline>
+    (() => {
+      let started = false;
+      const start = () => {
+        if (started) return;
+        started = true;
+        clearTimeout(deadline);
+        window.removeEventListener('pagehide', start);
+        const script = document.createElement('script');
+        script.async = true;
+        script.src = 'https://www.googletagmanager.com/gtag/js?id=G-KRNP581HEL';
+        document.head.append(script);
+      };
+      const deadline = setTimeout(start, 3500);
+      const afterLoad = () => {
+        if ('requestIdleCallback' in window) window.requestIdleCallback(start, {timeout: 1000});
+        else setTimeout(start, 0);
+      };
+      window.addEventListener('pagehide', start, {once:true});
+      if (document.readyState === 'complete') afterLoad();
+      else window.addEventListener('load', afterLoad, {once:true});
+    })();
+  </script>}
   <script is:inline defer src="/tema/analytics.js?v=1" data-context={JSON.stringify(context)}></script>
 </>}

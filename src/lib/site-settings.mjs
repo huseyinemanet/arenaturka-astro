@@ -56,7 +56,11 @@ settingGroups.push({id:'related',section:'okuma',title:'Benzer haberler',descrip
  {key:'related_arrows',label:'Yön okları',type:'select',default:'1',options:[['1','Göster'],['0','Gizle']]},
  {key:'related_dots',label:'Sayfa noktaları',type:'select',default:'1',options:[['1','Göster'],['0','Gizle']],help:'Oklar ve noktalar kapalı olsa da dokunarak, sürükleyerek veya klavyeyle gezinilebilir.'}
 ]});
-export const settingsSections=[['genel','Genel'],['yazma','Yazma'],['okuma','Okuma'],['tartisma','Tartışma'],['medya','Medya'],['emojiler','Emojiler']].map(([id,title])=>({id,title,path:'/admin/ayarlar'+(id==='genel'?'':'/'+id)}));
+settingGroups.push({id:'performance',section:'performans',title:'Yükleme tercihleri',description:'Ziyaretçi sayfalarında fontların ve Analytics betiğinin nasıl yükleneceğini yönet.',fields:[
+ {key:'public_font_loading',label:'Font değiştirme',type:'select',default:'auto',options:[['auto','Otomatik'],['always','Her zaman'],['never','Hiçbir zaman']],help:'Otomatik mevcut font kurallarını kullanır. Her zaman sistem fontunu hemen gösterir. Hiçbir zaman zamanlamayı tarayıcıya bırakır.'},
+ {key:'defer_tracking_script',label:'Üçüncü taraf betik optimizasyonu',type:'checkbox',default:'0',checkboxLabel:'Google Analytics betiğini ertele',help:'İzleme olayları hemen sıraya alınır. Google betiği sayfa yüklendikten sonra uygun bir anda başlatılır. Çok kısa ziyaretlerde ölçüm eksilebilir.'}
+]});
+export const settingsSections=[['genel','Genel'],['performans','Performans'],['yazma','Yazma'],['okuma','Okuma'],['tartisma','Tartışma'],['medya','Medya'],['emojiler','Emojiler']].map(([id,title])=>({id,title,path:'/admin/ayarlar'+(id==='genel'?'':'/'+id)}));
 export const settingsSection=id=>settingsSections.find(section=>section.id===id);
 export const sectionFields=id=>settingGroups.filter(group=>group.section===id).flatMap(group=>group.fields);
 export const settingFields=settingGroups.flatMap(g=>g.fields);

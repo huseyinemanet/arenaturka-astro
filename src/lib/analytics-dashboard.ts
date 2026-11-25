@@ -1,4 +1,3 @@
-import {mountSearchMetricHeading} from '../components/SearchMetricHeading';
 import {relativeTime} from './relative-time.mjs';
 import flagNames from './analytics-flags.json';
 import {mountTrafficChart,chartDate} from './analytics-chart';
@@ -19,7 +18,7 @@ if(root){
  const clearReportListeners=()=>reportDisposers.splice(0).forEach(dispose=>dispose());
  const table=(headers:string[],rows:(string|HTMLElement)[][])=>{
   const wrap=el('div','','table-scroll'),t=el('table','','admin-table'),head=el('thead'),tr=el('tr');t.dataset.slot='table';wrap.dataset.slot='table-container';
-  headers.forEach(h=>{const th=el('th');th.setAttribute('scope','col');const metricIcons:Record<string,string>={'Ziyaretçi':'users','Görüntüleme':'eye','Ziyaret':'activity'};if(metricIcons[h]){th.setAttribute('aria-label',h);reportDisposers.push(mountSearchMetricHeading(th,h,icon(metricIcons[h])));}else th.textContent=h;tr.append(th);});head.append(tr);t.append(head);
+  headers.forEach(h=>{const th=el('th',h);th.setAttribute('scope','col');tr.append(th);});head.append(tr);t.append(head);
   const body=el('tbody');rows.forEach(cells=>{const row=el('tr');cells.forEach(cell=>{const td=el('td');td.append(cell);row.append(td);});body.append(row);});t.append(body);wrap.append(t);return wrap;
  };
  function panel(title:string,name:string,caption='',tag=''){
@@ -104,7 +103,7 @@ if(root){
  function dailyTable(rows:Row[]){
   const maximum=Math.max(1,...rows.map(r=>r.values[0]));
   const weekday=new Intl.DateTimeFormat('tr-TR',{weekday:'long',timeZone:'UTC'});
-  const result=table(['Tarih','Ziyaretçi','Görüntüleme'],rows.map(r=>{
+  const result=table(['Tarih','Aktif ziyaretçi','Görüntüleme'],rows.map(r=>{
    const raw=r.dimensions[0],date=el('div','','analytics-daily-date'),day=el('time',chartDate(raw)) as HTMLTimeElement;
    day.dateTime=`${raw.slice(0,4)}-${raw.slice(4,6)}-${raw.slice(6,8)}`;
    date.append(day,el('small',weekday.format(new Date(day.dateTime+'T12:00:00Z'))));
@@ -112,7 +111,7 @@ if(root){
    track.setAttribute('aria-hidden','true');fill.style.width=`${r.values[0]/maximum*100}%`;track.append(fill);
    count.append(el('strong',fmt(r.values[0])),track);
    return [date,count,el('span',fmt(r.values[1]),'analytics-daily-views')];
-  }));result.classList.add('analytics-daily-table');return result;
+  }));result.classList.add('analytics-daily-table');result.tabIndex=0;result.setAttribute('role','region');result.setAttribute('aria-label','Günlük trafik tablosu');return result;
  }
  let disposeChart:(()=>void)|undefined;
  function render(d:Report){

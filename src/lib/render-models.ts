@@ -10,6 +10,7 @@ export type AnalyticsContext={
 };
 export type SiteProps={title?:string;description?:string;article?:boolean;seoPost?:PostWithAuthor;analytics?:AnalyticsContext;pollSidebar?:boolean;capabilities?:PageCapabilities};
 export type BaseLayoutProps={
+ fontLoading?:string;
  title:string;robots:string;management?:boolean;skipTo?:string;toaster?:boolean;
 };
 export type ManagementFrame={before:string;after:string};

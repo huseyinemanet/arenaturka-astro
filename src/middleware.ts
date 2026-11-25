@@ -84,6 +84,7 @@ async function maintenanceResponse(context){
  return new Response(request.method==='HEAD'?null:html,{status:page.status,headers});
 }
 export const onRequest=defineMiddleware(async(context,next)=>withRequestPerformance(context.url.pathname,async()=>{
+ if(context.isPrerendered&&context.url.pathname.startsWith('/tema/font-layout/'))return next();
  const response=securityHeaders(await withDatabaseRequest(context.request,()=>withErrorLogging(context,async()=>{
   const blocked=await maintenanceResponse(context);if(blocked)return blocked;
   return withHtmlCache(context,async()=>relativeLinkResponse(await writingResponse(await handleRequest(context,next))));
