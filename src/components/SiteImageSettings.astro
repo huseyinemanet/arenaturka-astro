@@ -24,8 +24,7 @@ const otherFields=['site_social_image','site_touch_icon'].map(imageField);
        <div class="site-preview-tab"><img src={value||'/tema/assets/logo-symbol.svg'} alt=""/><span>{siteName}</span><Icon name="close" size={12}/></div>
        <div class="site-preview-page" aria-hidden="true"><span>arenaturka.com</span></div>
       </div>
-      <div class="site-image-actions"><span>{dark?'Koyu':'Açık'}</span><Control tag="button" type="button" class="button secondary" data-image-upload>Yükle</Control></div>
-      <div class="site-image-secondary"><Control tag="button" type="button" class="button secondary" data-image-library aria-label={field.label+' için medya seç'}>Medya seç</Control><Control tag="button" type="button" class="button secondary" data-image-clear disabled={!value}>Sıfırla</Control></div>
+      <div class="site-image-actions"><span>{dark?'Koyu':'Açık'}</span><Control tag="button" type="button" class="button secondary" data-image-library>Yükle</Control></div>
       <input type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" data-image-file hidden aria-label={field.label+' yükle'}/>
       <p class="admin-field-help" data-image-status role="status"></p>
       {result.errors?.[field.key]&&<p class="admin-field-error" role="alert">{result.errors[field.key]}</p>}
@@ -38,14 +37,14 @@ const otherFields=['site_social_image','site_touch_icon'].map(imageField);
    const fallback=social?'/tema/images/fallback-1280.webp':'/tema/assets/logo-symbol.svg';
    return <div class="site-images-row site-image-control" data-site-image={field.key} data-default={fallback}>
     <div class="site-images-label"><h3>{social?'Paylaşım görseli':'Apple dokunmatik simgesi'}</h3><p>{social?'1200 × 630 piksel':'180 × 180 piksel'}</p>
-     <div class="site-image-buttons"><Control tag="button" type="button" class="button secondary" data-image-upload>Yükle</Control><Control tag="button" type="button" class="button secondary" data-image-library>Medya seç</Control><Control tag="button" type="button" class="button secondary" data-image-clear disabled={!value}>Sıfırla</Control></div>
+     <div class="site-image-buttons"><Control tag="button" type="button" class="button secondary" data-image-library>Yükle</Control></div>
      {social&&<p class="admin-field-help">Kapağı olan haberler kendi görseliyle paylaşılır.</p>}
      <p class="admin-field-help" data-image-status role="status"></p>
      {result.errors?.[field.key]&&<p class="admin-field-error" role="alert">{result.errors[field.key]}</p>}
     </div>
     <input type="hidden" id={'setting-'+field.key} name={field.key} value={value} data-saved={siteSetting(field.key)}/>
     <input type="file" accept="image/png,image/jpeg,image/webp,image/avif,image/gif" data-image-file hidden aria-label={field.label+' yükle'}/>
-    {social?<div class="site-social-preview" data-image-drop tabindex="0" role="button" aria-label="Paylaşım görseli yükle veya buraya bırak">
+    {social?<div class="site-social-preview" data-image-drop tabindex="0" role="button" aria-label="Paylaşım görselini değiştir">
      <img src={value||fallback} alt="Paylaşım görseli önizlemesi"/><span class="site-image-drop-label"><Icon name="image" size={16}/> Görseli buraya bırak veya seç</span>
     </div>:<div class="site-touch-preview">
      <div class="site-touch-screen">

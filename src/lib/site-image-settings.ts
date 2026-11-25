@@ -13,12 +13,13 @@ export function initSiteImages(){
  const previous=picker.querySelector<HTMLButtonElement>('[data-site-picker-prev]')!;
  const next=picker.querySelector<HTMLButtonElement>('[data-site-picker-next]')!;
  const position=picker.querySelector<HTMLElement>('[data-site-picker-page]')!;
+ const reset=picker.querySelector<HTMLButtonElement>('[data-site-picker-default]')!;
+ const retry=picker.querySelector<HTMLButtonElement>('[data-site-picker-retry]')!;
  let target:HTMLElement|null=null,page=1,pages=1,request:AbortController|undefined;
  const field=(control:HTMLElement)=>control.querySelector<HTMLInputElement>('input[data-saved]')!;
  const preview=(control:HTMLElement)=>{
   const value=field(control).value;
   control.querySelector<HTMLImageElement>('img')!.src=value||control.dataset.default!;
-  control.querySelector<HTMLButtonElement>('[data-image-clear]')!.disabled=!value;
  };
  const choose=(control:HTMLElement,url:string)=>{
   field(control).value=url;
@@ -28,7 +29,7 @@ export function initSiteImages(){
  async function load(){
   request?.abort();const current=new AbortController();request=current;
   previous.disabled=true;next.disabled=true;grid.replaceChildren();grid.setAttribute('aria-busy','true');
-  message.textContent='Görseller yükleniyor…';
+  message.textContent='Görseller yükleniyor…';retry.hidden=true;
   try{
    const response=await fetch('/api/media?'+new URLSearchParams({q:search.value,page:String(page)}),{signal:current.signal});
    if(!response.ok)throw new Error('Görseller alınamadı. Yeniden deneyin.');
@@ -48,7 +49,7 @@ export function initSiteImages(){
    }
    previous.disabled=page<=1;next.disabled=page>=pages;
   }catch(error){
-   if(!current.signal.aborted)message.textContent=error instanceof Error?error.message:'Görseller alınamadı.';
+   if(!current.signal.aborted){message.textContent=error instanceof Error?error.message:'Görseller alınamadı.';retry.hidden=false;}
   }finally{if(!current.signal.aborted)grid.setAttribute('aria-busy','false');}
  }
  let uploading=false;
@@ -59,7 +60,7 @@ export function initSiteImages(){
   const upload=async(file:File)=>{
    if(uploading)return;
    uploading=true;control.setAttribute('aria-busy','true');status.textContent='Görsel yükleniyor…';
-   const buttons=[...form.querySelectorAll<HTMLButtonElement>('[data-image-upload],[data-image-library],[data-image-clear],button[type=submit],button[type=reset]')];
+   const buttons=[...form.querySelectorAll<HTMLButtonElement>('[data-image-library],button[type=submit],button[type=reset]')];
    const previousStates=buttons.map(button=>button.disabled);
    buttons.forEach(button=>button.disabled=true);
    const result=await uploadMediaBatch([file],async file=>{
@@ -76,16 +77,16 @@ export function initSiteImages(){
    }else status.textContent=result.failures[0]?.error||'Görsel yüklenemedi.';
    input.value='';
   };
-  control.querySelector('[data-image-upload]')!.addEventListener('click',()=>input.click());
   input.addEventListener('change',()=>{if(input.files?.[0])void upload(input.files[0]);});
-  control.querySelector('[data-image-clear]')!.addEventListener('click',()=>{choose(control,'');status.textContent='Varsayılan görsel seçildi. Değişikliği kaydet.';});
-  control.querySelector('[data-image-library]')!.addEventListener('click',()=>{
-   target=control;page=1;search.value='';picker.showModal();void load();
-  });
+  const open=()=>{
+   if(uploading)return;
+   target=control;page=1;search.value='';reset.disabled=!field(control).value;picker.showModal();void load();
+  };
+  control.querySelector('[data-image-library]')!.addEventListener('click',open);
   const drop=control.querySelector<HTMLElement>('[data-image-drop]');
-  drop?.addEventListener('click',()=>input.click());
+  drop?.addEventListener('click',open);
   drop?.addEventListener('keydown',event=>{
-   if(event.key==='Enter'||event.key===' '){event.preventDefault();input.click();}
+   if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}
   });
   drop?.addEventListener('dragover',event=>{event.preventDefault();drop.dataset.dragging='true';});
   drop?.addEventListener('dragleave',()=>delete drop.dataset.dragging);
@@ -97,6 +98,11 @@ export function initSiteImages(){
  form.addEventListener('reset',()=>queueMicrotask(()=>controls.forEach(control=>{
   preview(control);control.querySelector<HTMLElement>('[data-image-status]')!.textContent='';
  })));
+ picker.querySelector('[data-site-picker-upload]')!.addEventListener('click',()=>{
+  const input=target?.querySelector<HTMLInputElement>('[data-image-file]');
+  picker.close();input?.click();
+ });
+ reset.addEventListener('click',()=>{if(target)choose(target,'');picker.close();});
  picker.querySelector('[data-site-picker-close]')!.addEventListener('click',()=>picker.close());
  picker.addEventListener('close',()=>{request?.abort();target=null;});
  picker.querySelector('[data-site-picker-search]')!.addEventListener('submit',event=>{event.preventDefault();page=1;void load();});
