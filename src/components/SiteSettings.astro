@@ -1,7 +1,8 @@
 ---
 
 
-import SiteImagePicker from './SiteImagePicker.astro';
+import MediaPicker from './MediaPicker.astro';
+import '../styles/site-images.css';
 import SiteImageSettings from './SiteImageSettings.astro';
 import EmojiSettings from './EmojiSettings.astro';
 import FieldCaption from "./controls/FieldCaption.astro";
@@ -48,7 +49,7 @@ const valueFor=field=>result.values&&Object.hasOwn(result.values,field.key)?resu
  <div class="settings-actions"><p class="small muted" id="settings-feedback" role="status">Değişiklik yok.</p><div><Control tag="button" type="reset" class="button secondary">Değişiklikleri geri al</Control><Control tag="button" class="button primary" type="submit">Değişiklikleri kaydet</Control></div></div>
 </form>}
 </section>
-{section.id==='genel'&&<SiteImagePicker/>}
+{section.id==='genel'&&<MediaPicker csrf={csrf}/>}
 
 <script>
  import {initSettingsForm} from '../lib/settings-form';

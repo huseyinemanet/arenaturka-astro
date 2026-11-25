@@ -4,7 +4,7 @@ import {readAdminResult} from './admin-actions';
 import {notifyAdmin} from './admin-toast';
 import {setAdminFeedback} from './admin-feedback';
 import {MediaSelection,uploadMediaBatch,mediaImagesHtml,type MediaItem} from './media-picker-model';
-export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLElement;source:HTMLTextAreaElement;getMode:()=>string;onInsert:()=>void}){
+export function initMediaPicker({visual,source,getMode=()=> 'visual',onInsert=()=>{}}:{visual?:HTMLElement;source?:HTMLTextAreaElement;getMode?:()=>string;onInsert?:()=>void}={}){
  const dialog=document.querySelector<HTMLDialogElement>('#media-picker');if(!dialog)return;
  const query=dialog.querySelector<HTMLInputElement>('#media-picker-query')!,grid=dialog.querySelector<HTMLElement>('#media-picker-grid')!,status=dialog.querySelector<HTMLElement>('#media-picker-status')!;
  const use=dialog.querySelector<HTMLButtonElement>('#media-picker-use')!,prev=dialog.querySelector<HTMLButtonElement>('#media-picker-prev')!,next=dialog.querySelector<HTMLButtonElement>('#media-picker-next')!,alt=dialog.querySelector<HTMLInputElement>('#media-picker-alt')!;
@@ -12,14 +12,15 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
  const uploadForm=dialog.querySelector<HTMLFormElement>('#media-picker-upload')!,uploadFields=dialog.querySelector<HTMLFieldSetElement>('#media-picker-upload-fields')!,uploadStatus=dialog.querySelector<HTMLElement>('#media-picker-upload-status')!,uploadButton=dialog.querySelector<HTMLButtonElement>('#media-picker-upload-submit')!,closeButton=dialog.querySelector<HTMLButtonElement>('#media-picker-close')!;
  const fileInput=uploadForm.querySelector<HTMLInputElement>('[type=file]')!,clear=dialog.querySelector<HTMLButtonElement>('#media-picker-clear')!;
  const selection=new MediaSelection();
+ let assetSelect:((item:MediaItem)=>void)|undefined,assetReset:(()=>void)|undefined,canResetAsset=false;
  let editingGallery:HTMLElement|null=null,editingAlbum:HTMLElement|null=null;
  let pickerTab='media',selectedAlbum:AlbumSummary|null=null;
  const tabs=dialog.querySelector<HTMLElement>('#media-picker-tabs')!,albumPreview=dialog.querySelector<HTMLElement>('#media-picker-album-preview')!;
  albumPreview.inert=true;
- function syncTabs(){tabs.hidden=target==='cover'||target==='album-images'||target==='gallery';tabs.querySelectorAll<HTMLButtonElement>('[data-picker-tab]').forEach(b=>{b.classList.toggle('selected',b.dataset.pickerTab===pickerTab);b.setAttribute('aria-pressed',String(b.dataset.pickerTab===pickerTab));b.disabled=uploading;});(dialog!.querySelector('#media-picker-upload-panel') as HTMLElement).hidden=pickerTab==='albums';albumPreview.hidden=pickerTab!=='albums'||!selectedAlbum;query.placeholder=pickerTab==='albums'?'Albümlerde ara…':'Görsellerde ara…';}
+ function syncTabs(){tabs.hidden=target==='asset'||target==='cover'||target==='album-images'||target==='gallery';tabs.querySelectorAll<HTMLButtonElement>('[data-picker-tab]').forEach(b=>{b.classList.toggle('selected',b.dataset.pickerTab===pickerTab);b.setAttribute('aria-pressed',String(b.dataset.pickerTab===pickerTab));b.disabled=uploading;});(dialog!.querySelector('#media-picker-upload-panel') as HTMLElement).hidden=pickerTab==='albums';albumPreview.hidden=pickerTab!=='albums'||!selectedAlbum;query.placeholder=pickerTab==='albums'?'Albümlerde ara…':'Görsellerde ara…';}
  tabs.querySelectorAll<HTMLButtonElement>('[data-picker-tab]').forEach(b=>b.addEventListener('click',()=>{pickerTab=b.dataset.pickerTab!;query.value='';page=1;selectedAlbum=null;syncTabs();void load();}));
  let uploading=false,target='cover',page=1,pages=1,range:Range|null=null,sourceStart=0,sourceEnd=0,controller:AbortController|null=null,timer:ReturnType<typeof setTimeout>,retryFiles:File[]|null=null;
- document.addEventListener('selectionchange',()=>{const selected=window.getSelection();if(selected?.rangeCount&&visual.contains(selected.anchorNode)&&visual.contains(selected.focusNode))range=selected.getRangeAt(0).cloneRange();});
+ document.addEventListener('selectionchange',()=>{const selected=window.getSelection();if(selected?.rangeCount&&visual?.contains(selected.anchorNode)&&visual.contains(selected.focusNode))range=selected.getRangeAt(0).cloneRange();});
  function setCover(url:string,thumbnail=url){cover.value=url;cover.dispatchEvent(new Event('change',{bubbles:true}));preview.hidden=!url;remove.disabled=!url;if(url)preview.src=thumbnail;else preview.removeAttribute('src');}
  remove?.addEventListener('click',()=>{setCover('');notifyAdmin('Kapak kaldırıldı. Değişikliği kaydetmeyi unutma.');});
  function syncSelection(){
@@ -28,13 +29,13 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
   (dialog!.querySelector('#media-picker-alt-label') as HTMLElement).hidden=target!=='content';
   const ids=[...selection.items.keys()];
   grid.querySelectorAll<HTMLButtonElement>('.media-picker-card').forEach(button=>{const index=ids.indexOf(Number(button.dataset.mediaId));button.setAttribute('aria-pressed',String(index>=0));if(index>=0)button.dataset.selectionOrder=String(index+1);else delete button.dataset.selectionOrder;});
-  use.disabled=uploading||(!ids.length&&target!=='album-images');use.textContent=target==='cover'?'Kapak olarak kullan':target==='album-images'?'Seçimi uygula':ids.length?`${ids.length} görseli içeriğe ekle`:'İçeriğe ekle';
-  dialog.querySelector('#media-picker-selected')!.textContent=target!=='cover'?`${ids.length} görsel seçildi · Seçim sırasıyla eklenir.`:'';
-  clear.disabled=uploading||!ids.length;clear.hidden=target!=='content'&&target!=='album-images';
+  use.disabled=uploading||(!ids.length&&target!=='album-images');use.textContent=target==='asset'?'Görseli kullan':target==='cover'?'Kapak olarak kullan':target==='album-images'?'Seçimi uygula':ids.length?`${ids.length} görseli içeriğe ekle`:'İçeriğe ekle';
+  dialog.querySelector('#media-picker-selected')!.textContent=target!=='cover'&&target!=='asset'?`${ids.length} görsel seçildi · Seçim sırasıyla eklenir.`:'';
+  clear.disabled=uploading||(target==='asset'?!canResetAsset:!ids.length);clear.hidden=target!=='asset'&&target!=='content'&&target!=='album-images';clear.textContent=target==='asset'?'Varsayılana dön':'Seçimi temizle';
   alt.disabled=uploading||!selection.current;alt.value=selection.current?.alt||'';
  }
  alt.addEventListener('input',()=>{if(selection.current)selection.current.alt=alt.value;});
- clear.addEventListener('click',()=>{selection.clear();syncSelection();});
+ clear.addEventListener('click',()=>{if(target==='asset'){assetReset?.();dialog.close();return;}selection.clear();syncSelection();});
  async function load(preferred:MediaItem[]=[]){
   controller?.abort();controller=new AbortController();const current=controller;
   prev.disabled=true;next.disabled=true;grid.setAttribute('aria-busy','true');grid.replaceChildren();setAdminFeedback(status,'Görseller yükleniyor…','loading');grid.append(dialog.querySelector<HTMLTemplateElement>('#media-picker-loading-template')!.content.cloneNode(true));
@@ -81,7 +82,7 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
    return json.item as MediaItem;
   },(done,total)=>{setAdminFeedback(uploadStatus,`${done} / ${total} dosya işlendi`,'loading');},Number(uploadForm.dataset.maxMb)||15);
   // Keep successful items selected even if a later file fails.
-  for(const item of target==='cover'?result.items.slice(0,1):result.items)selection.add(item);
+  for(const item of (target==='cover'||target==='asset')?result.items.slice(0,1):result.items)selection.add(item);
   retryFiles=result.failures.length?result.failures.map(failure=>failure.file):null;
   uploadBusy(false);uploadButton.textContent=retryFiles?`Başarısızları yeniden dene (${retryFiles.length})`:'Yükle';
   setAdminFeedback(uploadStatus,'');
@@ -90,8 +91,8 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
   if(result.items.length){query.value='';page=1;await load(result.items);if(selection.items.size)use.focus();}
  });
  function openPicker(nextTarget:string){
-  editingGallery=null;editingAlbum=null;pickerTab='media';selectedAlbum=null;target=nextTarget;selection.multiple=target!=='cover';selection.clear();sourceStart=source.selectionStart;sourceEnd=source.selectionEnd;
-  dialog.querySelector('#media-picker-purpose')!.textContent=target==='cover'?'Kapak için tek görsel seç':'Tek görsel seç veya galeri oluşturmak için birden fazla görsel seç';
+  editingGallery=null;editingAlbum=null;pickerTab='media';selectedAlbum=null;target=nextTarget;selection.multiple=target!=='cover'&&target!=='asset';selection.clear();sourceStart=source?.selectionStart||0;sourceEnd=source?.selectionEnd||0;
+  dialog.querySelector('#media-picker-purpose')!.textContent=target==='asset'?'Site görseli için tek görsel seç':target==='cover'?'Kapak için tek görsel seç':'Tek görsel seç veya galeri oluşturmak için birden fazla görsel seç';
   (dialog.querySelector('#media-picker-alt-label') as HTMLElement).hidden=target!=='content';syncSelection();dialog.showModal();void load();query.focus();
  }
  document.querySelectorAll<HTMLButtonElement>('[data-media-target]').forEach(button=>button.addEventListener('click',()=>openPicker(button.dataset.mediaTarget!)));
@@ -112,6 +113,7 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
  // Native insertHTML otherwise moves an album heading into the surrounding paragraph.
  function editorBlockHtml(html:string){const template=document.createElement('template');template.innerHTML=html;template.content.querySelectorAll<HTMLElement>('.arena-album').forEach(node=>node.contentEditable='false');return template.innerHTML;}
  function insertHtml(html:string){
+  if(!visual||!source)return;
   if(getMode()==='source'){
    source.setRangeText(html,sourceStart,sourceEnd,'end');source.focus();source.dispatchEvent(new Event('input',{bubbles:true}));
   }else{
@@ -130,14 +132,29 @@ export function initMediaPicker({visual,source,getMode,onInsert}:{visual:HTMLEle
   if(target==='album-images'){dialog.close();document.dispatchEvent(new CustomEvent('arena-album-media-selected',{detail:selection.values}));return;}
   if(pickerTab==='albums'){
    if(!selectedAlbum?.count)return;const html=selectedAlbum.preview;dialog.close();
-   if(editingAlbum&&visual.contains(editingAlbum)){const selected=window.getSelection(),r=document.createRange();r.selectNode(editingAlbum);visual.focus();selected?.removeAllRanges();selected?.addRange(r);document.execCommand('insertHTML',false,editorBlockHtml(html));editingAlbum=null;onInsert();return;}
+   if(editingAlbum&&visual?.contains(editingAlbum)){const selected=window.getSelection(),r=document.createRange();r.selectNode(editingAlbum);visual.focus();selected?.removeAllRanges();selected?.addRange(r);document.execCommand('insertHTML',false,editorBlockHtml(html));editingAlbum=null;onInsert();return;}
    insertHtml(html);return;
   }
   if(!selection.items.size)return;
+  if(target==='asset'){assetSelect?.(selection.values[0]);dialog.close();return;}
   if(target==='cover'){setCover(selection.values[0].url,selection.values[0].thumbnail);dialog.close();notifyAdmin('Kapak seçildi. Değişikliği kaydetmeyi unutma.');return;}
   const count=selection.items.size;const html=target==='gallery'||count>1?mediaGalleryHtml(selection.values):mediaImagesHtml(selection.values);dialog.close();
-  if(editingGallery&&visual.contains(editingGallery)){editingGallery.outerHTML=html;editingGallery=null;onInsert();return;}
+  if(editingGallery&&visual?.contains(editingGallery)){editingGallery.outerHTML=html;editingGallery=null;onInsert();return;}
   insertHtml(html);
    notifyAdmin(`${count} görsel içeriğe eklendi. Haberi kaydetmeyi unutma.`);
  });
+ return {
+  openAsset({onSelect,onReset,canReset=false,file}:{onSelect:(item:MediaItem)=>void;onReset:()=>void;canReset?:boolean;file?:File}){
+   if(uploading)return;
+   assetSelect=onSelect;assetReset=onReset;canResetAsset=canReset;
+   openPicker('asset');
+   if(file){
+    const transfer=new DataTransfer();transfer.items.add(file);fileInput.files=transfer.files;
+    retryFiles=null;uploadButton.textContent='Yükle';
+    (dialog.querySelector('#media-picker-upload-panel') as HTMLDetailsElement).open=true;
+    uploadForm.requestSubmit();
+   }
+  }
+ };
+
 }
