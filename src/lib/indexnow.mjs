@@ -29,7 +29,7 @@ export async function indexNowTick(db,{env=process.env,config=SEO,fetcher=fetch,
   if(lease.owner!==owner||lease.lease_until<Math.floor(Date.now()/1000)){db.exec('ROLLBACK');return false;}
   for(const row of rows){
    const valid=safe(row),attempts=row.attempts+1,failed=!valid||attempts>=8||[400,403,422].includes(status);
-   db.prepare('UPDATE indexnow_outbox SET status=?,attempts=?,next_at=?,code=?,updated_at=? WHERE path=? AND generation=?').run(valid&&done?'done':failed?'failed':'pending',attempts,now+Math.min(86400,Math.max(Number.isFinite(retry)?retry:0,60*2**Math.min(attempts,10))),!valid?'invalid-path':done?'accepted':status?'http-'+status:'network',now,row.path,row.generation);
+   db.prepare('UPDATE indexnow_outbox SET status=?,attempts=?,next_at=?,code=?,updated_at=? WHERE path=? AND generation=?').run(valid&&done?'done':failed?'failed':'pending',attempts,now+Math.min(86400,Math.max(Number.isFinite(retry)?retry:0,60*2**Math.min(attempts,10))),!valid?'invalid-path':status?'http-'+status:'network',now,row.path,row.generation);
   }
   db.prepare("DELETE FROM indexnow_outbox WHERE path IN (SELECT path FROM indexnow_outbox WHERE status IN ('done','failed') AND updated_at<? LIMIT 100)").run(now-7*86400);
   db.prepare("UPDATE indexnow_worker SET owner='',lease_until=0,next_at=? WHERE owner=?").run(now+Math.min(86400,Math.max(60,Number.isFinite(retry)?retry:0)),owner);

@@ -52,7 +52,7 @@ test('outbox defaults off; rollback is atomic; publish/update/rename/unpublish/d
 test('IndexNow uses a fixed provider, bounded batch, global throttle and accepts 202',async()=>{
  ready();let calls=0;
  const fetcher=async(url,options)=>{calls++;assert.equal(url,'https://api.indexnow.org/indexnow');assert.equal(options.redirect,'error');const body=JSON.parse(options.body);assert.equal(body.keyLocation,config.origin+'/indexnow-key.txt');assert(body.urlList.length<=100);return new Response(null,{status:202});};
- assert(await indexNowTick(db,{env,config,fetcher}));assert.equal(await indexNowTick(db,{env,config,fetcher}),false);assert.equal(calls,1);assert.equal(db.prepare("SELECT count(*) n FROM indexnow_outbox WHERE status='pending'").get().n,0);
+ assert(await indexNowTick(db,{env,config,fetcher}));assert.equal(await indexNowTick(db,{env,config,fetcher}),false);assert.equal(calls,1);assert(db.prepare("SELECT count(*) n FROM indexnow_outbox WHERE code='http-202' AND status='done'").get().n>0);assert.equal(db.prepare("SELECT count(*) n FROM indexnow_outbox WHERE status='pending'").get().n,0);
 });
 test('IndexNow retries 429/network errors, persists state and guards concurrent content edits',async()=>{
  reset();enable();db.exec("UPDATE posts SET title='Retry' WHERE id=1");

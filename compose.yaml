@@ -33,6 +33,8 @@ services:
         required: false
       - path: .igdb.env
         required: false
+      - path: .indexnow.env
+        required: false
     environment:
       SERVER_BACKUPS: "off"
       ARENA_HTML_CACHE: ${ARENA_HTML_CACHE:-1}
