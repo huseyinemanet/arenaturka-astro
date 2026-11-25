@@ -37,10 +37,10 @@ const valueFor=field=>result.values&&Object.hasOwn(result.values,field.key)?resu
  {section.id==='performans'&&<section class="settings-section" aria-labelledby="automatic-performance">
   <h2 id="automatic-performance" class="admin-section-title">Otomatik optimizasyonlar</h2>
   <dl class="settings-facts performance-facts">
-   <div><dt><Icon name="image" size={16}/>Görseller</dt><dd>Duyarlı görseller, Cloudinary WebP ve görünüm dışındaki uygun görsellerde gecikmeli yükleme. <a href="https://www.framer.com/help/articles/how-are-images-optimized-in-framer/">Görsel yükleme hakkında</a></dd></div>
-   <div><dt><Icon name="news" size={16}/>Fontlar</dt><dd>Yerel WOFF2 dosyaları ve dil alt kümeleri. Sistem fontu gösterimi yukarıdaki seçime göre değişir. <a href="https://www.framer.com/help/articles/how-are-fonts-optimized-in-framer/">Font yükleme hakkında</a></dd></div>
-   <div><dt><Icon name="activity" size={16}/>JavaScript</dt><dd>Üretim paketleri küçültülür. Uygun betikler ertelenir, yorum düzenleyicisi gerektiğinde yüklenir. <a href="https://www.framer.com/help/articles/optimize-third-party/">İzleme betikleri hakkında</a></dd></div>
-   <div><dt><Icon name="globe" size={16}/>Ağ</dt><dd>Canlı site Cloudflare üzerinden HTTP/2, Brotli ve Gzip sunar. Dinamik sayfaların önbellek kuralları ayrıdır. <a href="https://www.framer.com/help/articles/site-optimization/">Site optimizasyonu hakkında</a></dd></div>
+   <div><dt><Icon name="image" size={16}/>Görseller</dt><dd>Görseller ekrana uygun boyutta sunulur. Sayfanın altındaki görseller, ziyaretçi yaklaştığında yüklenir.</dd></div>
+   <div><dt><Icon name="news" size={16}/>Fontlar</dt><dd>Yazı tipleri sıkıştırılmış dosyalardan yüklenir. Yalnızca sayfadaki metinler için gereken dosyalar indirilir.</dd></div>
+   <div><dt><Icon name="activity" size={16}/>JavaScript</dt><dd>Sayfayı çalıştıran dosyalar küçültülür. Yorum düzenleyicisi gibi ek araçlar ihtiyaç olduğunda yüklenir.</dd></div>
+   <div><dt><Icon name="globe" size={16}/>Ağ</dt><dd>Canlı sitedeki dosyalar sıkıştırılarak gönderilir. Üye ve yönetim sayfalarında kişisel bilgiler ortak önbelleğe alınmaz.</dd></div>
   </dl>
  </section>}
  <div class="settings-actions"><p class="small muted" id="settings-feedback" role="status">Değişiklik yok.</p><div><Control tag="button" type="reset" class="button secondary">Değişiklikleri geri al</Control><Control tag="button" class="button primary" type="submit">Değişiklikleri kaydet</Control></div></div>

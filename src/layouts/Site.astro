@@ -36,6 +36,12 @@ const {commentForm:hasCommentForm,newsFeed:hasNewsFeed,video:hasVideo}=capabilit
 <BaseLayout title={title} robots={robots} toaster={hasPolls} fontLoading={siteSetting('public_font_loading')}>
  <slot/>
  <Fragment slot="head">
+  {siteSetting('respect_reduced_motion')==='1'&&<style is:global>
+   @media(prefers-reduced-motion:reduce){
+    html:root{scroll-behavior:auto!important}
+    .arena-native-site *,.arena-native-site *::before,.arena-native-site *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+   }
+  </style>}
   <link rel="alternate" type="application/rss+xml" title="ArenaTurka RSS" href="/rss.xml"/>
   <meta name="description" content={description}/><link rel="canonical" href={canonical}/>
   <meta property="og:url" content={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/>

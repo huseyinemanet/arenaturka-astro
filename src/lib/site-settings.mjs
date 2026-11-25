@@ -57,10 +57,13 @@ settingGroups.push({id:'related',section:'okuma',title:'Benzer haberler',descrip
  {key:'related_dots',label:'Sayfa noktaları',type:'select',default:'1',options:[['1','Göster'],['0','Gizle']],help:'Oklar ve noktalar kapalı olsa da dokunarak, sürükleyerek veya klavyeyle gezinilebilir.'}
 ]});
 settingGroups.push({id:'performance',section:'performans',title:'Yükleme tercihleri',description:'Ziyaretçi sayfalarında fontların ve Analytics betiğinin nasıl yükleneceğini yönet.',fields:[
- {key:'public_font_loading',label:'Font değiştirme',type:'select',default:'auto',options:[['auto','Otomatik'],['always','Her zaman'],['never','Hiçbir zaman']],help:'Otomatik mevcut font kurallarını kullanır. Her zaman sistem fontunu hemen gösterir. Hiçbir zaman zamanlamayı tarayıcıya bırakır.'},
- {key:'defer_tracking_script',label:'Üçüncü taraf betik optimizasyonu',type:'checkbox',default:'0',checkboxLabel:'Google Analytics betiğini ertele',help:'İzleme olayları hemen sıraya alınır. Google betiği sayfa yüklendikten sonra uygun bir anda başlatılır. Çok kısa ziyaretlerde ölçüm eksilebilir.'}
+ {key:'public_font_loading',label:'Yazı tiplerinin yüklenmesi',type:'select',default:'auto',options:[['auto','Otomatik'],['always','Her zaman'],['never','Hiçbir zaman']],help:'Yazı tipleri indirilirken metinlerin nasıl görüneceğini seç. Otomatik önerilen ayarları kullanır. Her zaman seçildiğinde metinler önce cihazın yazı tipiyle gösterilir. Hiçbir zaman seçildiğinde site yazı tipi yüklenene kadar metinler kısa süre görünmeyebilir.'},
+ {key:'defer_tracking_script',label:'Google Analytics',type:'checkbox',default:'0',checkboxLabel:'Analytics’i sayfa yüklendikten sonra başlat',help:'Sayfanın daha hızlı açılması için Analytics’in yüklenmesini bekletir. Sayfadan hemen ayrılan ziyaretçiler raporlara yansımayabilir.'}
 ]});
-export const settingsSections=[['genel','Genel'],['performans','Performans'],['yazma','Yazma'],['okuma','Okuma'],['tartisma','Tartışma'],['medya','Medya'],['emojiler','Emojiler']].map(([id,title])=>({id,title,path:'/admin/ayarlar'+(id==='genel'?'':'/'+id)}));
+settingGroups.push({id:'accessibility',section:'genel',title:'Erişilebilirlik',description:'Hareket hassasiyeti olan ziyaretçiler için görünüm tercihi.',fields:[
+ {key:'respect_reduced_motion',label:'Hareketi azalt',type:'checkbox',default:'1',checkboxLabel:'Ziyaretçinin hareket azaltma tercihine uy',help:'Cihazında hareketi azaltmayı seçen ziyaretçiler için animasyonları ve yumuşak kaydırmayı kapatır.'}
+]});
+export const settingsSections=[['genel','Genel'],['yazma','Yazma'],['okuma','Okuma'],['tartisma','Tartışma'],['medya','Medya'],['emojiler','Emojiler'],['performans','Performans']].map(([id,title])=>({id,title,path:'/admin/ayarlar'+(id==='genel'?'':'/'+id)}));
 export const settingsSection=id=>settingsSections.find(section=>section.id===id);
 export const sectionFields=id=>settingGroups.filter(group=>group.section===id).flatMap(group=>group.fields);
 export const settingFields=settingGroups.flatMap(g=>g.fields);
