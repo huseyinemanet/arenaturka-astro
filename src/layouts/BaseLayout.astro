@@ -8,7 +8,7 @@ import SiteStyles from '../components/SiteStyles.astro';
 import AdminToaster from '../components/AdminToaster';
 import LoadingFeedback from '../components/LoadingFeedback.astro';
 import InteractionSounds from '../components/InteractionSounds.astro';
-import {one} from '../lib/db.mjs';
+import {one,setting} from '../lib/db.mjs';
 import {avatarURL} from '../lib/theme.mjs';
 import '../styles/member-menu.css';
 import '../styles/article-media.css';
@@ -18,6 +18,10 @@ import '../styles/article-content-blocks.css';
 // The supplied frame keeps each page's existing responsive markup intact.
 const {title,robots,management=false,skipTo='#arena-content',toaster=false,fontLoading='auto'}=Astro.props;
 const member=Astro.locals.member;
+const iconSetting=(key:string)=>setting(key,'');
+const favicon=iconSetting('site_favicon_light')||'/tema/assets/logo-symbol.svg';
+const darkFavicon=iconSetting('site_favicon_dark');
+const touchIcon=iconSetting('site_touch_icon');
 const profile=member?one<{login:string}>('SELECT login FROM members WHERE id=?',member.member_id):null;
 
 ---
@@ -25,7 +29,7 @@ const profile=member?one<{login:string}>('SELECT login FROM members WHERE id=?',
 <html lang="tr"><head>
  <meta charset="UTF-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
  <meta name="robots" content={robots}/><meta name="theme-color" content="#131313"/>
- <title>{title}</title><SiteStyles fontLoading={fontLoading}/><link rel="icon" href="/tema/assets/logo-symbol.svg"/>
+ <title>{title}</title><SiteStyles fontLoading={fontLoading}/><link rel="icon" href={favicon}/>{darkFavicon&&<link rel="icon" href={darkFavicon} media="(prefers-color-scheme: dark)"/>}{touchIcon&&<link rel="apple-touch-icon" href={touchIcon}/>}
  <slot name="head"/>
 </head><body class:list={['arena-native-site',{'arena-management':management}]} id="top">
  <Control tag="a" class="skip-link" href={skipTo}>İçeriğe geç</Control>

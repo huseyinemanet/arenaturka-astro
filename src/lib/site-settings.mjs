@@ -1,6 +1,7 @@
 import {requestMemo} from './request-performance.mjs';
 import {safeEqual} from './core.mjs';
 import {db} from './db.mjs';
+import {mediaUrl} from './asset-identity.mjs';
 export const settingGroups=[
  {id:'identity',section:'genel',title:'Site kimliği',description:'Site adı ve arama / paylaşım önizlemelerinde kullanılan metinler.',fields:[
   {key:'site_title',name:'title',label:'Site adı',type:'text',default:'ArenaTurka',max:100,required:true},
@@ -63,6 +64,12 @@ settingGroups.push({id:'performance',section:'performans',title:'Yükleme tercih
 settingGroups.push({id:'accessibility',section:'genel',title:'Erişilebilirlik',description:'Hareket hassasiyeti olan ziyaretçiler için görünüm tercihi.',fields:[
  {key:'respect_reduced_motion',label:'Hareketi azalt',type:'checkbox',default:'1',checkboxLabel:'Ziyaretçinin hareket azaltma tercihine uy',help:'Cihazında hareketi azaltmayı seçen ziyaretçiler için animasyonları ve yumuşak kaydırmayı kapatır.'}
 ]});
+settingGroups.push({id:'site-images',section:'genel',title:'Site görselleri',description:'Tarayıcı sekmelerinde, cihaz ana ekranında ve bağlantı paylaşımlarında kullanılan görseller.',fields:[
+ {key:'site_favicon_light',label:'Favicon · açık görünüm',type:'image',default:'',help:'64 × 64 piksel kare görsel önerilir.'},
+ {key:'site_favicon_dark',label:'Favicon · koyu görünüm',type:'image',default:'',help:'Koyu tarayıcı sekmelerinde kullanılacak 64 × 64 piksel görsel.'},
+ {key:'site_social_image',label:'Paylaşım görseli',type:'image',default:'',help:'1200 × 630 piksel önerilir. Kapağı olan haberlerde haberin kendi görseli kullanılır.'},
+ {key:'site_touch_icon',label:'Apple dokunmatik simgesi',type:'image',default:'',help:'Ana ekrana eklenen site için 180 × 180 piksel kare PNG önerilir.'}
+]});
 export const settingsSections=[['genel','Genel'],['yazma','Yazma'],['okuma','Okuma'],['tartisma','Tartışma'],['medya','Medya'],['emojiler','Emojiler'],['performans','Performans']].map(([id,title])=>({id,title,path:'/admin/ayarlar'+(id==='genel'?'':'/'+id)}));
 export const settingsSection=id=>settingsSections.find(section=>section.id===id);
 export const sectionFields=id=>settingGroups.filter(group=>group.section===id).flatMap(group=>group.fields);
@@ -80,6 +87,7 @@ export function validateSettings(form,section=String(form.get('settings_section'
   else if(['text','textarea'].includes(field.type)&&value.length>field.max)errors[field.key]='En fazla '+field.max+' karakter girin.';
   else if(field.type==='select'&&!field.options.some(option=>(Array.isArray(option)?option[0]:option)===value))errors[field.key]='Geçerli bir seçenek seçin.';
   else if(field.type==='number'&&(!/^\d+$/.test(value)||!Number.isSafeInteger(Number(value))||Number(value)<field.min||Number(value)>field.max))errors[field.key]=field.min+' ile '+field.max+' arasında bir tam sayı girin.';
+  else if(field.type==='image'&&value&&!db.prepare('SELECT filename,original_url,cloudinary_url FROM media WHERE filename=? OR original_url=? OR cloudinary_url=?').all(value.startsWith('/media/')?value.slice(7):'',value,value).some(item=>mediaUrl(item)===value))errors[field.key]='Medya kütüphanesinden bir görsel seçin.';
   else if(field.type==='category'&&(!/^\d+$/.test(value)||!db.prepare('SELECT id FROM categories WHERE id=?').get(Number(value))))errors[field.key]='Mevcut bir kategori seçin.';
  }
  return {values,errors,...(Object.keys(errors).length?{error:'İşaretli alanları kontrol edin. Değişiklikler kaydedilmedi.'}:{})};

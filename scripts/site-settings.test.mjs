@@ -18,7 +18,7 @@ const post={id:1,slug:'test',comment_count:0};
 const send=()=>comment({request:new Request(origin+'/yorum-gonder',{method:'POST',headers:{Origin:origin,Accept:'application/json'},body:form({post_id:1,token:commentFormToken(1,Math.floor(Date.now()/1000)-3),name:'Test',email:'test@example.test',comment:'A'.repeat(101)})}),url:new URL(origin+'/yorum-gonder')});
 const sectionForm=(section,overrides={})=>form({settings_section:section,...Object.fromEntries(sectionFields(section).map(field=>[field.name||field.key,siteSetting(field.key)])),...overrides});
 test('section saves isolate fields, retain invalid input and reject CSRF or protected writes',async()=>{
- assert.equal(settingFields.length,38);assert.equal(settingsSections.length,7);assert.equal(siteSetting('admin_page_size'),'20');assert.equal(siteSetting('member_registration_enabled'),'0');
+ assert.equal(settingFields.length,42);assert.equal(settingsSections.length,7);assert.equal(siteSetting('admin_page_size'),'20');assert.equal(siteSetting('member_registration_enabled'),'0');
  assert.equal((await save({title:'Changed'},null)).status,403);assert.equal((await save({title:'Changed'},{csrf:'wrong'})).status,403);
  for(const [section,invalid] of [['genel',{title:''}],['genel',{title:'a'.repeat(101)}],['okuma',{admin_page_size:'200'}],['okuma',{related_count:'25'}],['okuma',{related_count:'0'}],['okuma',{related_columns:'5'}],['okuma',{related_speed:'1'}],['okuma',{related_title:''}],['tartisma',{comment_interval:'59'}],['tartisma',{comment_max_length:'100.5'}],['tartisma',{comment_hourly_limit:'6'}],['tartisma',{comments_enabled:'yes'}],['yazma',{default_category_id:'999'}],['medya',{upload_max_mb:'16'}]])assert(validateSettings(sectionForm(section,invalid)).error);
  const invalid=sectionForm('genel',{title:'Must not persist',home_title:''});invalid.set('csrf','valid');const rejected=submitSettings(invalid,{csrf:'valid'},'genel');assert.equal(rejected.status,400);assert.equal(rejected.values.site_title,'Must not persist');assert(rejected.errors.home_title);assert.equal(siteSetting('site_title'),'ArenaTurka');
@@ -68,4 +68,26 @@ test('performance preferences validate, save in their section, and invalidate ca
  assert.equal(siteSetting('public_font_loading'),'always');
  assert.equal(siteSetting('defer_tracking_script'),'1');
  assert(one('SELECT generation FROM html_invalidation WHERE id=1').generation>before);
+});
+
+test('site images accept library assets, reject arbitrary URLs, and preserve article cover precedence',async()=>{
+ const {sharingImage}=await import('../src/lib/seo.mjs');
+ const keys=['site_favicon_light','site_favicon_dark','site_social_image','site_touch_icon'];
+ run("INSERT INTO media(filename,sha256,mime,size,created_at) VALUES('site-brand.png','site-brand-hash','image/png',100,1)");
+ const before=Object.fromEntries(keys.map(key=>[key,siteSetting(key)]));
+ for(const key of keys){
+  const invalid=sectionForm('genel',{[key]:'https://example.test/unmanaged.png'});
+  invalid.set('csrf','valid');
+  assert.equal(submitSettings(invalid,{csrf:'valid'},'genel').status,400);
+  assert.equal(siteSetting(key),before[key]);
+ }
+ const fields=sectionForm('genel',Object.fromEntries(keys.map(key=>[key,'/media/site-brand.png'])));
+ fields.set('csrf','valid');
+ assert.equal(submitSettings(fields,{csrf:'valid'},'genel').saved,true);
+ assert.equal(sharingImage('/',{post:null}),origin+'/media/site-brand.png');
+ assert.equal(sharingImage('/test',{post:{cover:origin+'/cover.webp'}}),origin+'/cover.webp');
+ const reset=sectionForm('genel',Object.fromEntries(keys.map(key=>[key,''])));
+ reset.set('csrf','valid');
+ assert.equal(submitSettings(reset,{csrf:'valid'},'genel').saved,true);
+ assert.equal(sharingImage('/',{post:null}),origin+'/tema/images/fallback-1280.webp');
 });

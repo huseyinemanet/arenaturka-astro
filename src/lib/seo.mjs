@@ -1,6 +1,6 @@
 import {writingText} from './writing-style.mjs';
 import {pageBySlug} from './pages.mjs';
-import {one} from './db.mjs';
+import {one,setting} from './db.mjs';
 import {SITE,plain} from './core.mjs';
 import {articleRoute,authorPath,articleBreadcrumbs,articleNavigation,postPath} from './urls.mjs';
 // Category labels are explicit editorial evidence; historical forum imports remain generic.
@@ -32,7 +32,7 @@ export function sharingImage(path,context={}){
  const route=articleRoute(path);
  const cover=Object.hasOwn(context,'post')?context.post?.cover:route?one("SELECT cover FROM posts WHERE slug=? AND status='published'",route.slug)?.cover:null;
  // The shared image is a local 1280px asset; article pages use their actual cover.
- return new URL(cover||'/tema/images/fallback-1280.webp',SITE).href;
+ return new URL(cover||setting('site_social_image','')||'/tema/images/fallback-1280.webp',SITE).href;
 }
 
 // Safari's metadata reader expects @context on the top-level object.

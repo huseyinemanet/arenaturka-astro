@@ -1,13 +1,15 @@
 ---
 
 
+import SiteImagePicker from './SiteImagePicker.astro';
+import SiteImageSettings from './SiteImageSettings.astro';
 import EmojiSettings from './EmojiSettings.astro';
 import FieldCaption from "./controls/FieldCaption.astro";
 import {adminField} from "../lib/admin-fields";
 import Icon from './Icon.astro';
 import Control from "./controls/Control.astro";
 import {categoryOrderClause} from '../lib/category-order.mjs';
-import {settingGroups,settingsSections,siteSetting} from '../lib/site-settings.mjs';
+import {settingGroups,settingsSections,siteSetting,uploadLimitMB} from '../lib/site-settings.mjs';
 import {all} from '../lib/db.mjs';
 import {SEO} from '../lib/site-config.mjs';
 import AdminAlert from './AdminAlert';
@@ -21,9 +23,9 @@ const valueFor=field=>result.values&&Object.hasOwn(result.values,field.key)?resu
 <div class="table-toolbar"><nav class="tabs settings-tabs" aria-label="Ayar bölümleri">{settingsSections.map(item=><Control tag="a" parentClass={"tabs settings-tabs"} class="tab" href={item.path} aria-current={section.id===item.id?'page':undefined}>{item.title}</Control>)}</nav></div>
 {Astro.url.searchParams.has('kaydedildi')&&!result.error&&<AdminAlert data-admin-result tone="success" message={section.title+' ayarları kaydedildi.'}/>}
 {result.error&&<div id="settings-error-summary" tabindex="-1"><AdminAlert tone="error" message={result.error}/></div>}
-{section.id==='emojiler'?<EmojiSettings csrf={csrf}/>:<form action={section.path} method="post" class="site-settings-form" id="site-settings-form">
+{section.id==='emojiler'?<EmojiSettings csrf={csrf}/>:<form action={section.path} method="post" class="site-settings-form" id="site-settings-form" data-upload-max-mb={uploadLimitMB()}>
  <Control tag="input" parentClass={"site-settings-form"} management type="hidden" name="csrf" value={csrf}/><Control tag="input" parentClass={"site-settings-form"} management type="hidden" name="settings_section" value={section.id}/>
- {groups.map(group=><section class="settings-section" aria-labelledby={'settings-title-'+group.id}>
+ {groups.map(group=>group.id==='site-images'?<SiteImageSettings fields={group.fields} result={result}/>:<section class="settings-section" aria-labelledby={'settings-title-'+group.id}>
   <h2 class="admin-section-title" id={'settings-title-'+group.id}>{group.title}</h2><p class="admin-section-description">{group.description}</p>
   <div class="settings-rows">{group.fields.map(field=>{
    const id='setting-'+field.key,value=valueFor(field),error=result.errors?.[field.key],description=field.help||help[field.key],options=field.type==='category'?categories.map(c=>[String(c.id),c.name]):(field.options||[]).map(option=>Array.isArray(option)?option:[option,option]);
@@ -46,10 +48,13 @@ const valueFor=field=>result.values&&Object.hasOwn(result.values,field.key)?resu
  <div class="settings-actions"><p class="small muted" id="settings-feedback" role="status">Değişiklik yok.</p><div><Control tag="button" type="reset" class="button secondary">Değişiklikleri geri al</Control><Control tag="button" class="button primary" type="submit">Değişiklikleri kaydet</Control></div></div>
 </form>}
 </section>
+{section.id==='genel'&&<SiteImagePicker/>}
 
 <script>
  import {initSettingsForm} from '../lib/settings-form';
+ import {initSiteImages} from '../lib/site-image-settings';
  initSettingsForm();
+ initSiteImages();
 </script>
 <style>
  :global(.admin-surface .settings-tabs){flex-wrap:nowrap;overflow-x:auto;white-space:nowrap;gap:0 24px;margin:0}.settings-tabs .tab{flex-shrink:0}.site-settings-form{max-width:960px;min-width:0;padding:var(--admin-card-padding)}.settings-section{margin-bottom:28px;padding-bottom:24px;border-bottom:1px solid var(--admin-card-border,#e5e5e5)}.settings-section h2{font-size:16px;line-height:1.4;margin:0 0 8px}.settings-section>.admin-section-description{font-size:13px;line-height:1.6;margin:0 0 24px;color:var(--muted-foreground,#525252)}.settings-rows{display:grid;gap:24px}.settings-row{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;align-items:start}.settings-row>label{font-size:13px;font-weight:600;padding-top:10px}.site-settings-form .settings-checkbox{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:10px;font-size:14px;text-align:left;padding-top:8px}.site-settings-form .settings-checkbox input{width:auto;margin:0;flex:none}.settings-control{min-width:0;max-width:580px}.settings-facts{display:grid;gap:16px;margin:20px 0}.settings-facts>div{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;font-size:13px}.settings-facts dt{font-weight:600;display:flex;align-items:center;gap:8px}.settings-facts dt svg{flex:none;color:var(--muted-foreground,#737373)}.settings-facts dd{margin:0;overflow-wrap:anywhere}.settings-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px;justify-content:space-between}.settings-actions>div{display:flex;gap:12px;flex-wrap:wrap}.settings-actions p{margin:0}#settings-error-summary:focus{outline:none}@media(max-width:700px){.settings-row,.settings-facts>div{grid-template-columns:1fr;gap:8px}.settings-row>label{padding:0}.settings-control{max-width:none}.settings-actions>div{width:100%}.settings-actions button{flex:1}.settings-section{margin-bottom:24px;padding-bottom:20px}}
