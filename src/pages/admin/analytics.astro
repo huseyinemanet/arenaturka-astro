@@ -9,7 +9,7 @@ const icons=['google','facebook','instagram','twitter','users','eye','plus','act
 ---
 <Admin title="Analytics" active="analytics">
  <div class="analytics-dashboard">
-  <div class="page-heading"><div><h1>Analytics</h1></div><div class="analytics-filters"><label for="analytics-period" class="sr-only">Tarih aralığı</label><Control tag="select" id="analytics-period"><option value="today" selected>Bugün</option><option value="yesterday">Dün</option><option value="7d">Son 7 gün</option><option value="30d">Son 30 gün</option></Control><Control tag="button" id="analytics-retry" class="button secondary" title="Raporu yenile"><Icon name="refresh" size={16}/><span>Yenile</span></Control></div></div>
+  <div class="page-heading"><div><h1>Analytics</h1></div><div class="analytics-filters"><label for="analytics-period" class="sr-only">Tarih aralığı</label><Control tag="select" id="analytics-period"><option value="today">Bugün</option><option value="yesterday">Dün</option><option value="7d">Son 7 gün</option><option value="30d" selected>Son 30 gün</option></Control><Control tag="button" id="analytics-retry" class="button secondary" title="Raporu yenile"><Icon name="refresh" size={16}/><span>Yenile</span></Control></div></div>
   <div class="analytics-toolbar"><span class="analytics-provider"><Icon name="chart-column" size={14}/> Google Analytics 4</span><span id="analytics-meta"><Icon name="clock" size={14}/> Veriler hazırlanıyor</span></div>
   <section class="analytics-summary" aria-label="Ziyaret özeti">
    <div class="analytics-metric-strip">
@@ -20,9 +20,9 @@ const icons=['google','facebook','instagram','twitter','users','eye','plus','act
     </div>
     {[
       ['Aktif kullanıcılar', 0],
-      ['Sayfa görüntülemeleri', 1],
+      ['Görüntülemeler', 1],
       ['Etkileşim oranı', 4],
-      ['Ortalama etkileşim süresi', 5],
+      ['Ort. etkileşim süresi', 5],
     ].map(([label, index]) => <div class="analytics-key-metric">
       <span>{label}</span><strong data-metric-value={index}>…</strong>
       {index === 5 && <small>Aktif kullanıcı başına</small>}
@@ -50,7 +50,6 @@ const icons=['google','facebook','instagram','twitter','users','eye','plus','act
   <AnalyticsSkeleton title="Günlük trafik" kind="chart"/>
   <div class="analytics-two-col analytics-report-pair"><AnalyticsSkeleton title="Trafik kaynakları"/><AnalyticsSkeleton title="En çok okunanlar" kind="news"/></div>
   <div class="analytics-two-col analytics-report-pair"><AnalyticsSkeleton title="Coğrafya"/><AnalyticsSkeleton title="Cihazlar" rows={3}/></div>
-  <AnalyticsSkeleton title="Trafik kanalları"/>
   <AnalyticsSkeleton title="Haberlerin trafik kaynakları" kind="stories"/>
  </div></template>
 </Admin>

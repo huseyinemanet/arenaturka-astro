@@ -333,3 +333,54 @@
   border-top: 1px solid var(--border);
  }
 }
+
+/* Keep the overview dense enough to scan alongside the admin navigation. */
+.admin-surface .analytics-dashboard { row-gap: 12px; }
+#analytics-report, .analytics-loading { row-gap: 16px; }
+.analytics-dashboard .analytics-toolbar {
+ align-items: center;
+ min-height: 24px;
+}
+.analytics-dashboard .analytics-metric-strip { padding-block: 16px; }
+.analytics-dashboard .analytics-key-metric strong { font-weight: 500; }
+.analytics-traffic .analytics-plot { height: clamp(200px, 19vw, 276px); }
+.analytics-traffic .analytics-panel-heading { padding-bottom: 6px; }
+.analytics-traffic .analytics-chart-footer { padding: 0; }
+.analytics-traffic .analytics-chart { color: color-mix(in srgb,var(--primary) 68%,var(--muted-foreground)); }
+.analytics-traffic .analytics-visitor-line { stroke-dasharray: 1 4; }
+.analytics-traffic .analytics-axis-label { font-size: 11px; }
+.analytics-traffic .analytics-chart-data summary { padding: 10px 0; }
+.analytics-traffic .analytics-detail-icon,
+.analytics-traffic .analytics-detail-copy small,
+.analytics-traffic .analytics-detail-count { display: none; }
+.analytics-report-pair .analytics-panel-title > svg { display: none; }
+.analytics-report-pair .analytics-panel-heading { min-height: 40px; }
+.analytics-report-pair .analytics-ranked { gap: 5px; }
+.analytics-report-pair .analytics-ranked-copy,
+.analytics-report-pair .analytics-ranked-label .analytics-source-cell {
+ min-height: 34px;
+ padding-block: 6px;
+}
+.analytics-report-pair .analytics-ranked-label::before {
+ background: color-mix(in srgb,var(--muted-foreground) 12%,transparent);
+ border-radius: 7px;
+}
+.analytics-report-pair .analytics-ranked-value { font-weight: 500; }
+.analytics-view-select {
+ max-width: 100%;
+ padding: 5px 6px;
+ border: 1px solid transparent;
+ border-radius: 6px;
+ background: transparent;
+ color: var(--muted-foreground);
+ font: inherit;
+ font-size: 12px;
+ cursor: pointer;
+}
+.analytics-view-select:hover { background: var(--muted); }
+.analytics-view-select:focus-visible { outline: 2px solid var(--ring); }
+.analytics-report-pair .analytics-scroll-list { max-height: 252px; scrollbar-width: thin; }
+@media(forced-colors:active){
+ .analytics-report-pair .analytics-ranked-label::before { border: 1px solid GrayText; }
+ .analytics-traffic .analytics-chart path[stroke] { stroke: Highlight; }
+}
