@@ -53,16 +53,6 @@
 .sidebar-topics li a>span{flex:1;min-width:0;overflow-wrap:anywhere}.sidebar-topics small{font-size:13px;white-space:nowrap;color:var(--muted-foreground,#525252)}.sidebar-topics li svg{flex:none;color:var(--primary,#c73c00)}.sidebar-topics li a:hover>span{color:var(--primary,#c73c00)}
 .sidebar-latest:first-child{border-top:0;padding-top:0}
 
-/* Home featured grid carousel: one slide is one complete five-card group; dots only. */
-.home-feature-carousel{min-width:0}
-.home-feature-carousel .article-shadcn-carousel{margin:0;overflow:hidden}
-.home-feature-carousel [data-related-track]{display:flex;position:relative;gap:0;padding:0;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;touch-action:pan-y pinch-zoom}
-.home-feature-carousel [data-related-track]::-webkit-scrollbar{display:none}
-.home-feature-carousel [data-related-track]>.home-feature-slide{min-width:0;flex:0 0 100%;scroll-snap-align:start}
-.home-feature-carousel .article-shadcn-carousel[data-ready] [data-related-track]{overflow:visible;scroll-snap-type:none;cursor:grab}
-.home-feature-carousel .article-carousel-controls{margin:-12px 0 16px}
-
-
 /* Topic card: one quiet row. Cover (when the topic is a game), name and count, then an arrow. */
 .sidebar-topic{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--border,#e5e5e5);border-radius:calc(var(--radius,.625rem) - 4px);background:#fff;color:var(--foreground,#171717);text-decoration:none;transition:border-color 160ms}
 .sidebar-topic:hover,.sidebar-topic:focus-visible{border-color:var(--primary,#c73c00)}

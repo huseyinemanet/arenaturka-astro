@@ -2,7 +2,6 @@ import {siteSetting} from './site-settings.mjs';
 import type {PostWithAuthor,PostCard} from './db-types';
 import type {CommentEntry,PublicRoute} from './render-models';
 import {one,all,postSelect,cardSelect} from './db.mjs';
-import {SECTIONS,sectionCategoryIds,sectionPath} from './sections.mjs';
 
 export function loadHomePosts(){
  return all<PostCard>(cardSelect+" WHERE p.status='published' ORDER BY p.created_at DESC,p.id DESC LIMIT 15");
@@ -56,28 +55,6 @@ export function publicRouteVisible(route:PublicRoute,preview:boolean){
   return !!post&&(preview||post.status==='published')&&!(route.page>1&&(route.page-1)*30>=post.comments);
  }
  return true;
-}
-
-// Latest posts per site section for the home page blocks; sections without posts are skipped.
-export function loadHomeSections(perSection=4){
- const categories=all<{id:number;name:string}>('SELECT id,name FROM categories');
- return Object.entries(SECTIONS as Record<string,{short:string;categories:string[]}>).flatMap(([key,section])=>{
-  const ids=sectionCategoryIds(key,categories);
-  if(!ids.length)return [];
-  const posts=all<PostCard>(cardSelect+" WHERE p.status='published' AND p.category_id IN ("+ids.map(()=>'?').join(',')+") ORDER BY p.created_at DESC,p.id DESC LIMIT ?",...ids,perSection);
-  return posts.length?[{key,title:section.short,href:sectionPath(key),posts}]:[];
- });
-}
-
-// Home carousel groups: exactly five posts each, so every slide fills the bento grid.
-// Latest news first, then games, then each site section. Groups with fewer than five posts are skipped.
-export function loadHomeFeatureGroups(latest:PostCard[]){
- if(latest.length<5)return [];
- const groups:{key:string;title:string;posts:PostCard[]}[]=[{key:'son',title:'Son Haberler',posts:latest.slice(0,5)}];
- const games=loadGamePosts(5);
- if(games.length===5)groups.push({key:'oyunlar',title:'Oyun',posts:games});
- for(const section of loadHomeSections(5))if(section.posts.length===5)groups.push({key:section.key,title:section.title,posts:section.posts});
- return groups;
 }
 
 // Latest published posts attached to a game, for the Oyunlar page featured grid.
