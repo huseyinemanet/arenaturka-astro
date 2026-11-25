@@ -5,7 +5,7 @@ import Control from '../../components/controls/Control.astro';
 import Icon from '../../components/Icon.astro';
 import {Alert,AlertDescription} from '../../components/ui/alert';
 import '../../styles/analytics.css';
-const icons=['google','facebook','instagram','twitter','users','eye','plus','activity','globe','pin','search','home','link','chat','arrow','news','clock','mobile','laptop','tablet','chart-column','warning','grid'];
+const icons=['google','facebook','instagram','twitter','users','eye','plus','activity','globe','pin','search','home','link','chat','arrow','news','clock','mobile','laptop','tablet','chart-column','warning','grid','chevron-down'];
 ---
 <Admin title="Analytics" active="analytics">
  <div class="analytics-dashboard">
@@ -14,8 +14,8 @@ const icons=['google','facebook','instagram','twitter','users','eye','plus','act
   <section class="analytics-summary" aria-label="Ziyaret özeti">
    <div class="analytics-metric-strip">
     <div class="analytics-key-metric">
-     <span>Canlı ziyaretçiler <span class="analytics-live-dot" aria-hidden="true"></span></span>
-     <strong id="analytics-live-value">…</strong><small>Son 30 dakika</small>
+     <span class="stat-top">Canlı ziyaretçiler <span class="analytics-live-dot" aria-hidden="true"></span></span>
+     <strong class="stat-value" id="analytics-live-value">…</strong><small class="stat-note">Son 30 dakika</small>
      <span id="analytics-live-state" class="sr-only" role="status">Bağlanıyor…</span>
     </div>
     {[
@@ -24,8 +24,8 @@ const icons=['google','facebook','instagram','twitter','users','eye','plus','act
       ['Etkileşim oranı', 4],
       ['Ort. etkileşim süresi', 5],
     ].map(([label, index]) => <div class="analytics-key-metric">
-      <span>{label}</span><strong data-metric-value={index}>…</strong>
-      {index === 5 && <small>Aktif kullanıcı başına</small>}
+      <span class="stat-top">{label}</span><strong class="stat-value" data-metric-value={index}>…</strong>
+      {index === 5 && <small class="stat-note">Aktif kullanıcı başına</small>}
     </div>)}
    </div>
   </section>
@@ -39,13 +39,14 @@ const icons=['google','facebook','instagram','twitter','users','eye','plus','act
       ['Geri dönenler', 3],
       ['Kişi başına sayfa', 6],
       ['Oturum başına sayfa', 7],
-    ].map(([label, index]) => <div class="analytics-key-metric"><span>{label}</span><strong data-metric-value={index}>…</strong></div>)}
+    ].map(([label, index]) => <div class="analytics-key-metric"><span class="stat-top">{label}</span><strong class="stat-value" data-metric-value={index}>…</strong></div>)}
    </div>
    <p class="analytics-panel-foot">Tekrar açılan sayfalar sayılır. Yeni ve geri dönen kullanıcı grupları örtüşebilir.</p>
   </details>
   <noscript><p>Raporları görüntülemek için JavaScript etkin olmalıdır.</p></noscript>
  </div>
  {icons.map(name=><template id={'analytics-icon-'+name}><Icon name={name} size={16}/></template>)}
+ <template id="analytics-view-select"><Control tag="select"/></template>
  <template id="analytics-skeleton"><div class="analytics-loading" aria-hidden="true">
   <AnalyticsSkeleton title="Günlük trafik" kind="chart"/>
   <div class="analytics-two-col analytics-report-pair"><AnalyticsSkeleton title="Trafik kaynakları"/><AnalyticsSkeleton title="En çok okunanlar" kind="news"/></div>
