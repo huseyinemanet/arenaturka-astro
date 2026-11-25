@@ -46,6 +46,15 @@ for(const kind of ['post','page']){
   assert.equal((await submit(restore)).status,409);assert.equal((await submit({...restore,version:contentVersion(kind,id),target_version:999999})).status,404);
  });
 }
+test('draft autosummary keeps word boundaries and saved toolbar formatting',async()=>{
+ const response=await submit({...postBase,status:'draft',excerpt:'  \n  ',content:'<p>Bir<br>iki <strike>üç</strike></p><p><a href="tel:123">Dört</a></p>'});
+ assert.equal(response.status,200);
+ const saved=one('SELECT excerpt,content,status FROM posts WHERE slug=?',postBase.slug);
+ assert.equal(saved.excerpt,'Bir iki üç Dört');
+ assert.equal(saved.status,'draft');
+ assert.match(saved.content,/<s>üç<\/s>/);
+ assert.match(saved.content,/href="tel:123"/);
+});
 test('database triggers protect editor versions after worker, legacy image, tag and page-order writes',async()=>{
  const {id,version}=await create('post');run('UPDATE posts SET content=? WHERE id=?','<p>Worker metadata</p>',id);assert.ok(contentVersion('post',id)>version);assert.equal((await submit({...postBase,id,version})).status,409);
  const next=contentVersion('post',id);run('DELETE FROM post_tags WHERE post_id=? AND tag_id=1',id);assert.ok(contentVersion('post',id)>next);assert.deepEqual(contentHistory('post',id)[0].snapshot.tags,[2]);
@@ -73,7 +82,7 @@ test('read-only revision preview escapes stored HTML and renders guarded draft r
  }finally{await renderer.close();}
 });
 test('editor conflict handling preserves the form, exposes current record and exports draft without CSRF',()=>{
- const source=readFileSync('src/lib/post-editor.ts','utf8');assert.match(source,/if\(result\.conflict\)/);assert.match(source,/panel.hidden=false/);assert.match(source,/key!=='csrf'/);assert.match(source,/saving=false;save.disabled=false;form!.inert=false/);
+ const source=readFileSync('src/lib/post-editor.ts','utf8');assert.match(source,/conflict\.hidden=!result\.conflict/);assert.match(source,/key!=='csrf'/);assert.match(source,/saving=false;save.disabled=false;form!.inert=false/);
 });
 
 test('simultaneous processes with the same version permit exactly one atomic writer',async()=>{

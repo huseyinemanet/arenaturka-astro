@@ -1,19 +1,9 @@
-import {albumId} from './album-identity.mjs';
-import {parseMediaUrl} from './editor-media.mjs';
 import {runPassword} from './password-pool.mjs';
-import sanitizeHtml from 'sanitize-html';
-import { decodeHTML } from 'entities';
+import {plain} from './content-html.mjs';
 import { timingSafeEqual, randomBytes, createHash } from 'node:crypto';
 import {SEO} from './site-config.mjs';
 export const SITE = SEO.origin;
-export const cleanHtml = value => sanitizeHtml(String(value || ''), {
-  allowedTags: [...sanitizeHtml.defaults.allowedTags,'img','figure','figcaption','h1','h2','h3','h4','h5','h6','details','summary','video','source'],
-  allowedAttributes: { ...sanitizeHtml.defaults.allowedAttributes, '*':['class','id','style'], a:['href','name','target','rel','aria-label'], figure:['class','data-media-url'], td:['colspan','rowspan'], th:['colspan','rowspan','scope'], img:['src','alt','width','height','loading','title'], video:['src','controls','poster'], source:['src','type'] },
-  allowedSchemes: ['http','https','mailto'], allowProtocolRelative: false,
-  allowedStyles: { '*': { 'text-align':[/^(left|right|center|justify)$/], 'font-weight':[/^(bold|normal|[1-9]00)$/], 'color':[/^#[\da-f]{3,8}$/i], 'width':[/^\d+(?:px|%)$/], 'max-width':[/^\d+(?:px|%)$/], 'height':[/^\d+(?:px|%)$/] } },
-  transformTags: { div: (tag,attrs) => {const classes=String(attrs.class||'').split(/\s+/);if(!classes.includes('arena-album')&&!classes.some(c=>c.startsWith('arena-album-ref-')))return {tagName:tag,attribs:attrs};const id=albumId(attrs.class);return {tagName:tag,attribs:{class:id?'arena-album arena-album-ref-'+id:'arena-album'}};}, figure: (tag, attrs) => { const media=parseMediaUrl(attrs['data-media-url']); return {tagName:tag,attribs:media?{class:'arena-embed','data-media-url':media.href}:{class:attrs.class||''}}; }, a: sanitizeHtml.simpleTransform('a',{rel:'noopener noreferrer'}) },
-});
-export const plain = value => decodeHTML(sanitizeHtml(String(value || ''),{allowedTags:[],allowedAttributes:{}})).replace(/\s+/g,' ').trim();
+export {cleanHtml,plain} from './content-html.mjs';
 export const searchable = value => plain(value).toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
 export const slugify = value => String(value).toLocaleLowerCase('tr').replace(/ı/g,'i').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,100) || 'yeni-yazi';
 export const token = () => randomBytes(32).toString('hex');

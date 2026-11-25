@@ -10,6 +10,7 @@ import {db,one,run} from '../db.mjs';
 import {RESERVED_SLUGS} from '../urls.mjs';
 import {slugOwner,savePostWithHistory} from '../post-slugs.mjs';
 import {cleanHtml,plain,searchable,slugify} from '../core.mjs';
+import {contentText} from '../content-html.mjs';
 import {decodeHTML} from 'entities';
 import {writingText} from '../writing-style.mjs';
 import type {PostRow} from '../db-types';
@@ -41,7 +42,9 @@ export async function savePost(form:FormData,{now,admin}:Pick<ManagementActionIn
  const rawCover=String(form.get('cover')||'').trim();
  if(rawCover&&!validCover(rawCover))return {error:'Geçerli bir medya veya Cloudinary bağlantısı girin',status:400};
  const cover=rawCover||null;
- const excerpt=restoring?String(form.get('excerpt')??''):String(form.get('excerpt')||plain(content).slice(0,230)).slice(0,500),search=searchable(title+' '+plain(content));
+ const submittedExcerpt=String(form.get('excerpt')??'');
+ const excerpt=restoring?submittedExcerpt:(submittedExcerpt.trim()||contentText(content).slice(0,230)).slice(0,500);
+ const search=searchable(title+' '+plain(content));
  let target=id;
  return retryDatabaseWrite(()=>withContentWrite('post',id,form.get('version'),admin?.username,newsroom?'newsroom-draft':restoring?'restore':'save',()=>{
   const draftError=newsroom&&newsroomDraftGuard(id,newsroom);if(draftError)return draftError;
