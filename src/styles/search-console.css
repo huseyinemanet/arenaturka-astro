@@ -1,6 +1,57 @@
 /* Shared Analytics surfaces, type scale, icons and table styling. */
 #search-report{display:grid;gap:var(--admin-space,20px);min-width:0}
 #search-status{margin:0;font-size:12px;color:var(--muted-foreground);line-height:1.6}
+/* Search Console owns its summary layout independently of the GA4 overview. */
+#search-dashboard .analytics-summary {
+ border: 1px solid var(--border);
+ border-radius: var(--admin-card-radius);
+ background: var(--background);
+ overflow: hidden;
+}
+#search-dashboard .analytics-summary-heading {
+ padding: var(--admin-card-padding);
+ border-bottom: 1px solid var(--border);
+}
+#search-dashboard .analytics-summary-heading h2 {
+ margin: 0;
+ font: 600 14px/1.5 var(--font-sans);
+}
+.search-summary-groups { display: grid; }
+#search-dashboard .analytics-summary-group {
+ min-width: 0;
+ padding: var(--admin-card-padding);
+}
+#search-dashboard .analytics-summary-group + .analytics-summary-group {
+ border-left: 1px solid var(--border);
+}
+#search-dashboard .analytics-summary-group h3 {
+ display: flex;
+ align-items: center;
+ gap: 8px;
+ margin: 0 0 12px;
+ font: 500 13px/1.5 var(--font-sans);
+ color: var(--muted-foreground);
+}
+#search-dashboard .analytics-summary-group h3 svg {
+ color: var(--admin-icon-muted);
+}
+#search-dashboard .analytics-summary-main { display: grid; gap: 8px; }
+#search-dashboard .analytics-summary-main small {
+ display: block;
+ font-size: 12px;
+ line-height: 1.6;
+ color: var(--muted-foreground);
+ overflow-wrap: anywhere;
+}
+#search-dashboard .analytics-summary-note {
+ margin: 0;
+ padding: 10px var(--admin-card-padding);
+ border-top: 1px solid var(--border);
+ background: var(--muted);
+ font-size: 12px;
+ line-height: 1.6;
+ color: var(--muted-foreground);
+}
 .search-summary-groups{grid-template-columns:repeat(4,minmax(0,1fr))}
 #search-dashboard .analytics-summary-main{margin-bottom:0}
 #search-dashboard .analytics-summary-main small{min-height:36px}
@@ -8,7 +59,7 @@
 #search-dashboard .admin-table th:first-child{width:30%}
 #search-dashboard .analytics-chart-data .analytics-panel{border:0;margin:0}
 [data-seo-cell]{font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
-@media(max-width:1100px){.search-summary-groups{grid-template-columns:repeat(2,minmax(0,1fr))}.search-summary-groups>.analytics-summary-group:nth-child(3){border-left:0}.search-summary-groups>.analytics-summary-group:nth-child(n+3){border-top:1px solid var(--border)}#search-dashboard .analytics-two-col{grid-template-columns:1fr}}
+@media(max-width:1100px){.search-summary-groups{grid-template-columns:repeat(2,minmax(0,1fr))}#search-dashboard .search-summary-groups>.analytics-summary-group:nth-child(3){border-left:0}.search-summary-groups>.analytics-summary-group:nth-child(n+3){border-top:1px solid var(--border)}#search-dashboard .analytics-two-col{grid-template-columns:1fr}}
 #search-dashboard .admin-table :is(th,td):not(:first-child){white-space:nowrap;overflow-wrap:normal;padding-inline:8px}
 #search-dashboard .analytics-two-col{align-items:start}
 .search-country{display:flex;align-items:center;gap:8px}.search-country img,.search-country svg{flex:none;width:24px;height:24px;object-fit:contain}
