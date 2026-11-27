@@ -7,8 +7,17 @@ import RelativeTime from '../../components/RelativeTime.astro';
 import Admin from '../../layouts/Admin.astro';
 import Icon from '../../components/Icon.astro';
 import {readTechnicalHealth} from '../../lib/technical-health.mjs';
+import {readReleaseStatus,releaseBlock} from '../../lib/release-control.mjs';
+import {DATA_DIR} from '../../lib/db.mjs';
 import {resourceState, formatGB, stateLabels} from '../../lib/technical-status.mjs';
 const {host,fresh,databaseSize,checks,backup,state,software} = await readTechnicalHealth();
+const release = await readReleaseStatus(DATA_DIR);
+const canRelease = Astro.locals.member?.role==='admin';
+const releaseCsrf = String(Astro.locals.member?.csrf||'');
+const releaseBlocked = release?.pending.length ? releaseBlock(release,release.available) : null;
+const short = commit => commit ? commit.slice(0,7) : '—';
+const releaseRun = release?.run;
+const releaseHeadline = !release ? 'Sürüm durumu okunamıyor' : release.state==='running' ? 'Güncelleme sürüyor' : release.pending.length ? release.pending.length+' yeni değişiklik yayınlanabilir' : 'Sunucu güncel';
 const percent = (used,total) => Math.round(used / total * 100);
 const cpu = fresh ? host?.cpu : null;
 const cpuPercent = cpu ? (cpu.percent ?? cpu.average1h ?? cpu.average24h) : null;
@@ -83,6 +92,24 @@ const serverFacts = [
    </section>
   </div>
 
+  <section class="hx-card" id="sunucu-surumu" data-release-card data-state={release?.state||'unknown'}>
+   <header class="hx-card-head"><h2><Icon name="refresh" size={16}/>Sunucu sürümü</h2><div class="hx-head-actions"><span class:list={['hx-status',release?.state==='running'?'is-info':release?.pending.length?'is-warning':!release||release.stale?'is-unknown':'is-ok']} data-release-headline>{releaseHeadline}</span></div></header>
+   <dl class="hx-list">
+    <div><dt><Icon name="check" size={14}/>Çalışan sürüm</dt><dd>{short(release?.current)}</dd></div>
+    <div><dt><Icon name="cloud" size={14}/>Hazır sürüm</dt><dd>{short(release?.available)}</dd></div>
+    <div><dt><Icon name="clock" size={14}/>Son kontrol</dt><dd><RelativeTime value={release?.checkedAt}/></dd></div>
+   </dl>
+   {release?.pending.length>0&&<ul class="hx-checks">{release.pending.map(item=><li><div class="hx-check-copy"><strong>{item.subject}</strong><span>{short(item.commit)}</span></div></li>)}</ul>}
+   {release?.state==='running'&&<p class="hx-card-lead" data-release-stage role="status">Aşama: {releaseRun?.stage||'başlıyor'}. Bu sırada site kısa süre yeniden başlayabilir.</p>}
+   {release?.state!=='running'&&releaseRun?.result&&<p class="hx-card-lead" role="status">Son güncelleme: {releaseRun.result==='succeeded'?'başarılı':'başarısız'}. {releaseRun.result==='failed'?releaseRun.message:''}</p>}
+   {canRelease&&release?.pending.length>0&&!releaseBlocked&&<form method="post" action="/api/release" data-release-form>
+    <input type="hidden" name="csrf" value={releaseCsrf}/><input type="hidden" name="commit" value={release.available}/><input type="hidden" name="confirm" value="yes"/>
+    <button class="button" type="submit">Sürümü yayınla</button>
+   </form>}
+   {canRelease&&releaseBlocked&&release?.pending.length>0&&<p class="hx-card-foot">{releaseBlocked}</p>}
+   <p class="hx-card-foot">Yayın, her zamanki testlerden geçer; sorun olursa önceki sürüme dönülür. Kod yine Git üzerinden gönderilir.</p>
+  </section>
+
   <section class="hx-card hx-software">
    <header class="hx-card-head"><h2><Icon name="box" size={16}/>Yazılım güncellemeleri</h2><div class="hx-head-actions"><span class:list={['hx-status',software.updates>0?'is-info':'is-ok']}>{software.updates} uygulanabilir</span><span class:list={['hx-status',software.unknown>0?'is-warning':'is-ok']}>{software.unknown} doğrulanamayan</span><span class="hx-muted"><Icon name="clock" size={13}/><RelativeTime value={software.checkedAt}/></span></div></header>
    <SoftwareUpdates rows={software.rows.filter(row=>row.state!=='ok')} client:load />
@@ -91,6 +118,25 @@ const serverFacts = [
  </div>
  </SiteHealthPanel>
 </Admin>
+<script>
+ const card=document.querySelector<HTMLElement>('[data-release-card]');
+ card?.querySelector('[data-release-form]')?.addEventListener('submit',event=>{if(!confirm('Sunucudaki site yeni sürüme geçirilecek. Devam edilsin mi?'))event.preventDefault();});
+ // The site restarts during a release, so failed polls are expected and simply retried.
+ if(card?.dataset.state==='running'){
+  const headline=card.querySelector('[data-release-headline]');
+  const timer=setInterval(async()=>{
+   try{
+    const response=await fetch('/api/release',{headers:{Accept:'application/json'},cache:'no-store'});
+    if(!response.ok)throw new Error('status');
+    const {status}=await response.json();
+    if(status&&status.state!=='running'){clearInterval(timer);location.reload();return;}
+    const stage=card.querySelector('[data-release-stage]');
+    if(stage&&status?.run?.stage)stage.textContent='Aşama: '+status.run.stage+'. Bu sırada site kısa süre yeniden başlayabilir.';
+    if(headline)headline.textContent='Güncelleme sürüyor';
+   }catch{if(headline)headline.textContent='Site yeniden başlıyor...';}
+  },5000);
+ }
+</script>
 <style>
 .hx{display:grid;gap:14px;--hx-line:#ededeb;--hx-muted:var(--muted-foreground,#525252);--hx-icon:#606560}
 .hx-hero,.hx-card{background:#fff;border:1px solid var(--hx-line);border-radius:14px}
