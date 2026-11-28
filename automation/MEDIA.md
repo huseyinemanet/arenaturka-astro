@@ -26,6 +26,10 @@ YouTube/Vimeo/X bağlantısını boş bir paragrafta tek başına yapıştır; e
 
 ## Site içi bağlantı ve etiket seçimi
 
+### Fotoğraf bağlantıları
+
+Düz fotoğraflara bağlantı verme: tekil veya yan yana yerleştirilen normal gövde görsellerini `<a>` etiketiyle sarma; görsel dosyasına, kaynak sayfaya veya başka bir hedefe tıklanabilir hale getirme. Büyütme bağlantısı yalnız gerçek galeri/albüm görsellerinde bulunur; bu blokların büyütme ve ileri/geri gezinme işlevlerini koru. Sadece yan yana dizilim için kullanılan bir kapsayıcı normal fotoğrafları galeri saydırmaz. Kaynak/atıf bağlantısı gerekiyorsa fotoğrafın üzerinde değil, açıklama metninde yer alsın. Kaydetme sonrası önizlemede düz fotoğrafların bağlantısız, galeri görsellerinin ise büyütülebilir olduğunu doğrula.
+
 Yazmadan önce CMS'de ilgili oyun/olay ve önceki gelişmeleri ara. Gerçekten ilgili, yayımlanmış, çalışan canonical haberlere açıklayıcı metinle bağlantı ver. Önceki gelişmeyi anlattığın cümleden bağlan; mevcut olayın ayrıntısını başka habere yönlendirmek için gizleme. Aynı hedefi tekrar tekrar ekleme; ilgisiz popüler haberi sırf SEO için bağlama. Doğrulanan hedef URL, başlık ve ilişkiyi private link_plan'a kaydet. Site içi link veya kelime sayısı kotası yok.
 
 Etiket seçicide önce var olan etiketleri ara ve seç. Oyun adı, geliştirici/yayıncı, platform ve haberin gerçekten ilgili konusu önceliklidir. Büyük/küçük harf, GTA6/GTA VI/GTA 6 gibi ad varyantlarını karşılaştır; mevcut canonical etiketi kullan. Gerçekten eksikse mevcut “yeni etiket” seçeneğiyle açık ve tutarlı adı oluştur. Yeni etiketler haberle aynı kayıtta kaydedilir; ayrıca SQL veya yeni servis kullanılmaz. Etiket seçimi haber metnindeki hashtag değildir. Kaydedip yeniden açınca ilişkileri doğrula; 409 veya çakışmada mevcut etiketi bul, ikinci varyant oluşturma. Yeni/yeniden kullanılan etiketleri raporla.
