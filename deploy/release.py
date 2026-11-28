@@ -1238,8 +1238,23 @@ def isolated_media_gate(image, data, previous=False):
         stop_isolated_container(name)
 
 
+def isolated_capacity_tests(image):
+    """Run synthetic unit gates before starting the copied site's background workers.
+
+    Real HTTP capacity/process/contention gates still run against the full runtime.
+    Keep every assertion and deadline unchanged; only remove unrelated CPU work.
+    """
+    for script in ('password-capacity', 'database-admission'):
+        command('docker', 'run', '--rm', '--network', 'none', '--memory', '384m',
+                '--pids-limit', '128', '--cap-drop', 'ALL',
+                '--security-opt', 'no-new-privileges:true', image,
+                'node', '--test', 'scripts/' + script + '.test.mjs', stream=True)
+
+
 def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=False):
     """skip_media: the media gate runs separately (isolated_media_gate)."""
+    if core_tests:
+        isolated_capacity_tests(image)
     name = 'arenaturka-release-check-' + secrets.token_hex(5)
     token, csrf, admin_id = isolated_session(data, name)
     try:
@@ -1317,9 +1332,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=Fal
             if not skip_media:
                 verify_media_conflicts(base, data, cookie, csrf)
             verify_member_conflicts(base, data, cookie, csrf)
-            # Timing-sensitive gates run after the separate media and unit tests.
-            command('docker','exec','-w','/app',name,'node','--test','scripts/password-capacity.test.mjs',stream=True)
-            command('docker','exec','-w','/app',name,'node','--test','scripts/database-admission.test.mjs',stream=True)
+            # Real capacity gates retain the complete web and worker runtime.
             command('docker','exec',name,'node','scripts/check-password-process.mjs',stream=True)
             verify_password_capacity(base,data,cookie,name)
             verify_database_contention(base,data,cookie,csrf,name)

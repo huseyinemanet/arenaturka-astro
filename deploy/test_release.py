@@ -309,6 +309,26 @@ class ReleaseSafetyTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, 'enqueued background work'):
                 release.assert_no_new_recount_job(db, 1)
 
+    def test_capacity_unit_failure_prevents_starting_candidate_runtime(self):
+        with patch.object(release, 'command', side_effect=RuntimeError('capacity failed')), \
+                patch.object(release, 'start_isolated_container') as start, \
+                patch.object(release, 'isolated_session') as session:
+            with self.assertRaisesRegex(RuntimeError, 'capacity failed'):
+                release.isolated_runtime('candidate', Path('/isolated'))
+            start.assert_not_called()
+            session.assert_not_called()
+
+    def test_capacity_unit_gates_use_candidate_without_production_mounts(self):
+        with patch.object(release, 'command') as command:
+            release.isolated_capacity_tests('candidate')
+        self.assertEqual(len(command.call_args_list), 2)
+        for call in command.call_args_list:
+            self.assertIn('candidate', call.args)
+            self.assertNotIn('-v', call.args)
+            self.assertIn('--rm', call.args)
+        self.assertEqual([call.args[-1] for call in command.call_args_list],
+                         ['scripts/password-capacity.test.mjs', 'scripts/database-admission.test.mjs'])
+
     def test_previous_image_uses_the_same_upgraded_copy_and_must_pass(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
