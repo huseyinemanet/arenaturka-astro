@@ -1,5 +1,7 @@
 # Medya aşaması
 
+Haber içi görsel zorunluluğu koşulludur: haberle doğrudan ilgili, kaynağı ve kullanım uygunluğu doğrulanmış görsel varsa gövdeye de ekle; yalnız kapak atamak yeterli değildir. Görseli ilgili paragrafın yanına, açıklayıcı Türkçe alt metin ve kaynak/atıf açıklamasıyla yerleştir. Uygun görsel bulunamazsa veya içe aktarılamazsa nedeni koşu raporunda belirt; ilgisiz veya kırık görselle şartı doldurma.
+
 ## Medya araştırması ve zengin sayfa kurgusu
 
 Her seçilen haber için yazımdan önce medya planı oluştur: kapak, paragraf içi görseller, galeri, ilgili resmi video veya X açıklaması, site içi bağlantılar ve etiketler. Her haberde mevcut ilgili albüm/galeri araması zorunludur; aşağıdaki mevcut galeri kuralı önce gelir. Bunun dışında video/galeri/sayı kotası yoktur. Fragman haberinde fragman, ekran görüntüsü haberinde galeri, paylaşım kaynaklı haberde gerçek paylaşım önceliklidir. Medyayı bahsedildiği bölümün yanında kullan; hepsini sona yığma. Eksik veya konuyla ilgisiz medyayı dolgu olarak ekleme.
