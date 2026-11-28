@@ -16,6 +16,9 @@ RUN if [ "$RUN_RELEASE_GATES" = "1" ]; then npm run verify:release; \
     else DATA_DIR="$(mktemp -d)" npm run build:production; fi
 FROM node:24.22.3-bookworm-slim
 LABEL ai.arenaturka.application="astro"
+# Apply Debian security fixes that the official base has not rebuilt yet (libpam CVE-2025-6020).
+RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade libpam0g libpam-modules libpam-modules-bin libpam-runtime \
+    && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 ENV NODE_ENV=production HOST=0.0.0.0 PORT=4321 DATA_DIR=/data ASTRO_TELEMETRY_DISABLED=1
 COPY --from=build --chown=node:node /app/node_modules ./node_modules
