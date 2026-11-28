@@ -154,6 +154,4 @@ See docs/DRIVE_BACKUPS.md. Host backup/verification and hourly notification serv
 
 Host CPU history: `deploy/astro-status.py` samples `/proc/stat` every minute and keeps 24 hours of one-minute averages in `data/.cpu-history.json` (root-only, never committed). The timer runs the installed copy `/usr/local/sbin/arenaturka-astro-status`, which `release.py` does not update; after a release that changes `deploy/astro-status.py`, copy it from the clean production checkout (`install -m 700`) and run `systemctl start arenaturka-astro-status.service`. CPU is informational on /admin/teknik and does not change overall health.
 
-The admin release button (`/admin/teknik`, "Sunucu surumu") only leaves a validated request for the root-owned host runner, which fast-forwards a clean main checkout to the requested origin/main commit and then runs the existing release.py with every gate. The installed runner at /usr/local/sbin is not updated by release.py; reinstall it with deploy/install-release-runner.py after changing it. See docs/RELEASE_BUTTON.md.
-
 The runtime stage upgrades only the libpam packages with apt (official Node base, unchanged FROM) because the base had not yet rebuilt with the Debian fix and the OS scan gate blocks fixable high issues. Remove that RUN line once the pinned base already carries libpam 1.5.2-6+deb12u3 or later.
