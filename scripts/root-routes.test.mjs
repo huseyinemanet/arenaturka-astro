@@ -16,6 +16,13 @@ test('Legacy article/static URLs redirect directly to the root URL preserving re
  check('/bilgi/hakkimizda','/hakkimizda');check('/bilgi/site-haritasi','/sitemap.xml');check('/site-haritasi','/sitemap.xml');
  check('/jason-duval',null);check('/hakkimizda',null);
 });
+test('Known legacy topic paths redirect to their current published root URL while unknown paths stay untouched',()=>{
+ const check=path=>legacyPath(new URL(path,'https://arenaturka.com'));
+ check('/pubg-battlegrounds/pubg-yuksek-islemci-kullanimini-azaltma-yontemleri','/pubg-yuksek-islemci-kullanimini-azaltma-yontemleri');
+ check('/dizi-film-onerileri/your-lie-in-april-duygusal-muzik-dolu-ve-sakin-akan-bir-anime','/your-lie-in-april-duygusal-muzik-dolu-ve-sakin-akan-bir-anime');
+ check('/donanim/ryzen-5-7500f-alinir-mi','/ryzen-5-7500f-alinir-mi');
+ assert.equal(check('/unmapped-category/unmapped-article'),null);
+});
 test('Root routing keeps archives reserved and preserves article schema and comment pagination',()=>{
  assert.equal(resolvePublicRoute('/jason-duval').kind,'post');assert.equal(resolvePublicRoute('/jason-duval/yorumlar/sayfa/2').page,2);
  assert.equal(resolvePublicRoute('/hakkimizda').kind,'info');assert.equal(resolvePublicRoute('/yorum-kurallari').kind,'info');

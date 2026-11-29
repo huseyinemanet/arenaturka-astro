@@ -15,6 +15,9 @@ export function legacyPath(url){
  // Match only this known asset; unknown legacy assets must still return 404.
  if(url.pathname==='/framer/assets/logo-symbol.svg')return '/tema/assets/logo-symbol.svg'+url.search;
  const path=url.pathname.replace(/\/+$/,'')||'/',sp=url.searchParams,page=Math.max(1,Math.min(10000,Math.floor(Number(sp.get('sayfa')||sp.get('etiket_sayfa'))||1)));
+ // Search Console still finds a few published SMF links with the old category prefix.
+ // Match only paths present in the immutable legacy map; unknown paths stay 404.
+ const legacyTopic=legacyTopics[path];if(legacyTopic){const target=legacyTopicTarget(legacyTopic);if(target)return target;}
  const authorMatch=path.match(/^\/(?:yazar|profil)\/([^/]+)(\/yorumlar)?(?:\/sayfa\/([1-9]\d*))?$/);
  if(authorMatch){
   let login;try{login=decodeURIComponent(authorMatch[1]);}catch{return null;}
