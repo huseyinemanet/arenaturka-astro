@@ -1,6 +1,8 @@
 # Medya aşaması
 
-Haber içi görsel zorunluluğu koşulludur: haberle doğrudan ilgili, kaynağı ve kullanım uygunluğu doğrulanmış görsel varsa gövdeye de ekle; yalnız kapak atamak yeterli değildir. Görseli ilgili paragrafın yanına, açıklayıcı Türkçe alt metin ve kaynak/atıf açıklamasıyla yerleştir. Uygun görsel bulunamazsa veya içe aktarılamazsa nedeni koşu raporunda belirt; ilgisiz veya kırık görselle şartı doldurma.
+Haber içi görsel zorunluluğu koşulludur: kapaktan farklı, haberle doğrudan ilgili, kaynağı ve kullanım uygunluğu doğrulanmış görsel varsa gövdeye ekle. Görseli ilgili paragrafın yanına, açıklayıcı Türkçe alt metin ve kaynak/atıf açıklamasıyla yerleştir. Uygun farklı görsel bulunamazsa veya içe aktarılamazsa nedeni koşu raporunda belirt; ilgisiz veya kırık görselle şartı doldurma.
+
+Kapak ile gövde arasında görsel tekrarı yapma: kapak olarak seçilen görseli yazı içinde tekil görsel veya bağımsız galeri öğesi olarak yeniden kullanma. Farklı URL, dosya adı, boyut, format veya kırpma aynı görseli farklı yapmaz; CMS medya kimliği, kaynak dosya/hash ve görsel içerik karşılaştırmasıyla kontrol et. Gövdeye yalnız kapaktan farklı, haberle ilgili ve ek bilgi sağlayan görsel ekle. Tek uygun görsel varsa onu kapakta kullan; ikinci uygun görsel yoksa gövdeyi ek görselsiz bırak ve rapora "kapaktan farklı uygun görsel bulunamadı" yaz. Bu durum medya kontrolünü geçer; sırf gövdeyi doldurmak için görsel üretme veya kapak görselini çoğaltma. Bağlı albümün üyeliğini bozma: kapak albümde de yer alıyorsa mümkünse albüm dışından uygun kapak seç; bu mümkün değilse aynı görseli tekrar gösteren albümü gövdeye ekleme ve tekrar gerekçesini raporla. Bu tekrar önleme kuralı gövde görseli ve mevcut albüm ekleme zorunluluğundan önce gelir. Kaydetmeden önce son kapak seçimi ile tüm gövde görsellerini yeniden karşılaştır; kapak sonradan değişirse kontrolü tekrarla.
 
 ## Medya araştırması ve zengin sayfa kurgusu
 
