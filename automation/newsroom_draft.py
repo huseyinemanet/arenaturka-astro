@@ -6,6 +6,8 @@ verified re-read. A retry with the same event replays server-side by event_key.
 """
 import argparse
 from datetime import datetime, timezone
+from html.parser import HTMLParser
+from urllib.parse import urlsplit, urljoin, unquote, parse_qsl
 import hashlib
 import json
 import os
@@ -162,6 +164,45 @@ BANNED_PHRASES = (
 )
 
 
+def image_identity(value):
+    """Normalize delivery variants, without treating unrelated filenames as equal."""
+    url = urlsplit(urljoin(SITE, str(value or '').strip()))
+    path = unquote(url.path)
+    if url.hostname == 'res.cloudinary.com':
+        # Arena CMS uses the source SHA-256 as the immutable asset name.
+        match = re.search(r'/arenaturka/astro/([a-f0-9]{64})(?:\.[^/]+)?$', path)
+        if match:
+            return ('arena-asset', path.split('/')[1], match[1])
+    transforms = {'w', 'h', 'width', 'height', 'q', 'quality', 'fit', 'crop', 'format', 'fm', 'dpr'}
+    query = tuple(sorted((k, v) for k, v in parse_qsl(url.query) if k not in transforms))
+    return (url.hostname, url.port, path, query)
+
+
+def check_cover_body_images(draft):
+    """Reject duplicate cover assets before any CMS request or save intent."""
+    cover = draft.get('cover')
+    if not cover:
+        return
+    expected = image_identity(cover)
+
+    class BodyImages(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if tag not in ('img', 'source'):
+                return
+            urls = [attrs.get(k) for k in ('src', 'data-src') if attrs.get(k)]
+            for key in ('srcset', 'data-srcset'):
+                # Split on descriptors, not Cloudinary transformation commas.
+                urls.extend(part.strip().rstrip(',') for part in re.split(
+                    r'\s+\d+(?:\.\d+)?[wx]\s*,?\s*', attrs.get(key, '')) if part.strip())
+            if any(image_identity(url) == expected for url in urls):
+                raise ValueError('Kapak görseli yazı içinde tekrar kullanılamaz. '
+                                 'Farklı ve ilgili görsel seç veya gövdedeki tekrarı kaldır; '
+                                 'ardından save-draft komutunu yeniden çalıştır.')
+
+    BodyImages().feed(str(draft.get('content') or ''))
+
+
 def load_spec(room, spec):
     if not isinstance(spec, dict) or not isinstance(spec.get('event_key'), str) or not spec['event_key'].strip():
         raise ValueError('A stable event_key is required.')
@@ -176,6 +217,7 @@ def load_spec(room, spec):
         if not path.is_relative_to(room.root.resolve()) or not path.is_file():
             raise ValueError('content_file must be an existing private .editorial file.')
         draft['content'] = path.read_text()
+    check_cover_body_images(draft)
     check_turkish(draft)
     unknown = set(draft) - FIELDS
     if unknown:

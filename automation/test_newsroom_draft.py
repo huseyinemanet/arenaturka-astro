@@ -81,6 +81,14 @@ class SaveDraftTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'site ici baglanti'):
             self.save()
 
+    def test_cover_duplicate_blocks_before_cms_request(self):
+        body = Path(self.spec['draft']['content_file'])
+        body.write_text('<p>Metin <a href="https://arenaturka.com/x">İlgili</a></p>'
+                        '<img src="/media/aaaaaaaaaaaaaaaaaaaaaaaa.jpg?width=400">')
+        with self.assertRaisesRegex(ValueError, 'Kapak görseli'):
+            self.save()
+        self.assertEqual(self.cms.calls, [])
+
     def event(self):
         return self.room.run('status')['events']['game:reveal']
 
@@ -413,3 +421,27 @@ class DuplicateGuardTests(unittest.TestCase):
         self.assertEqual(refused['candidates'][0]['title'], 'Super Meat Boy Again+ duyuruldu')
         self.assertFalse(check_duplicates({'duplicate_review': {'https://arenaturka.com/eski': ' '}}, draft, search)['ok'])
         self.assertTrue(check_duplicates({'duplicate_review': {'https://arenaturka.com/eski': 'eski haber duyuru, bu çıkış tarihi'}}, draft, search)['ok'])
+
+
+class CoverBodyImageTests(unittest.TestCase):
+    def test_delivery_variants_and_picture_sources_are_duplicates(self):
+        asset = 'a' * 64
+        cover = f'https://res.cloudinary.com/demo/image/upload/v1/arenaturka/astro/{asset}.jpg'
+        variant = f'https://res.cloudinary.com/demo/image/upload/c_fill,w_640,f_webp/v2/arenaturka/astro/{asset}.webp'
+        for body in [f'<img src="{cover}">', f'<IMG SRC="{variant}" />',
+                     f'<img data-src="{variant}">',
+                     f'<picture><source srcset="{variant} 640w, /other.jpg 1280w"></picture>']:
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError, 'Kapak görseli'):
+                newsroom_draft.check_cover_body_images({'cover': cover, 'content': body})
+
+    def test_distinct_image_and_source_attribution_are_allowed(self):
+        for body in ['', '<img src="/other.jpg">', '<a href="/cover.jpg">Kaynak</a>']:
+            newsroom_draft.check_cover_body_images({'cover': '/cover.jpg', 'content': body})
+
+    def test_same_filename_on_other_host_is_not_duplicate(self):
+        newsroom_draft.check_cover_body_images({'cover': 'https://one.test/photo.jpg',
+                                               'content': '<img src="https://two.test/photo.jpg">'})
+
+    def test_query_asset_identifiers_are_preserved(self):
+        newsroom_draft.check_cover_body_images({'cover': 'https://one.test/image?id=1',
+                                               'content': '<img src="https://one.test/image?id=2">'})
