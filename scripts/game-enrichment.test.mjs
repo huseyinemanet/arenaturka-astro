@@ -6,11 +6,11 @@ import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'arena-game-enrich-'));process.env.DATA_DIR=dir;
 const {db}=await import('../src/lib/db.mjs');const {jobs}=await import('../src/lib/background-jobs.mjs');
 const {decodeGame}=await import('../src/lib/games/igdb.mjs');
-const {runTranslate,runPrice,nextTranslation,nextPrice,trKey,priceKey,readRecord,parsePrice,steamAppId,translationEnabled}=await import('../src/lib/games/enrichment.mjs');
+const {runTranslate,runPrice,nextTranslation,nextPrice,resetGameScans,trKey,priceKey,readRecord,writeRecord,parsePrice,steamAppId,translationEnabled}=await import('../src/lib/games/enrichment.mjs');
 const setSwitch=value=>run("INSERT INTO settings(key,value) VALUES('game_translation_enabled',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",value);
 const {validateTranslation,translationRequest,translationHash}=await import('../src/lib/games/openai.mjs');
 after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
-const run=(s,...a)=>db.prepare(s).run(...a),one=(s,...a)=>db.prepare(s).get(...a);
+const run=(s,...a)=>{const result=db.prepare(s).run(...a);resetGameScans(db);return result;},one=(s,...a)=>db.prepare(s).get(...a);
 const meta={summary:'A co-op shooter set on a ruined Earth.',storyline:'Raiders return to the surface.',websites:['https://store.steampowered.com/app/1808500/ARC_Raiders']};
 run("INSERT INTO games(id,igdb_id,name,url,cover_id,metadata) VALUES(1,100,'Test Game','https://www.igdb.com/games/test','cv',?)",JSON.stringify(meta));
 const cycle=async fn=>{jobs.enqueue('maintenance','game-cycle');const job=jobs.claim('enrich-test');const used=await fn(job);if(!used)jobs.commit(job,{done:true});return used;};
@@ -68,4 +68,16 @@ test('Steam price: only store app links, TRY validation, free titles, daily refr
  const bad=async()=>({ok:false,json:async()=>({})});
  assert.equal(await cycle(job=>runPrice(job,{queue:jobs,fetcher:bad})),true);
  const failed=readRecord(db,priceKey(1));assert.equal(failed.final,90000,'previous price kept');assert.ok(failed.retryAt>Date.now());assert.equal(failed.error,'steam-http');
+});
+
+test('idle scheduling scans are memoised, follow this process own record writes and refresh on reset',()=>{
+ setSwitch('1');ready();run("DELETE FROM settings WHERE key LIKE 'game_price%'");
+ const first=nextPrice(db);assert.ok(first);
+ db.prepare("UPDATE games SET metadata=? WHERE id=1").run(JSON.stringify({...meta,websites:[]}));
+ assert.deepEqual(nextPrice(db),first,'a cached scan is reused within its short lifetime');
+ resetGameScans(db);assert.equal(nextPrice(db),null,'reset reloads the games');
+ db.prepare("UPDATE games SET metadata=? WHERE id=1").run(JSON.stringify(meta));resetGameScans(db);
+ const queued=nextPrice(db);assert.ok(queued);
+ writeRecord(db,priceKey(1),{appId:queued.appId,at:Date.now()});
+ assert.equal(nextPrice(db),null,'an own record write is visible without rescanning');
 });

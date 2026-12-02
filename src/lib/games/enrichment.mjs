@@ -11,10 +11,28 @@ export const priceKey=id=>'game_price:'+Number(id);
 const NEXT_PRICE='game_price_next_at';
 const parse=value=>{try{const x=JSON.parse(value||'{}');return x&&typeof x==='object'?x:{};}catch{return {};}};
 export const readRecord=(db,key)=>parse(db.prepare('SELECT value FROM settings WHERE key=?').get(key)?.value);
-export const writeRecord=(db,key,value)=>db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key,JSON.stringify(value));
+// Idle worker ticks used to rescan every game and per-game record each cycle (hundreds of ms of CPU at ~4000
+// games). The scans are now memoised per database handle for SCAN_TTL; this process's own record writes update
+// the cached record maps in place, so scheduling stays exact for work it performs itself. Changes made by other
+// processes (new or edited games) are picked up within the TTL, and every commit still revalidates its candidate.
+const SCAN_TTL=60000;
+const scans=new WeakMap();
+const scanned=(db,name,build)=>{
+ let slot=scans.get(db);if(!slot){slot=new Map();scans.set(db,slot);}
+ const hit=slot.get(name);if(hit&&Date.now()-hit.at<SCAN_TTL)return hit.value;
+ const value=build();slot.set(name,{at:Date.now(),value});return value;
+};
+/** Drops memoised scans; for tests and code that edits games or records outside writeRecord. */
+export const resetGameScans=db=>{scans.delete(db);};
+export const writeRecord=(db,key,value)=>{
+ const text=JSON.stringify(value);
+ db.prepare('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value').run(key,text);
+ const slot=scans.get(db);
+ for(const prefix of ['game_tr:','game_price:']){const hit=slot?.get('records:'+prefix);if(hit&&key.startsWith(prefix))hit.value.set(key,text);}
+};
 // The worker polls these scans on every tick, so SQLite extracts only the needed JSON fields and all
 // per-game records come from one prefix query instead of parsing every game's full metadata in JavaScript.
-const records=(db,prefix)=>new Map(db.prepare('SELECT key,value FROM settings WHERE key LIKE ?').all(prefix+'%').map(row=>[row.key,row.value]));
+const records=(db,prefix)=>scanned(db,'records:'+prefix,()=>new Map(db.prepare('SELECT key,value FROM settings WHERE key LIKE ?').all(prefix+'%').map(row=>[row.key,row.value])));
 const list=value=>{try{const x=JSON.parse(value||'[]');return Array.isArray(x)?x:[];}catch{return [];}};
 const recordOf=(map,key)=>parse(map.get(key));
 
@@ -24,13 +42,20 @@ const recordOf=(map,key)=>parse(map.get(key));
 export const translationEnabled=db=>db.prepare("SELECT value FROM settings WHERE key='game_translation_enabled'").get()?.value==='1';
 export function nextTranslation(db,now=Date.now()){
  const stored=records(db,'game_tr:');
- for(const row of db.prepare("SELECT id,name,json_extract(metadata,'$.summary') summary,json_extract(metadata,'$.storyline') storyline FROM games WHERE json_valid(metadata) ORDER BY id").all()){
-  const game={name:row.name,summary:row.summary,storyline:row.storyline};
-  if(!game.summary&&!game.storyline)continue;
-  const hash=translationHash(game),rec=recordOf(stored,trKey(row.id));
-  if(rec.hash===hash&&rec.done)continue;
+ const candidates=scanned(db,'translation-games',()=>{
+  const out=[];
+  for(const row of db.prepare("SELECT id,name,json_extract(metadata,'$.summary') summary,json_extract(metadata,'$.storyline') storyline FROM games WHERE json_valid(metadata) ORDER BY id").all()){
+   const game={name:row.name,summary:row.summary,storyline:row.storyline};
+   if(!game.summary&&!game.storyline)continue;
+   out.push({id:row.id,game,hash:translationHash(game)});
+  }
+  return out;
+ });
+ for(const candidate of candidates){
+  const rec=recordOf(stored,trKey(candidate.id));
+  if(rec.hash===candidate.hash&&rec.done)continue;
   if(Number(rec.retryAt)>now)continue;
-  return {id:row.id,game,hash};
+  return candidate;
  }
  return null;
 }
@@ -74,11 +99,17 @@ export function nextPrice(db,now=Date.now()){
  if(Number(readRecord(db,NEXT_PRICE).at||0)>now)return null;
  let best=null;
  const stored=records(db,'game_price:');
- for(const row of db.prepare("SELECT id,json_extract(metadata,'$.websites') websites FROM games WHERE metadata LIKE '%store.steampowered.com/app/%' AND json_valid(metadata) ORDER BY id").all()){
-  const appId=steamAppId({websites:list(row.websites)});if(!appId)continue;
-  const rec=recordOf(stored,priceKey(row.id));
+ const games=scanned(db,'price-games',()=>{
+  const out=[];
+  for(const row of db.prepare("SELECT id,json_extract(metadata,'$.websites') websites FROM games WHERE metadata LIKE '%store.steampowered.com/app/%' AND json_valid(metadata) ORDER BY id").all()){
+   const appId=steamAppId({websites:list(row.websites)});if(appId)out.push({id:row.id,appId});
+  }
+  return out;
+ });
+ for(const {id,appId} of games){
+  const rec=recordOf(stored,priceKey(id));
   if(Number(rec.retryAt)>now||(rec.at&&rec.at>now-DAY&&rec.appId===appId))continue;
-  if(!best||Number(rec.at||0)<best.age)best={id:row.id,appId,age:Number(rec.at||0)};
+  if(!best||Number(rec.at||0)<best.age)best={id,appId,age:Number(rec.at||0)};
  }
  return best;
 }
