@@ -35,6 +35,7 @@ TOKEN=$(print -r -- "$start" | json "d['token']")
 SLOT=$(print -r -- "$start" | json "d['slot']")
 finish() { "$PY" automation/newsroom.py "$@" --token "$TOKEN" >> "$LOG" 2>&1; }
 log "started $SLOT"
+notify "Başladı: $SLOT"
 
 brief=$("$PY" automation/newsroom.py brief --token "$TOKEN" 2>&1)
 if ! print -r -- "$brief" | json "d.get('ok') is not False" | grep -q True; then
@@ -44,7 +45,7 @@ fi
 idle=$(print -r -- "$brief" | json "d['idle']")
 session=$(print -r -- "$brief" | json "d.get('cms_session',{}).get('status')")
 BRIEF_FILE="$ROOT/.editorial/runs/$SLOT/brief.json"
-if [[ $idle == True ]]; then log "idle"; finish complete; exit 0; fi
+if [[ $idle == True ]]; then log "idle"; finish complete; notify "Bitti: yeni içerik üretilmedi (iş yok)."; exit 0; fi
 if [[ $session != ok ]]; then
   # The headless runner has no browser fallback; never research without a usable session.
   log "cms_session=$session"
@@ -87,8 +88,8 @@ if [[ $still == True ]]; then
   finish fail --reason "model koşuyu kapatmadan bitti (çıkış $code)"; notify "Koşu yarım kaldı; kayıtlar korundu."
 else
   result=$("$PY" -I -c "import json,sys; s=json.load(open(sys.argv[1])); c=s['cycles'][sys.argv[2]]; print(c['status'], len(c.get('new_work',[])))" "$ROOT/.editorial/state.json" "$SLOT")
-  cost=$("$PY" -I -c "import json,sys; d=json.load(open(sys.argv[1])); print(d.get('total_cost_usd'), d.get('num_turns'))" "$LOGDIR/$SLOT.model.json" 2>/dev/null)
-  log "closed: $result | model cost_usd/turns: $cost"
-  [[ ${result% *} == completed ]] || notify "Koşu sonucu: $result"
+  turns=$("$PY" -I -c "import json,sys; d=json.load(open(sys.argv[1])); print(d.get('num_turns'))" "$LOGDIR/$SLOT.model.json" 2>/dev/null)
+  log "closed: $result | model turns: $turns"
+  if [[ ${result% *} == completed ]]; then notify "Bitti: ${result#* } içerik üretildi."; else notify "Koşu sonucu: $result"; fi
 fi
 exit 0
