@@ -79,7 +79,10 @@ export const ruleDetector={version:ENGINE_VERSION,detect(article,aliases){
  if(String(value).startsWith('#')&&['control','inside','stray','rust'].includes(n))continue;
  if(ids?.size===1)supported.add([...ids][0]);}
  for(const child of explicitChildren)if([article.category,...(article.tags||[])].some(v=>(child.parentAliases||[]).some(p=>normalize(p)===normalize(v))))supported.add(child.game_id);
- for(const alias of aliases){const n=alias.normalized;const title=normalizedMentions(normalizedTitle,n),lead=normalizedMentions(normalizedIntro,n),count=normalizedMentions(normalizedBody,n),excerpt=normalizedMentions(normalizedExcerpt,n),category=normalize(article.category)===n,tags=(article.tags||[]).some(t=>normalize(t)===n);
+ // Aliases and texts are both normalized (NFKC, lower case), so a literal substring miss proves a regex miss. Skip regex work for the vast majority of aliases.
+ const quickMentions=(text,n)=>text.includes(n)?normalizedMentions(text,n):0;
+ const normalizedCategory=normalize(article.category),normalizedTags=(article.tags||[]).map(normalize);
+ for(const alias of aliases){const n=alias.normalized;const title=quickMentions(normalizedTitle,n),lead=quickMentions(normalizedIntro,n),count=quickMentions(normalizedBody,n),excerpt=quickMentions(normalizedExcerpt,n),category=normalizedCategory===n,tags=normalizedTags.includes(n);
  if(!title&&!lead&&!count&&!excerpt)continue;
  const collision=owners.get(n).size>1;
  const starts=text=>text===n||text.startsWith(n+' ')||text.startsWith(n+"'");
