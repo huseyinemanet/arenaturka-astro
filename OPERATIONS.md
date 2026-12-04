@@ -2,6 +2,10 @@
 
 Canonical origin: https://arenaturka.com. Host Nginx proxies to the sole application at 127.0.0.1:14321. Compose project: arenaturka-astro. Persistent data: /opt/arenaturka-astro/data. SMF, FAM, Nucleo and the old operations panel are retired.
 
+Independent external availability monitoring is configured in UptimeRobot (five-minute
+HTTPS checks, down/recovery email to hsynemanet@gmail.com). See
+docs/EXTERNAL_MONITORING.md for the existing monitor, verified delivery and limits.
+
 The shared web/worker container has a 1536 MiB memory ceiling on the 4 GiB host. Keep the isolated release runtime ceiling aligned in deploy/release.py. This is a ceiling, not reserved memory; retain host headroom for Nginx, builds and RAM-only backup staging. Check cgroup memory events, swap activity and host available memory when investigating pressure, not only Docker's working-set display.
 
 Before previous-image runtime compatibility checks, the candidate must finish the copied catalog scan and due game matches within ten minutes. This additional read-only gate waits for real worker commits; it never changes queue state or production data. Failed or stalled catalog work blocks release. Existing old-image queue deadlines and compatibility checks remain unchanged.

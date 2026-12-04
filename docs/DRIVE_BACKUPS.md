@@ -104,8 +104,9 @@ age >35 days. Separate host notification action uses the existing Brevo SMTP
 credentials, never passes them to backup children, and sends to
 hsynemanet@gmail.com. Failed mail delivery is retried next watch. Notifications are
 transition-based; success is logged and recovery notified once. SMTP acceptance
-is not proof of inbox delivery. A powered-off server cannot send notifications;
-no independent always-on uptime monitoring is claimed.
+is not proof of inbox delivery. A powered-off server cannot send these host
+notifications. Separate external site monitoring was added on 4 December 2026;
+see EXTERNAL_MONITORING.md. It does not replace backup-specific alerts.
 
 Safe operational metadata is in `/var/lib/arenaturka-drive-backup`. Logs contain
 only action/error codes, never credentials or private file paths. Diagnose locally
