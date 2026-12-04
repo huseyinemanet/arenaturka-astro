@@ -33,6 +33,8 @@ services:
         required: false
       - path: .igdb.env
         required: false
+      - path: .iyzico.env
+        required: false
       - path: .indexnow.env
         required: false
     environment:

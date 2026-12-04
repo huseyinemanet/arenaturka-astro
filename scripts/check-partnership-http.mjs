@@ -1,6 +1,6 @@
 // Fresh fixture data and a real production build; never production data, SMTP or payments.
 import assert from 'node:assert/strict';import {request as httpRequest} from 'node:http';
-import {mkdtempSync,rmSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import {spawn} from 'node:child_process';import {once} from 'node:events';import {createServer} from 'node:net';import {setTimeout as pause} from 'node:timers/promises';
+import {mkdtempSync,rmSync,writeFileSync} from 'node:fs';import {tmpdir} from 'node:os';import {join} from 'node:path';import {spawn} from 'node:child_process';import {once} from 'node:events';import {createServer} from 'node:net';import {setTimeout as pause} from 'node:timers/promises';
 const dir=mkdtempSync(join(tmpdir(),'arena-partnership-http-'));process.env.DATA_DIR=dir;process.env.MEMBER_MAIL_QUEUE_KEY='e'.repeat(64);delete process.env.ARENA_SCHEMA_PREPARED;
 for(const key of Object.keys(process.env))if(key.startsWith('SMTP_'))delete process.env[key];
 const {db,one,run}=await import('../src/lib/db.mjs');const {digest}=await import('../src/lib/core.mjs');const p=await import('../src/lib/partnerships.mjs');const f=await import('../src/lib/partnership-form.mjs');const {writeDatabase}=await import('../src/lib/db-write.mjs');
@@ -8,8 +8,21 @@ const now=Math.floor(Date.now()/1000),adminToken='fixture-admin-token',csrf='fix
 const category=Number(run("INSERT INTO categories(name,slug) VALUES('Fixture','fixture-partnership')").lastInsertRowid),author=Number(run("INSERT INTO members(login,display_name,registered_at) VALUES('fixture-partnership','Fixture',1)").lastInsertRowid);
 const listener=createServer();listener.listen(0,'127.0.0.1');await once(listener,'listening');const port=listener.address().port;await new Promise(resolve=>listener.close(resolve));
 const env=Object.fromEntries(['PATH','HOME','NODE_ENV'].filter(k=>process.env[k]).map(k=>[k,process.env[k]]));
-const server=spawn(process.execPath,['dist/server/entry.mjs'],{env:{...env,HOST:'127.0.0.1',PORT:String(port),DATA_DIR:dir,SITE_ENV:'production',PUBLIC_SITE_URL:'https://arenaturka.com',MEMBER_MAIL_QUEUE_KEY:process.env.MEMBER_MAIL_QUEUE_KEY,ARENA_SCHEMA_PREPARED:'1'},stdio:['ignore','pipe','pipe']});let logs='';server.stdout.on('data',d=>logs+=d);server.stderr.on('data',d=>logs+=d);
-const base='http://127.0.0.1:'+port,headers={Host:'arenaturka.com','X-Forwarded-Proto':'https'};
+// A child-only preload simulates the external provider. It is created in the
+// disposable fixture directory, never imported by the deployed application.
+const providerMock=join(dir,'provider-fixture.mjs');
+writeFileSync(providerMock,`import {createHmac} from 'node:crypto';
+const original=globalThis.fetch,sessions=new Map();
+const sign=(r,keys)=>({...r,signature:createHmac('sha256','fixture-secret').update(keys.map(k=>['price','paidPrice'].includes(k)?String(Number(r[k])):String(r[k])).join(':')).digest('hex')});
+globalThis.fetch=async(url,options)=>{
+ if(!String(url).startsWith('https://api.iyzipay.com/'))return original(url,options);
+ const b=JSON.parse(options.body);
+ if(String(url).endsWith('/initialize/auth/ecom')){const token='http-fixture-'+b.conversationId;sessions.set(token,b);return Response.json(sign({status:'success',conversationId:b.conversationId,token,paymentPageUrl:'https://cpp.iyzipay.com/?token='+token,tokenExpireTime:1800},['conversationId','token']));}
+ const old=sessions.get(b.token);if(!old)return Response.json({status:'failure'});
+ return Response.json(sign({status:'success',paymentStatus:'SUCCESS',conversationId:b.conversationId,token:b.token,paymentId:'99990001',basketId:old.basketId,currency:'TRY',price:old.price,paidPrice:old.paidPrice,fraudStatus:1,itemTransactions:[{itemId:old.basketId,paymentTransactionId:'99990002',price:old.price,transactionStatus:2}]},['paymentStatus','paymentId','currency','basketId','conversationId','paidPrice','price','token']));
+};`);
+const server=spawn(process.execPath,['dist/server/entry.mjs'],{env:{...env,NODE_OPTIONS:'--import='+providerMock,IYZICO_API_KEY:'fixture-key',IYZICO_SECRET_KEY:'fixture-secret',IYZICO_ENVIRONMENT:'live',HOST:'127.0.0.1',PORT:String(port),DATA_DIR:dir,SITE_ENV:'production',PUBLIC_SITE_URL:'https://arenaturka.com',MEMBER_MAIL_QUEUE_KEY:process.env.MEMBER_MAIL_QUEUE_KEY,ARENA_SCHEMA_PREPARED:'1'},stdio:['ignore','pipe','pipe']});let logs='';server.stdout.on('data',d=>logs+=d);server.stderr.on('data',d=>logs+=d);
+const base='http://127.0.0.1:'+port,headers={'X-Real-IP':'192.0.2.3',Host:'arenaturka.com','X-Forwarded-Proto':'https'};
 function fetch(path,{method='GET',cookie='',fields,extra={}}={}){return new Promise((resolve,reject)=>{const req=httpRequest(base+path,{method,headers:{...headers,...(method==='POST'?{Origin:'https://arenaturka.com','Content-Type':'application/x-www-form-urlencoded'}:{}),...(cookie?{Cookie:cookie}:{}),...extra}},res=>{const chunks=[];res.on('data',d=>chunks.push(d));res.on('end',()=>{const h=new Headers();for(const [k,v]of Object.entries(res.headers))for(const item of Array.isArray(v)?v:[v])if(item!==undefined)h.append(k,item);resolve(new Response(Buffer.concat(chunks),{status:res.statusCode,headers:h}));});});req.on('error',reject);req.end(fields?new URLSearchParams(fields).toString():undefined);});}
 const adminCookie='arena_admin='+adminToken,local=n=>new Date(n*1000+10800000).toISOString().slice(0,16);
 const app={service:'article',brand:'Fixture Game',website:'https://example.test/',flexible:'1',brief:'A useful original game announcement for readers.',name:'Synthetic Contact',email:'contact@example.test',material_url:'',budget:'10.000,50',company_website:''};
@@ -50,5 +63,23 @@ try{
  const article=await status(await fetch('/'+post.slug),200),articleHtml=await article.text();assert(articleHtml.includes('Sponsorlu içerik'));assert(articleHtml.includes('Fixture Game'));assert.match(articleHtml,/rel="[^"]*sponsored/);
  const home=await status(await fetch('/'),200);assert((await home.text()).includes('<aside class="partnership-sponsor-card"'));
  await status(await manage(oldId,'invoice',{reference:'fixture-invoice'}),303);await status(await manage(oldId,'complete'),409);await status(await manage(oldId,'refund_pending',{note:'Delivery outage; manual provider refund requested.'}),303);await status(await manage(oldId,'refunded',{note:'Provider confirmed refund.',reference:'fixture-refund',verified:'1'}),303);assert.equal(p.requestById(oldId).status,'refunded');const refundDetail=await status(await fetch('/admin/is-birlikleri/'+oldId,{cookie:adminCookie}),200);assert((await refundDetail.text()).includes('Fatura ve teslim'));assert(!(await (await fetch('/')).text()).includes('<aside class="partnership-sponsor-card"'));
+
+ const auto=await writeDatabase(()=>p.receiveApplication({...app,email:'api-fixture@example.test'},'api-fixture','192.0.2.3',now));
+ await status(await manage(auto.id,'quote',quote),303);const aq=p.currentQuote(p.requestById(auto.id));await status(await accept('/is-birligi/teklif/'+p.quoteToken(aq.id),aq.id),303);
+ const paymentPath='/is-birligi/odeme/'+p.quoteToken(aq.id),paymentCSRF=f.partnershipToken(browser,'payment:'+aq.id,now-4);
+ const paymentPage=await status(await fetch(paymentPath,{cookie}),200);assert.equal(paymentPage.headers.get('referrer-policy'),'same-origin');assert(!(await paymentPage.text()).includes('googletagmanager.com/gtag'));
+ const buyer={csrf:paymentCSRF,operation:'start',name:'Fixture',surname:'Buyer',identityNumber:'11111111110',gsmNumber:'+905350000000',address:'Synthetic address only',city:'Istanbul',country:'Turkey',consent:'1'};
+ await status(await fetch(paymentPath,{method:'POST',cookie,fields:buyer,extra:{Origin:'https://evil.example'}}),403);
+ await status(await fetch(paymentPath,{method:'POST',cookie,fields:{...buyer,csrf:'wrong'}}),403);
+ const landing=await status(await fetch(paymentPath,{method:'POST',cookie,fields:buyer}),200);assert((await landing.text()).includes('https://cpp.iyzipay.com/'));
+ const attempt=one('SELECT * FROM partnership_payments WHERE quote_id=?',aq.id);assert.equal(attempt.state,'ready');assert(!JSON.stringify(attempt).includes(buyer.identityNumber));
+ // The exact Nginx callback location normalizes Origin/Sec-Fetch-Site.
+ // Direct cross-origin requests still fail Astro's unchanged global gate.
+ await status(await fetch('/is-birligi/odeme/sonuc',{method:'POST',fields:{token:'unknown-fixture-123456'},extra:{Origin:'https://cpp.iyzipay.com'}}),403);
+ await status(await fetch('/is-birligi/odeme/sonuc',{method:'POST',fields:{token:'unknown-fixture-123456'},extra:{Origin:'https://arenaturka.com','Sec-Fetch-Site':'same-origin'}}),404);
+ const callback=()=>fetch('/is-birligi/odeme/sonuc',{method:'POST',fields:{token:'http-fixture-'+attempt.id},extra:{Origin:'https://arenaturka.com','Sec-Fetch-Site':'same-origin'}});
+ await status(await callback(),200);assert.equal(p.requestById(auto.id).status,'paid');const settledVersion=p.requestById(auto.id).version;await status(await callback(),200);assert.equal(p.requestById(auto.id).version,settledVersion);
+ assert.equal(one('SELECT transaction_id FROM partnership_payments WHERE id=?',attempt.id).transaction_id,'99990002');
+ console.log('PASS iyzico actual HTTP private checkout, Origin/CSRF rejection, hosted redirect, cross-origin callback, signed retrieval and idempotent settlement (synthetic provider)');
  console.log('PASS partnership actual HTTP application/CSRF/idempotency/private routes/admin gate/immutable revised acceptance/payment/provider verification/premature publication/sponsored article and homepage/refund journey');
 }finally{if(server.exitCode===null&&server.signalCode===null){const exited=once(server,'exit');server.kill('SIGTERM');await exited;}db.close();rmSync(dir,{recursive:true,force:true});}

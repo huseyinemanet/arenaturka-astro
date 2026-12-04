@@ -1,0 +1,43 @@
+---
+import Site from '../../../layouts/Site.astro';
+import NativePage from '../../../components/native/NativePage.astro';
+import Control from '../../../components/controls/Control.astro';
+import {quoteByToken,requestById,money,quoteURL,salesEnabled} from '../../../lib/partnerships.mjs';
+import {partnershipPageState,validPartnershipToken,readPartnershipForm} from '../../../lib/partnership-form.mjs';
+import {startPayment,paymentForQuote,reconcilePayment,resumePaymentURL} from '../../../lib/iyzico-payments.mjs';
+import {iyzicoReady} from '../../../lib/iyzico-client.mjs';
+import '../../../styles/partnerships.css';
+Astro.response.headers.set('Cache-Control','private, no-store');Astro.response.headers.set('Referrer-Policy','same-origin');
+const q=quoteByToken(Astro.params.token);
+if(!q)return new Response('Teklif bulunamadı.',{status:404});
+const purpose='payment:'+q.id,state=partnershipPageState(Astro.cookies,purpose);
+let error='';
+if(Astro.request.method==='POST'){
+ const parsed=await readPartnershipForm(Astro.request,['csrf','operation','name','surname','identityNumber','gsmNumber','address','city','country','consent'],8192);
+ if(parsed.error){error=parsed.error;Astro.response.status=parsed.status;}else{
+ const input=Object.fromEntries(parsed.form);
+ if(!validPartnershipToken(input.csrf,Astro.cookies.get('arena_partnership')?.value,purpose)){error='Formun süresi doldu. Sayfayı yenileyin.';Astro.response.status=403;}
+ else if(input.operation==='check'){
+ const a=paymentForQuote(q.id);const result=a?await reconcilePayment(a.id):{error:'Ödeme henüz başlatılmadı.',status:409};
+ if(result.saved)return Astro.redirect(quoteURL(q),303);error=result.error||'Ödeme henüz tamamlanmadı veya inceleniyor.';
+ }else if(input.operation==='start'&&input.consent==='1'){
+ const result=await startPayment(q.id,input,Astro.request.headers.get('x-real-ip')||'');
+ if(result.url){
+ // Same-origin landing page avoids a cross-origin form redirect under form-action self.
+ return new Response('<!doctype html><html lang="tr"><meta name="viewport" content="width=device-width"><meta name="referrer" content="no-referrer"><title>Güvenli ödeme · ArenaTurka</title><main><h1>Güvenli ödeme</h1><p>Kart bilgilerinizi iyzico sayfasında girin.</p><a rel="noreferrer" href="'+result.url.replaceAll('&','&amp;').replaceAll('"','&quot;')+'">iyzico ödeme sayfasına devam et</a></main></html>',{headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'private, no-store','Referrer-Policy':'no-referrer','X-Robots-Tag':'noindex, nofollow'}});
+ }error=result.error;Astro.response.status=result.status;
+ }else{error='Alıcı bilgilerinin iyzico ile paylaşılmasını onaylayın.';Astro.response.status=422;}
+ }
+}else if(!['GET','HEAD'].includes(Astro.request.method))return new Response(null,{status:405});
+const req=requestById(q.request_id),a=paymentForQuote(q.id),available=iyzicoReady()&&salesEnabled()&&req.status==='accepted'&&Number(q.expires_at)>Date.now()/1000;
+---
+<Site title="Güvenli ödeme · ArenaTurka"><NativePage page="about"><article class="static-page partnership-page"><div class="static-content partnership-quote">
+<h1>Güvenli ödeme</h1><p>{q.title} · <strong>{money(q.total)}</strong></p><p><a href={quoteURL(q)}>Teklifime dön</a></p>
+{error&&<p role="alert" class="partnership-notice error">{error}</p>}
+{a&&<><p>Ödeme durumu: {a.state==='paid'?'Doğrulandı':a.state==='review'?'İnceleniyor':a.state==='uncertain'||a.state==='initializing'?'Başlangıç sonucu kontrol edilmeli':a.state==='failed'?'Başlatılamadı':'Ödeme bekleniyor'}</p><form method="post"><input type="hidden" name="csrf" value={state.token}/><input type="hidden" name="operation" value="check"/><Control tag="button" type="submit">Ödeme sonucunu kontrol et</Control></form></>}
+{available&&resumePaymentURL(a)&&<Control tag="a" class="button primary" href={resumePaymentURL(a)} rel="noreferrer noopener">iyzico ödeme sayfasına devam et</Control>}
+{available&&(!a||a.state==='failed')?<form method="post" class="partnership-payment-form"><input type="hidden" name="csrf" value={state.token}/><input type="hidden" name="operation" value="start"/>
+<h2>Alıcı bilgileri</h2><p>Bu bilgiler iyzico tarafından ödeme güvenliği için istenir. ArenaTurka bu formdaki kimlik ve adres bilgilerini kaydetmez. Kart bilgilerinizi sonraki adımda yalnız iyzico sayfasına girersiniz.</p>
+{[{name:'name',label:'Ad',max:80},{name:'surname',label:'Soyad',max:80},{name:'identityNumber',label:'T.C. kimlik numarası',max:11},{name:'gsmNumber',label:'Telefon (+90...)',max:16},{name:'address',label:'Adres',max:500},{name:'city',label:'Şehir',max:100},{name:'country',label:'Ülke',max:100}].map(f=><label style="display:block;margin:1rem 0">{f.label}<input style="display:block;width:100%" name={f.name} maxlength={f.max} required autocomplete="off" value={f.name==='country'?'Türkiye':''}/></label>)}
+<label class="partnership-check"><input type="checkbox" name="consent" value="1" required/>Bu formdaki alıcı bilgilerimin ve başvurumdaki e-posta adresimin ödeme işlemi için iyzico ile paylaşılmasını onaylıyorum.</label><Control tag="button" type="submit">iyzico ile {money(q.total)} öde</Control></form>:<p>Yeni ödeme başlatılamıyor. Ödeme yaptıysanız tekrar ödeme yapmadan önce sonucu kontrol edin.</p>}
+</div></article></NativePage></Site>

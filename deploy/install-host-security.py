@@ -46,6 +46,7 @@ proxy_hide_header X-Content-Type-Options;
 add_header Strict-Transport-Security "max-age='''+hsts+'''" always;
 # END ARENA SECURITY
 '''
+    text+=(ROOT/'iyzico-callback-nginx.conf').read_text()
     if enforce:
         policy=run('docker','exec','arenaturka-astro-web-1','node','--input-type=module','-e',
                    "import {CSP_POLICY} from './src/lib/security-headers.mjs';console.log(CSP_POLICY)").strip()

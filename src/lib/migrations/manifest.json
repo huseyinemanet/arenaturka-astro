@@ -156,6 +156,12 @@
       "name": "0026-category-covers.mjs",
       "checksum": "45dd1d3aff9d6535c9866e9fc2d2fbc91c59481a86374f7b983e46bee3dad036",
       "minimumReaderVersion": 25
+    },
+    {
+      "version": 27,
+      "name": "0027-iyzico-checkout.mjs",
+      "checksum": "210499fcaea7f9750da2a26a05207184d1ecaf3b0b0efb24d3d0cefd58b83d55",
+      "minimumReaderVersion": 25
     }
   ]
 }

@@ -1528,6 +1528,7 @@ def deploy(root, secret):
     # the production switch.
     unit_tests = pool.submit(command, 'python3', '-m', 'unittest', 'discover', '-s',
                              str(root / 'deploy'), '-p', 'test_*.py', stream=True)
+    command('python3', str(root / 'deploy/test-nginx-security.py'), stream=True)
     initial = inspect('container', CONTAINER)
     previous = initial['Image']
     labels = initial['Config']['Labels']
@@ -1623,7 +1624,7 @@ def deploy(root, secret):
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
                  'release_gates': 'attested-before-build' if attested else 'in-image-build',
-                 'gates': ['patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'newsroom-draft-endpoint', 'comment-moderation-and-restoration', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'content-opportunities-auth-and-conflicts', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
+                 'gates': ['patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'newsroom-draft-endpoint', 'comment-moderation-and-restoration', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'iyzico-callback-proxy', 'content-opportunities-auth-and-conflicts', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
                  'schema_migrations': migration_summary, 'runtime_versions': runtime, 'os_security': os_scan,
                  'source_hashes': expected}
         audit_path = root / 'data/security-audit.json'

@@ -20,7 +20,7 @@ export function safeErrorText(value,limit=2000){
   .replace(/\b(password|passwd|token|secret|authorization|cookie|csrf|code|api[_-]?key)\b\s*[:=]\s*[^\s,;]+/gi,'$1=[gizlendi]').slice(0,limit);
 }
 export function safeRequestUrl(value){
- try{const url=new URL(value);return url.pathname.replace(/^(\/is-birligi\/teklif\/)[^/]+/,'$1[gizlendi]').slice(0,500)+(url.search?'?[gizlendi]':'');}catch{return '[adres okunamadı]';}
+ try{const url=new URL(value);return url.pathname.replace(/^(\/is-birligi\/(?:teklif|odeme)\/)[^/]+/,'$1[gizlendi]').slice(0,500)+(url.search?'?[gizlendi]':'');}catch{return '[adres okunamadı]';}
 }
 /** @param {{request:Request,admin?:{username:string}|null,member?:{display_name?:string,id?:number}|null,status?:number,message:string,stack?:string,ip?:string,requestId?:string}} entry */
 export function recordError({request,admin,member,status=500,message,stack='',ip='',requestId=randomUUID()}){

@@ -13,6 +13,8 @@ try{
  if(!mail||Date.now()-mail.heartbeat>20000)throw new Error('Mail worker heartbeat is stale');
  process.kill(Number(mail.pid),0);
 }finally{db.close();}
+const payment=JSON.parse(readFileSync(resolve(process.env.DATA_DIR||'./data','.iyzico-worker-health.json'),'utf8'));
+if(Date.now()-payment.heartbeat>20000)throw new Error('Payment worker heartbeat is stale');process.kill(payment.pid,0);
 const password=JSON.parse(readFileSync(resolve(process.env.DATA_DIR||'./data','.password-worker-health.json'),'utf8'));
 if(!password.ready||Date.now()-password.heartbeat>20000||!password.pid||password.active>1||password.waiting>8)throw new Error('Password worker is unavailable or over capacity');
 process.kill(password.pid,0);process.kill(password.webPid,0);
