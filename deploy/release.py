@@ -1251,6 +1251,28 @@ def isolated_capacity_tests(image):
                 'node', '--test', 'scripts/' + script + '.test.mjs', stream=True)
 
 
+def wait_isolated_catalog_completion(data, timeout=600):
+    """Require the candidate to finish copied catalog work before rollback checks.
+
+    Do not cancel, reschedule or mark any work complete in SQL. The candidate's
+    real worker must drain it. The subsequent old-image queue deadline and all
+    compatibility assertions remain unchanged.
+    """
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        with closing(sqlite3.connect('file:' + str(data / 'arena.sqlite') + '?mode=ro', uri=True, timeout=1)) as db:
+            runtime = db.execute('SELECT catalog_epoch,applied_epoch,backfill_after,backfill_max FROM game_runtime WHERE id=1').fetchone()
+            pending = db.execute("SELECT count(*) FROM game_match_state WHERE status='pending' AND next_at<=?", (int(time.time() * 1000),)).fetchone()[0]
+            failed = db.execute("SELECT 1 FROM background_jobs WHERE operation='game-cycle' AND status='failed' LIMIT 1").fetchone()
+        if failed:
+            raise RuntimeError('Candidate catalog worker failed before rollback compatibility checks')
+        if runtime and runtime[0] == runtime[1] and runtime[2] >= runtime[3] and not pending:
+            print('PASS candidate completed copied catalog and pending matches before rollback checks', flush=True)
+            return
+        time.sleep(2)
+    raise RuntimeError('Candidate did not finish copied catalog work before rollback compatibility checks')
+
+
 def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=False):
     """skip_media: the media gate runs separately (isolated_media_gate)."""
     if core_tests:
@@ -1355,6 +1377,9 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=Fal
             if connection.execute('SELECT count(*) FROM sessions WHERE admin_id=?', (admin_id,)).fetchone()[0]:
                 raise RuntimeError('POST did not persist its expected result')
         print('PASS isolated SQLite, authenticated POST, origin and CSRF checks', flush=True)
+        if core_tests:
+            wait_isolated_catalog_completion(data)
+            ready_runtime(name)
         return fixtures
     finally:
         stop_isolated_container(name)

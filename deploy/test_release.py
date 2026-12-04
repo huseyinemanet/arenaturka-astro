@@ -625,6 +625,44 @@ class ReleaseSafetyTests(unittest.TestCase):
         with patch.object(release.subprocess,'run',side_effect=results), patch.object(release.time,'sleep'):
             release.ready_runtime('candidate')
 
+    def test_catalog_completion_requires_real_progress_without_mutating_work(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data = Path(directory)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.executescript('''CREATE TABLE game_runtime(id,catalog_epoch,applied_epoch,backfill_after,backfill_max);
+                    INSERT INTO game_runtime VALUES(1,2,1,0,1);
+                    CREATE TABLE game_match_state(status,next_at);
+                    INSERT INTO game_match_state VALUES('pending',0);
+                    CREATE TABLE background_jobs(operation,status);''')
+            def worker_progress(_):
+                with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                    self.assertEqual(db.execute('SELECT applied_epoch,backfill_after FROM game_runtime').fetchone(), (1, 0))
+                    self.assertEqual(db.execute('SELECT status FROM game_match_state').fetchone()[0], 'pending')
+                    db.execute('UPDATE game_runtime SET applied_epoch=2,backfill_after=1')
+                    db.execute("UPDATE game_match_state SET status='matched'")
+            with patch.object(release.time, 'sleep', side_effect=worker_progress) as sleep:
+                release.wait_isolated_catalog_completion(data)
+            self.assertEqual(sleep.call_count, 1)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.execute("INSERT INTO background_jobs VALUES('game-cycle','failed')")
+            with self.assertRaisesRegex(RuntimeError, 'catalog worker failed'):
+                release.wait_isolated_catalog_completion(data)
+
+    def test_catalog_completion_times_out_without_rescheduling_or_skipping_pending_work(self):
+        with tempfile.TemporaryDirectory() as directory:
+            data = Path(directory)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db, db:
+                db.executescript('''CREATE TABLE game_runtime(id,catalog_epoch,applied_epoch,backfill_after,backfill_max);
+                    INSERT INTO game_runtime VALUES(1,2,2,1,1);
+                    CREATE TABLE game_match_state(status,next_at);
+                    INSERT INTO game_match_state VALUES('pending',0);
+                    CREATE TABLE background_jobs(operation,status);''')
+            with patch.object(release.time, 'monotonic', side_effect=[0, 0, 2]), patch.object(release.time, 'sleep'):
+                with self.assertRaisesRegex(RuntimeError, 'did not finish copied catalog'):
+                    release.wait_isolated_catalog_completion(data, timeout=1)
+            with closing(release.sqlite3.connect(data / 'arena.sqlite')) as db:
+                self.assertEqual(db.execute('SELECT status,next_at FROM game_match_state').fetchone(), ('pending', 0))
+
     def test_database_gate_cannot_target_live_container(self):
         with self.assertRaisesRegex(RuntimeError, 'disposable candidate'):
             release.verify_database_contention('http://live', Path('/data'), 'cookie', 'csrf', 'arenaturka-astro-web-1')
