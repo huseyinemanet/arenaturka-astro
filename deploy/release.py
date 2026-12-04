@@ -1200,7 +1200,7 @@ def isolated_session(data, name):
 
 def start_isolated_container(image, data, name):
     # Match the Compose runtime limit for full-library worker checks.
-    command('docker', 'run', '-d', '--name', name, '--memory', '768m',
+    command('docker', 'run', '-d', '--name', name, '--memory', '1536m',
             '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
             '--pids-limit', '128', '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m,mode=1777',
             '-p', '127.0.0.1::4321', '-v', str(data) + ':/data',
