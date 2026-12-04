@@ -33,6 +33,11 @@ After successful verification, deploy/release-state.json records the current and
 
 ## Versioned source and mandatory release gates
 
+Private supplementary GitHub copy: `huseyinemanet/arenaturka-astro`. The independent
+host timer copies canonical branches, tags and notes every five minutes; it never
+deploys, force-pushes or changes origin. GitHub Actions are disabled on the copy.
+See docs/GITHUB_COPY.md for verification, credentials and disable/recovery steps.
+
 The application itself is the Git repository. Canonical origin is the private bare repository `/opt/arenaturka-astro.git` on this host, accessible from the Mac as `arenaturka:/opt/arenaturka-astro.git`. Both the Mac and production checkouts track main. The original local and server sources remain in the baseline branches; see docs/SOURCE_RECONCILIATION.md. Do not initialize another repository, copy unreviewed files over production, or force-push main. Persistent data, private env files and generated outputs are ignored and must never be committed.
 
 Make changes in the Mac checkout. Fetch origin and merge concurrent committed work, run `npm run verify:release` and `python3 -m unittest discover -s deploy -p 'test_*.py'`, then commit and push main. On the server, fetch and fast-forward main only after checking that the working tree is clean. If it is dirty or the branch diverges, preserve and reconcile those edits in Git before proceeding. Every production release must still use `python3 /opt/arenaturka-astro/deploy/release.py`; pushing code does not publish it.

@@ -1,0 +1,25 @@
+[Unit]
+Description=Copy canonical ArenaTurka Git history to private GitHub repository
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /usr/local/sbin/arenaturka-github-copy
+User=root
+UMask=0077
+StateDirectory=arenaturka-github-copy
+StateDirectoryMode=0700
+TimeoutStartSec=6min
+Nice=15
+IOSchedulingClass=idle
+CPUQuota=25%
+MemoryMax=256M
+TasksMax=32
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/var/lib/arenaturka-github-copy
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
