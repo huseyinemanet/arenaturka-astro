@@ -229,7 +229,7 @@ def prepare(root):
     host = root / 'host'
     for name in ('etc', 'home', 'root/.ssh', 'root/.config', 'root/.docker',
                  'root/.gitconfig', 'root/.bashrc', 'root/.profile', 'usr/local',
-                 'var/spool/cron', 'var/lib/letsencrypt'):
+                 'var/spool/cron', 'var/lib/letsencrypt', 'var/lib/arenaturka-release'):
         source = Path('/') / name
         if source.exists():
             copy(source, host / name)
