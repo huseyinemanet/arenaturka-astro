@@ -1388,7 +1388,9 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=Fal
 
 
 def isolated_verify(image, previous, root, wait_for_unit_tests=None):
-    with tempfile.TemporaryDirectory(prefix='arena-release-', dir='/dev/shm') as temporary:
+    # logind removes UID-1000 POSIX shared-memory files on SSH logout. Use a
+    # dedicated host-visible tmpfs so Docker sees the same isolated copies.
+    with tempfile.TemporaryDirectory(prefix='arena-release-', dir='/run/arenaturka_release') as temporary:
         data = Path(temporary)
         with closing(sqlite3.connect('file:' + str(root / 'data/arena.sqlite') + '?mode=ro', uri=True)) as source, \
                 closing(sqlite3.connect(data / 'arena.sqlite')) as copy:
@@ -1411,7 +1413,7 @@ def isolated_verify(image, previous, root, wait_for_unit_tests=None):
             lap('python-release-unit-tests')
         # Avoid overlapping isolated runtimes during full-library media scans.
         # Preserve the separate upgraded copy for the candidate and previous media checks.
-        with tempfile.TemporaryDirectory(prefix='arena-release-media-', dir='/dev/shm') as media_temporary:
+        with tempfile.TemporaryDirectory(prefix='arena-release-media-', dir='/run/arenaturka_release') as media_temporary:
             media_data = Path(media_temporary)
             with closing(sqlite3.connect(data / 'arena.sqlite')) as source, \
                     closing(sqlite3.connect(media_data / 'arena.sqlite')) as copy:

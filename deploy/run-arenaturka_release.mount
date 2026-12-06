@@ -1,0 +1,13 @@
+[Unit]
+Description=RAM workspace for isolated ArenaTurka release verification
+Before=multi-user.target
+
+[Mount]
+What=tmpfs
+Where=/run/arenaturka_release
+Type=tmpfs
+Options=mode=0700,size=2G,nosuid,nodev
+DirectoryMode=0700
+
+[Install]
+WantedBy=multi-user.target

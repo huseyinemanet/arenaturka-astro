@@ -63,6 +63,7 @@ def install(commit, public_key):
             ('deploy/github-backup.py', '/usr/local/lib/arenaturka/github-backup.py', 0o700),
             ('deploy/arenaturka-github-backup.service', '/etc/systemd/system/arenaturka-github-backup.service', 0o644),
             ('deploy/arenaturka-github-backup.timer', '/etc/systemd/system/arenaturka-github-backup.timer', 0o644),
+            ('deploy/run-arenaturka_release.mount', '/etc/systemd/system/run-arenaturka_release.mount', 0o644),
             ('deploy/drive-backup.py', '/usr/local/sbin/arenaturka-drive-backup', 0o700)):
             content = subprocess.check_output(['git', '-C', str(BARE), 'show', commit + ':' + source])
             put(target, content, mode)
@@ -94,8 +95,9 @@ def install(commit, public_key):
         replica = importlib.util.module_from_spec(spec); spec.loader.exec_module(replica)
         refs = replica.synchronize(env=replica.environment())
         put(CONFIG / 'migration.json', json.dumps({'commit': commit, 'canonical': SOURCE, 'server_repository': 'read-only recovery copy', 'refs': refs}, indent=2).encode(), 0o600)
-        subprocess.run(['systemd-analyze', 'verify', '/etc/systemd/system/arenaturka-github-backup.service', '/etc/systemd/system/arenaturka-github-backup.timer'], check=True)
+        subprocess.run(['systemd-analyze', 'verify', '/etc/systemd/system/arenaturka-github-backup.service', '/etc/systemd/system/arenaturka-github-backup.timer', '/etc/systemd/system/run-arenaturka_release.mount'], check=True)
         subprocess.run(['systemctl', 'daemon-reload'], check=True)
+        subprocess.run(['systemctl', 'enable', '--now', 'run-arenaturka_release.mount'], check=True)
         subprocess.run(['systemctl', 'enable', '--now', 'arenaturka-github-backup.timer'], check=True)
         print('Installed GitHub authority, restricted release gateway and recovery timer. No application release was started.')
 

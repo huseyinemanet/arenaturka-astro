@@ -61,6 +61,11 @@ arguments. It has no interactive command, forwarding or general sudo access.
 The temporary job token travels over SSH stdin, is used for API validation only,
 and is not persisted or passed to the application release process.
 
+The isolated test databases live on the dedicated 2 GiB tmpfs
+`/run/arenaturka_release` (`run-arenaturka_release.mount`). This remains RAM-only
+and visible to Docker, but is not removed by logind when an administrator logs
+out. Temporary test directories are removed by release.py on success or failure.
+
 ## Host operation and recovery
 
 Run the reviewed `deploy/install-github-release.py` as root with `--commit FULL_SHA`
