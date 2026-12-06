@@ -26,6 +26,8 @@ test('Index links to separate XML maps and only published content and tags are i
     assert.equal(response.status, 200);
     assert.match(response.headers.get('Content-Type'), /application\/xml/);
   }
+  const staticMap=await sitemapSection('static').text();
+  for(const key of ['teknoloji','otomobil','eglence'])assert(staticMap.includes('/bolum/'+key+'</loc>'));
   const topics = await sitemapSection('topics').text();
   assert(topics.includes('/post-1</loc><lastmod>1970-01-01T00:00:02.000Z</lastmod>'));
   assert(!topics.includes('/post-2'));

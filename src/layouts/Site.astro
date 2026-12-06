@@ -8,6 +8,7 @@ import '../styles/ui.css';
 import {siteSetting} from '../lib/site-settings.mjs';
 import RelativeTimeRuntime from "../components/RelativeTimeRuntime.astro";
 import {robotsForPage} from '../lib/site-config.mjs';
+import {metaDescription} from '../lib/meta-description.mjs';
 import {sharingImage} from '../lib/seo.mjs';
 import Analytics from '../components/Analytics.astro';
 import CommentEnhancements from "../components/CommentEnhancements.astro";
@@ -16,10 +17,11 @@ import {structuredDataDocument} from '../lib/seo.mjs';
 import {canonicalURL} from '../lib/urls.mjs';
 import BaseLayout from './BaseLayout.astro';
 const {title=setting('site_title','ArenaTurka'),description=siteSetting('site_description'),article=false,seoPost,analytics={},pollSidebar=false,capabilities={commentForm:false,newsFeed:false,video:false}}=Astro.props;
+const summary=metaDescription(description);
 const socialImage=sharingImage(Astro.url.pathname,seoPost?{post:seoPost}:{});
 const robots=robotsForPage(Astro.url.pathname,Astro.response.status,Astro.url.searchParams.has('preview'));
 const canonical=canonicalURL(Astro.url.pathname);
-const schema=JSON.stringify(structuredDataDocument(Astro.url.pathname,title,description,seoPost?{post:seoPost}:{})).replace(/</g,'\\u003c');
+const schema=JSON.stringify(structuredDataDocument(Astro.url.pathname,title,summary,seoPost?{post:seoPost}:{})).replace(/</g,'\\u003c');
 // Prepare request-specific state before Astro can begin streaming children.
 Astro.locals.publicPath=Astro.url.pathname;
 const polls=activePolls();
@@ -43,8 +45,8 @@ const {commentForm:hasCommentForm,newsFeed:hasNewsFeed,video:hasVideo}=capabilit
    }
   </style>}
   <link rel="alternate" type="application/rss+xml" title="ArenaTurka RSS" href="/rss.xml"/>
-  <meta name="description" content={description}/><link rel="canonical" href={canonical}/>
-  <meta property="og:url" content={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={description}/>
+  <meta name="description" content={summary}/><link rel="canonical" href={canonical}/>
+  <meta property="og:url" content={canonical}/><meta property="og:title" content={title}/><meta property="og:description" content={summary}/>
   <meta property="og:site_name" content={siteSetting('site_title')}/><meta property="og:locale" content="tr_TR"/><meta property="og:image" content={socialImage}/>
   <meta name="twitter:card" content="summary_large_image"/><meta property="og:type" content={article?'article':'website'}/>
   <link rel="preconnect" href="https://res.cloudinary.com" crossorigin/>

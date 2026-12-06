@@ -1,3 +1,4 @@
+import {SECTIONS,sectionPath} from './sections.mjs';
 import {all,one} from './db.mjs';
 import {SITE} from './core.mjs';
 import {categoryPath,tagPath,authorPath,postPath,isPostSlug} from './urls.mjs';
@@ -10,7 +11,7 @@ const config={indexable:true,robots:'index,follow'};
 const indexable=path=>!robotsForPage(path,200,false,config).includes('noindex');
 const location=path=>xml(new URL(path,SITE).href);
 const response=body=>new Response('<?xml version="1.0" encoding="UTF-8"?>\n'+body,{headers:{'Content-Type':'application/xml; charset=utf-8'}});
-const fixed=['/','/haberler','/oyunlar','/hileler','/incelemeler','/konu-etiketleri',...['pc','playstation','xbox','nintendo','mobil'].map(s=>'/platform/'+s)];
+const fixed=[...Object.keys(SECTIONS).map(sectionPath),'/','/haberler','/oyunlar','/hileler','/incelemeler','/konu-etiketleri',...['pc','playstation','xbox','nintendo','mobil'].map(s=>'/platform/'+s)];
 const authorSQL="FROM members m WHERE EXISTS(SELECT 1 FROM posts p WHERE p.author_id=m.id AND p.status='published')";
 const tagSQL="FROM tags WHERE EXISTS(SELECT 1 FROM post_tags pt JOIN posts p ON p.id=pt.post_id WHERE pt.tag_id=tags.id AND p.status='published')";
 function count(section){
