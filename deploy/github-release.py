@@ -118,6 +118,7 @@ def gateway():
     unit = 'arenaturka-github-release-' + str(payload['run_id']) + '-' + str(payload['attempt'])
     # The actual release survives a closed SSH session; output stays in journald.
     result = subprocess.run(['systemd-run', '--wait', '--collect', '--unit=' + unit,
+                             '--setenv=HOME=/root',
                              '--property=RuntimeMaxSec=3300', '--property=Type=exec',
                              '--property=StandardOutput=journal', '--property=StandardError=journal',
                              '/usr/bin/python3', str(Path(__file__).resolve()), '--execute', payload['sha']])
