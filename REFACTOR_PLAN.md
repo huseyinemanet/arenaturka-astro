@@ -32,7 +32,7 @@ npm run performance:check -- ../artifacts/astro-performance-20261019/after
 
 Preserve the performance audit's implemented improvements: deferred comment enhancements and caret/focus transfer; classic script `defer` order; footer visibility loading and session cache; Tailwind `source(none)` with explicit source scanning; indexed media URL lookups; the no-active-poll parse shortcut; existing image priorities, responsive sources and private cache policies.
 
-The application is now a Git checkout at `astro-cms`, tracking the private canonical origin `arenaturka:/opt/arenaturka-astro.git`. Before application changes, fetch origin, inspect the working tree, preserve concurrent changes and use Git commits plus an isolated test baseline. Do not overwrite historical evidence or recreate a baseline by assigning that label to the current implementation. Use an isolated database: imports of application database services can execute initialization writes.
+The application is now a Git checkout at `astro-cms`, tracking the private canonical origin `https://github.com/huseyinemanet/arenaturka-astro.git`. Before application changes, fetch origin, inspect the working tree, preserve concurrent changes and use Git commits plus an isolated test baseline. Do not overwrite historical evidence or recreate a baseline by assigning that label to the current implementation. Use an isolated database: imports of application database services can execute initialization writes.
 
 ## 2. Establish a trustworthy diagnostic baseline
 

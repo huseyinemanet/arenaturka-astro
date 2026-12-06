@@ -1,6 +1,6 @@
 # Web database lock admission
 
-Canonical source is Git main at `arenaturka:/opt/arenaturka-astro.git`. Reconcile concurrent edits, pass local full release/Python tests, commit and push, fast-forward a clean server checkout, then use only `python3 /opt/arenaturka-astro/deploy/release.py`. Pushing is not deployment. Preserve persistent data, private environment files and current/previous verified immutable images.
+Canonical source is Git main at `https://github.com/huseyinemanet/arenaturka-astro.git`. Reconcile concurrent edits, pass local full release/Python tests, commit and push, fast-forward a clean server checkout, then use only `python3 /opt/arenaturka-astro/deploy/release.py`. Pushing is not deployment. Preserve persistent data, private environment files and current/previous verified immutable images.
 
 ## Lock policy
 

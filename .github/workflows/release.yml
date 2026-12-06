@@ -1,0 +1,85 @@
+name: ArenaTurka CI and Release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: 'YAYIMLA: Bu main surumunu tum kontrollerden sonra canli siteye al'
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+# A running publication must finish its own health checks/rollback even if another
+# request arrives. Push/PR verification never cancels a manually requested release.
+concurrency:
+  group: arena-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.22.3
+          package-manager-cache: false
+      - name: Install locked dependencies and verify icon license
+        env:
+          NUCLEO_LICENSE_KEY: ${{ secrets.NUCLEO_LICENSE_KEY }}
+        run: |
+          test -n "$NUCLEO_LICENSE_KEY"
+          npm ci --no-audit --no-fund
+          node node_modules/nucleo-ui-outline-12/account-check.js
+      - name: Full application tests, typecheck and production build
+        env:
+          ASTRO_TELEMETRY_DISABLED: '1'
+        run: npm run verify:release
+      - name: Deployment and recovery tests
+        env:
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 -m unittest discover -s deploy -p 'test_*.py'
+
+  publish:
+    name: Publish
+    needs: verify
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Request the exact verified commit through the restricted host gateway
+        env:
+          DEPLOY_KEY: ${{ secrets.ARENA_RELEASE_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.ARENA_RELEASE_KNOWN_HOSTS }}
+          RELEASE_HOST: ${{ vars.ARENA_RELEASE_HOST }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key_dir=$(mktemp -d)
+          trap 'rm -rf "$key_dir"' EXIT
+          printf '%s\n' "$DEPLOY_KEY" > "$key_dir/key"
+          printf '%s\n' "$KNOWN_HOSTS" > "$key_dir/known_hosts"
+          python3 -c 'import json,os; print(json.dumps({"sha":os.environ["GITHUB_SHA"],"run_id":int(os.environ["GITHUB_RUN_ID"]),"attempt":int(os.environ["GITHUB_RUN_ATTEMPT"]),"token":os.environ["GH_TOKEN"]}))' |
+            ssh -F /dev/null -T -i "$key_dir/key" \
+              -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$key_dir/known_hosts" -o ConnectTimeout=20 \
+              -o ServerAliveInterval=30 -o ServerAliveCountMax=6 \
+              "arena-release@$RELEASE_HOST" release
+      - name: Record the published revision
+        run: |
+          printf 'Verified production release: `%s`\n\nhttps://arenaturka.com\n' "$GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"

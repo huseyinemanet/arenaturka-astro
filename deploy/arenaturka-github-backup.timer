@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh the server Git recovery copy from GitHub every five minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=15s
+Unit=arenaturka-github-backup.service
+
+[Install]
+WantedBy=timers.target

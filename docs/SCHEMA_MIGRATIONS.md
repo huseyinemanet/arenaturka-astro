@@ -1,6 +1,6 @@
 # SQLite schema migrations
 
-Application source lives in this Git repository. Follow AGENTS.md and OPERATIONS.md: commit and push reviewed main to arenaturka:/opt/arenaturka-astro.git, fast-forward a clean server checkout, deploy only with `python3 /opt/arenaturka-astro/deploy/release.py`. Never edit production schema manually or deploy historical scripts.
+Application source lives in this Git repository. Follow AGENTS.md and OPERATIONS.md: commit and push reviewed main to https://github.com/huseyinemanet/arenaturka-astro.git, fast-forward a clean server checkout, deploy only with `python3 /opt/arenaturka-astro/deploy/release.py`. Never edit production schema manually or deploy historical scripts.
 
 ## Startup and history
 

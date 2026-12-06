@@ -1,5 +1,8 @@
 # Source reconciliation, 20 October 2026
 
+Historical record. On 6 December 2026 GitHub became canonical; see
+GITHUB_DEPLOYMENTS.md. The original baseline branches remain preserved.
+
 The local and reviewed server application sources are preserved as independent Git histories:
 
 - `baseline/local-20261020`: `0a784e5cb2080fa20e2a7b665c85afad5fe3e34e`

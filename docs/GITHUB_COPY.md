@@ -1,56 +1,35 @@
-# Private GitHub code copy
+# GitHub authority and server recovery copy
 
-The supplementary repository is https://github.com/huseyinemanet/arenaturka-astro
-and must remain private. The canonical origin stays
-`arenaturka:/opt/arenaturka-astro.git`; production still uses `deploy/release.py`.
-GitHub Actions are disabled on the copy. No site release is triggered by copying.
-Do not edit or merge on GitHub: changes belong in the canonical repository first.
+As of 6 December 2026, https://github.com/huseyinemanet/arenaturka-astro is the
+private canonical repository. See GITHUB_DEPLOYMENTS.md for the publication flow.
+The former server-to-GitHub copy is retired. Do not re-enable its timer or restore
+its revoked write credential: that would create two competing source authorities.
 
-The independent host timer `arenaturka-github-copy.timer` runs every five minutes
-(first run two minutes after boot). It pushes committed branches, tags and notes
-directly from the canonical bare repository using an atomic, non-forcing push,
-then compares remote reference IDs. Local uncommitted work, ignored private env
-files, databases, uploads and build outputs are not included. Existing committed
-history was reviewed before initial upload; never commit private material.
+`arenaturka-github-backup.timer` fetches GitHub history into
+`/opt/arenaturka-astro.git` every five minutes, independently of the Mac. It never
+pushes, force-updates, prunes or deploys. Existing server-only refs are retained;
+divergence causes an error. Incoming pushes to this recovery repository are rejected
+by a root-owned pre-receive hook. Branches, tags and release-attestation notes are
+included. The timer shares the deployment/Drive-capture lock and retries next
+cycle when busy. The release gateway refreshes the replica under the same lock
+before fast-forwarding production, so a release does not outrun its copy.
 
-Concurrent canonical updates cause verification to fail and retry next cycle.
-A failed copy never blocks Git pushes or production releases. A GitHub-only edit
-that diverges blocks synchronization instead of being overwritten. GitHub-only
-refs are retained: there is no automatic deletion or force push. Inspect divergent
-work before resolving it; never force-push either repository.
-
-The installed script is `/usr/local/sbin/arenaturka-github-copy`, copied from the
-reviewed Git commit's `deploy/github-copy.py`. Service/timer definitions are also
-versioned under `deploy/`. No production checkout, release script, hook or runtime
-image needs modification to install these host-only files.
-
-Authentication uses a dedicated write-enabled deploy key for this repository only.
-Its private key and pinned GitHub host keys live in root-only
-`/root/.config/arenaturka-github-copy/`. The private key never enters Git or the
-application container. GitHub host keys are obtained from GitHub's HTTPS meta API.
-The service has read-only filesystem access except its own status directory.
-
-## Check and retry
+Installed code: `/usr/local/lib/arenaturka/github-backup.py`; source:
+`deploy/github-backup.py`. A repository-only read-only key and pinned GitHub host
+keys live in `/root/.config/arenaturka-github-read/`. Secrets, databases, uploads
+and uncommitted work remain outside Git. Drive/Mac data backups remain independent.
+Drive capture checks the deployed source commit is reachable from the replica.
 
 ```
-sudo systemctl status arenaturka-github-copy.timer
-sudo systemctl start arenaturka-github-copy.service
-sudo cat /var/lib/arenaturka-github-copy/status.json
-sudo cat /var/lib/arenaturka-github-copy/last-success.json
-sudo journalctl -u arenaturka-github-copy.service -n 30 --no-pager
+sudo systemctl status arenaturka-github-backup.timer
+sudo systemctl start arenaturka-github-backup.service
+sudo cat /var/lib/arenaturka-github-backup/status.json
+sudo cat /var/lib/arenaturka-github-backup/last-success.json
+sudo journalctl -u arenaturka-github-backup.service -n 30 --no-pager
 ```
 
-`status.json` records the latest attempt, including failures; `last-success.json`
-retains the last verified copy. The journal records failures; no new email alerts
-are sent. Check freshness during routine operations. The timer retries failures.
-This is a code-history copy, not a replacement for Drive/Mac data backups or a
-standby web server. Periodic recovery checks must include this distinction.
-
-## Disable or recover
-
-Disable with `sudo systemctl disable --now arenaturka-github-copy.timer` and stop
-the service if active. Revoke its deploy key in this repository's GitHub settings
-when retiring the integration. This does not affect production or canonical Git.
-To recover code, clone this private repository and fetch `refs/notes/*` explicitly
-if release notes are needed. Data and private configuration come from the separate
-verified recovery backups. GitHub is not automatically promoted to canonical origin.
+Failures are recorded and retried; no new email alert was added for this copy.
+A busy-lock skip does not advance last-success. Disable with
+`sudo systemctl disable --now arenaturka-github-backup.timer`. Pausing copying does
+not change the running site. For authority recovery, follow GITHUB_DEPLOYMENTS.md
+rather than silently making the replica writable.

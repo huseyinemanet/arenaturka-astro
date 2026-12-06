@@ -37,14 +37,28 @@ After successful verification, deploy/release-state.json records the current and
 
 ## Versioned source and mandatory release gates
 
-Private supplementary GitHub copy: `huseyinemanet/arenaturka-astro`. The independent
-host timer copies canonical branches, tags and notes every five minutes; it never
-deploys, force-pushes or changes origin. GitHub Actions are disabled on the copy.
-See docs/GITHUB_COPY.md for verification, credentials and disable/recovery steps.
+Canonical source is the private GitHub repository `huseyinemanet/arenaturka-astro`.
+Mac and production `origin` point to GitHub; `/opt/arenaturka-astro.git` is now a
+read-only recovery copy. The old server-to-GitHub push timer is disabled and its
+write key revoked. The replacement timer fetches GitHub branches, tags and notes
+without force or deletion. See docs/GITHUB_DEPLOYMENTS.md and docs/GITHUB_COPY.md.
 
-The application itself is the Git repository. Canonical origin is the private bare repository `/opt/arenaturka-astro.git` on this host, accessible from the Mac as `arenaturka:/opt/arenaturka-astro.git`. Both the Mac and production checkouts track main. The original local and server sources remain in the baseline branches; see docs/SOURCE_RECONCILIATION.md. Do not initialize another repository, copy unreviewed files over production, or force-push main. Persistent data, private env files and generated outputs are ignored and must never be committed.
+Push reviewed commits to GitHub. The `ArenaTurka CI and Release` workflow runs full
+application and Python checks for main pushes and pull requests. To publish, run
+that workflow on main with `publish` checked. A normal push never publishes. The
+restricted host gateway verifies the exact manual run and successful Verify job,
+refreshes the recovery copy, fast-forwards only a clean production main and invokes
+`python3 /opt/arenaturka-astro/deploy/release.py` with the exact expected commit.
+The deployment lock remains continuously held across source update and release.
+All existing candidate/live-data/previous-image/security/rollback gates remain.
 
-Make changes in the Mac checkout. Fetch origin and merge concurrent committed work, run `npm run verify:release` and `python3 -m unittest discover -s deploy -p 'test_*.py'`, then commit and push main. On the server, fetch and fast-forward main only after checking that the working tree is clean. If it is dirty or the branch diverges, preserve and reconcile those edits in Git before proceeding. Every production release must still use `python3 /opt/arenaturka-astro/deploy/release.py`; pushing code does not publish it.
+The current GitHub plan does not support protected branches for this private repo.
+No paid upgrade was made: review before pushing remains operator responsibility;
+manual publication and host gates are enforced independently. Never force-push,
+overwrite concurrent edits, commit private data/env files, or push to the server
+recovery repository. Preserve both baseline branches and release-attestation notes.
+Local validation remains `npm run verify:release` plus
+`python3 -m unittest discover -s deploy -p 'test_*.py'` before committing/pushing.
 
 The release entrypoint requires clean main equal to canonical origin/main, checks every source input is tracked, runs the Python deployment tests, builds Dockerfile from the official Node base, and requires Dockerfile.release to be byte-identical as the equivalent independent-build entrypoint. The Docker build runs `npm run verify:release`: full npm test suite, typecheck, then production build, stopping on the first failure. Each gate uses disposable DATA_DIR, never the live database. The source and canonical commit are checked again before switching. The image carries org.opencontainers.image.revision and release-state.json records source_commit and passed gate names.
 

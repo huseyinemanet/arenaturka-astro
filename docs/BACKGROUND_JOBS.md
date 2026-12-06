@@ -1,6 +1,6 @@
 # Maintenance and media jobs
 
-This is current application architecture. Follow the Git workflow in AGENTS.md and OPERATIONS.md; the canonical private SSH origin is arenaturka:/opt/arenaturka-astro.git. Historical performance and refactor notes describe their own checkpoints.
+This is current application architecture. Follow the Git workflow in AGENTS.md and OPERATIONS.md; the canonical private SSH origin is https://github.com/huseyinemanet/arenaturka-astro.git. Historical performance and refactor notes describe their own checkpoints.
 
 ## Execution and state
 

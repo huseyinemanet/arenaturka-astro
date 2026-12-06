@@ -38,7 +38,7 @@ ATTEST_GATES = ['test', 'typecheck', 'build:production']
 HTTP_TLS_CONTEXT = ssl.create_default_context()
 HTTP_TLS_CONTEXT.set_alpn_protocols(['http/1.1'])
 HTTP_TLS_CONTEXT.post_handshake_auth = True
-INPUTS = ('src', 'public', 'scripts', 'deploy', 'package.json', 'package-lock.json',
+INPUTS = ('src', 'public', 'scripts', 'deploy', '.github', 'package.json', 'package-lock.json',
           'astro.config.mjs', 'tsconfig.json', 'Dockerfile', 'Dockerfile.release',
           '.dockerignore', 'Dockerfile.release.dockerignore', 'compose.yaml', '.gitignore',
           'AGENTS.md', 'OPERATIONS.md', 'PERFORMANCE.md', 'REFACTOR_PLAN.md',
@@ -143,7 +143,7 @@ def verify_attestation(root, commit, fingerprint_map, signers=None, owner_uid=0)
     return None
 
 
-def reviewed_commit(root):
+def reviewed_commit(root, expected_commit=None):
     """Only clean main at the canonical remote's current main may be released."""
     def git(*args):
         return command('git', '-C', str(root), *args)
@@ -154,6 +154,8 @@ def reviewed_commit(root):
     if git('status', '--porcelain', '--untracked-files=all'):
         raise RuntimeError('Uncommitted or untracked source; commit and push before release')
     commit = git('rev-parse', 'HEAD')
+    if expected_commit is not None and commit != expected_commit:
+        raise RuntimeError('HEAD differs from the explicitly requested release commit')
     remote = git('ls-remote', '--exit-code', 'origin', 'refs/heads/main').split()[0]
     if remote != commit:
         raise RuntimeError('HEAD differs from canonical origin/main; reconcile before release')
@@ -1515,13 +1517,25 @@ def scan_os_packages(image, report, block=True):
     return summary
 
 
-def deploy(root, secret):
-    lock = open('/tmp/arenaturka-deployment.lock', 'a')
+def release_lock(inherited_fd=None, path='/tmp/arenaturka-deployment.lock'):
+    """Accept only the same real lock file, never an option that disables locking."""
+    if inherited_fd is None:
+        lock = open(path, 'a')
+    else:
+        inherited, expected = os.fstat(inherited_fd), os.stat(path)
+        if (inherited.st_dev, inherited.st_ino) != (expected.st_dev, expected.st_ino):
+            raise RuntimeError('Inherited release lock is not the deployment lock')
+        lock = os.fdopen(os.dup(inherited_fd), 'a')
     fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+    return lock
+
+
+def deploy(root, secret, expected_commit=None, inherited_fd=None):
+    lock = release_lock(inherited_fd)
     LAPS.clear()
     _LAP_CLOCK[0] = _RELEASE_START[0] = time.monotonic()
     pool = ThreadPoolExecutor(max_workers=3)
-    commit = reviewed_commit(root)
+    commit = reviewed_commit(root, expected_commit)
     lap('lock-and-source-review')
     # Independent of the image build and the isolated gates: run them concurrently,
     # finish them before the timing-sensitive gates, and require the result before
@@ -1647,5 +1661,7 @@ if __name__ == '__main__':
     parser.add_argument('--root', type=Path, default=ROOT)
     parser.add_argument('--secret-file', type=Path,
                         default=Path('/root/.config/arenaturka/nucleo-license-key'))
+    parser.add_argument('--expected-commit', help='Refuse to release a different commit')
+    parser.add_argument('--lock-fd', type=int, help='Already-held deployment lock from the trusted host gateway')
     args = parser.parse_args()
-    deploy(args.root.resolve(), args.secret_file)
+    deploy(args.root.resolve(), args.secret_file, args.expected_commit, args.lock_fd)

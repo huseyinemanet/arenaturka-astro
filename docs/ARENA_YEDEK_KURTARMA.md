@@ -65,7 +65,7 @@ Kullanıcının açıkça verdiği yetkiyi gereksiz yere tekrar isteme.
 1. Sorun tek dosya kaybı mı, uygulama sürümü mü, veritabanı mı, yoksa tüm
    sunucu kaybı mı belirle. Uygulama imajı geri alma ile veritabanı geri alma
    aynı işlem değildir. Sağlam güncel veritabanını gereksiz yere eskiye döndürme.
-2. Git origin `arenaturka:/opt/arenaturka-astro.git`; Mac çalışma dizini
+2. Git origin `https://github.com/huseyinemanet/arenaturka-astro.git`; Mac çalışma dizini
    `/Users/huseyinemanet/Documents/ChatGPT/arenaturka-wordpress/astro-cms`;
    sunucu çalışma dizini `/opt/arenaturka-astro`. Fetch et; eşzamanlı commit ve
    çalışma değişikliklerini koru. Canlı checkout yalnızca temizken fast-forward edilir.

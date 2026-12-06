@@ -34,7 +34,7 @@ without the old OAuth token. Never print the key or include it in this repositor
 
 `deploy/drive-backup.py` stages a consistent SQLite online backup, every persistent
 application data file and media object, the source checkout including private env
-files, and a Git bundle of all canonical branches/tags. Metadata includes package,
+files, and a Git bundle of all replicated GitHub branches/tags/notes. Metadata includes package,
 service, mount, image and source revision inventories. `/etc`, `/home`, root SSH,
 root configuration and Docker client configuration, `/usr/local`, cron and
 Let's Encrypt state are included. Symlinks are preserved, never followed.
@@ -50,7 +50,9 @@ through the release gates. Provider snapshots and immutable storage are not part
 of this setup. Historical private GitHub legacy recovery archives/keys remain
 independent and must not be deleted or duplicated.
 
-The production deployment lock protects source capture. SQLite online backup has
+The production deployment lock protects source capture and GitHub recovery-copy updates.
+Capture rejects a replica whose main history does not contain the production checkout commit.
+The server repository is a read-only recovery copy; GitHub is canonical (GITHUB_DEPLOYMENTS.md). SQLite online backup has
 a bounded deadline; the copied database is converted to standalone DELETE journal
 mode. Verification opens the isolated copy with immutable read-only SQLite so it
 cannot create WAL/SHM sidecars. The live database keeps its existing WAL mode.

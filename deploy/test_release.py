@@ -164,6 +164,8 @@ class ReleaseSafetyTests(unittest.TestCase):
             git('push', '-u', 'origin', 'main')
             expected = git('rev-parse', 'HEAD')
             self.assertEqual(release.reviewed_commit(root), expected)
+            with self.assertRaisesRegex(RuntimeError, 'explicitly requested'):
+                release.reviewed_commit(root, '0' * 40)
             (root / 'package.json').write_text('{"changed":true}')
             with self.assertRaisesRegex(RuntimeError, 'Uncommitted'):
                 release.reviewed_commit(root)

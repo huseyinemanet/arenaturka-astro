@@ -1,6 +1,6 @@
 # Member identity versions and audit
 
-The canonical source is this application's Git main at `arenaturka:/opt/arenaturka-astro.git`. Change code on the Mac, reconcile concurrent work, pass release gates, commit/push, fast-forward a clean server checkout, then run `python3 /opt/arenaturka-astro/deploy/release.py`. Never repair identity/version/audit tables manually or deploy copied files.
+The canonical source is this application's Git main at `https://github.com/huseyinemanet/arenaturka-astro.git`. Change code on the Mac, reconcile concurrent work, pass release gates, commit/push, fast-forward a clean server checkout, then run `python3 /opt/arenaturka-astro/deploy/release.py`. Never repair identity/version/audit tables manually or deploy copied files.
 
 Migration 0010 is additive and compatible with reader 9. Existing members start at version 1; existing approval capabilities are bound to that version without changing token values, mail ciphertext, members, credentials or sessions. Released migration checksums are immutable.
 

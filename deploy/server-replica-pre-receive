@@ -1,0 +1,3 @@
+#!/bin/sh
+echo 'Read-only recovery repository. Push reviewed changes to huseyinemanet/arenaturka-astro on GitHub.' >&2
+exit 1

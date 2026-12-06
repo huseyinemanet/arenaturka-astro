@@ -158,6 +158,13 @@ def verify(root):
     return {'files': len(actual), 'counts': counts, 'created_at': manifest['created_at']}
 
 
+def verify_recovery_source(app=APP, repository=Path('/opt/arenaturka-astro.git')):
+    """Never promote a bundle that cannot recover the captured checkout revision."""
+    commit = run(['git', '-C', app, 'rev-parse', 'HEAD']).decode().strip()
+    run(['git', '-C', repository, 'merge-base', '--is-ancestor', commit, 'refs/heads/main'])
+    return commit
+
+
 def copy_item(source, target, original_owners=None, root=None):
     target.parent.mkdir(parents=True, exist_ok=True)
     if source.is_symlink():
@@ -226,6 +233,7 @@ def prepare(root):
         source = Path('/') / name
         if source.exists():
             copy(source, host / name)
+    verify_recovery_source()
     run(['git', '-C', '/opt/arenaturka-astro.git', 'bundle', 'create', root / 'source.bundle', '--all'])
     run(['git', '-C', '/opt/arenaturka-astro.git', 'bundle', 'verify', root / 'source.bundle'])
     copy(Path('/opt/arenaturka-astro.git/config'), root / 'git-server-config')

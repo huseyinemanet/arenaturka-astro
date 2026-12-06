@@ -1,0 +1,87 @@
+# GitHub main and controlled production publication
+
+Authorized migration: 6 December 2026. Canonical private repository:
+https://github.com/huseyinemanet/arenaturka-astro
+
+## Normal operation
+
+1. Fetch origin, reconcile concurrent work, review changes and run local release
+   and Python checks. Commit/push to GitHub main, or open a pull request for review.
+   Never force-push or commit private data/env files.
+2. **ArenaTurka CI and Release** automatically verifies main pushes and pull requests:
+   locked dependency installation, full application tests, typecheck, production
+   build, and Python deployment/recovery tests. A push never publishes.
+3. In Actions, choose this workflow, **Run workflow**, branch **main**, and check
+   **publish** to intentionally publish the selected revision. Its default is
+   unchecked. Verification runs for that exact revision before Publish is eligible.
+4. The host validates the GitHub run ID/attempt, repository, workflow, manual event,
+   main commit, successful Verify job and active Publish job through GitHub's API.
+   It refuses stale revisions, dirty production source and diverged history.
+5. The gateway refreshes the recovery repository, fast-forwards clean production,
+   and invokes release.py with the expected commit. The real deployment lock is
+   inherited continuously. No lock or release gate is bypassed.
+6. release.py builds from the official Node base and keeps every existing test,
+   security scan, isolated live-data/worker/conflict check, previous-image compatibility,
+   public health check and image-only rollback. No CI artifact replaces the server
+   build. Existing signed attestations remain supported; the GitHub runner is not
+   granted an attestation signing key.
+
+Workflow: https://github.com/huseyinemanet/arenaturka-astro/actions/workflows/release.yml
+
+GitHub failure can delay a release but does not stop the running site. If main
+advances during a release, the existing pre-switch check stops that release;
+review current main and dispatch a fresh run. Publication requests queue instead
+of cancelling an in-progress release or rollback. Current/previous verified images,
+private configuration and persistent data remain protected.
+
+## Accounts and boundaries
+
+The current GitHub plan rejects branch protection for this private repository.
+No paid upgrade or public visibility change was made. Review-before-push remains
+an operator rule rather than enforced PR approval. Manual publication, exact-run
+host authorization and server gates are enforced. Repository administrators can
+change workflows, so their account remains a trusted security boundary.
+
+Mac origin fetches GitHub via HTTPS and pushes through its dedicated
+`github-arenaturka` SSH alias/repository-scoped write deploy key. The former origin
+is `server-backup` and refuses writes. Production origin is
+`git@github.com:huseyinemanet/arenaturka-astro.git` with a separate read-only key.
+Both baseline branches and release-attestation notes are preserved.
+
+GitHub secrets: `NUCLEO_LICENSE_KEY` (CI license), `ARENA_RELEASE_SSH_KEY`
+(restricted gateway key), `ARENA_RELEASE_KNOWN_HOSTS` (pinned host public key).
+`ARENA_RELEASE_HOST` is a repository variable. SMTP, OAuth, payment, backup and
+administrator SSH credentials remain on their existing hosts. No production
+self-hosted GitHub runner is installed. Third-party actions are pinned by full
+commit ID and workflow token permissions are read-only.
+
+The `arena-release` system account has a root-owned authorized key with `restrict`
+and a forced command. Its only sudo permission is the fixed gateway, without
+arguments. It has no interactive command, forwarding or general sudo access.
+The temporary job token travels over SSH stdin, is used for API validation only,
+and is not persisted or passed to the application release process.
+
+## Host operation and recovery
+
+Run the reviewed `deploy/install-github-release.py` as root with `--commit FULL_SHA`
+and `--runner-public-key PUBLIC_KEY_FILE` after GitHub has the reviewed commit and
+CI succeeds. It loads installed files from Git objects, fast-forwards only a clean
+production checkout, installs the restricted account/reverse-copy timer, and updates
+the installed Drive backup source-coverage guard. It does not deploy the application.
+Private keys must already be provisioned outside Git.
+
+A release uses the systemd unit `arenaturka-github-release-RUN_ID-ATTEMPT` and
+continues if SSH disconnects. Before retrying, inspect its journal and
+`deploy/release-state.json`. The gateway fails unless release.py succeeds. GitHub
+logs include the last 160 journal lines; full details remain on the host. Never
+inject faults into production to test this flow.
+
+Application rollback keeps current data and follows the existing image policy.
+For authority recovery, use the server bare repository, Mac history and Drive Git
+bundle. Do not automatically create a second writable main. First disable GitHub
+publication and the recovery timer, compare refs and preserve newer commits, then
+explicitly designate the authority and update both origins/instructions. Remove
+the replica's read-only hook only when deliberately restoring server authority.
+Revoke/replace scoped credentials as appropriate. Never reset/force-push history,
+restore old data merely for code rollback, or re-enable the old outbound timer
+while GitHub is canonical.
