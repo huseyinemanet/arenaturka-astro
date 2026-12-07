@@ -60,6 +60,7 @@ def install(commit, public_key):
             raise RuntimeError('Existing receive hook must be reconciled')
         for source, target, mode in (
             ('deploy/github-release.py', '/usr/local/lib/arenaturka/github-release.py', 0o700),
+            ('deploy/github-verification.py', '/usr/local/lib/arenaturka/github-verification.py', 0o700),
             ('deploy/github-backup.py', '/usr/local/lib/arenaturka/github-backup.py', 0o700),
             ('deploy/arenaturka-github-backup.service', '/etc/systemd/system/arenaturka-github-backup.service', 0o644),
             ('deploy/arenaturka-github-backup.timer', '/etc/systemd/system/arenaturka-github-backup.timer', 0o644),

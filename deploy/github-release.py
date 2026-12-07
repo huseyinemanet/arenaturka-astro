@@ -8,7 +8,10 @@ from pathlib import Path
 import re
 import subprocess
 import sys
-import urllib.request
+
+_verification_spec = importlib.util.spec_from_file_location('github_verification', Path(__file__).with_name('github-verification.py'))
+verification = importlib.util.module_from_spec(_verification_spec)
+_verification_spec.loader.exec_module(verification)
 
 REPO = 'huseyinemanet/arenaturka-astro'
 REPO_ID = 1483535376
@@ -18,11 +21,11 @@ SOURCE = 'git@github.com:' + REPO + '.git'
 
 
 def request_fields(payload):
-    if not isinstance(payload, dict) or set(payload) != {'sha', 'run_id', 'attempt', 'token'}:
+    if not isinstance(payload, dict) or set(payload) != {'sha', 'run_id', 'attempt', 'token', 'verification_run_id', 'verification_attempt'}:
         raise ValueError('Invalid release request fields')
     if not isinstance(payload['sha'], str) or not re.fullmatch('[0-9a-f]{40}', payload['sha']):
         raise ValueError('A full commit ID is required')
-    if any(type(payload[k]) is not int or payload[k] < 1 for k in ('run_id', 'attempt')):
+    if any(type(payload[k]) is not int or payload[k] < 1 for k in ('run_id', 'attempt', 'verification_run_id', 'verification_attempt')):
         raise ValueError('Invalid run identity')
     token = payload['token']
     if not isinstance(token, str) or not 1 <= len(token) <= 4096 or any(c.isspace() for c in token):
@@ -30,37 +33,31 @@ def request_fields(payload):
     return payload
 
 
-def verify_run(payload, run, jobs):
+def verify_run(payload, run, jobs, source=None, source_jobs=None, now=None):
     expected = {'id': payload['run_id'], 'run_attempt': payload['attempt'],
                 'event': 'workflow_dispatch', 'head_branch': 'main',
                 'head_sha': payload['sha'], 'path': WORKFLOW, 'status': 'in_progress'}
     if any(run.get(key) != value for key, value in expected.items()):
         raise ValueError('Only the currently executing manual main release is authorized')
-    if run.get('repository', {}).get('id') != REPO_ID or run.get('repository', {}).get('full_name') != REPO:
-        raise ValueError('Unexpected GitHub repository')
-    if jobs.get('total_count', 101) > 100:
-        raise ValueError('Unexpected workflow job count')
-    publishing = [j for j in jobs.get('jobs', []) if j.get('name') == 'Publish']
-    for name in ('Verify', 'Recovery'):
-        checks = [j for j in jobs.get('jobs', []) if j.get('name') == name]
-        if len(checks) != 1 or checks[0].get('conclusion') != 'success' or checks[0].get('status') != 'completed':
-            raise ValueError('Required GitHub verification has not passed: ' + name)
-    if len(publishing) != 1 or publishing[0].get('status') != 'in_progress':
+    verification.check_repository(run)
+    evidence = verification.job(jobs, 'Evidence', payload['run_id'], payload['sha'])
+    if evidence.get('status') != 'completed' or evidence.get('conclusion') != 'success':
+        raise ValueError('Evidence resolution did not succeed')
+    publishing = verification.job(jobs, 'Publish', payload['run_id'], payload['sha'])
+    if publishing.get('status') != 'in_progress':
         raise ValueError('No active Publish job')
-
-
-class NoRedirect(urllib.request.HTTPRedirectHandler):
-    def redirect_request(self, *args, **kwargs):
-        return None
-
-
-def api(path, token):
-    request = urllib.request.Request('https://api.github.com/repos/' + REPO + path,
-                                    headers={'Authorization': 'Bearer ' + token,
-                                             'Accept': 'application/vnd.github+json',
-                                             'User-Agent': 'ArenaTurka-Release-Gateway'})
-    with urllib.request.build_opener(NoRedirect()).open(request, timeout=30) as response:
-        return json.load(response)
+    if payload['verification_run_id'] == payload['run_id']:
+        if payload['verification_attempt'] != payload['attempt']:
+            raise ValueError('Verification is from another attempt')
+        verification.full_checks(jobs, payload['run_id'], payload['sha'])
+    else:
+        if source is None or source.get('id') != payload['verification_run_id'] or source.get('run_attempt') != payload['verification_attempt']:
+            raise ValueError('Reused verification identity does not match')
+        verification.verify_source(source, source_jobs, payload['sha'], now)
+        for name in ('Verify', 'Recovery'):
+            skipped = verification.job(jobs, name, payload['run_id'], payload['sha'])
+            if skipped.get('status') != 'completed' or skipped.get('conclusion') != 'skipped':
+                raise ValueError('Unexpected mixture of reused and current verification')
 
 
 def git(*args):
@@ -112,9 +109,16 @@ def gateway():
         raise ValueError('Release request too large')
     payload = request_fields(json.loads(raw))
     token = payload.pop('token')
-    run = api('/actions/runs/' + str(payload['run_id']), token)
-    jobs = api('/actions/runs/' + str(payload['run_id']) + '/attempts/' + str(payload['attempt']) + '/jobs?per_page=100', token)
-    verify_run(payload, run, jobs)
+    call = lambda path: verification.api(path, token)
+    run = call('/actions/runs/' + str(payload['run_id']))
+    jobs = call('/actions/runs/' + str(payload['run_id']) + '/attempts/' + str(payload['attempt']) + '/jobs?per_page=100')
+    source = source_jobs = None
+    if payload['verification_run_id'] != payload['run_id']:
+        # The runner's chosen IDs are not evidence: query and validate the latest
+        # push independently, including its current attempt and full test steps.
+        source, source_jobs = verification.find_evidence(payload['sha'], call, current_run_id=payload['run_id'])
+    verify_run(payload, run, jobs, source, source_jobs)
+    print('AUTHORIZED_VERIFICATION run=' + str(payload['verification_run_id']) + ' attempt=' + str(payload['verification_attempt']), flush=True)
     del token, raw
     unit = 'arenaturka-github-release-' + str(payload['run_id']) + '-' + str(payload['attempt'])
     # The actual release survives a closed SSH session; output stays in journald.

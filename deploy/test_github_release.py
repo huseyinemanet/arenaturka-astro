@@ -1,4 +1,5 @@
 import copy
+from datetime import datetime, timezone
 import fcntl
 import importlib.util
 import json
@@ -24,14 +25,21 @@ backup = module('drive_backup_for_gateway', 'drive-backup.py')
 
 class GatewayAuthorizationTests(unittest.TestCase):
     def setUp(self):
-        self.request = {'sha': 'a' * 40, 'run_id': 123, 'attempt': 2, 'token': 'synthetic-test-token'}
+        self.request = {'sha': 'a' * 40, 'run_id': 123, 'attempt': 2, 'token': 'synthetic-test-token',
+                        'verification_run_id': 123, 'verification_attempt': 2}
         self.run = {'id': 123, 'run_attempt': 2, 'event': 'workflow_dispatch',
                     'head_branch': 'main', 'head_sha': 'a' * 40, 'path': gateway.WORKFLOW,
                     'status': 'in_progress', 'repository': {'id': gateway.REPO_ID, 'full_name': gateway.REPO}}
-        self.jobs = {'total_count': 3, 'jobs': [
+        self.run['head_repository'] = copy.deepcopy(self.run['repository'])
+        self.jobs = {'total_count': 4, 'jobs': [
             {'name': 'Verify', 'conclusion': 'success', 'status': 'completed'},
             {'name': 'Recovery', 'conclusion': 'success', 'status': 'completed'},
-            {'name': 'Publish', 'status': 'in_progress'}]}
+            {'name': 'Publish', 'status': 'in_progress'},
+            {'name': 'Evidence', 'status': 'completed', 'conclusion': 'success'}]}
+        for entry in self.jobs['jobs']:
+            entry.update(run_id=123, head_sha=self.request['sha'])
+            entry['steps'] = [{'name': name, 'status': 'completed', 'conclusion': 'success'}
+                              for name in gateway.verification.REQUIRED_STEPS.get(entry['name'], ())]
 
     def test_current_manual_run_with_passed_tests_is_accepted(self):
         gateway.request_fields(self.request)
@@ -69,11 +77,41 @@ class GatewayAuthorizationTests(unittest.TestCase):
 
     def test_command_injection_and_unexpected_fields_are_rejected(self):
         for key, value in [('sha', 'main;touch /tmp/unwanted'), ('run_id', '../other'),
-                           ('attempt', True), ('token', 'invalid\nheader'), ('token', '')]:
+                           ('attempt', True), ('verification_run_id', True), ('verification_attempt', 0),
+                           ('token', 'invalid\nheader'), ('token', '')]:
             with self.subTest(key=key), self.assertRaises(ValueError):
                 gateway.request_fields(dict(self.request, **{key: value}))
         with self.assertRaises(ValueError):
             gateway.request_fields(dict(self.request, command='anything'))
+
+    def test_current_checks_cannot_be_reused_from_a_different_attempt(self):
+        with self.assertRaises(ValueError):
+            gateway.verify_run(dict(self.request, verification_attempt=1), self.run, self.jobs)
+
+    def test_valid_reuse_requires_exact_source_and_skipped_current_checks(self):
+        now = datetime(2026, 12, 7, 8, tzinfo=timezone.utc)
+        source = dict(self.run, id=456, run_attempt=1, event='push', status='completed', conclusion='success')
+        source_jobs = copy.deepcopy(self.jobs)
+        source_jobs['jobs'] = source_jobs['jobs'][:2]
+        source_jobs['total_count'] = 2
+        for entry in source_jobs['jobs']:
+            entry.update(run_id=456, completed_at='2026-12-07T07:55:00Z')
+        request = dict(self.request, verification_run_id=456, verification_attempt=1)
+        jobs = copy.deepcopy(self.jobs)
+        for entry in jobs['jobs'][:2]:
+            entry.update(conclusion='skipped', steps=[])
+        gateway.verify_run(request, self.run, jobs, source, source_jobs, now)
+        for altered in (None, dict(source, id=457), dict(source, run_attempt=2), dict(source, event='workflow_dispatch')):
+            with self.subTest(source=altered), self.assertRaises(ValueError):
+                gateway.verify_run(request, self.run, jobs, altered, source_jobs, now)
+        with self.assertRaises(ValueError):
+            gateway.verify_run(request, self.run, self.jobs, source, source_jobs, now)
+
+    def test_missing_or_failed_evidence_job_cannot_publish(self):
+        jobs = copy.deepcopy(self.jobs)
+        jobs['jobs'][-1]['conclusion'] = 'failure'
+        with self.assertRaises(ValueError):
+            gateway.verify_run(self.request, self.run, jobs)
 
     def test_untrusted_origin_dirty_source_and_new_main_stop_before_merge(self):
         cases = [[('wrong-origin')], [gateway.SOURCE, 'main', ' M source'],

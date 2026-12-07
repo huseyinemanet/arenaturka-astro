@@ -12,13 +12,18 @@ https://github.com/huseyinemanet/arenaturka-astro
    locked dependency installation, full application tests, typecheck, production
    build, and Python deployment/recovery tests. Application checks (`Verify`)
    and deployment/recovery checks (`Recovery`) run in parallel on separate
-   GitHub-hosted runners. Both must succeed; no test is removed or reused from
-   an earlier run. A push never publishes.
+   GitHub-hosted runners. Every push and pull request runs both groups in full.
+   A push never publishes.
 3. In Actions, choose this workflow, **Run workflow**, branch **main**, and check
    **publish** to intentionally publish the selected revision. Its default is
-   unchecked. Verification runs for that exact revision before Publish is eligible.
+   unchecked. The Evidence job may reuse the latest successful main push for
+   exactly the same commit and workflow, at most six hours old. Otherwise both
+   test groups run in full. Select **force_verify** to require fresh GitHub tests.
 4. The host validates the GitHub run ID/attempt, repository, workflow, manual event,
-   main commit, successful Verify and Recovery jobs and active Publish job through GitHub's API.
+   main commit, successful Evidence job and active Publish job through GitHub's API.
+   It independently requires either successful current Verify/Recovery jobs with
+   actual successful test steps, or the exact source push ID and attempt with both
+   full groups successful. Runner outputs alone never authorize reuse.
    It refuses stale revisions, dirty production source and diverged history.
 5. The gateway refreshes the recovery repository, fast-forwards clean production,
    and invokes release.py with the expected commit. The real deployment lock is
@@ -30,6 +35,21 @@ https://github.com/huseyinemanet/arenaturka-astro
    granted an attestation signing key.
 
 Workflow: https://github.com/huseyinemanet/arenaturka-astro/actions/workflows/release.yml
+
+Reuse is limited to the same repository (including head repository), main branch,
+full commit SHA and workflow path. The commit also binds workflow configuration,
+locked dependencies, pinned actions and runtime version. Only a completed successful
+push can supply evidence; manual runs cannot supply chained reuse. Both required
+jobs and their named install/test steps must really have completed successfully.
+The latest attempt is checked twice, and each group's completion must be no more
+than six hours old. A newer failed, cancelled or pending push/manual run for the
+same commit prevents reuse. Incomplete API history, missing jobs/steps, duplicates,
+wrong identities, changed attempts, future timestamps, expiry and API errors cause
+the runner to select full checks. Evidence is revalidated independently on the host;
+if it becomes invalid between selection and publication, publication stops. Retry
+with force_verify in that case. No API credentials, test artifacts, application
+images or signing keys are copied to authorize reuse. Only run IDs/attempts travel
+in the restricted request. All server-side release.py gates still run normally.
 
 GitHub failure can delay a release but does not stop the running site. If main
 advances during a release, the existing pre-switch check stops that release;

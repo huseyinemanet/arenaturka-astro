@@ -47,8 +47,12 @@ Push reviewed commits to GitHub. The `ArenaTurka CI and Release` workflow runs f
 application and Python checks for main pushes and pull requests. To publish, run
 that workflow on main with `publish` checked. A normal push never publishes.
 Application verification (`Verify`) and Python deployment/recovery verification
-(`Recovery`) run in parallel on separate GitHub runners. Publish requires both;
-the restricted host gateway independently verifies the exact manual run and both successful jobs,
+(`Recovery`) run in parallel on separate GitHub runners. Push/PR always run both.
+A manual run may reuse the latest successful main push for the exact same commit
+and workflow, no more than six hours old; force_verify requires fresh tests.
+Publish requires both full groups either in the current attempt or in independently
+validated push evidence. The restricted host gateway rechecks exact identities,
+test steps, freshness and intervening failures through GitHub's API,
 refreshes the recovery copy, fast-forwards only a clean production main and invokes
 `python3 /opt/arenaturka-astro/deploy/release.py` with the exact expected commit.
 The deployment lock remains continuously held across source update and release.

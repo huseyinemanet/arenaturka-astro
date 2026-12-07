@@ -12,6 +12,11 @@ on:
         type: boolean
         required: true
         default: false
+      force_verify:
+        description: 'Ayni surumun basarili sonucu olsa da tum GitHub testlerini yeniden calistir'
+        type: boolean
+        required: true
+        default: false
 
 permissions:
   contents: read
@@ -23,8 +28,33 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  evidence:
+    name: Evidence
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      reuse: ${{ steps.resolve.outputs.reuse }}
+      verification_run_id: ${{ steps.resolve.outputs.verification_run_id }}
+      verification_attempt: ${{ steps.resolve.outputs.verification_attempt }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Resolve fresh full verification for this exact commit
+        id: resolve
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_VERIFY: ${{ inputs.force_verify }}
+          PYTHONDONTWRITEBYTECODE: '1'
+        run: python3 deploy/github-verification.py
+
   verify:
     name: Verify
+    needs: evidence
+    if: needs.evidence.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -49,6 +79,8 @@ jobs:
 
   recovery:
     name: Recovery
+    needs: evidence
+    if: needs.evidence.outputs.reuse != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -67,8 +99,13 @@ jobs:
 
   publish:
     name: Publish
-    needs: [verify, recovery]
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.publish == true
+    needs: [evidence, verify, recovery]
+    if: >-
+      always() && !cancelled() && github.event_name == 'workflow_dispatch' &&
+      github.ref == 'refs/heads/main' && inputs.publish == true &&
+      needs.evidence.result == 'success' &&
+      ((needs.evidence.outputs.reuse == 'true' && needs.verify.result == 'skipped' && needs.recovery.result == 'skipped') ||
+       (needs.evidence.outputs.reuse == 'false' && needs.verify.result == 'success' && needs.recovery.result == 'success'))
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -81,6 +118,8 @@ jobs:
           KNOWN_HOSTS: ${{ secrets.ARENA_RELEASE_KNOWN_HOSTS }}
           RELEASE_HOST: ${{ vars.ARENA_RELEASE_HOST }}
           GH_TOKEN: ${{ github.token }}
+          VERIFICATION_RUN_ID: ${{ needs.evidence.outputs.verification_run_id }}
+          VERIFICATION_ATTEMPT: ${{ needs.evidence.outputs.verification_attempt }}
         run: |
           set -euo pipefail
           umask 077
@@ -88,7 +127,7 @@ jobs:
           trap 'rm -rf "$key_dir"' EXIT
           printf '%s\n' "$DEPLOY_KEY" > "$key_dir/key"
           printf '%s\n' "$KNOWN_HOSTS" > "$key_dir/known_hosts"
-          python3 -c 'import json,os; print(json.dumps({"sha":os.environ["GITHUB_SHA"],"run_id":int(os.environ["GITHUB_RUN_ID"]),"attempt":int(os.environ["GITHUB_RUN_ATTEMPT"]),"token":os.environ["GH_TOKEN"]}))' |
+          python3 -c 'import json,os; print(json.dumps({"sha":os.environ["GITHUB_SHA"],"run_id":int(os.environ["GITHUB_RUN_ID"]),"attempt":int(os.environ["GITHUB_RUN_ATTEMPT"]),"verification_run_id":int(os.environ["VERIFICATION_RUN_ID"]),"verification_attempt":int(os.environ["VERIFICATION_ATTEMPT"]),"token":os.environ["GH_TOKEN"]}))' |
             ssh -F /dev/null -T -i "$key_dir/key" \
               -o IdentitiesOnly=yes -o BatchMode=yes -o StrictHostKeyChecking=yes \
               -o UserKnownHostsFile="$key_dir/known_hosts" -o ConnectTimeout=20 \
