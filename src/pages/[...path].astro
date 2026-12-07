@@ -1,4 +1,5 @@
 ---
+import {archivePageMetadata} from '../lib/public-page-seo.mjs';
 import type {AnalyticsContext} from '../lib/render-models';
 import {renderEmptyState} from '../components/SharedEmpty';
 import Site from '../layouts/Site.astro';
@@ -12,7 +13,8 @@ let route=resolvePublicRoute(Astro.url.pathname);
 if(route&&!publicRouteVisible(route,!!Astro.locals.admin&&Astro.url.searchParams.has('preview')))route=null;
 const result=route&&route.kind!=='post'&&route.kind!=='info'?loadPublicArchive(route):null;
 const resultTitle=result?(route.kind==='author'?route.author.display_name+' · Profili':route.kind==='tag-directory'?'Haber Etiketleri'+(route.q?' · '+route.q:route.letter?' · '+route.letter.toLocaleUpperCase('tr'):''):route.kind==='tag'?'#'+route.tag.name.replace(/^#+/,''):route.title):'';
+const metadata=result?archivePageMetadata(route,resultTitle):null;
 const analytics:AnalyticsContext=result&&route?.page===1&&((route.kind==='archive'&&/\/arama\//.test(route.base))||(route.kind==='tag-directory'&&route.q))?{type:'search',page:route.page,search_term:route.q,result_count:result.total,search_type:route.kind==='tag-directory'?'tags':'posts'}:result&&route?.category?{type:'category',category_id:route.category.id}:{};
 if(!route||(!result&&!['post','info'].includes(route.kind)))Astro.response.status=404;
 ---
-{route?.kind==='info'?<InfoPage slug={route.slug}/>:route?.kind==='post'?<ArticlePage slug={route.slug} page={route.page}/>:<Site pollSidebar analytics={analytics} title={result?resultTitle+(route.page>1?' · Sayfa '+route.page:'')+' · ArenaTurka':'Sayfa bulunamadı'} description={result?resultTitle+' içerikleri ve ArenaTurka topluluk arşivi.':undefined}>{result?<ArchivePage model={result}/>:<NativePage page="home" options={{title:'Sayfa bulunamadı',content:renderEmptyState({icon:'search',title:'Sayfa bulunamadı',description:'Aradığın içerik bulunamadı.',href:'/',action:'Anasayfaya dön'})}}/>}</Site>}
+{route?.kind==='info'?<InfoPage slug={route.slug}/>:route?.kind==='post'?<ArticlePage slug={route.slug} page={route.page}/>:<Site pollSidebar analytics={analytics} title={metadata?.title||'Sayfa bulunamadı'} description={metadata?.description}>{result?<ArchivePage model={result}/>:<NativePage page="home" options={{title:'Sayfa bulunamadı',content:renderEmptyState({icon:'search',title:'Sayfa bulunamadı',description:'Aradığın içerik bulunamadı.',href:'/',action:'Anasayfaya dön'})}}/>}</Site>}
