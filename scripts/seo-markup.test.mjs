@@ -76,6 +76,16 @@ test('Structured data retains actual authors/timestamps and adds organization wi
  const data=structuredData('/haber-30','Haber 30','Description'),article=data.find(n=>n['@type']==='BlogPosting');
  assert.equal(article.author.name,'Kaynak Yazar');assert.equal(article.datePublished,new Date(100000).toISOString());assert.equal(article.dateModified,new Date(101000).toISOString());
  assert.equal(article.publisher['@id'],data.find(n=>n['@type']==='Organization')['@id']);
+ assert.equal(article['@id'],article.url);
+ assert.equal(article.author['@id'],article.author.url+'#person');
+ const profile=structuredData('/profil/source','Kaynak Yazar','Description').find(n=>n['@type']==='ProfilePage');
+ assert.equal(profile.mainEntity['@id'],article.author['@id']);
+ assert.equal(profile['@id'],profile.url);
+ const website=home.find(n=>n['@type']==='WebSite'),organization=home.find(n=>n['@type']==='Organization');
+ assert.equal(website.publisher['@id'],organization['@id']);
+ assert.equal(website['@id'],website.url);
+ assert.equal(new URL(organization.contactPoint.url).pathname,'/iletisim');
+ assert(!organization.sameAs);assert(!organization.address); // Never invent identity evidence.
 });
 test('Article navigation follows the category across menus and structured breadcrumbs',()=>{
  const cases=[

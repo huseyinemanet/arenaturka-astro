@@ -14,8 +14,20 @@ export function archivePageMetadata(route,title){
  const section=route.base==='/bolum/otomobil';
  const heading=section?'Otomobil ve Elektrikli Araç Haberleri':title;
  const page=route.page>1?` · Sayfa ${route.page}`:'';
- const description=section?'Otomobil dünyasından gelişmeler, yeni modeller ve elektrikli araç haberleri. ArenaTurka otomobil bölümündeki tüm kategorileri keşfet.':`${title} içerikleri ve ArenaTurka topluluk arşivi.`;
- return {title:heading+page+' · ArenaTurka',description:metaDescription(description+(route.page>1?` Sayfa ${route.page}.`:''))};
+ let description=section?'Otomobil dünyasından gelişmeler, yeni modeller ve elektrikli araç haberleri. ArenaTurka otomobil bölümündeki tüm kategorileri keşfet.':`${title} içerikleri ve ArenaTurka topluluk arşivi.`;
+ if(!section){
+  const stored=route.category?.description||route.tag?.description;
+  const plain=stored?textContent(parseDocument(stored)).replace(/\s+/g,' ').trim():'';
+  if(plain.length>=60)description=plain;
+  else if(route.kind==='author')description=`${route.author.display_name} tarafından ArenaTurka'da ${route.tab==='comments'?'yapılan yorumları ve katıldığı tartışmaları':'yayımlanan yazıları ve haberleri'} incele. Yazarın topluluk profilini keşfet.`;
+  else if(route.kind==='tag')description=`${title} etiketli haberleri ve yazıları bir arada bul. ArenaTurka arşivinde bu konuyla ilgili içerikleri tarih sırasıyla incele.`;
+  else if(route.kind==='tag-directory')description='ArenaTurka haber etiketlerini keşfet. Konulara göz at, etiketler arasında ara ve ilgilendiğin başlıklardaki haberleri bir arada bul.';
+  else if(route.q&&route.base?.includes('/arama'))description=`${title} için ArenaTurka arama sonuçları. İlgili haber ve yazıları incele; arşivdeki sonuçları kategori seçerek daralt.`;
+  else description=`${title}: ArenaTurka arşivindeki ilgili haber ve yazıları keşfet. İçerikleri tarih sırasıyla incele ve arama alanıyla aradığın konuya ulaş.`;
+ }
+ // Keep the page suffix even when a long editorial description is shortened.
+ const suffix=route.page>1?` Sayfa ${route.page}.`:'';
+ return {title:heading+page+' · ArenaTurka',description:metaDescription(description,155-suffix.length)+suffix};
 }
 
 export function withColumnHeaderScopes(html){

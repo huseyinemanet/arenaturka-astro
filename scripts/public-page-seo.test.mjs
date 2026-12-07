@@ -22,3 +22,14 @@ test('column scopes preserve exact surrounding HTML and explicit row or column s
  assert.equal(withColumnHeaderScopes(output),output);
  assert.equal(withColumnHeaderScopes('<p>Tablo yok.</p>'),'<p>Tablo yok.</p>');
 });
+test('archive metadata prefers actual editorial descriptions and preserves pagination after truncation',()=>{
+ const description='Donanım dünyasından işlemci, ekran kartı ve bilgisayar bileşenleri hakkında haberler. '+ 'Teknoloji gelişmeleri. '.repeat(20);
+ const metadata=archivePageMetadata({kind:'archive',base:'/kategori/donanim',page:2,category:{description:'<p>'+description+'</p>'}},'Donanım');
+ assert(metadata.description.startsWith('Donanım dünyasından işlemci'));
+ assert(metadata.description.endsWith(' Sayfa 2.'));assert(Array.from(metadata.description).length<=155);
+ assert(!metadata.description.includes('<p>'));
+ const tag=archivePageMetadata({kind:'tag',base:'/konu-etiketleri/rehber',page:1,tag:{}},'#Rehber');
+ assert.match(tag.description,/#Rehber etiketli/);
+ const author={display_name:'Ece'};
+ assert.notEqual(archivePageMetadata({kind:'author',page:1,author,tab:'posts'},'Ece · Profili').description,archivePageMetadata({kind:'author',page:1,author,tab:'comments'},'Ece · Profili').description);
+});

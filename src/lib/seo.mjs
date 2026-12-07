@@ -17,14 +17,14 @@ export function structuredData(path,title,description,context={}){
   {name:'Anasayfa',path:'/'},{name:title.replace(/ · ArenaTurka$/,''),path}
  ];
  const result=path==='/'?[]:[{'@context':'https://schema.org','@type':'BreadcrumbList',itemListElement:crumbs.map((c,i)=>({'@type':'ListItem',position:i+1,name:writingText(c.name),item:SITE+c.path}))}];
- result.push({'@context':'https://schema.org','@type':'Organization','@id':SITE+'/#organization',name:'ArenaTurka',url:SITE,logo:SITE+'/tema/assets/logo-symbol.svg'});
- if(post)result.push({'@context':'https://schema.org','@type':articleSchemaType(post),headline:writingText(post.title),description:writingText(plain(description)),mainEntityOfPage:SITE+postPath(post),url:SITE+postPath(post),inLanguage:'tr-TR',datePublished:new Date(post.created_at*1000).toISOString(),dateModified:new Date(Math.max(post.updated_at,post.created_at)*1000).toISOString(),author:{'@type':'Person',name:writingText(post.author),url:SITE+authorPath({login:post.author_login})},publisher:{'@id':SITE+'/#organization'},...(post.cover?{image:[new URL(post.cover,SITE).href]}:{})});
+ result.push({'@context':'https://schema.org','@type':'Organization','@id':SITE+'/#organization',name:'ArenaTurka',url:SITE,contactPoint:{'@type':'ContactPoint',contactType:'customer support',url:SITE+'/iletisim',availableLanguage:'tr'},logo:SITE+'/tema/assets/logo-symbol.svg'});
+ if(post)result.push({'@context':'https://schema.org','@type':articleSchemaType(post),'@id':SITE+postPath(post),headline:writingText(post.title),description:writingText(plain(description)),mainEntityOfPage:SITE+postPath(post),url:SITE+postPath(post),inLanguage:'tr-TR',datePublished:new Date(post.created_at*1000).toISOString(),dateModified:new Date(Math.max(post.updated_at,post.created_at)*1000).toISOString(),author:{'@type':'Person','@id':SITE+authorPath({login:post.author_login})+'#person',name:writingText(post.author),url:SITE+authorPath({login:post.author_login})},publisher:{'@id':SITE+'/#organization'},...(post.cover?{image:[new URL(post.cover,SITE).href]}:{})});
  else if(/^\/profil\/[^/]+(?:\/yorumlar)?(?:\/sayfa\/[1-9]\d*)?$/.test(path)){
   let login;try{login=decodeURIComponent(path.split('/')[2]);}catch{login='';}
   const author=one('SELECT id,login,display_name FROM members WHERE login=? COLLATE NOCASE',login);
-  if(author)result.push({'@context':'https://schema.org','@type':'ProfilePage',name:writingText(title),description:writingText(plain(description)),url,inLanguage:'tr-TR',mainEntity:{'@type':'Person',name:writingText(author.display_name),url:SITE+authorPath(author)}});
+  if(author)result.push({'@context':'https://schema.org','@type':'ProfilePage','@id':url,name:writingText(title),description:writingText(plain(description)),url,inLanguage:'tr-TR',mainEntity:{'@type':'Person','@id':SITE+authorPath(author)+'#person',name:writingText(author.display_name),url:SITE+authorPath(author)}});
  }
- else result.push({'@context':'https://schema.org','@type':path==='/'?'WebSite':pageBySlug(path.slice(1))?'WebPage':'CollectionPage',name:writingText(title),description:writingText(plain(description)),url,inLanguage:'tr-TR'});
+ else result.push({'@context':'https://schema.org','@type':path==='/'?'WebSite':pageBySlug(path.slice(1))?'WebPage':'CollectionPage','@id':url,publisher:{'@id':SITE+'/#organization'},name:writingText(title),description:writingText(plain(description)),url,inLanguage:'tr-TR'});
  return result;
 }
 
