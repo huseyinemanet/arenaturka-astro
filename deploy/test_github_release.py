@@ -28,8 +28,9 @@ class GatewayAuthorizationTests(unittest.TestCase):
         self.run = {'id': 123, 'run_attempt': 2, 'event': 'workflow_dispatch',
                     'head_branch': 'main', 'head_sha': 'a' * 40, 'path': gateway.WORKFLOW,
                     'status': 'in_progress', 'repository': {'id': gateway.REPO_ID, 'full_name': gateway.REPO}}
-        self.jobs = {'total_count': 2, 'jobs': [
+        self.jobs = {'total_count': 3, 'jobs': [
             {'name': 'Verify', 'conclusion': 'success', 'status': 'completed'},
+            {'name': 'Recovery', 'conclusion': 'success', 'status': 'completed'},
             {'name': 'Publish', 'status': 'in_progress'}]}
 
     def test_current_manual_run_with_passed_tests_is_accepted(self):
@@ -46,11 +47,22 @@ class GatewayAuthorizationTests(unittest.TestCase):
                 gateway.verify_run(self.request, dict(self.run, **{key: value}), self.jobs)
 
     def test_skipped_failed_missing_or_duplicate_verification_is_rejected(self):
-        for conclusion in ('failure', 'skipped', 'cancelled', None):
-            jobs = copy.deepcopy(self.jobs)
-            jobs['jobs'][0]['conclusion'] = conclusion
-            with self.subTest(conclusion=conclusion), self.assertRaises(ValueError):
-                gateway.verify_run(self.request, self.run, jobs)
+        for index in (0, 1):
+            for conclusion in ('failure', 'skipped', 'cancelled', 'timed_out', None):
+                jobs = copy.deepcopy(self.jobs)
+                jobs['jobs'][index]['conclusion'] = conclusion
+                with self.subTest(job=index, conclusion=conclusion), self.assertRaises(ValueError):
+                    gateway.verify_run(self.request, self.run, jobs)
+            for status in ('queued', 'in_progress'):
+                jobs = copy.deepcopy(self.jobs)
+                jobs['jobs'][index]['status'] = status
+                with self.subTest(job=index, status=status), self.assertRaises(ValueError):
+                    gateway.verify_run(self.request, self.run, jobs)
+            for entries in (
+                    [job for position, job in enumerate(self.jobs['jobs']) if position != index],
+                    self.jobs['jobs'] + [self.jobs['jobs'][index]]):
+                with self.subTest(job=index, entries=entries), self.assertRaises(ValueError):
+                    gateway.verify_run(self.request, self.run, {'total_count': len(entries), 'jobs': entries})
         for jobs in ([], self.jobs['jobs'] * 2, [self.jobs['jobs'][0]]):
             with self.assertRaises(ValueError):
                 gateway.verify_run(self.request, self.run, {'total_count': len(jobs), 'jobs': jobs})

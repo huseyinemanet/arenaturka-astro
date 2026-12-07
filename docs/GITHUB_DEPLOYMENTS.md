@@ -10,12 +10,15 @@ https://github.com/huseyinemanet/arenaturka-astro
    Never force-push or commit private data/env files.
 2. **ArenaTurka CI and Release** automatically verifies main pushes and pull requests:
    locked dependency installation, full application tests, typecheck, production
-   build, and Python deployment/recovery tests. A push never publishes.
+   build, and Python deployment/recovery tests. Application checks (`Verify`)
+   and deployment/recovery checks (`Recovery`) run in parallel on separate
+   GitHub-hosted runners. Both must succeed; no test is removed or reused from
+   an earlier run. A push never publishes.
 3. In Actions, choose this workflow, **Run workflow**, branch **main**, and check
    **publish** to intentionally publish the selected revision. Its default is
    unchecked. Verification runs for that exact revision before Publish is eligible.
 4. The host validates the GitHub run ID/attempt, repository, workflow, manual event,
-   main commit, successful Verify job and active Publish job through GitHub's API.
+   main commit, successful Verify and Recovery jobs and active Publish job through GitHub's API.
    It refuses stale revisions, dirty production source and diverged history.
 5. The gateway refreshes the recovery repository, fast-forwards clean production,
    and invokes release.py with the expected commit. The real deployment lock is

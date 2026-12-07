@@ -40,10 +40,11 @@ def verify_run(payload, run, jobs):
         raise ValueError('Unexpected GitHub repository')
     if jobs.get('total_count', 101) > 100:
         raise ValueError('Unexpected workflow job count')
-    checks = [j for j in jobs.get('jobs', []) if j.get('name') == 'Verify']
     publishing = [j for j in jobs.get('jobs', []) if j.get('name') == 'Publish']
-    if len(checks) != 1 or checks[0].get('conclusion') != 'success' or checks[0].get('status') != 'completed':
-        raise ValueError('Full GitHub verification has not passed')
+    for name in ('Verify', 'Recovery'):
+        checks = [j for j in jobs.get('jobs', []) if j.get('name') == name]
+        if len(checks) != 1 or checks[0].get('conclusion') != 'success' or checks[0].get('status') != 'completed':
+            raise ValueError('Required GitHub verification has not passed: ' + name)
     if len(publishing) != 1 or publishing[0].get('status') != 'in_progress':
         raise ValueError('No active Publish job')
 

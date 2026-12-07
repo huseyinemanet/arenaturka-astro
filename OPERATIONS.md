@@ -45,8 +45,10 @@ without force or deletion. See docs/GITHUB_DEPLOYMENTS.md and docs/GITHUB_COPY.m
 
 Push reviewed commits to GitHub. The `ArenaTurka CI and Release` workflow runs full
 application and Python checks for main pushes and pull requests. To publish, run
-that workflow on main with `publish` checked. A normal push never publishes. The
-restricted host gateway verifies the exact manual run and successful Verify job,
+that workflow on main with `publish` checked. A normal push never publishes.
+Application verification (`Verify`) and Python deployment/recovery verification
+(`Recovery`) run in parallel on separate GitHub runners. Publish requires both;
+the restricted host gateway independently verifies the exact manual run and both successful jobs,
 refreshes the recovery copy, fast-forwards only a clean production main and invokes
 `python3 /opt/arenaturka-astro/deploy/release.py` with the exact expected commit.
 The deployment lock remains continuously held across source update and release.
