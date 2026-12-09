@@ -7,10 +7,10 @@ import {editorialFields,metadataFields,formatProfileField} from '../../lib/games
 import {providerAvailable} from '../../lib/games/igdb.mjs';
 import {profileBackgrounds} from '../../lib/games/profile-images.mjs';
 
-type GameRow={id:number;name:string;cover_id:string;metadata:string;updated_at:number;next_at:number};
+type GameRow={id:number;igdb_id:number;name:string;cover_id:string;metadata:string;updated_at:number;next_at:number};
 function game(value:unknown):GameRow|null{
  const id=Number(value);
- return Number.isSafeInteger(id)&&id>0?db.prepare('SELECT id,name,cover_id,metadata,updated_at,next_at FROM games WHERE id=?').get(id)||null:null;
+ return Number.isSafeInteger(id)&&id>0?db.prepare('SELECT id,igdb_id,name,cover_id,metadata,updated_at,next_at FROM games WHERE id=?').get(id)||null:null;
 }
 function snapshot(row:GameRow,includeFields:boolean){
  const metadata=JSON.parse(row.metadata||'{}');
@@ -51,7 +51,7 @@ export const POST:APIRoute=async({locals,request})=>{
   const now=Date.now();
   const runtime=db.prepare('SELECT auth_error FROM game_runtime WHERE id=1').get();
   const worker=includeFields?db.prepare('SELECT heartbeat FROM background_worker_state WHERE id=1').get():null;
-  const unavailable=!!runtime.auth_error||(includeFields&&(!providerAvailable()||!worker||now-worker.heartbeat>=20_000));
+  const unavailable=row.igdb_id<0||!!runtime.auth_error||(includeFields&&(!providerAvailable()||!worker||now-worker.heartbeat>=20_000));
   const queued=!unavailable&&now-row.updated_at>=60_000;
   if(queued&&row.next_at>=0)db.prepare('UPDATE games SET next_at=? WHERE id=?').run(-now,row.id);
   return Response.json({...snapshot(row,includeFields),queued,unavailable});

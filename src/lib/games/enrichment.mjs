@@ -44,7 +44,7 @@ export function nextTranslation(db,now=Date.now()){
  const stored=records(db,'game_tr:');
  const candidates=scanned(db,'translation-games',()=>{
   const out=[];
-  for(const row of db.prepare("SELECT id,name,json_extract(metadata,'$.summary') summary,json_extract(metadata,'$.storyline') storyline FROM games WHERE json_valid(metadata) ORDER BY id").all()){
+  for(const row of db.prepare("SELECT id,name,json_extract(metadata,'$.summary') summary,json_extract(metadata,'$.storyline') storyline FROM games WHERE igdb_id>0 AND json_valid(metadata) ORDER BY id").all()){
    const game={name:row.name,summary:row.summary,storyline:row.storyline};
    if(!game.summary&&!game.storyline)continue;
    out.push({id:row.id,game,hash:translationHash(game)});

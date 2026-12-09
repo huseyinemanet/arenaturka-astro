@@ -1,3 +1,4 @@
+import {createManualGame} from '../../lib/games/manual.mjs';
 import {providerAvailable} from '../../lib/games/igdb.mjs';
 import {createHash,randomUUID} from 'node:crypto';
 import type {APIRoute} from 'astro';
@@ -44,6 +45,12 @@ export const POST:APIRoute=async({locals,request})=>{
  const data=await request.formData();
  const now=Date.now();
  return writeDatabase(()=>{
+  if(data.get('operation')==='manual'){
+   try{
+    const id=createManualGame(db,{name:data.get('name'),url:data.get('url'),summary:data.get('summary'),note:data.get('note')||''},admin.username||'admin');
+    return Response.json({location:'/admin/oyunlar?oyun='+id});
+   }catch(error){if(error?.status===400)return failure(error.message,400);throw error;}
+  }
   if(data.get('operation')==='import'){
    const search=readSearch(String(data.get('id')||''),admin.token_hash,now);
    const game=search?.status==='ready'&&search.results?.find(game=>game.id===Number(data.get('game')));

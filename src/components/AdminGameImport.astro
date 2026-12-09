@@ -20,7 +20,21 @@ const {csrf}=Astro.props;
   </li>
  </template>
 </section>
+<section class="panel" aria-label="Manuel oyun ekle">
+ <details><summary>Aramada bulunamayan oyunu manuel ekle</summary>
+ <form data-game-manual data-csrf={csrf} class="manual-game-form">
+  <input type="hidden" name="operation" value="manual"/>
+  <label>Oyun adı<Control tag="input" name="name" required maxlength="200"/></label>
+  <label>Kaynak bağlantısı<Control tag="input" type="url" name="url" required maxlength="2048" placeholder="https://"/></label>
+  <label>Oyun açıklaması<Control tag="textarea" name="summary" required maxlength="8000" rows="4"/></label>
+  <label>Belirsiz bilgiler için not<Control tag="textarea" name="note" maxlength="1000" rows="2"/></label>
+  <Control tag="button" type="submit" class="button primary">Oyunu ekle</Control>
+  <p role="status" hidden></p>
+ </form></details>
+</section>
 <style>
+ .manual-game-form{display:grid;gap:16px;padding:var(--admin-card-padding)}
+ .manual-game-form label{display:grid;gap:6px}
  .game-import-status{display:flex;align-items:center;gap:8px;padding:var(--admin-card-padding);margin:0}
  .game-import-spinner{width:14px;height:14px;flex:none;border:2px solid var(--admin-card-border);border-top-color:currentColor;border-radius:50%}
  .game-import-options{list-style:none;padding:0;margin:0;max-height:360px;overflow:auto;border-top:1px solid var(--admin-card-border)}
@@ -33,6 +47,21 @@ const {csrf}=Astro.props;
  @keyframes game-import-spin{to{transform:rotate(360deg)}}
 </style>
 <script>
+ const manual=document.querySelector<HTMLFormElement>('[data-game-manual]');
+ manual?.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const button=manual.querySelector<HTMLButtonElement>('button[type=submit]')!;
+  if(button.disabled)return;
+  const status=manual.querySelector<HTMLElement>('[role=status]')!;
+  button.disabled=true;status.hidden=false;status.textContent='Oyun ekleniyor…';
+  try{
+   const response=await fetch('/api/game-import',{method:'POST',headers:{'x-csrf-token':manual.dataset.csrf||''},body:new FormData(manual)});
+   const result=await response.json();
+   if(!response.ok)throw new Error(result.error||'Oyun eklenemedi.');
+   window.location.assign(result.location);
+  }catch(error){status.textContent=error instanceof Error?error.message:'Oyun eklenemedi.';button.disabled=false;}
+ });
+
  const form=document.querySelector<HTMLFormElement>('[data-game-import]');
  if(form){
   const panel=form.closest('section')!;

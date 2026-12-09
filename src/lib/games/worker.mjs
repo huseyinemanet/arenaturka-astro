@@ -18,7 +18,7 @@ export function scheduleGames(queue,now=Date.now()){
  const due=db.prepare("SELECT 1 FROM game_match_state WHERE status='pending' AND next_at<=? LIMIT 1").get(now);
  const bulk=readBulkImport(db);
  const bulkOnly=process.env.ARENA_LOCAL_IGDB_BULK_ONLY==='1';
- const network=!runtime.auth_error&&runtime.next_api_at<=now&&(process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET)&& (bulk?.status==='previewing'||readScoreSync(db)?.status==='running'||(!bulkOnly&&(nextAdminSearch(db,now)||db.prepare("SELECT 1 FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) LIMIT 1").get(now)||db.prepare('SELECT 1 FROM games WHERE next_at<=? LIMIT 1').get(now))));
+ const network=!runtime.auth_error&&runtime.next_api_at<=now&&(process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET)&& (bulk?.status==='previewing'||readScoreSync(db)?.status==='running'||(!bulkOnly&&(nextAdminSearch(db,now)||db.prepare("SELECT 1 FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) LIMIT 1").get(now)||db.prepare('SELECT 1 FROM games WHERE igdb_id>0 AND next_at<=? LIMIT 1').get(now))));
  if(bulk?.status!=='importing'&&!due&&!network&&!(process.env.OPENAI_API_KEY&&nextAI(db,now))&&!(translationEnabled(db)&&process.env.OPENAI_API_KEY&&aiAvailable(db,now)&&nextTranslation(db,now))&&!nextPrice(db,now)&&runtime.backfill_after>=runtime.backfill_max&&(runtime.catalog_epoch===runtime.applied_epoch||(!runtime.catalog_target_epoch&&runtime.catalog_due_at>now))&&runtime.engine===ENGINE_VERSION)return false;
  queue.enqueue('maintenance','game-cycle');return true;
  });
@@ -78,7 +78,7 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  // Network work is one bounded request, outside all transactions and below the lease deadline.
  const api=client||(provider??=createIGDB({onRequest:status=>{const day=new Date().toISOString().slice(0,10);db.prepare('INSERT INTO game_api_usage(day,requests,errors,limited) VALUES(?,1,?,?) ON CONFLICT(day) DO UPDATE SET requests=requests+1,errors=errors+excluded.errors,limited=limited+excluded.limited').run(day,Number(status<200||status>=300),Number(status===429));db.prepare("DELETE FROM game_api_usage WHERE day<date('now','-30 days')").run();}}));
  const bulkOnly=process.env.ARENA_LOCAL_IGDB_BULK_ONLY==='1';
- const refresh=bulkOnly?null:db.prepare('SELECT * FROM games WHERE next_at<=? ORDER BY next_at,id LIMIT 1').get(now);
+ const refresh=bulkOnly?null:db.prepare('SELECT * FROM games WHERE igdb_id>0 AND next_at<=? ORDER BY next_at,id LIMIT 1').get(now);
  const candidate=bulkOnly||refresh?.next_at<0?null:db.prepare("SELECT * FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) ORDER BY next_at,id LIMIT 1").get(now);
  const search=bulkOnly?null:nextAdminSearch(db,now);
  const previewBulk=!search&&bulk?.status==='previewing';

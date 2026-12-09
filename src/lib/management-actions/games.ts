@@ -14,7 +14,7 @@ export async function gamesAction({form,action,redirect,request}:ManagementActio
  const id=Number(form.get('game_id'));
  if(action==='delete-game'){
   const igdbId=Number(form.get('igdb_id')),updatedAt=Number(form.get('updated_at'));
-  if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(igdbId)||igdbId<1||
+  if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(igdbId)||igdbId===0||
    !form.has('updated_at')||!Number.isSafeInteger(updatedAt)||!form.has('profile_revision'))return new Response('Geçersiz oyun kaydı.',{status:400});
   const result=await writeDatabase(()=>{
    const game=one<{igdb_id:number;updated_at:number}>('SELECT igdb_id,updated_at FROM games WHERE id=?',id);

@@ -12,6 +12,7 @@ export function localizedPlatform(value: string) {
 }
 
 export interface GameMetadata {
+  catalogSource?: string; identityNote?: string;
   developers?: string[]; publishers?: string[]; genres?: string[]; platforms?: string[];
   ratings?: { organization: string; rating: string }[];
   firstReleaseDate?: number; gameModes?: string[]; themes?: string[];

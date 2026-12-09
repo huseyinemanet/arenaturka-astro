@@ -11,7 +11,7 @@ export function allowCatalogGame(db,id){
  db.prepare('DELETE FROM settings WHERE key=?').run(excludedGameKey(id));
 }
 export function removeCatalogGame(db,id,igdbId,now=Date.now()){
- db.prepare("INSERT OR IGNORE INTO settings(key,value) VALUES(?,'1')").run(excludedGameKey(igdbId));
+ if(igdbId>0)db.prepare("INSERT OR IGNORE INTO settings(key,value) VALUES(?,'1')").run(excludedGameKey(igdbId));
  db.prepare(`UPDATE game_match_state SET mode=CASE WHEN mode='manual' THEN 'auto' ELSE mode END,
   status=CASE WHEN mode='hidden' THEN 'hidden' ELSE 'pending' END, reason='',generation=generation+1,
   control_version=control_version+1,next_at=0
@@ -23,6 +23,7 @@ export function removeCatalogGame(db,id,igdbId,now=Date.now()){
  bumpCatalog(db,now);
 }
 export function putGame(db,game,now=Date.now()){
+ if(!Number.isSafeInteger(game.id)||game.id<=0)throw new Error('Invalid IGDB identity');
  const existing=db.prepare('SELECT id,name,metadata FROM games WHERE igdb_id=?').get(game.id);
  db.prepare(`INSERT INTO games(igdb_id,name,url,cover_id,metadata,updated_at,next_at) VALUES(?,?,?,?,?,?,?) ON CONFLICT(igdb_id) DO UPDATE SET name=excluded.name,url=excluded.url,cover_id=excluded.cover_id,metadata=excluded.metadata,updated_at=excluded.updated_at,next_at=excluded.next_at`).run(game.id,game.name,game.url,game.coverId||'',JSON.stringify(game.metadata||{}),now,now+7*86400000);
  const id=db.prepare('SELECT id FROM games WHERE igdb_id=?').get(game.id).id;

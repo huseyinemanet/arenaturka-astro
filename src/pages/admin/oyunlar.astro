@@ -119,7 +119,7 @@ const fieldProps=(name:keyof typeof structured)=>{
     <h1>{record?.name||selected.name}</h1>
    </div>
    <div class="game-edit-actions">
-    <Control tag="button" type="button" class="button secondary" data-ui-size="icon" data-game-fill aria-label="IGDB ile eşitle" title="IGDB ile eşitle"><Icon name="refresh" size={16}/></Control>
+    {source.catalogSource!=='manual'&&<Control tag="button" type="button" class="button secondary" data-ui-size="icon" data-game-fill aria-label="IGDB ile eşitle" title="IGDB ile eşitle"><Icon name="refresh" size={16}/></Control>}
     {preview&&<Control tag="a" class="button secondary" data-ui-size="icon" href={'/oyun/'+preview.slug} target="_blank" rel="noopener" aria-label="Oyun sayfasını aç" title="Oyun sayfasını aç"><Icon name="eye" size={16}/></Control>}
     <Control tag="button" type="submit" form="game-profile-form" class="button primary">Değişiklikleri kaydet</Control>
    </div>

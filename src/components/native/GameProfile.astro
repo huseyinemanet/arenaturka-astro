@@ -45,7 +45,7 @@ const storyline=(profile.storyline||profile.translated?.storyline||metadata.stor
 const providerBio=profile.translated?.summary||metadata.summary||storyline;
 const bio=(profile.summary||providerBio).trim();
 const hasStory=!!storyline&&storyline!==bio;
-const untranslatedBio=!profile.summary&&!profile.translated?.summary&&!profile.translated?.storyline&&!profile.storyline;
+const untranslatedBio=metadata.catalogSource!=='manual'&&!profile.summary&&!profile.translated?.summary&&!profile.translated?.storyline&&!profile.storyline;
 const trailer=(metadata.videos||[])[0],shots=metadata.screenshots||[];
 // Same album markup and lightbox as the news detail gallery (BaseLayout hydrates .arena-album).
 const galleryItems=[
@@ -75,6 +75,8 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
   <div class="gp-heading">
    <h1>{game.name}</h1>
    {bio&&<p class="gp-bio" lang={untranslatedBio?'en':undefined}>{bio}</p>}
+   {metadata.identityNote&&<p>{metadata.identityNote}</p>}
+   {metadata.catalogSource==='manual'&&<p><a href={game.url} target="_blank" rel="noopener noreferrer nofollow">Bilgi kaynağı</a></p>}
    {(companies.length>0||heroMetadata.some(row=>row.items.length>0))&&<dl class="gp-hero-meta">
     {companies.length>0&&<div>
      <dt><Icon name="partnership" size={16}/>Şirketler:</dt>
@@ -88,7 +90,7 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
   </div>
   <div class="gp-hero-side">
    {scores.length>0&&<div class="gp-scores">{scores.map(({label,score})=><div data-score-tone={score.value>=75?'good':score.value>=50?'mixed':'low'} title={score.count>0?score.count+' değerlendirme':undefined}><strong>{score.value}</strong><span>{label}</span></div>)}</div>}
-   {scores.length===0&&<div class="gp-score-empty"><Icon name="star" size={16}/><span>IGDB puanı yok</span></div>}
+   {scores.length===0&&<div class="gp-score-empty"><Icon name="star" size={16}/><span>{metadata.catalogSource==='manual'?'Puan bilgisi yok':'IGDB puanı yok'}</span></div>}
    {Astro.locals.admin&&<Control tag="a" class="button secondary gp-edit-link" href={'/admin/oyunlar?oyun='+game.id}><Icon name="edit" size={16}/> Sayfayı düzenle</Control>}
   </div>
   </div>

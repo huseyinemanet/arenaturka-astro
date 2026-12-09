@@ -15,12 +15,12 @@ function save(db,state){
 }
 
 export function startScoreSync(db){
- const {total,maxId}=db.prepare('SELECT COUNT(*) total,COALESCE(MAX(id),0) maxId FROM games').get();
+ const {total,maxId}=db.prepare('SELECT COUNT(*) total,COALESCE(MAX(id),0) maxId FROM games WHERE igdb_id>0').get();
  return save(db,{id:randomUUID(),status:total?'running':'done',total,maxId,cursor:0,processed:0,changed:0,unchanged:0,unavailable:0,missing:0,failures:0});
 }
 
 export function scoreSyncBatch(db,state){
- return db.prepare('SELECT id,igdb_id FROM games WHERE id>? AND id<=? ORDER BY id LIMIT 100').all(state.cursor,state.maxId);
+ return db.prepare('SELECT id,igdb_id FROM games WHERE igdb_id>0 AND id>? AND id<=? ORDER BY id LIMIT 100').all(state.cursor,state.maxId);
 }
 
 const isCurrent=(db,state)=>{
