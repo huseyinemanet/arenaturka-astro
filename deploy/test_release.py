@@ -202,7 +202,7 @@ class ReleaseSafetyTests(unittest.TestCase):
         for name in ('key', 'other'):
             subprocess.run(['ssh-keygen', '-q', '-t', 'ed25519', '-N', '', '-f', str(keydir / name)], check=True)
         fingerprint = {'a.txt': 'h'}
-        info = {'version': 1, 'commit': commit, 'node': 'v24.22.3', 'gates': release.ATTEST_GATES,
+        info = {'version': 1, 'commit': commit, 'node': 'v24.23.0', 'gates': release.ATTEST_GATES,
                 'source_sha256': hashlib.sha256(json.dumps(fingerprint, sort_keys=True, separators=(',', ':')).encode()).hexdigest()}
         if mutate: mutate(info)
         payload = json.dumps(info, sort_keys=True, separators=(',', ':'))

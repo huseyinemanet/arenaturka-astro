@@ -1,4 +1,4 @@
-FROM node:24.22.3-bookworm-slim AS build
+FROM node:24.23.0-bookworm-slim AS build
 WORKDIR /app
 ARG SITE_ENV=production
 ARG PUBLIC_SITE_URL=https://arenaturka.com
@@ -14,7 +14,7 @@ COPY scripts ./scripts
 ARG RUN_RELEASE_GATES=1
 RUN if [ "$RUN_RELEASE_GATES" = "1" ]; then npm run verify:release; \
     else DATA_DIR="$(mktemp -d)" npm run build:production; fi
-FROM node:24.22.3-bookworm-slim
+FROM node:24.23.0-bookworm-slim
 LABEL ai.arenaturka.application="astro"
 # Apply Debian security fixes that the official base has not rebuilt yet.
 RUN apt-get update && apt-get install -y --no-install-recommends --only-upgrade libpam0g libpam-modules libpam-modules-bin libpam-runtime libzstd1 zlib1g \

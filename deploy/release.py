@@ -83,7 +83,7 @@ def fingerprint(root):
 def validate_dockerfiles(root):
     dockerfile = (root / 'Dockerfile').read_text()
     bases = re.findall(r'(?im)^FROM\s+(\S+)', dockerfile)
-    if bases != ['node:24.22.3-bookworm-slim', 'node:24.22.3-bookworm-slim']:
+    if bases != ['node:24.23.0-bookworm-slim', 'node:24.23.0-bookworm-slim']:
         raise RuntimeError('Both stages must start from the official Node base, never a release')
     if (root / 'Dockerfile.release').read_text() != dockerfile:
         raise RuntimeError('Dockerfile.release must match the independent Dockerfile')
@@ -136,7 +136,7 @@ def verify_attestation(root, commit, fingerprint_map, signers=None, owner_uid=0)
         return 'attestation is for another commit'
     if info.get('source_sha256') != digest:
         return 'attested source differs from the release inputs'
-    if info.get('node') != 'v24.22.3':
+    if info.get('node') != 'v24.23.0':
         return 'attestation did not use the production Node.js version'
     if info.get('gates') != ATTEST_GATES:
         return 'attestation does not cover every required gate'
@@ -1602,8 +1602,8 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
             raise RuntimeError('Candidate has unexpected layer depth')
         runtime = json.loads(command('docker', 'run', '--rm', image, 'node', '-e',
                                      'console.log(JSON.stringify({node:process.version,sqlite:process.versions.sqlite}))'))
-        if runtime['node'] != 'v24.22.3':
-            raise RuntimeError('Candidate must run patched Node.js v24.22.3')
+        if runtime['node'] != 'v24.23.0':
+            raise RuntimeError('Candidate must run patched Node.js v24.23.0')
         lap('candidate-runtime-check')
         # Read-only image scans share no state with the isolated database
         # checks; start them together and require both results before the switch.
