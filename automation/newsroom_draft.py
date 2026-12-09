@@ -533,7 +533,12 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         room = Newsroom()
-        result = save_draft(room, args.token, json.loads(args.event.read_text()),
+        spec = json.loads(args.event.read_text())
+        room.run('renew', args.token)
+        load_spec(room, spec)
+        from newsroom_media import check_media_review
+        check_media_review(room, spec)
+        result = save_draft(room, args.token, spec,
                             CmsClient(session_cookie(room)))
     except (OSError, ValueError, TypeError, KeyError) as error:
         result = {'ok': False, 'error': str(error)}
