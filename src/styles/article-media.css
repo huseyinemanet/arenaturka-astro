@@ -36,5 +36,4 @@
 
 /* Cover player retains the image cover's rounded 16:9 frame. */
 .arena-embed.native-article-video{margin:0;border-radius:8px;overflow:hidden;width:100%;background:#111}
-.native-article-video .arena-youtube-play,.native-article-video .arena-embed-player,.native-article-video iframe{margin:0;width:100%;aspect-ratio:16/9;border-radius:inherit}
-.native-article-video>a{margin:0;padding:8px 12px;background:var(--background,#fff);color:var(--muted-foreground,#525252);font:13px/1.5 Inter,Arial,sans-serif}
+.native-article-video iframe{display:block;margin:0;width:100%;aspect-ratio:16/9;border:0;border-radius:inherit}

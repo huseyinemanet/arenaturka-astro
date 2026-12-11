@@ -10,7 +10,9 @@ both `arena-embed` and `article-cover-video` classes and a `data-media-url` URL.
 Only a valid YouTube selection is promoted to the cover; it is omitted from the
 rendered body without changing stored content. Other videos remain in the body.
 The original cover image remains available for cards and social metadata. The
-player uses the existing click-to-load YouTube implementation and an 8px frame.
+cover renders the YouTube privacy-enhanced iframe immediately, without autoplay,
+a custom poster or a separate source caption, inside an 8px frame. Body embeds
+retain their existing click-to-load behavior.
 
 Liked hearts use red within the existing share button. Article tables use
 proportional numerals. Body figure images have a 6px radius, no pointer events,
