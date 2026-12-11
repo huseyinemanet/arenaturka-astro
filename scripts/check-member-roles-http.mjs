@@ -9,6 +9,9 @@ function fetch(url,{method='GET',headers={},body}={}){return new Promise((resolv
 // Synthetic data only; never accepts a live database or an external target.
 const dir=mkdtempSync(join(tmpdir(),'arena-roles-http-'));process.env.DATA_DIR=dir;delete process.env.ARENA_SCHEMA_PREPARED;
 const {db,run,one}=await import('../src/lib/db.mjs');
+// Fixture writes may overlap deferred server audit writes; only this test driver waits.
+// The child HTTP server retains production busy_timeout=0 and admission checks.
+db.exec('PRAGMA busy_timeout=5000');
 const {createMemberSession,readMemberSession,grantAdminSession}=await import('../src/lib/member-auth.mjs');
 const {digest,hashPassword}=await import('../src/lib/core.mjs');
 const {memberIdentityVersion}=await import('../src/lib/member-identity.mjs');
@@ -19,6 +22,7 @@ for(const [i,role] of ['admin','editor','writer','member'].entries()){
  const raw=createMemberSession(id,now,{adminVerified:true}),member=readMemberSession(raw);accounts[role]={id,raw,member};
 }
 run("INSERT INTO admins(id,username,password_hash) VALUES(1,'legacy-fixture',?)",await hashPassword('synthetic role fixture password'));run('INSERT INTO sessions VALUES(?,?,?,?)',digest('legacy-role-session'),1,'legacy-csrf',now+43200);
+run("INSERT INTO member_groups(id,name,kind,color) VALUES(999,'Moderatör','manual','#123456')");run('UPDATE members SET assigned_group_id=999 WHERE id=4');
 run("INSERT INTO categories(id,name,slug) VALUES(1,'Fixture','fixture')");
 for(const [id,author,status] of [[1,3,'draft'],[2,2,'draft'],[3,3,'published']])run('INSERT INTO posts(id,title,slug,content,category_id,author_id,status,created_at,updated_at) VALUES(?,?,?,?,1,?,?,?,?)',id,'Fixture '+id,'role-fixture-'+id,'<p>Body</p>',author,status,now,now);
 const socket=createServer();await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));const port=socket.address().port;await new Promise(resolve=>socket.close(resolve));
@@ -35,6 +39,9 @@ try{
  const reauth=await fetch(base+'/api/login',{method:'POST',headers:{...headers('legacy'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({username:'legacy-fixture',password:'synthetic role fixture password',reauth_session:'legacy-csrf'})});
  assert.equal(reauth.status,303);assert(reauth.headers.get('set-cookie').includes('arena_admin=legacy-role-session'));
  assert.equal(one('SELECT csrf FROM sessions WHERE token_hash=?',digest('legacy-role-session')).csrf,'legacy-csrf');
+ const membersHTML=await (await get('admin','/admin/uyeler')).text();
+ assert(membersHTML.includes('YETKİ'));assert(membersHTML.includes('Grup / rütbe:'));
+ const administratorGroup=membersHTML.split('Yöneticiler</th>')[1]?.split('</tbody>')[0];assert(administratorGroup);assert(!administratorGroup.includes('Role 4'));assert(!administratorGroup.includes('Role 2'));assert(!administratorGroup.includes('Role 3'));
  assert.equal((await get('member','/api/media')).status,401);
  assert.equal((await get('writer','/admin')).headers.get('location'),'/admin/yazilarim');
  assert.equal((await get('editor','/admin')).headers.get('location'),'/admin/haberler');
@@ -73,5 +80,21 @@ try{
  await new Promise(resolve=>setTimeout(resolve,150));
  run("UPDATE members SET role='member' WHERE id=2");db.exec('COMMIT');
  assert.equal((await pending).status,401);assert.equal(one('SELECT title FROM posts WHERE id=2').title,'Fixture 2');
+ // Another administrator named Boss and labelled Kurucu still cannot delete or take over the founder.
+ run("INSERT INTO members(id,login,display_name,email,registered_at,role,source_active) VALUES(5,'other-admin','Boss','other@example.test',1,'admin',1)");
+ run("INSERT INTO member_groups(id,name,kind,color) VALUES(1000,'Kurucu','manual','#123456')");run('UPDATE members SET assigned_group_id=1000 WHERE id=5');
+ const otherRaw=createMemberSession(5,undefined,{adminVerified:true});accounts.otheradmin={id:5,raw:otherRaw,member:readMemberSession(otherRaw)};
+ run("UPDATE members SET role='editor' WHERE id=2");assert(grantAdminSession(accounts.editor.member.token_hash));
+ for(const role of ['writer','editor','otheradmin','legacy']){
+  for(const action of ['delete-post','archive-post','delete-page','trash-page','delete-media','delete-tag','delete-tags','delete-category','delete-album','delete-poll','trash-poll','delete-comment','delete-game'])assert.equal((await post(role,{action,id:2,version:contentVersion('post',2),confirm:'yes'})).status,403,role+' '+action);
+  for(const action of ['moderate-comment','bulk-comments'])assert.equal((await post(role,{action,status:'trash',id:1,version:0,selection:'{"id":1,"version":0}',confirm:'yes'})).status,403);
+  assert.equal((await get(role,'/api/content-transfers')).status,403);
+ }
+ assert.equal((await post('otheradmin',{...memberEdit(1),email:'takeover@example.test'})).status,403);
+ assert.equal(one('SELECT email FROM members WHERE id=1').email,'role1@example.test');
+ assert.equal(one('SELECT title FROM posts WHERE id=2').title,'Fixture 2');
+ assert.equal((await post('admin',{action:'delete-post',id:2,version:contentVersion('post',2),confirm:'yes',csrf:'wrong'})).status,403);
+ assert.equal((await post('admin',{action:'delete-post',id:2,version:contentVersion('post',2),confirm:'yes'})).status,200);
+ assert(!one('SELECT 1 FROM posts WHERE id=2'));
  console.log('PASS roles HTTP: writer ownership/review/publication, editor boundaries, CSRF, version conflicts, recent verification, immediate revocation, preserved member/legacy administrators');
 }finally{child.kill('SIGTERM');if(child.exitCode===null)await new Promise(resolve=>child.once('exit',resolve));db.close();rmSync(dir,{recursive:true,force:true});}

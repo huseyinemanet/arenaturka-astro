@@ -17,7 +17,7 @@ run("INSERT INTO posts(id,title,slug,content,category_id,author_id,created_at,up
 const insert=(id:number,content='İyi bir haber',member=1)=>run('INSERT INTO guest_comments(id,post_id,member_id,author_name,author_email,content,created_at,request_hash) VALUES(?,1,?,?,?, ?,?,?)',id,member,'Member','member@example.test',content,now,'hash-'+id);
 insert(1);insert(2);
 const set=(key:string,value:string)=>run('INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value',key,value);
-const submit=async(fields:Record<string,string>,admin:any={csrf:'valid',username:'moderator-one'})=>{const form=new FormData();for(const [k,v] of Object.entries(fields))form.set(k,v);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form,headers:{Accept:'application/json'}}),locals:{admin},redirect:(location:string,status:number)=>new Response(null,{status,headers:{location}})} as any);};
+const submit=async(fields:Record<string,string>,admin:any={auth_kind:'member',member_id:1,role:'admin',csrf:'valid',username:'moderator-one'})=>{const form=new FormData();for(const [k,v] of Object.entries(fields))form.set(k,v);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form,headers:{Accept:'application/json'}}),locals:{admin},redirect:(location:string,status:number)=>new Response(null,{status,headers:{location}})} as any);};
 test('Rules quarantine blocked hosts and repetitions; word/link signals stay reviewable; trust requires member authentication',()=>{
  set('comment_blocked_domains','bad.example');set('comment_blocked_words','yasak ifade');
  const classify=(text:string,memberId:any=1)=>classifyComment({text,content:text,memberId,email:'member@example.test',now});
@@ -47,7 +47,7 @@ test('Bulk conflicts roll back every write and audit; notes share the version gu
  const form=new FormData();form.set('action','bulk-comments');form.set('csrf','valid');form.set('status','spam');
  form.append('selection',JSON.stringify({id:-1,version:getComment(-1).version}));form.append('selection',JSON.stringify({id:-2,version:999}));
  const before=getComment(-1),audit=one('SELECT COUNT(*) n FROM comment_audit').n;
- const response=await POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form}),locals:{admin:{csrf:'valid',username:'two'}},redirect:()=>new Response()} as any);
+ const response=await POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form}),locals:{admin:{auth_kind:'member',member_id:1,role:'admin',csrf:'valid',username:'two'}},redirect:()=>new Response()} as any);
  assert.equal(response.status,409);assert.equal(getComment(-1).version,before.version);assert.equal(one('SELECT COUNT(*) n FROM comment_audit').n,audit);
  assert.equal((await submit({action:'comment-note',id:'-1',version:String(before.version),csrf:'valid',note:'Yalnız yönetim notu'})).status,200);
  assert.equal((await submit({action:'comment-note',id:'-1',version:String(before.version),csrf:'valid',note:'Eski sürüm'})).status,409);

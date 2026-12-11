@@ -25,7 +25,7 @@ test('uploads strip active SVG and reject disguised or oversized files',async()=
 });
 test('management saves, rejects stale editors, reorders and confirms deletion',async()=>{
  const {POST}=await import('../src/pages/api/manage.ts');
- const submit=async(values)=>{const form=new FormData();form.set('csrf','valid');for(const [key,value] of Object.entries(values))form.set(key,value);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form}),locals:{admin:{csrf:'valid'}},redirect:(location,status)=>new Response(null,{status,headers:{location}})});};
+ const submit=async(values)=>{const form=new FormData();form.set('csrf','valid');for(const [key,value] of Object.entries(values))form.set(key,value);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form}),locals:{admin:{auth_kind:'member',member_id:1,role:'admin',csrf:'valid'}},redirect:(location,status)=>new Response(null,{status,headers:{location}})});};
  let state=emojiState();
  const values={action:'save-emoji',revision:String(state.revision),id:'0',label:'Test',tooltip:'Tooltip',code:':test:',aliases:':t:',size:'24',enabled:'1',image:new File(['<svg xmlns="http://www.w3.org/2000/svg"><circle r="4"/></svg>'],'test.svg')};
  assert.equal((await submit(values)).status,303);

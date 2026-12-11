@@ -7,7 +7,7 @@ const dir=mkdtempSync(join(tmpdir(),'arena-pages-api-'));process.env.DATA_DIR=di
 const {POST}=await import('../src/pages/api/manage.ts');
 const {one,db}=await import('../src/lib/db.mjs');
 const {contentVersion}=await import('../src/lib/content-history.mjs');
-async function submit(fields,admin={csrf:'test-csrf'}){
+async function submit(fields,admin={csrf:'test-csrf',auth_kind:'member',member_id:1,role:'admin'}){
  const data=new FormData();for(const [key,value] of Object.entries({csrf:'test-csrf',...(fields.id?{version:contentVersion('page',Number(fields.id))}:{}),...fields}))data.set(key,String(value));
  return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:data,headers:{accept:'application/json'}}),locals:{admin},redirect:(location,status)=>new Response(null,{status,headers:{location}})});
 }

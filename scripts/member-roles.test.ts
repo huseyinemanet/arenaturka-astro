@@ -80,4 +80,27 @@ test('Changing roles requires recent verification for member and legacy administ
  run('UPDATE sessions SET expires_at=? WHERE token_hash=?',now+43200-601,'role-legacy-token');
  assert.equal(roleVerification({token_hash:'role-legacy-token'})?.reauthenticate,'/admin/giris?yenile=1');
 });
+test('Only the stable founder identity can delete; ranks, names and legacy sessions cannot grant it',async()=>{
+ const {canDeleteContent}=await import('../src/lib/roles.mjs');
+ assert(canDeleteContent(admin.principal));
+ const otherAdmin={...editor.principal,role:'admin',username:'Boss',group:'Kurucu'};
+ const legacy={admin_id:1,username:'Boss',csrf:'x',token_hash:'x',expires_at:4102444800};
+ for(const principal of [writer.principal,editor.principal,otherAdmin,legacy]){
+  assert(!canDeleteContent(principal));
+  for(const action of ['delete-post','archive-post','trash-page','delete-page','delete-media','delete-category','delete-tag','delete-tags','delete-album','delete-poll','trash-poll','delete-comment','delete-game']){
+   assert(!actionAllowed(principal,action));
+   assert.equal((await dispatchManagementAction({admin:principal,action,form:new FormData()} as any)).status,403);
+  }
+  for(const action of ['bulk-comments','moderate-comment']){
+   const form=new FormData();form.set('status','trash');
+   assert.equal((await dispatchManagementAction({admin:principal,action,form} as any)).status,403);
+  }
+  assert(!routeAllowed(principal,'/api/content-transfers','POST'));
+ }
+ for(const action of ['update-member','delete-member']){
+  const form=new FormData();form.set('id','1');
+  assert.equal((await dispatchManagementAction({admin:otherAdmin,action,form} as any)).status,403);
+ }
+ assert(actionAllowed(editor.principal,'save-post'));assert(actionAllowed(editor.principal,'publish-post'));
+});
 test.after(()=>{db.close();rmSync(directory,{recursive:true,force:true});});

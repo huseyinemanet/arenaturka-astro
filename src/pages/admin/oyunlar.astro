@@ -1,4 +1,5 @@
 ---
+import {canDeleteContent} from '../../lib/roles.mjs';
 import GameDialog from '../../components/AdminGameDialog.astro';
 import Admin from '../../layouts/Admin.astro';
 import Control from '../../components/controls/Control.astro';
@@ -260,7 +261,7 @@ const fieldProps=(name:keyof typeof structured)=>{
         </Control></td>
         <td class="small nowrap tabular-nums" title={game.user_score!=null?'Oyuncu puanı':game.critic_score!=null?'Eleştirmen puanı':undefined}>{game.user_score??game.critic_score??'—'}</td>
         <td class="small nowrap tabular-nums">{formatCount.format(publicGame?.count??0)}</td>
-        <td class="game-catalog-row-actions"><GameRowActions client:load id={game.id} igdbId={game.igdb_id} updatedAt={game.updated_at} revision={game.profile_revision}
+        <td class="game-catalog-row-actions"><GameRowActions canDelete={canDeleteContent(Astro.locals.admin)} client:load id={game.id} igdbId={game.igdb_id} updatedAt={game.updated_at} revision={game.profile_revision}
          name={game.display_name} editHref={editHref} publicHref={publicGame?'/oyun/'+publicGame.slug:undefined} csrf={Astro.locals.admin.csrf}/></td>
        </tr>;
       })}</tbody>

@@ -209,3 +209,19 @@ unless the writer resubmits it. No new role can publish without editor/admin
 permission. The release gate `member-role-boundaries` exercises real HTTP against
 synthetic isolated data and verifies both existing admin login paths. Image
 rollback retains roles/review data; the previous image only admits administrators.
+
+### Founder-only content removal
+
+Content deletion, trash and post archiving require the elevated member administrator
+with immutable member ID 1 (Big Boss). Neither a Kurucu/Moderatör group label, a
+matching display/login name, another administrator nor a legacy administrator
+session grants removal permission. Other staff retain editing/publication and
+comment moderation; editing or unpublishing is distinct from record deletion.
+Single/bulk comment trash aliases are checked on the server. Transfers and
+transfer-job retries are founder-only to prevent indirect content replacement.
+Other administrators cannot edit the founder's identity or delete that account.
+The member list groups only role=admin under Yöneticiler, displays actual role in
+Yetki, and labels the independent group/rank explicitly. Existing roles and groups
+are not migrated or changed. The role HTTP gate exercises founder success and
+writer/editor/other-admin/legacy denials, rank spoofing and identity takeover.
+Image rollback to an older version restores that version's broader deletion policy.

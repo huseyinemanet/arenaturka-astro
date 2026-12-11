@@ -1,4 +1,5 @@
 ---
+import {canDeleteContent} from '../../../lib/roles.mjs';
 import CommentDatePicker from '../../../components/CommentDatePicker';
 import PublicationChart from '../../../components/PublicationChart.astro';
 import Icon from '../../../components/Icon.astro';
@@ -54,7 +55,7 @@ const badge=state=>state==='approved'?'status-ok':state==='pending'?'status-warn
  {rows.length>0&&<form id="bulk-comments" class="comment-bulk" action="/api/manage" method="post">
  <input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="action" value="bulk-comments"/><input type="hidden" name="return_to" value={returnTo}/>
  <label class="comment-select-all"><Control tag="input" type="checkbox" id="select-comments"/>Bu sayfayı seç</label><span id="comment-selection-count" class="small muted" aria-live="polite">0 seçili</span><div class="comment-bulk-actions">
- <Control tag="select" management name="status" aria-label="Toplu işlem"><option value="approved">Onayla</option><option value="pending">İncelemeye al / geri al</option><option value="spam">Spam işaretle</option><option value="trash">Çöp kutusuna taşı</option></Control><Control tag="button" type="submit" class="button secondary">Uygula</Control></div></form>}
+ <Control tag="select" management name="status" aria-label="Toplu işlem"><option value="approved">Onayla</option><option value="pending">İncelemeye al / geri al</option><option value="spam">Spam işaretle</option>{canDeleteContent(Astro.locals.admin)&&<option value="trash">Çöp kutusuna taşı</option>}</Control><Control tag="button" type="submit" class="button secondary">Uygula</Control></div></form>}
  <div class="comment-list">{rows.map(c=><article class="panel comment-card">
  <header class="comment-card-head"><Control tag="input" type="checkbox" form="bulk-comments" name="selection" value={JSON.stringify({id:c.id,version:c.version})} aria-label={c.author_name+' yorumunu seç'}/><Control tag="img" class="avatar comment-avatar" src={avatarURL(c.author_id,true)} width="36" height="36" loading="lazy" alt=""/><div class="comment-identity"><div class="comment-author-line"><a href={'/admin/yorumlar/'+c.id}><strong>{c.author_name}</strong></a><span class="comment-date"><RelativeTime value={c.created_at}/></span></div></div><span class={'admin-badge comment-status '+badge(c.moderation_state)}>{stateLabels[c.moderation_state]}</span></header>
  <div class="comment-content prose" set:html={richFragment(c.content)}/>

@@ -202,7 +202,7 @@ test('catalog deletion rejects stale requests and removes game links without del
   request:new Request(origin+'/api/manage',{method:'POST',body:form({
    action:'delete-game',csrf,game_id:id,igdb_id:igdbId,updated_at:0,profile_revision:revision,
   })}),
-  locals:{admin:{csrf:'ok',username:'a'}},redirect:(path,status)=>new Response(null,{status,headers:{Location:path}}),
+  locals:{admin:{auth_kind:'member',member_id:1,role:'admin',csrf:'ok',username:'a'}},redirect:(path,status)=>new Response(null,{status,headers:{Location:path}}),
  });
  assert.equal((await request('current','wrong')).status,403);
  assert.equal((await request('stale')).status,409);

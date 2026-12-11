@@ -4,11 +4,11 @@ import {NUCLEO_STROKE_WIDTH} from '../lib/nucleo-manifest.mjs';
 import RowActionGroup from './RowActionGroup';
 import {DropdownMenuItem} from './ui/dropdown-menu';
 
-export default function PollRowActions({id,title,csrf,ended}:{id:number;title:string;csrf:string;ended:boolean}){
+export default function PollRowActions({canDelete=false,id,title,csrf,ended}:{canDelete?:boolean;id:number;title:string;csrf:string;ended:boolean}){
  const form=useRef<HTMLFormElement>(null),formId=`reopen-poll-${id}`;
  const reopen=()=>{if(form.current&&!form.current.dataset.adminPending)form.current.requestSubmit();};
  return <>
-  <RowActionGroup label={'Anket işlemleri: '+title} moreLabel={'Diğer anket işlemleri: '+title}
+  <RowActionGroup canDelete={canDelete} label={'Anket işlemleri: '+title} moreLabel={'Diğer anket işlemleri: '+title}
    primary={<a href={'/admin/anketler/'+id}>Düzenle</a>}
    primaryFormId={ended?formId:undefined}
    menuItems={ended?<DropdownMenuItem onClick={reopen}><IconRefreshClockwiseOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/>Yeniden yayınla</DropdownMenuItem>:undefined}

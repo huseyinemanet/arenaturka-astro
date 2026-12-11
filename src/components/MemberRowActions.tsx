@@ -2,8 +2,8 @@ import {useEffect,useRef} from 'react';
 import RowActionGroup from './RowActionGroup';
 import {DropdownMenuItem} from './ui/dropdown-menu';
 
-type Props={version:number;id:number;profileHref:string;name:string;csrf:string;groups:{id:number;name:string}[];assignedGroupId:number;transferMembers?:{id:number;display_name:string}[]};
-export default function MemberRowActions({version,id,profileHref,name,csrf,groups,assignedGroupId,transferMembers}:Props){
+type Props={canDelete?:boolean;version:number;id:number;profileHref:string;name:string;csrf:string;groups:{id:number;name:string}[];assignedGroupId:number;transferMembers?:{id:number;display_name:string}[]};
+export default function MemberRowActions({canDelete=false,version,id,profileHref,name,csrf,groups,assignedGroupId,transferMembers}:Props){
  const formId=`member-group-${id}`;
  const form=useRef<HTMLFormElement>(null),group=useRef<HTMLInputElement>(null);
  useEffect(()=>{
@@ -21,7 +21,7 @@ export default function MemberRowActions({version,id,profileHref,name,csrf,group
   form.current.requestSubmit();
  };
  return <>
-  <RowActionGroup label={'Üye işlemleri: '+name} moreLabel={'Diğer üye işlemleri: '+name}
+  <RowActionGroup canDelete={canDelete} label={'Üye işlemleri: '+name} moreLabel={'Diğer üye işlemleri: '+name}
    primary={<a href={profileHref} target="_blank" rel="noopener" aria-label={'Profili görüntüle: '+name}>Profil</a>}
    primaryFormId={formId}
    menuItems={<>

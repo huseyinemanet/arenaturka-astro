@@ -12,7 +12,7 @@ const {cleanHtml}=await import('../src/lib/core.mjs');
 const {normalizeContent}=await import('../src/lib/content.mjs');
 const {POST}=await import('../src/pages/api/manage');
 const {deleteMedia}=await import('../src/lib/delete-media.mjs');
-const admin={admin_id:1,username:'album-test',token_hash:'fixture',expires_at:4102444800,csrf:'valid'};
+const admin={auth_kind:'member',member_id:1,role:'admin',admin_id:1,username:'album-test',token_hash:'fixture',expires_at:4102444800,csrf:'valid'};
 run("INSERT INTO members(id,login,display_name,registered_at) VALUES(1,'album-test','Test',1)");run("INSERT INTO categories VALUES(1,'Test','','test')");
 for(let id=1;id<=201;id++)run('INSERT INTO media(id,filename,sha256,mime,size,created_at,alt,caption,cloudinary_url) VALUES(?,?,?,?,?,?,?,?,?)',id,id+'.png','hash'+id,'image/png',100,1,'Photo '+id,'Caption '+id,'https://res.cloudinary.com/dr0lghkx2/image/upload/v123/albums/'+id+'.png');
 const send=async(fields:Record<string,string>,csrf='valid',auth=true)=>{const form=new FormData();Object.entries({csrf,...fields}).forEach(([k,v])=>form.set(k,v));return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form,headers:{Accept:'application/json'}}),locals:{admin:auth?admin:null},redirect:(p,s)=>new Response(null,{status:s,headers:{Location:p}})} as any);};

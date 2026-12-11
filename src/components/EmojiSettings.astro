@@ -1,18 +1,19 @@
 ---
 import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
+import {canDeleteContent} from '../lib/roles.mjs';
 import EmojiDialog from './EmojiDialog';
 import {emojiState} from '../lib/emoji-settings.mjs';
 const {csrf}=Astro.props;
 const state=emojiState();
 ---
 <div class="emoji-settings">
- <header class="emoji-heading"><div><h2 class="admin-section-title">Emojiler <span class="emoji-count">{state.items.length}</span></h2><p class="admin-section-description">Yorum formundaki emojileri yönet ve sürükleyerek sırala.</p></div><EmojiDialog client:load csrf={csrf} revision={state.revision}/></header>
+ <header class="emoji-heading"><div><h2 class="admin-section-title">Emojiler <span class="emoji-count">{state.items.length}</span></h2><p class="admin-section-description">Yorum formundaki emojileri yönet ve sürükleyerek sırala.</p></div><EmojiDialog canDelete={canDeleteContent(Astro.locals.admin)} client:load csrf={csrf} revision={state.revision}/></header>
  <p id="emoji-order-status" class="sr-only" role="status" aria-live="polite"></p><span id="emoji-order-keyboard" class="sr-only">Boşluk veya Enter ile tut, oklarla taşı, Enter ile kaydet, Escape ile iptal et.</span>
  <div class="emoji-list" data-sortable-list data-sort-action="reorder-emojis" data-sort-status="emoji-order-status" data-csrf={csrf}>
  {state.items.map(e=><div class="emoji-row" data-sortable-row data-sort-id={e.id}>
  <Control tag="button" type="button" class="category-order-handle" data-sort-handle="" data-ui-variant="ghost" data-ui-size="icon-sm" aria-label={e.label+' emojisini sırala'} aria-describedby="emoji-order-keyboard" aria-pressed="false"><Icon name="grip" size={16}/></Control>
- <div class="emoji-preview"><img src={e.src} width={28} height={28} alt=""/></div><div class="emoji-name"><strong>{e.label}</strong><code>{e.code}</code></div><span class:list={['emoji-status',{'is-hidden':!e.enabled}]}>{e.enabled?'Görünür':'Gizli'}</span><EmojiDialog client:load csrf={csrf} revision={state.revision} item={e}/>
+ <div class="emoji-preview"><img src={e.src} width={28} height={28} alt=""/></div><div class="emoji-name"><strong>{e.label}</strong><code>{e.code}</code></div><span class:list={['emoji-status',{'is-hidden':!e.enabled}]}>{e.enabled?'Görünür':'Gizli'}</span><EmojiDialog canDelete={canDeleteContent(Astro.locals.admin)} client:load csrf={csrf} revision={state.revision} item={e}/>
  </div>)}
  {!state.items.length&&<p class="emoji-empty">Henüz emoji yok. İlk görselini ekleyerek başla.</p>}
  </div><p class="emoji-footnote">Sıralama otomatik kaydedilir.</p>

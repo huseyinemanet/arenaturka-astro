@@ -1,4 +1,4 @@
-import {actionAllowed,permissionDenied} from '../roles.mjs';
+import {actionAllowed,permissionDenied,canDeleteContent,OWNER_MEMBER_ID} from '../roles.mjs';
 import {emojisAction} from './emojis';
 import {commentsAction} from './comments';
 import {revisionsAction} from './revisions';
@@ -75,6 +75,10 @@ export const managementActions = {
 
 export async function dispatchManagementAction(input:ManagementActionInput):Promise<Response>{
  if(!actionAllowed(input.admin,input.action))return permissionDenied();
+ if(!canDeleteContent(input.admin)){
+  if(['moderate-comment','bulk-comments'].includes(input.action)&&input.form.get('status')==='trash')return permissionDenied();
+  if(['update-member','delete-member'].includes(input.action)&&Number(input.form.get('id'))===OWNER_MEMBER_ID)return permissionDenied();
+ }
  const handler=Object.hasOwn(managementActions,input.action)?managementActions[input.action]:undefined;
  return (handler?await handler(input):undefined) || new Response('Geçersiz işlem',{status:400});
 }

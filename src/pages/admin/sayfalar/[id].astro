@@ -45,7 +45,7 @@ const asideButtonClass='w-full min-w-0 max-w-full';
   </aside>
  </form>
  {post&&<form id="trash-page-form" action="/api/manage" method="post" hidden><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="id" value={post.id}/><input type="hidden" name="version" value={post.version}/><Control tag="input" management type="hidden" name="action" value={post.status==='trash'?'restore-page':'trash-page'}/></form>}
- {post&&<form id="delete-page-form" action="/api/manage" method="post" data-confirm-resource={post.title} hidden><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="id" value={post.id}/><input type="hidden" name="version" value={post.version}/><input type="hidden" name="action" value="delete-page"/></form>}
+ {post&&<form data-owner-operation id="delete-page-form" action="/api/manage" method="post" data-confirm-resource={post.title} hidden><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="id" value={post.id}/><input type="hidden" name="version" value={post.version}/><input type="hidden" name="action" value="delete-page"/></form>}
  {post&&<ContentHistory kind="page" id={post.id} version={post.version} csrf={csrf}/>}
  <MediaPicker csrf={csrf}/>
  <script>

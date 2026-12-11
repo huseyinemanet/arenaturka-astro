@@ -12,7 +12,7 @@ import type {MediaItem} from '../lib/render-models';
 import {readAdminResult,navigateAdminResult,adminFailure} from '../lib/admin-actions';
 import {initUnsavedNavigation} from '../lib/unsaved-navigation';
 import {confirmDestructiveAction} from '../lib/admin-confirm';
-export default function AlbumEditor({album,csrf}:{album:Album|null;csrf:string}){
+export default function AlbumEditor({canDelete=false,album,csrf}:{canDelete?:boolean;album:Album|null;csrf:string}){
  const [name,setName]=useState(album?.name||''),[items,setItems]=useState<MediaItem[]>(album?.items||[]),[busy,setBusy]=useState(false),[error,setError]=useState(''),[conflict,setConflict]=useState(false),[confirm,setConfirm]=useState(false),[ready,setReady]=useState(false);
  const [draggedId,setDraggedId]=useState<number|null>(null),[dropTarget,setDropTarget]=useState<number|null>(null),[announcement,setAnnouncement]=useState('');
  const drag=useRef<number|null>(null),dirty=useRef(false),leaving=useRef(false),saving=useRef(false);
@@ -41,7 +41,7 @@ export default function AlbumEditor({album,csrf}:{album:Album|null;csrf:string})
  };
  const usage=album?.usage||[];
  return <div className="album-editor">
-  <div className="album-editor-toolbar sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 bg-white"><h1>{album?'Albümü düzenle':'Albüm oluştur'}</h1><div className="flex flex-wrap items-center gap-3">{album&&<Button type="button" variant="secondary" disabled={busy||!ready||usage.length>0} onClick={()=>setConfirm(true)}>Albümü sil</Button>}<Button type="submit" form="album-editor-form" disabled={busy||!ready||!name.trim()||items.length>200}>{busy?'Kaydediliyor…':'Kaydet'}</Button></div></div>
+  <div className="album-editor-toolbar sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 bg-white"><h1>{album?'Albümü düzenle':'Albüm oluştur'}</h1><div className="flex flex-wrap items-center gap-3">{album&&canDelete&&<Button type="button" variant="secondary" disabled={busy||!ready||usage.length>0} onClick={()=>setConfirm(true)}>Albümü sil</Button>}<Button type="submit" form="album-editor-form" disabled={busy||!ready||!name.trim()||items.length>200}>{busy?'Kaydediliyor…':'Kaydet'}</Button></div></div>
   {error&&<div role="alert" className="panel p-4 mb-4">{error}</div>}
   {conflict&&<p className="mb-4">Yazdıkların korunuyor. <a className="text-link" href={location.pathname} target="_blank" rel="noopener">Güncel albümü yeni sekmede aç</a></p>}
   <form id="album-editor-form" data-field-feedback-ready="true" className="p-5 grid gap-5" onSubmit={event=>{event.preventDefault();void save();}} aria-busy={busy}>

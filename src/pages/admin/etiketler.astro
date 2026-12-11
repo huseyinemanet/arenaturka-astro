@@ -1,5 +1,6 @@
 ---
 
+import {canDeleteContent} from '../../lib/roles.mjs';
 import Control from "../../components/controls/Control.astro";
 import TaxonomyCreateDialog from '../../components/TaxonomyCreateDialog';
 import Admin from '../../layouts/Admin.astro';
@@ -25,13 +26,13 @@ const hrefForPage=n=>adminListUrl('/admin/etiketler',params,n,{duzenle:null});
  <div class="tag-management-grid">
   <section class="panel tag-list-panel"><div class="panel-header"><h2 class="admin-section-title">{number(total)} etiket</h2></div>
    <form method="get" class="filterbar filterbar--filters" role="search" aria-label="Etiketlerde ara"><AdminSearchField value={q} label="Etiketlerde ara" placeholder="Ad, kısa ad veya açıklama..."/><Control tag="select" management name="sirala" aria-label="Etiket sıralaması"><option value="name" selected={sort==='name'}>Ada göre</option><option value="count" selected={sort==='count'}>En çok kullanılan</option><option value="unused" selected={sort==='unused'}>Kullanılmayanlar</option></Control><Control tag="button" parentClass={"filterbar filterbar--filters"} class="button secondary" type="submit">Ara</Control>{(q||sort!=='name')&&<Control tag="a" parentClass={"filterbar filterbar--filters"} class="text-link" href="/admin/etiketler">Temizle</Control>}</form>
-   <form id="tag-bulk-delete" action="/api/manage" method="post"><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="action" value="delete-tags"/>
+   <form data-owner-operation id="tag-bulk-delete" action="/api/manage" method="post"><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="action" value="delete-tags"/>
     {rows.length>0&&<div class="table-toolbar"><span class="small muted" id="tag-selection-status" role="status">Etiket seçilmedi</span><Control tag="button" parentClass={"table-toolbar"} class="button secondary" type="submit" id="delete-selected-tags" disabled>Seçilenleri sil</Control></div>}
    </form>
    <div class="table-scroll"><table class="admin-table tag-table"><colgroup><col class="tag-select-column"/><col/><col class="tag-count-column"/><col class="tag-actions-column"/></colgroup><thead><tr><th scope="col"><Control tag="input" management type="checkbox" data-tags-all="" aria-label="Bu sayfadaki tüm etiketleri seç" disabled={!rows.length}/></th><th scope="col">ETİKET</th><th scope="col" class="tag-count-cell">HABER</th><th scope="col"><span class="sr-only">İşlemler</span></th></tr></thead><tbody>{rows.map(t=><tr>
     <td><Control tag="input" management type="checkbox" form="tag-bulk-delete" name="ids" value={t.id} data-tag-selection="" aria-label={t.name+' etiketini seç'}/></td>
     <td><Control tag="a" class="text-link" data-taxonomy-edit="tag" data-taxonomy-id={t.id} href={adminListUrl('/admin/etiketler',params,page,{duzenle:t.id})}>{t.name}</Control>{t.description&&<small class="tag-description muted">{t.description}</small>}</td><td class="tag-count-cell"><Control tag="a" class="text-link" href={tagPath(t)} target="_blank" rel="noopener" title={number(t.published)+' yayında haber'}>{number(t.count)}</Control></td>
-    <td class="tag-actions-cell"><TagRowActions client:load id={t.id} name={t.name} csrf={csrf} href={adminListUrl('/admin/etiketler',params,page,{duzenle:t.id})}/></td>
+    <td class="tag-actions-cell"><TagRowActions canDelete={canDeleteContent(Astro.locals.admin)} client:load id={t.id} name={t.name} csrf={csrf} href={adminListUrl('/admin/etiketler',params,page,{duzenle:t.id})}/></td>
    </tr>)}</tbody></table></div>
    {!rows.length&&<AdminEmpty title={q?'Sonuç bulunamadı':sort==='unused'?'Kullanılmayan etiket yok':'Henüz etiket yok'} description={q?'Başka bir arama dene.':'Yeni bir etiket ekleyebilirsin.'} href="/admin/etiketler"/>}
   </section>

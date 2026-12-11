@@ -6,8 +6,8 @@ import {siteSetting} from './site-settings.mjs';
 import {memberLevels} from './member-groups.mjs';
 import {all,one,stats,postSelect} from './db.mjs';
 
-// Visual grouping only; administrative permissions continue to use the auth layer.
-const managementMemberSql="(m.role IN ('admin','writer','editor') OR EXISTS (SELECT 1 FROM member_groups g WHERE g.id=m.assigned_group_id AND g.kind='manual' AND g.name IN ('Kurucu','Moderatör','Yönetici','Editör')))";
+// The administrator group follows actual authorization; ranks stay separate.
+const managementMemberSql="(m.role='admin')";
 // Pagination follows the global management-first order, including search results.
 export function loadManagementSection(section:string,url:URL){
 const q=(url.searchParams.get('q')||'').trim().slice(0,150),category=Number(url.searchParams.get('kategori'))||0;

@@ -96,7 +96,7 @@ test('concurrent public submissions record exactly one vote',async()=>{
  const submit=()=>vote({params:{id:String(id)},cookies,url,clientAddress:'parallel-ip',request:new Request(url+'/vote',{method:'POST',headers:{origin:url.origin,'content-type':'application/json'},body:JSON.stringify({optionId:poll.options[0].id,version:poll.version})})});
  const responses=await Promise.all([submit(),submit()]);assert.deepEqual(responses.map(r=>r.status).sort(),[200,409]);assert.equal(getPoll(id).total,1);
 });
-async function admin(fields,session={csrf:'test-csrf'}){
+async function admin(fields,session={auth_kind:'member',member_id:1,role:'admin',csrf:'test-csrf'}){
  const body=new FormData();for(const [key,value] of Object.entries({csrf:'test-csrf',...fields}))body.set(key,String(value));
  return manage({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body,headers:{accept:'application/json'}}),locals:{admin:session},redirect:(location,status)=>new Response(null,{status,headers:{location}})});
 }

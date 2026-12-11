@@ -8,7 +8,7 @@ import {NUCLEO_STROKE_WIDTH} from '../lib/nucleo-manifest.mjs';
 
 const outlineClass='box-border border-solid border-border text-foreground no-underline cursor-pointer';
 type Props={
- compact?:boolean;label:string;moreLabel:string;primary:ReactElement;primaryFormId?:string;menuItems?:ReactNode;
+ canDelete?:boolean;compact?:boolean;label:string;moreLabel:string;primary:ReactElement;primaryFormId?:string;menuItems?:ReactNode;
  csrf:string;deleteAction:string;deleteLabel:string;resource:string;fields:Record<string,string|number>;
  transferCategories?:{id:number;name:string}[];
  transferMembers?:{id:number;display_name:string}[];
@@ -16,7 +16,7 @@ type Props={
 
 // One menu lifecycle for articles, comments and members. Wait for the menu to
 // close before submitting so the shared confirmation can own and restore focus.
-export default function RowActionGroup({compact=false,label,moreLabel,primary,primaryFormId,menuItems,csrf,deleteAction,deleteLabel,resource,fields,transferMembers,transferCategories}:Props){
+export default function RowActionGroup({canDelete=false,compact=false,label,moreLabel,primary,primaryFormId,menuItems,csrf,deleteAction,deleteLabel,resource,fields,transferMembers,transferCategories}:Props){
  const form=useRef<HTMLFormElement>(null),trigger=useRef<HTMLButtonElement>(null);
  const requested=useRef(false);
  const [busy,setBusy]=useState(false);
@@ -38,17 +38,17 @@ export default function RowActionGroup({compact=false,label,moreLabel,primary,pr
     <DropdownMenuContent align="end" className="min-w-44">
      {compact&&<DropdownMenuItem render={primary}/> }
      {menuItems}
-     {menuItems&&<DropdownMenuSeparator/>}
-     <DropdownMenuItem variant="destructive" onClick={()=>{requested.current=true;}}><IconTrashOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/>{deleteLabel}</DropdownMenuItem>
+     {canDelete&&menuItems&&<DropdownMenuSeparator/>}
+     {canDelete&&<DropdownMenuItem variant="destructive" onClick={()=>{requested.current=true;}}><IconTrashOutline12 strokeWidth={NUCLEO_STROKE_WIDTH} aria-hidden="true"/>{deleteLabel}</DropdownMenuItem>}
     </DropdownMenuContent>
    </DropdownMenu>
   </ButtonGroup>
-  <form ref={form} action="/api/manage" method="post" data-confirm-resource={resource} hidden>
+  {canDelete&&<form ref={form} action="/api/manage" method="post" data-confirm-resource={resource} hidden>
    <input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="action" value={deleteAction}/>
    {Object.entries(fields).map(([name,value])=><input key={name} type="hidden" name={name} value={value}/>)}
    {transferCategories&&<TransferOptions kind="category">{transferCategories.map(category=><option key={category.id} value={category.id}>{category.name}</option>)}</TransferOptions>}
    {transferMembers&&<TransferOptions kind="member">{transferMembers.map(member=><option key={member.id} value={member.id}>{member.display_name}</option>)}</TransferOptions>}
-  </form>
+  </form>}
  </>;
 }
 

@@ -17,10 +17,10 @@ beforeEach(()=>{
  run("INSERT INTO posts(id,title,slug,content,category_id,author_id,status,created_at,updated_at) VALUES(1,'Haber','haber','Test',1,1,'draft',1,1),(2,'Arşiv','arsiv','Test',1,1,'archived',1,1)");
  run("INSERT INTO media(id,filename,sha256,mime,size,created_at,original_url,cloudinary_url) VALUES(1,'shared.png','hash','image/png',1,1,'https://old.test/example.jpg','https://res.cloudinary.com/dr0lghkx2/image/upload/v123/arena/example.jpg')");
 });
-const post=async(fields:Record<string,string>,admin:any={csrf:'valid'})=>{const data=new FormData();for(const [k,v]of Object.entries(fields))data.set(k,v);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:data,headers:{Accept:'application/json'}}),locals:{admin},redirect:(location:string,status:number)=>new Response(null,{status,headers:{location}})} as any);};
+const post=async(fields:Record<string,string>,admin:any={auth_kind:'member',member_id:1,role:'admin',csrf:'valid'})=>{const data=new FormData();for(const [k,v]of Object.entries(fields))data.set(k,v);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:data,headers:{Accept:'application/json'}}),locals:{admin},redirect:(location:string,status:number)=>new Response(null,{status,headers:{location}})} as any);};
 test('Category and media deletion require admin, CSRF, consent and valid IDs',async()=>{
  for(const action of ['delete-category','delete-media']){
-  for(const [fields,admin,status] of [[{csrf:'valid',confirm:'yes'},null,403],[{csrf:'wrong',confirm:'yes'},{csrf:'valid'},403],[{csrf:'valid'},{csrf:'valid'},400],[{csrf:'valid',confirm:'yes',id:'-1'},{csrf:'valid'},400]] as any[]){assert.equal((await post({action,id:'1',...fields},admin)).status,status);}
+  for(const [fields,admin,status] of [[{auth_kind:'member',member_id:1,role:'admin',csrf:'valid',confirm:'yes'},null,403],[{csrf:'wrong',confirm:'yes'},{auth_kind:'member',member_id:1,role:'admin',csrf:'valid'},403],[{auth_kind:'member',member_id:1,role:'admin',csrf:'valid'},{auth_kind:'member',member_id:1,role:'admin',csrf:'valid'},400],[{auth_kind:'member',member_id:1,role:'admin',csrf:'valid',confirm:'yes',id:'-1'},{auth_kind:'member',member_id:1,role:'admin',csrf:'valid'},400]] as any[]){assert.equal((await post({action,id:'1',...fields},admin)).status,status);}
  }
  assert.equal(one('SELECT COUNT(*) n FROM media').n,1);
 });

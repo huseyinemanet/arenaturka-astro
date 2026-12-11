@@ -7,7 +7,7 @@ import {Label} from './ui/label';
 import {NativeSelect,NativeSelectOption} from './ui/native-select';
 import {IconPlusOutline12} from 'nucleo-ui-outline-12/components/IconPlusOutline12';
 type Emoji={id:number;label:string;tooltip:string;code:string;aliases:string[];size:number;enabled:boolean;src:string};
-export default function EmojiDialog({csrf,revision,item}:{csrf:string;revision:number;item?:Emoji}){
+export default function EmojiDialog({canDelete=false,csrf,revision,item}:{canDelete?:boolean;csrf:string;revision:number;item?:Emoji}){
  const [open,setOpen]=useState(false),[error,setError]=useState(''),[busy,setBusy]=useState(false);
  const submit=async(event:React.FormEvent<HTMLFormElement>)=>{
   event.preventDefault();const form=event.currentTarget;setBusy(true);setError('');
@@ -30,6 +30,6 @@ export default function EmojiDialog({csrf,revision,item}:{csrf:string;revision:n
  </div>
  <DialogFooter className="mx-0 mb-0 shrink-0"><DialogClose render={<Button variant="outline" type="button" disabled={busy}/>}>Vazgeç</DialogClose><Button type="submit" disabled={busy}>{busy?'Kaydediliyor…':item?'Değişiklikleri kaydet':'Emoji ekle'}</Button></DialogFooter>
  </form>
- {item&&<details className="border-t px-4 py-3 text-xs text-muted-foreground"><summary className="cursor-pointer">Emojiyi kaldır</summary><form action="/api/manage" method="post" className="mt-3 grid gap-3"><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="action" value="delete-emoji"/><input type="hidden" name="id" value={item.id}/><input type="hidden" name="revision" value={revision}/><label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" required/>Silmeyi onaylıyorum. Eski yorumlarda kısayol düz metin olarak kalır.</label><Button type="submit" variant="destructive" size="sm">Emojiyi sil</Button></form></details>}
+ {item&&canDelete&&<details className="border-t px-4 py-3 text-xs text-muted-foreground"><summary className="cursor-pointer">Emojiyi kaldır</summary><form action="/api/manage" method="post" className="mt-3 grid gap-3"><input type="hidden" name="csrf" value={csrf}/><input type="hidden" name="action" value="delete-emoji"/><input type="hidden" name="id" value={item.id}/><input type="hidden" name="revision" value={revision}/><label className="flex items-start gap-2"><input type="checkbox" name="confirm" value="yes" required/>Silmeyi onaylıyorum. Eski yorumlarda kısayol düz metin olarak kalır.</label><Button type="submit" variant="destructive" size="sm">Emojiyi sil</Button></form></details>}
  </DialogContent></Dialog>;
 }

@@ -1,5 +1,6 @@
 ---
+import {canDeleteContent} from '../lib/roles.mjs';
 import CommentRowActions from './CommentRowActions';
 const {comment,csrf,returnTo}=Astro.props;
 ---
-<CommentRowActions client:load id={comment.id} origin={comment.origin} status={comment.moderation_state} author={comment.author_name} title={comment.title} version={comment.version} csrf={csrf} returnTo={returnTo}/>
+<CommentRowActions canDelete={canDeleteContent(Astro.locals.admin)} client:load id={comment.id} origin={comment.origin} status={comment.moderation_state} author={comment.author_name} title={comment.title} version={comment.version} csrf={csrf} returnTo={returnTo}/>

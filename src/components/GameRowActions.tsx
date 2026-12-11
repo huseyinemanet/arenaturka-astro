@@ -3,10 +3,10 @@ import {DropdownMenuItem} from './ui/dropdown-menu';
 import {IconEyeOutline12} from 'nucleo-ui-outline-12/components/IconEyeOutline12';
 import {NUCLEO_STROKE_WIDTH} from '../lib/nucleo-manifest.mjs';
 
-type Props={id:number;igdbId:number;updatedAt:number;revision:string;name:string;editHref:string;publicHref?:string;csrf:string};
+type Props={canDelete?:boolean;id:number;igdbId:number;updatedAt:number;revision:string;name:string;editHref:string;publicHref?:string;csrf:string};
 
-export default function GameRowActions({id,igdbId,updatedAt,revision,name,editHref,publicHref,csrf}:Props){
- return <RowActionGroup label={'Oyun işlemleri: '+name} moreLabel={'Diğer oyun işlemleri: '+name}
+export default function GameRowActions({canDelete=false,id,igdbId,updatedAt,revision,name,editHref,publicHref,csrf}:Props){
+ return <RowActionGroup canDelete={canDelete} label={'Oyun işlemleri: '+name} moreLabel={'Diğer oyun işlemleri: '+name}
   primary={<a href={editHref} aria-label={name+' oyununu düzenle'}>Düzenle</a>}
   menuItems={<DropdownMenuItem disabled={!publicHref} nativeButton={!publicHref}
    render={publicHref?<a href={publicHref} target="_blank" rel="noopener"/>:undefined}>

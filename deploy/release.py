@@ -1197,6 +1197,14 @@ def isolated_session(data, name):
                                (name, 'disabled')).lastrowid
         copy.execute('INSERT INTO sessions VALUES(?,?,?,?)',
                      (hashlib.sha256(token.encode()).hexdigest(), admin_id, csrf, int(time.time()) + 600))
+        owner = copy.execute("SELECT id FROM members WHERE id=1 AND role='admin' AND source_active=1").fetchone()
+        if not owner:
+            raise RuntimeError('Isolated owner fixture requires the existing active founder')
+        token_hash = hashlib.sha256(token.encode()).hexdigest()
+        version = copy.execute('SELECT version FROM member_identity_versions WHERE member_id=1 AND deleted=0').fetchone()[0]
+        now = int(time.time())
+        copy.execute('INSERT INTO member_sessions VALUES(?,1,?,?)', (token_hash, csrf, now + 600))
+        copy.execute('INSERT INTO admin_elevations VALUES(?,?,?,?)', (token_hash, version, now, now + 600))
     return token, csrf, admin_id
 
 
@@ -1231,7 +1239,7 @@ def isolated_media_gate(image, data, previous=False):
         ready(base)
         smoke(base)
         ready_runtime(name)
-        cookie = 'arena_admin=' + token
+        cookie = 'arena_admin=' + token + '; arena_member=' + token
         if previous:
             verify_previous_media_writes(base, data, cookie, csrf)
         else:
@@ -1303,7 +1311,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=Fal
             verify_mail_status(base, cookie='arena_admin='+token, csrf=csrf)
             command('docker','exec',name,'node','scripts/check-mail-processes.mjs',stream=True)
         ready_runtime(name)
-        cookie = 'arena_admin=' + token
+        cookie = 'arena_admin=' + token + '; arena_member=' + token
         with closing(sqlite3.connect(data / 'arena.sqlite')) as connection, connection:
             previous_job = connection.execute('SELECT coalesce(max(id),0) FROM background_jobs').fetchone()[0]
         status, _, body = request(base, '/api/maintenance',

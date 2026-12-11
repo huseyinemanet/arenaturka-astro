@@ -23,7 +23,7 @@ beforeEach(()=>{
 });
 const n=(table:string)=>one('SELECT COUNT(*) n FROM '+table).n;
 const {contentVersion}=await import('../src/lib/content-history.mjs');
-const post=async(fields:Record<string,string>,admin:any={csrf:'valid',username:'test-admin'},accept='application/json')=>{const data=new FormData();for(const [k,v]of Object.entries({...((fields.action==='delete-post'&&fields.id)?{version:String(contentVersion('post',Number(fields.id)))}:{}),...fields}))data.set(k,v);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:data,headers:{Accept:accept}}),locals:{admin},redirect:(location:string,status:number)=>new Response(null,{status,headers:{location}})} as any);};
+const post=async(fields:Record<string,string>,admin:any={auth_kind:'member',member_id:1,role:'admin',csrf:'valid',username:'test-admin'},accept='application/json')=>{const data=new FormData();for(const [k,v]of Object.entries({...((fields.action==='delete-post'&&fields.id)?{version:String(contentVersion('post',Number(fields.id)))}:{}),...fields}))data.set(k,v);return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:data,headers:{Accept:accept}}),locals:{admin},redirect:(location:string,status:number)=>new Response(null,{status,headers:{location}})} as any);};
 test('Permanent deletions require authenticated CSRF, explicit consent and valid IDs',async()=>{
  for(const action of ['delete-post','delete-member']){
   assert.equal((await post({action,id:'1',csrf:'valid',confirm:'yes'},null)).status,403);
@@ -40,7 +40,7 @@ test('Deleting an article removes every dependent record but retains unrelated c
  assert.deepEqual(db.prepare('PRAGMA foreign_key_check').all(),[]);assert.equal(deletePost(1).status,404);
 });
 test('Native article deletion redirects directly to the canonical listing',async()=>{
- const response=await post({action:'delete-post',id:'1',csrf:'valid',confirm:'yes'},{csrf:'valid'},'text/html');
+ const response=await post({action:'delete-post',id:'1',csrf:'valid',confirm:'yes'},{auth_kind:'member',member_id:1,role:'admin',csrf:'valid'},'text/html');
  assert.equal(response.status,303);
  assert.equal(response.headers.get('location'),'/admin/haberler');
  assert.equal(one('SELECT id FROM posts WHERE id=1'),undefined);

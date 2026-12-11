@@ -13,7 +13,7 @@ beforeEach(()=>{
  run("INSERT INTO members(id,login,display_name,registered_at) VALUES(1,'editor','Editor',1)");run("INSERT INTO categories(id,name,slug) VALUES(1,'Category','category')");
  run("INSERT INTO tags(id,name,normalized,letter,source_usage_count,created_at) VALUES(1,'One','one','o',0,1),(2,'Two','two','t',0,1)");
 });
-async function submit(fields,{admin={csrf:'test',username:'Editor A'},native=false}={}){
+async function submit(fields,{admin={auth_kind:'member',member_id:1,role:'admin',csrf:'test',username:'Editor A'},native=false}={}){
  const form=new FormData();for(const [key,value] of Object.entries({csrf:'test',...fields}))for(const entry of Array.isArray(value)?value:[value])form.append(key,String(entry));
  return POST({request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form,headers:native?{}:{Accept:'application/json'}}),locals:{admin},redirect:(location,status)=>new Response(null,{status,headers:{location}})});
 }

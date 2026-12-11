@@ -13,7 +13,7 @@ run("INSERT INTO categories(id,name,slug) VALUES(1,'Test','test')");
 run("INSERT INTO posts(id,title,slug,content,category_id,author_id,created_at,updated_at) VALUES(1,'Test','test','Metin',1,2,1,1)");
 const level=()=>memberLevels([1]).get(1),group=name=>one('SELECT * FROM member_groups WHERE name=?',name);
 const save=(extra={})=>saveGroup({name:'Test rütbe',kind:'automatic',color:'#123abc',min_comments:'2',...extra});
-const post=(fields,admin={csrf:'valid'})=>{const form=new FormData();for(const [k,v]of Object.entries(fields))form.set(k,String(v));return POST({locals:{admin},request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form}),redirect:(location,status)=>new Response(null,{status,headers:{location}})});};
+const post=(fields,admin={csrf:'valid',auth_kind:'member',member_id:1,role:'admin'})=>{const form=new FormData();for(const [k,v]of Object.entries(fields))form.set(k,String(v));return POST({locals:{admin},request:new Request('https://arenaturka.com/api/manage',{method:'POST',body:form}),redirect:(location,status)=>new Response(null,{status,headers:{location}})});};
 test('rank tracks approval across imported and account-linked comments; visitors do not earn ranks',()=>{
  assert.equal(level().rank.name,'Yeni Üye');assert.equal(level().remaining,10);
  assert.equal(save().saved,true);

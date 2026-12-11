@@ -1,5 +1,6 @@
 ---
 import Admin from '../../../../layouts/Admin.astro';
+import {canDeleteContent} from '../../../../lib/roles.mjs';
 import AlbumEditor from '../../../../components/AlbumEditor';
 import MediaPicker from '../../../../components/MediaPicker.astro';
 import MediaLibraryPanel from '../../../../components/MediaLibraryPanel.astro';
@@ -9,7 +10,7 @@ import {loadAlbum} from '../../../../lib/albums.mjs';
 const isNew=Astro.params.id==='yeni',album=isNew?null:loadAlbum(Astro.params.id||'');
 if(!isNew&&!album)return new Response('Albüm bulunamadı.',{status:404});
 ---
-<Admin title={album?.name||'Albüm oluştur'} active="media"><div class="editor-heading"><Control tag="a" parentClass="editor-heading" href="/admin/medya/albumler" class="button secondary"><Icon name="left" size={16}/> Tüm albümler</Control></div><MediaLibraryPanel albums editor><AlbumEditor client:load album={album} csrf={Astro.locals.admin.csrf}/></MediaLibraryPanel><MediaPicker csrf={Astro.locals.admin.csrf}/><div id="album-picker-editor" hidden></div><textarea id="album-picker-source" hidden></textarea></Admin>
+<Admin title={album?.name||'Albüm oluştur'} active="media"><div class="editor-heading"><Control tag="a" parentClass="editor-heading" href="/admin/medya/albumler" class="button secondary"><Icon name="left" size={16}/> Tüm albümler</Control></div><MediaLibraryPanel albums editor><AlbumEditor canDelete={canDeleteContent(Astro.locals.admin)} client:load album={album} csrf={Astro.locals.admin.csrf}/></MediaLibraryPanel><MediaPicker csrf={Astro.locals.admin.csrf}/><div id="album-picker-editor" hidden></div><textarea id="album-picker-source" hidden></textarea></Admin>
 <script>
 import {initMediaPicker} from '../../../../lib/media-picker';
 initMediaPicker({visual:document.querySelector('#album-picker-editor')!,source:document.querySelector('#album-picker-source')!,getMode:()=>'visual',onInsert:()=>{}});
