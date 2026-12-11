@@ -29,13 +29,18 @@ export const POST=async(context:APIContext)=>withAdminResult(context,async()=>{
    recordError({request,status:401,message:'Yönetici girişi başarısız.',ip});
    return request.headers.get('accept')?.includes('application/json')?Response.json({error:'Kullanıcı adı veya parola yanlış.'},{status:401}):redirect('/admin/giris?hata=1',303);
   }
-  const sid=token();const result=await retryDatabaseWrite(()=>{db.exec('BEGIN IMMEDIATE');
+  let sid=token();const reauth=String(data.get('reauth_session')||'');const result=await retryDatabaseWrite(()=>{db.exec('BEGIN IMMEDIATE');
   try{
    checkPasswordRequest(request.signal,options.deadline);
    // Credentials can change while the isolated computation is running.
    if(!one('SELECT id FROM admins WHERE id=? AND username=? AND password_hash=?',admin.id,username,admin.password_hash)){db.exec('ROLLBACK');return new Response('Giriş bilgileri değişti. Yeniden dene.',{status:401});}
    run('DELETE FROM sessions WHERE expires_at<?',now);
-   run('INSERT INTO sessions VALUES(?,?,?,?)',digest(sid),admin.id,token(),now+43200);
+   if(reauth){
+    const raw=cookies.get('arena_admin')?.value;
+    if(!raw||!one('SELECT 1 FROM sessions WHERE token_hash=? AND admin_id=? AND csrf=? AND expires_at>?',digest(raw),admin.id,reauth,now)){db.exec('ROLLBACK');return new Response('Oturum değişti. Yeniden giriş yap.',{status:401});}
+    // A fresh password check keeps the session-bound CSRF of an open editor.
+    sid=raw;run('UPDATE sessions SET expires_at=? WHERE token_hash=?',now+43200,digest(sid));
+   }else run('INSERT INTO sessions VALUES(?,?,?,?)',digest(sid),admin.id,token(),now+43200);
    run('DELETE FROM login_attempts WHERE ip=?',ip);db.exec('COMMIT');
   }catch(error){db.exec('ROLLBACK');throw error;}
   },options);if(result)return result;

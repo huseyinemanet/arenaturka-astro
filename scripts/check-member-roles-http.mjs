@@ -10,7 +10,7 @@ function fetch(url,{method='GET',headers={},body}={}){return new Promise((resolv
 const dir=mkdtempSync(join(tmpdir(),'arena-roles-http-'));process.env.DATA_DIR=dir;delete process.env.ARENA_SCHEMA_PREPARED;
 const {db,run,one}=await import('../src/lib/db.mjs');
 const {createMemberSession,readMemberSession,grantAdminSession}=await import('../src/lib/member-auth.mjs');
-const {digest}=await import('../src/lib/core.mjs');
+const {digest,hashPassword}=await import('../src/lib/core.mjs');
 const {memberIdentityVersion}=await import('../src/lib/member-identity.mjs');
 const {contentVersion}=await import('../src/lib/content-history.mjs');
 const now=Math.floor(Date.now()/1000),accounts={};
@@ -18,7 +18,7 @@ for(const [i,role] of ['admin','editor','writer','member'].entries()){
  const id=i+1;run('INSERT INTO members(id,login,display_name,email,registered_at,role,source_active) VALUES(?,?,?,?,?,?,1)',id,'roles'+id,'Role '+id,'role'+id+'@example.test',now,role);
  const raw=createMemberSession(id,now,{adminVerified:true}),member=readMemberSession(raw);accounts[role]={id,raw,member};
 }
-run("INSERT INTO admins(id,username,password_hash) VALUES(1,'legacy-fixture','disabled')");run('INSERT INTO sessions VALUES(?,?,?,?)',digest('legacy-role-session'),1,'legacy-csrf',now+43200);
+run("INSERT INTO admins(id,username,password_hash) VALUES(1,'legacy-fixture',?)",await hashPassword('synthetic role fixture password'));run('INSERT INTO sessions VALUES(?,?,?,?)',digest('legacy-role-session'),1,'legacy-csrf',now+43200);
 run("INSERT INTO categories(id,name,slug) VALUES(1,'Fixture','fixture')");
 for(const [id,author,status] of [[1,3,'draft'],[2,2,'draft'],[3,3,'published']])run('INSERT INTO posts(id,title,slug,content,category_id,author_id,status,created_at,updated_at) VALUES(?,?,?,?,1,?,?,?,?)',id,'Fixture '+id,'role-fixture-'+id,'<p>Body</p>',author,status,now,now);
 const socket=createServer();await new Promise(resolve=>socket.listen(0,'127.0.0.1',resolve));const port=socket.address().port;await new Promise(resolve=>socket.close(resolve));
@@ -30,6 +30,11 @@ const post=(role,fields,extra={})=>fetch(base+'/api/manage',{method:'POST',heade
 try{
  let ready=false;for(let i=0;i<150;i++){try{await fetch(base+'/api/media');ready=true;break;}catch{if(child.exitCode!==null)throw new Error(output);await new Promise(r=>setTimeout(r,100));}}assert(ready,output);
  for(const role of ['admin','legacy']){assert.equal((await get(role,'/admin/uyeler')).status,200);assert.equal((await get(role,'/admin')).status,200);}
+ const rejectedReauth=await fetch(base+'/api/login',{method:'POST',headers:{...headers('legacy'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({username:'legacy-fixture',password:'synthetic role fixture password',reauth_session:'wrong-csrf'})});
+ assert.equal(rejectedReauth.status,401);
+ const reauth=await fetch(base+'/api/login',{method:'POST',headers:{...headers('legacy'),'Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams({username:'legacy-fixture',password:'synthetic role fixture password',reauth_session:'legacy-csrf'})});
+ assert.equal(reauth.status,303);assert(reauth.headers.get('set-cookie').includes('arena_admin=legacy-role-session'));
+ assert.equal(one('SELECT csrf FROM sessions WHERE token_hash=?',digest('legacy-role-session')).csrf,'legacy-csrf');
  assert.equal((await get('member','/api/media')).status,401);
  assert.equal((await get('writer','/admin')).headers.get('location'),'/admin/yazilarim');
  assert.equal((await get('editor','/admin')).headers.get('location'),'/admin/haberler');
