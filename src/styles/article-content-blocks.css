@@ -24,7 +24,7 @@
 :is(.arena-single-page .native-article-body .article-table-scroll,.admin-surface .pell .visual-editor table) :is(th,td) {
  padding:15px 20px; border:0; border-bottom:1px solid #ededed;
  text-align:start; vertical-align:middle; min-width:100px;
- font:inherit; font-variant-numeric:tabular-nums;
+ font:inherit; font-variant-numeric:proportional-nums;
 }
 :is(.arena-single-page .native-article-body .article-table-scroll,.admin-surface .pell .visual-editor table) thead th {
  padding-block:13px; background:#f7f7f7; color:#525252; font-size:13px; font-weight:600;
@@ -47,3 +47,5 @@
 }
 .admin-surface .pell .visual-editor :is(blockquote,.quote) p {margin:0 0 24px}
 .admin-surface .pell .visual-editor :is(blockquote,.quote) p:last-child {margin-bottom:0}
+
+.native-article-body figure img{pointer-events:none;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;border-radius:6px}

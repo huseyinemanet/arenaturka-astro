@@ -39,6 +39,7 @@ try{
  for(const id of [1,2]){const current=await state(member,id);assert.equal(current.liked,true);assert.equal(current.count,1);}
  assert.equal((await like(guest,initialState.csrf)).status,403);
  const html=await (await call('/like-fixture-1')).text();assert(html.includes('data-post-like="1"'));assert(html.includes('data-like-button'));assert(!html.includes(initialState.csrf));
+ const account=await call('/hesabim',{cookies:member});assert.equal(account.status,200);assert.match(account.headers.get('cache-control'),/no-store/);const accountHtml=await account.text();assert(accountHtml.includes('Beğendiğim yazılar'));assert(accountHtml.includes('/like-fixture-1'));assert(accountHtml.includes('/like-fixture-2'));assert(!accountHtml.includes('/like-fixture-3'));assert.equal((await call('/hesabim')).status,303);
  const current=await state(member);assert.equal((await like(member,current.csrf,false)).status,200);assert.equal((await state(member)).count,0);
  console.log('PASS post likes HTTP: guest/member access, CSRF/Origin, concurrent retries, restart persistence, actual login merge, retired guest, private state, unlike');
 }finally{await stop();db.close();rmSync(dir,{recursive:true,force:true});}

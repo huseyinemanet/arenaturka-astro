@@ -2,3 +2,5 @@
 
 .article-share-like-item{margin-left:auto}.article-share-edit-item{margin-left:auto}.article-share-like-item + .article-share-edit-item{margin-left:0}
 .article-share [data-like-button][aria-pressed="true"] svg path{fill:currentColor}
+
+.article-share [data-like-button][aria-pressed="true"] svg{color:#dc2626}

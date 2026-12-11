@@ -1,5 +1,6 @@
 ---
 
+import {articleCoverVideo} from '../../lib/article-cover-video';
 import {isWriter} from '../../lib/roles.mjs';
 import {preloadMediaMetadata} from '../../lib/media-lookup.mjs';
 import {renderArticleTables} from '../../lib/article-tables';
@@ -39,7 +40,8 @@ const values={...chrome.values,...(page==='detail'?postValues(options.post):{}),
 
 const tags=page==='detail'?all<TagRow>('SELECT t.* FROM tags t JOIN post_tags pt ON pt.tag_id=t.id WHERE pt.post_id=? ORDER BY t.normalized',options.post.id):[];
 const sponsor=page==='detail'?sponsorForPost(options.post.id):null;
-const body=page==='detail'?renderArticleTables(nativeRichImages(normalizeContent(options.post.content,tags.map(t=>t.name)))):'';
+const coverMedia=page==='detail'?articleCoverVideo(options.post.content):{video:null,body:''};
+const body=page==='detail'?renderArticleTables(nativeRichImages(normalizeContent(coverMedia.body,tags.map(t=>t.name)))):'';
 const optimizable=(post:PostTemplateSource)=>nativeImageAttributes({src:post.cover||'/tema/assets/6bdcba94dbe4f7df.png'})['data-optimized-image'];
 const firstFeature=featured.find(optimizable);
 const prefix=nativeRichImages(options.prefix||'',!firstFeature);
@@ -47,7 +49,7 @@ const optimizedCount=(html:string)=>(html.match(/data-optimized-image=/g)||[]).l
 const prefixUsesImage=optimizedCount(prefix)>optimizedCount(options.prefix||'');
 const firstOptimized=firstFeature||(!prefixUsesImage&&options.content===undefined&&!Astro.slots.has('rows')?posts.find(optimizable):undefined);
 ---
-{page==='about'?<AboutFrame values={values} chrome={chrome} management={management}><slot/><Fragment set:html={nativeRichImages(options.content||'',true)}/></AboutFrame>:page==='detail'?<ArticleFrame postId={options.post?.status==='published'?options.post.id:undefined} breadcrumbs={breadcrumbs} values={values} chrome={chrome} related={options.related} next={options.next} talking={options.talking} sidebar={options.sidebar} games={games}>
+{page==='about'?<AboutFrame values={values} chrome={chrome} management={management}><slot/><Fragment set:html={nativeRichImages(options.content||'',true)}/></AboutFrame>:page==='detail'?<ArticleFrame coverVideo={coverMedia.video} postId={options.post?.status==='published'?options.post.id:undefined} breadcrumbs={breadcrumbs} values={values} chrome={chrome} related={options.related} next={options.next} talking={options.talking} sidebar={options.sidebar} games={games}>
  <Fragment slot="body">{inlineEdit&&<span data-inline-body-start hidden></span>}{sponsor&&<aside class="article-sponsor-disclosure" aria-label="Ücretli iş birliği"><strong>Sponsorlu içerik</strong><span>Bu içerik {sponsor.brand} ile ücretli iş birliği kapsamında yayımlanmıştır.</span></aside>}<Fragment set:html={sponsor?sponsoredHTML(body):body}/><ArticleGameCard game={primaryGame(db,options.post.id,{preview:!!Astro.locals.admin&&Astro.url.searchParams.has('preview')})}/><ArticleTags tags={tags}/></Fragment>
  <Comments slot="comments" post={options.post} comments={options.comments} page={options.page} member={options.member} availability={options.availability}/>
 </ArticleFrame>:<HomeFrame sidebar={options.sidebar} values={values} chrome={chrome} featured={featured} priorityPost={firstOptimized} games={games} cheats={cheats}>

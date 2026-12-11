@@ -1,4 +1,7 @@
 ---
+import {memberLikedPosts} from '../lib/member-liked-posts';
+import PublicImage from '../components/native/PublicImage.astro';
+import {postValues} from '../lib/native-page-data';
 import Site from '../layouts/Site.astro';
 import NativePage from '../components/native/NativePage.astro';
 import Icon from '../components/Icon.astro';
@@ -26,6 +29,7 @@ if(Astro.request.method==='POST'){
  if(form.get('action')==='avatar'){selectedAvatar=String(form.get('avatar')||'');avatarError=true;}
 }
 const account=memberAccount(member);
+const likes=memberLikedPosts(member.member_id,Number(Astro.url.searchParams.get('begeniler')||1));
 const notices={avatar:'Avatarın güncellendi.','onay-epostasi':'Onay bağlantısı e-postana gönderildi. Aynı tarayıcıda 30 dakika içinde aç. Önceki istek iptal edildi.','yeni-eposta':'Yeni adresine doğrulama gönderdik. Bağlantıyı aynı tarayıcıda aç; adresin henüz değişmedi.','iptal':'Bekleyen hesap işlemleri iptal edildi.',profil:'Profilin güncellendi.',oturumlar:'Diğer cihazlardaki oturumların kapatıldı.',parola:'Parolan değiştirildi. Diğer cihazlardaki oturumların kapatıldı.'};
 const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
 ---
@@ -44,6 +48,12 @@ const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
     <Control tag="button" type="submit" data-ui-class="w-full whitespace-normal text-center">Avatarı kaydet</Control>
    </form>
   </details>
+  <section class="account-panel" id="begendigim-yazilar" aria-labelledby="likes-title">
+   <h2 id="likes-title">Beğendiğim yazılar</h2>
+   {likes.total?<Fragment><p>{likes.total} yazıyı beğendin.</p><ul class="account-liked-posts">{likes.posts.map(post=>{const v=postValues(post);return <li><a href={v.url}><PublicImage attributes={{src:v.cover,alt:'',width:'80',height:'60',loading:'lazy'}}/><span><strong>{post.title}</strong><small>{post.category}</small></span></a></li>;})}</ul>
+   {likes.pages>1&&<nav class="account-liked-pagination" aria-label="Beğendiğim yazılar sayfaları">{likes.page>1&&<Control tag="a" class="button" data-ui-variant="outline" data-ui-size="sm" href={'/hesabim?begeniler='+(likes.page-1)+'#begendigim-yazilar'}>Önceki</Control>}<span>{likes.page} / {likes.pages}</span>{likes.page<likes.pages&&<Control tag="a" class="button" data-ui-variant="outline" data-ui-size="sm" href={'/hesabim?begeniler='+(likes.page+1)+'#begendigim-yazilar'}>Sonraki</Control>}</nav>}
+   </Fragment>:<p>Henüz bir yazıyı beğenmedin. Haberlerdeki kalbe bastığında yazılar burada görünür.</p>}
+  </section>
   <section class="account-panel" aria-labelledby="profile-title"><h2 id="profile-title">Profil bilgileri</h2>
    <form method="post" action="/hesabim" class="account-form">
     <Control tag="input" type="hidden" name="csrf" value={member.csrf}/><Control tag="input" type="hidden" name="version" value={version}/><Control tag="input" type="hidden" name="action" value="profile"/>
@@ -130,6 +140,8 @@ const saved=notices[Astro.url.searchParams.get('kaydedildi')||''];
  }
 </script>
 <style>
+ .account-liked-posts{list-style:none;margin:0;padding:0;display:grid;gap:16px}.account-liked-posts li+li{padding-top:16px;border-top:1px solid var(--border)}.account-liked-posts a{display:flex;gap:12px;align-items:center;text-decoration:none}.account-liked-posts :global(img){width:80px;height:60px;object-fit:cover;border-radius:6px;flex:none}.account-liked-posts span{display:grid;gap:4px;min-width:0}.account-liked-posts strong{font-size:14px;line-height:1.5;font-weight:600}.account-liked-posts small{font-size:12px;color:var(--muted-foreground)}.account-liked-posts a:hover strong{text-decoration:underline}.account-liked-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:13px}
+
  .account-avatar-trigger{display:block;width:56px;height:56px;padding:0;border:0;border-radius:50%;background:transparent;cursor:pointer;flex:none}.account-avatar-trigger img{display:block;object-fit:cover}.account-avatar-trigger:hover{box-shadow:0 0 0 3px var(--border)}.account-avatar-trigger:focus-visible,.avatar-summary:focus-visible{outline:2px solid var(--foreground);outline-offset:4px}.account-panel.avatar-panel{display:block;padding:0}.avatar-summary{display:flex;align-items:center;gap:16px;padding:20px 24px;cursor:pointer;list-style:none}.avatar-summary::-webkit-details-marker{display:none}.avatar-summary-copy{display:grid;gap:4px;flex:1;min-width:0}.avatar-summary-copy strong{font-size:18px;font-weight:600;line-height:1.4}.avatar-summary-copy>span{font-size:13px;line-height:1.5;color:var(--muted-foreground)}.avatar-summary :global(.avatar-chevron){flex:none;transition:transform .15s}.avatar-panel[open] .avatar-summary :global(.avatar-chevron){transform:rotate(180deg)}.avatar-form{padding:0 24px 24px}.avatar-options{max-height:440px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;-ms-overflow-style:none;--avatar-mask-top:#000;--avatar-mask-bottom:#000;-webkit-mask-image:linear-gradient(to bottom,var(--avatar-mask-top),#000 24px,#000 calc(100% - 24px),var(--avatar-mask-bottom));mask-image:linear-gradient(to bottom,var(--avatar-mask-top),#000 24px,#000 calc(100% - 24px),var(--avatar-mask-bottom))}.avatar-options.has-scroll-above{--avatar-mask-top:transparent}.avatar-options.has-scroll-below{--avatar-mask-bottom:transparent}.avatar-options::-webkit-scrollbar{display:none;width:0;height:0}
  .avatar-options{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;border:0;padding:0;margin:0 0 12px;min-width:0}.avatar-option{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px;border:2px solid var(--border);border-radius:10px;text-align:center;cursor:pointer;min-width:0}.avatar-option:has(input:checked){border-color:var(--foreground);background:var(--muted)}.avatar-option:has(input:focus-visible){outline:2px solid var(--foreground);outline-offset:3px}.avatar-option input{position:absolute;top:8px;left:8px;width:16px!important;height:16px;accent-color:var(--foreground)}.avatar-option img{width:56px;height:56px;object-fit:cover;border-radius:50%}.avatar-option span{font-size:12px;line-height:1.4;overflow-wrap:anywhere}.avatar-option small{display:block;font-size:10px;font-weight:400;color:var(--muted-foreground);margin-top:3px}
  .account-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:stretch}.account-actions form{display:grid;min-width:0}.account-form-separated{padding-top:20px;border-top:1px solid var(--border)}
