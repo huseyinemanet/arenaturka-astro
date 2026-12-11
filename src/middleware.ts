@@ -1,3 +1,4 @@
+import {isStaff,routeAllowed,principalRole,permissionDenied,staffHome} from './lib/roles.mjs';
 import {withHtmlCache,clearHtmlCache} from './lib/html-cache-runtime.mjs';
 import {enforceHtmlPrivacy} from './lib/html-cache-safety.mjs';
 import {withRequestPerformance,measureAsync} from './lib/request-performance.mjs';
@@ -50,15 +51,17 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   const requiresAdmin=(url.pathname.startsWith('/admin')||url.pathname.startsWith('/api/')) && !['/admin/giris','/admin/dogrula','/api/login','/api/security-report'].includes(url.pathname) && !/^\/api\/polls\/[1-9]\d*(?:\/vote)?\/?$/.test(url.pathname);
   if(requiresAdmin&&!admin) {
     if(url.pathname.startsWith('/api/'))return adminUnauthorized();
-    return context.redirect(member?.role==='admin'?'/admin/dogrula':'/admin/giris',303);
+    return context.redirect(isStaff(member?.role)?'/admin/dogrula':'/admin/giris',303);
   }
+  if(admin&&requiresAdmin&&!routeAllowed(admin,url.pathname.replace(/\/$/, '')||'/',request.method))return permissionDenied();
+  if(admin&&url.pathname==='/admin'&&principalRole(admin)!=='admin'&&principalRole(admin)!=='automation')return context.redirect(staffHome(admin),303);
   const protectedAdmin=admin&&requiresAdmin;
   const authorize=()=>{
     if(!admin)throw new AdminAuthorizationError();
     const valid='auth_kind' in admin&&admin.auth_kind==='newsroom'
       ?newsroomTokenValid(admin.token_hash)
       :'auth_kind' in admin&&admin.auth_kind==='member'
-      ?memberAdminSession(readMemberSession(memberRaw,undefined,{upgrade:false}))?.token_hash===admin.token_hash
+      ?memberAdminSession(readMemberSession(memberRaw,undefined,{upgrade:false}))?.token_hash===admin.token_hash&&principalRole(memberAdminSession(readMemberSession(memberRaw,undefined,{upgrade:false})))===principalRole(admin)
       :!!one('SELECT 1 FROM sessions WHERE token_hash=? AND expires_at>?',admin.token_hash,Math.floor(Date.now()/1000));
     if(!valid)throw new AdminAuthorizationError();
   };

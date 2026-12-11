@@ -1,4 +1,6 @@
 ---
+import {isWriter} from '../lib/roles.mjs';
+import {one} from '../lib/db.mjs';
 import {archivePageMetadata} from '../lib/public-page-seo.mjs';
 import type {AnalyticsContext} from '../lib/render-models';
 import {renderEmptyState} from '../components/SharedEmpty';
@@ -10,7 +12,9 @@ import NativePage from '../components/native/NativePage.astro';
 import ArchivePage from '../components/native/ArchivePage.astro';
 import {publicRouteVisible} from '../lib/public-page-data';
 let route=resolvePublicRoute(Astro.url.pathname);
-if(route&&!publicRouteVisible(route,!!Astro.locals.admin&&Astro.url.searchParams.has('preview')))route=null;
+const writerPreview=isWriter(Astro.locals.admin);
+const canPreview=!!Astro.locals.admin&&(!writerPreview||(route?.kind==='post'&&!!one('SELECT 1 FROM posts WHERE slug=? AND author_id=?',route.slug,Astro.locals.member?.member_id)));
+if(route&&!publicRouteVisible(route,canPreview&&Astro.url.searchParams.has('preview')))route=null;
 const result=route&&route.kind!=='post'&&route.kind!=='info'?loadPublicArchive(route):null;
 const resultTitle=result?(route.kind==='author'?route.author.display_name+' · Profili':route.kind==='tag-directory'?'Haber Etiketleri'+(route.q?' · '+route.q:route.letter?' · '+route.letter.toLocaleUpperCase('tr'):''):route.kind==='tag'?'#'+route.tag.name.replace(/^#+/,''):route.title):'';
 const metadata=result?archivePageMetadata(route,resultTitle):null;

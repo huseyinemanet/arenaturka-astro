@@ -1,4 +1,5 @@
 ---
+import {principalRole} from '../lib/roles.mjs';
 import {db} from '../lib/db.mjs';
 import {localizedGenres} from '../lib/game-card-presentation';
 import PostGamePicker from './PostGamePicker';
@@ -23,6 +24,6 @@ const initialGame=state?.mode==='manual'&&state.id?{
   <PostGamePicker client:load initialGame={initialGame} version={Number(state?.control_version||1)}/>
   {postId&&!initialGame&&<p class="small muted">{state?.mode==='hidden'?labels.hidden:labels[String(state?.status)]||labels.pending}{state?.status==='matched'&&state.name?' · '+state.name:''}</p>}
   {state?.reason&&!initialGame&&<p class="small muted">{state.reason}</p>}
-  {postId&&<Control tag="a" href={'/admin/oyunlar?sekme=eslesmeler&post='+postId} target="_blank" rel="noopener" class="text-link">Eşleşme ayarları</Control>}
+  {postId&&principalRole(Astro.locals.admin)==='admin'&&<Control tag="a" href={'/admin/oyunlar?sekme=eslesmeler&post='+postId} target="_blank" rel="noopener" class="text-link">Eşleşme ayarları</Control>}
  </div>
 </section>

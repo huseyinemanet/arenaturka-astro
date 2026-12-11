@@ -1,3 +1,4 @@
+import {actionAllowed,permissionDenied} from '../roles.mjs';
 import {emojisAction} from './emojis';
 import {commentsAction} from './comments';
 import {revisionsAction} from './revisions';
@@ -73,6 +74,7 @@ export const managementActions = {
 } satisfies Record<string,(input:ManagementActionInput)=>Promise<Response | undefined>>;
 
 export async function dispatchManagementAction(input:ManagementActionInput):Promise<Response>{
+ if(!actionAllowed(input.admin,input.action))return permissionDenied();
  const handler=Object.hasOwn(managementActions,input.action)?managementActions[input.action]:undefined;
  return (handler?await handler(input):undefined) || new Response('Geçersiz işlem',{status:400});
 }

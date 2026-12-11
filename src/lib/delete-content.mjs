@@ -23,6 +23,7 @@ export function deleteMember(id,transferTo=0,{transaction=true}={}){
  if(transaction)db.exec('BEGIN IMMEDIATE');
  try{
   if(!one('SELECT id FROM members WHERE id=?',id)){if(transaction)db.exec('ROLLBACK');return {error:'Üye bulunamadı.',status:404};}
+  if(one("SELECT 1 FROM members WHERE id=? AND role='admin' AND source_active=1",id)&&one("SELECT COUNT(*) n FROM members WHERE role='admin' AND source_active=1").n<=1){if(transaction)db.exec('ROLLBACK');return {error:'Son aktif yönetici silinemez.',status:409};}
   const content=one('SELECT (SELECT COUNT(*) FROM posts WHERE author_id=?)+(SELECT COUNT(*) FROM comments WHERE author_id=?)+(SELECT COUNT(*) FROM guest_comments WHERE member_id=?) n',id,id,id).n;
   const target=transferTo?one('SELECT id,display_name,email FROM members WHERE id=?',transferTo):null;
   if((content&&!target)||(transferTo&&!target)){if(transaction)db.exec('ROLLBACK');return {error:'Yazı ve yorumları aktaracağınız mevcut bir üye seçin.',status:400};}

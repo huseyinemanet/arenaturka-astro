@@ -1,9 +1,10 @@
 ---
+import {isWriter} from '../lib/roles.mjs';
 import ContactPage from '../components/ContactPage.astro';
 import {pageBySlug} from '../lib/pages.mjs';
 import {contactPageState,submitContact} from '../lib/contact-form.mjs';
 const item=pageBySlug('iletisim');
-if(!item||(item.status!=='published'&&!(Astro.locals.admin&&Astro.url.searchParams.has('preview'))))return new Response('Sayfa bulunamadı',{status:404});
+if(!item||(item.status!=='published'&&!(Astro.locals.admin&&!isWriter(Astro.locals.admin)&&Astro.url.searchParams.has('preview'))))return new Response('Sayfa bulunamadı',{status:404});
 Astro.response.headers.set('Cache-Control','private, no-store');
 Astro.response.headers.set('Referrer-Policy','strict-origin');
 const state=contactPageState(Astro.cookies);

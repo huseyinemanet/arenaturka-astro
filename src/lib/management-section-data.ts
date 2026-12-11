@@ -7,7 +7,7 @@ import {memberLevels} from './member-groups.mjs';
 import {all,one,stats,postSelect} from './db.mjs';
 
 // Visual grouping only; administrative permissions continue to use the auth layer.
-const managementMemberSql="(m.role IN ('admin','moderator','editor') OR EXISTS (SELECT 1 FROM member_groups g WHERE g.id=m.assigned_group_id AND g.kind='manual' AND g.name IN ('Kurucu','Moderatör','Yönetici','Editör')))";
+const managementMemberSql="(m.role IN ('admin','writer','editor') OR EXISTS (SELECT 1 FROM member_groups g WHERE g.id=m.assigned_group_id AND g.kind='manual' AND g.name IN ('Kurucu','Moderatör','Yönetici','Editör')))";
 // Pagination follows the global management-first order, including search results.
 export function loadManagementSection(section:string,url:URL){
 const q=(url.searchParams.get('q')||'').trim().slice(0,150),category=Number(url.searchParams.get('kategori'))||0;
@@ -21,7 +21,7 @@ if(section==='haberler'){
  const search=q.toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g,'');
  const where=" WHERE p.status=? AND (?=0 OR TRIM(COALESCE(p.cover,''))='')"+' AND (?=0 OR p.category_id=?) AND (?=\'\' OR p.search_text LIKE ? ESCAPE \'!\')';
  const args=[status,Number(missingCover),category,category,q,containsPattern(search)];
- rows=all(postSelect.replace('SELECT p.*,',"SELECT p.*,(SELECT version FROM content_versions WHERE kind='post' AND entity_id=p.id) version,")+where+' ORDER BY p.created_at DESC,p.id DESC LIMIT ? OFFSET ?',...args,limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM posts p'+where,...args).n;
+ rows=all(postSelect.replace('SELECT p.*,',"SELECT p.*,(SELECT submitted_at FROM post_review_requests WHERE post_id=p.id) review_submitted_at,(SELECT version FROM content_versions WHERE kind='post' AND entity_id=p.id) version,")+where+' ORDER BY p.created_at DESC,p.id DESC LIMIT ? OFFSET ?',...args,limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM posts p'+where,...args).n;
  if(status==='draft')draftSelection=all("SELECT p.id,p.title,(SELECT version FROM content_versions WHERE kind='post' AND entity_id=p.id AND deleted=0) version FROM posts p"+where+' ORDER BY p.created_at DESC,p.id DESC LIMIT 100',...args);
 }else if(section==='yorumlar'){
  rows=all('SELECT c.*,(SELECT g.author_email FROM guest_comments g WHERE c.origin=\'guest\' AND g.id=-c.id) private_email,p.title,p.slug FROM comment_entries c JOIN posts p ON p.id=c.post_id WHERE (?=\'\' OR c.content LIKE ? ESCAPE \'!\' OR c.author_name LIKE ? ESCAPE \'!\') ORDER BY c.created_at DESC LIMIT ? OFFSET ?',q,containsPattern(q),containsPattern(q),limit,offset);total=one<{n:number}>('SELECT COUNT(*) n FROM comment_entries WHERE (?=\'\' OR content LIKE ? ESCAPE \'!\' OR author_name LIKE ? ESCAPE \'!\')',q,containsPattern(q),containsPattern(q)).n;

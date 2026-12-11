@@ -8,7 +8,7 @@ export type LegacyAdminSession = {
 };
 
 export type MemberAdminSession = Pick<MemberSession, 'token_hash' | 'member_id' | 'csrf' | 'expires_at'> & {
- auth_kind: 'member'; username: string;
+ auth_kind: 'member'; username: string; role: string;
 };
 
 export type NewsroomAdminSession = {

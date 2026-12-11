@@ -1,5 +1,6 @@
 ---
 
+import {routeAllowed,staffHome,isWriter} from '../lib/roles.mjs';
 import Control from "../components/controls/Control.astro";
 import Management from './Management.astro';
 import Icon from '../components/Icon.astro';
@@ -8,6 +9,7 @@ import {readHostStatus} from '../lib/technical-status.mjs';
 import {db, DATA_DIR} from '../lib/db.mjs';
 const software = await readSoftwareVersions(DATA_DIR, await readHostStatus(DATA_DIR), db.prepare('SELECT sqlite_version() version').get().version);
 const {title='Genel Bakış',active='dashboard'}=Astro.props;
+const principal=Astro.locals.admin;
 const groups=[
  {label:'Genel',items:[['dashboard','/admin','grid','Genel Bakış']]},
  {label:'İçerik',items:[['posts','/admin/haberler','news','Haberler'],['pages','/admin/sayfalar','file','Sayfalar'],['media','/admin/medya','image','Medya Kütüphanesi'],['categories','/admin/kategoriler','folder','Kategoriler'],['tags','/admin/etiketler','tag','Etiketler'],['games','/admin/oyunlar','gamepad','Oyunlar']]},
@@ -15,16 +17,17 @@ const groups=[
  {label:'Analiz ve Büyüme',items:[['analytics','/admin/analytics','chart-column','Analytics'],['search-console','/admin/search-console','search','Search Console'],['opportunities','/admin/icerik-firsatlari','activity','İçerik Fırsatları']]},
  {label:'Yönetim',items:[['partnerships','/admin/is-birlikleri','partnership','İş Birlikleri'],['technical','/admin/teknik','heart','Site Sağlığı'],['settings','/admin/ayarlar','settings','Site Ayarları']]},
 ];
+const visibleGroups=isWriter(principal)?[{label:'İçerik',items:[['posts','/admin/yazilarim','news','Yazılarım']]}]:groups.map(group=>({...group,items:group.items.filter(item=>routeAllowed(principal,item[1]))})).filter(group=>group.items.length);
 const activeIcon=groups.flatMap(group=>group.items).find(([key])=>key===active)?.[2]||'grid';
 ---
 <Management title={title}>
- <div class="management-bar"><Control tag="a" parentClass={"management-bar"} href="/admin" class="management-label"><Icon name={activeIcon} size={18}/> Admin Paneli <span class="management-section">{title}</span></Control></div>
+ <div class="management-bar"><Control tag="a" parentClass={"management-bar"} href={staffHome(principal)} class="management-label"><Icon name={activeIcon} size={18}/> Admin Paneli <span class="management-section">{title}</span></Control></div>
  <div class="management-grid">
   <aside class="management-sidebar" id="sidebar">
    <details class="admin-disclosure admin-disclosure--menu management-menu" open>
     <summary>Yönetim menüsü <Icon class="admin-disclosure-chevron" name="chevron" size={16}/></summary>
     <Control tag="a" parentClass={"admin-disclosure admin-disclosure--menu management-menu"} href="/admin/duzenle/yeni" class="button primary management-create" data-ui-size="wrap">Yeni Haber</Control>
-    {groups.map((group,index)=><>
+    {visibleGroups.map((group,index)=><>
      {index>0&&<div class="management-divider"></div>}
      <span class="management-caption">{group.label}</span>
      <nav aria-label={group.label}>{group.items.map(([key,href,icon,label])=><Control tag="a" href={href} class:list={['nav-link',{active:active===key}]} aria-current={active===key?'page':undefined}><Icon name={icon}/><span>{label}</span>{key==='technical'&&software.updates>0&&<span class="management-update-count" aria-label={`${software.updates} uygulanabilir teknik güncelleme`}>{software.updates}</span>}</Control>)}</nav>

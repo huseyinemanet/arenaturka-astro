@@ -1,5 +1,6 @@
 ---
 
+import {isStaff} from '../lib/roles.mjs';
 import Control from "../components/controls/Control.astro";
 import type {BaseLayoutProps as Props} from '../lib/render-models';
 import MobileMemberAccess from '../components/native/MobileMemberAccess.astro';
@@ -35,7 +36,7 @@ const profile=member?one<{login:string}>('SELECT login FROM members WHERE id=?',
  <Control tag="a" class="skip-link" href={skipTo}>İçeriğe geç</Control>
  <MobileMemberAccess/>
  <slot/>
- {member&&<HeaderMemberMenu client:load name={member.display_name} avatar={avatarURL(member.member_id,true)} profileHref={'/profil/'+encodeURIComponent(profile?.login||'')} csrf={member.csrf} isAdmin={member.role==='admin'}/>}
+ {member&&<HeaderMemberMenu client:load name={member.display_name} avatar={avatarURL(member.member_id,true)} profileHref={'/profil/'+encodeURIComponent(profile?.login||'')} csrf={member.csrf} isAdmin={isStaff(member.role)}/>}
  {!member&&Astro.locals.admin&&<HeaderMemberMenu client:load name={Astro.locals.admin.username||'Yönetici'} avatar="" profileHref="/admin" csrf={Astro.locals.admin.csrf} isAdmin legacyAdmin/>}
  <slot name="after-member"/>
  <script is:inline defer src="/tema/site.js?v=article-navigation-20261122"></script>

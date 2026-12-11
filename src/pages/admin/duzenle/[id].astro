@@ -1,6 +1,8 @@
 ---
 
 
+import {isWriter,writerPostAllowed,permissionDenied,principalRole} from '../../../lib/roles.mjs';
+import {one} from '../../../lib/db.mjs';
 import GameAssignmentSummary from '../../../components/GameAssignmentSummary.astro';
 import Opportunities from '../../../components/ContentOpportunities';
 import '../../../styles/content-opportunities.css';
@@ -24,12 +26,17 @@ import {loadEditablePost,loadPostEditorOptions} from '../../../lib/management-da
 const id=Astro.params.id,isNew=id==='yeni';
 const post=isNew?null:loadEditablePost(Number(id)||0);
 if(!isNew&&!post)return Astro.redirect('/admin/haberler');
-const {categories,authors,postTags}=loadPostEditorOptions(post);
+const writer=isWriter(Astro.locals.admin);
+if(writer&&post&&!writerPostAllowed(Astro.locals.admin,post))return permissionDenied();
+const options=loadPostEditorOptions(post);
+const {categories,postTags}=options;
+const authors=writer?options.authors.filter(a=>a.id===Astro.locals.member?.member_id):options.authors;
+const review=post?one('SELECT submitted_at FROM post_review_requests WHERE post_id=?',post.id):null;
 const csrf=Astro.locals.admin.csrf;
 const asideButtonClass='w-full min-w-0 max-w-full';
 ---
 <Admin title={isNew?'Yeni haber':'Haberi düzenle'} active="posts">
- <div class="editor-heading"><Control tag="a" parentClass={"editor-heading"} href="/admin/haberler" class="button secondary" data-ui-variant="outline"><Icon name="left" size={16}/> Tüm haberler</Control><AdminAlert id="save-state" className="admin-alert--inline border-0 p-0 mb-0 bg-transparent w-auto" message={Astro.url.searchParams.has('kaydedildi')?'Tüm değişiklikler kaydedildi.':'Değişiklik yok.'}/></div>
+ <div class="editor-heading"><Control tag="a" parentClass={"editor-heading"} href={writer?'/admin/yazilarim':'/admin/haberler'} class="button secondary" data-ui-variant="outline"><Icon name="left" size={16}/> {writer?'Yazılarım':'Tüm haberler'}</Control><AdminAlert id="save-state" className="admin-alert--inline border-0 p-0 mb-0 bg-transparent w-auto" message={Astro.url.searchParams.has('kaydedildi')?'Tüm değişiklikler kaydedildi.':'Değişiklik yok.'}/></div>
  {Astro.url.searchParams.has('kaydedildi')&&<AdminAlert data-admin-result tone="success" message="Haber kaydedildi."/>}
  <AdminAlert id="editor-error" tone="error" tabIndex={-1} hidden/>
  <div id="editor-conflict" class="panel p-5 mb-5 space-y-3" hidden><p>Yazdıkların korunuyor. Güncel içerikle karşılaştırdıktan sonra yeni sekmede düzenlemeye devam edebilirsin.</p><div class="flex flex-wrap items-center gap-3"><Control tag="a" class="text-link" href={Astro.url.pathname} target="_blank" rel="noopener">Güncel kaydı yeni sekmede aç</Control><Control tag="button" type="button" class="button secondary" data-download-editor-draft>Yazdıklarımı indir</Control></div></div>
@@ -42,23 +49,23 @@ const asideButtonClass='w-full min-w-0 max-w-full';
    </section>
   </div>
   <aside class="editor-aside">
-   <section class="panel editor-settings editor-publish"><h2 class="admin-section-title">Yayın</h2>
+   <section class="panel editor-settings editor-publish"><h2 class="admin-section-title">Yayın</h2>{review&&<p class="small">Editör incelemesi bekliyor.</p>}{writer&&<><p class="small muted">Kaydettiğin değişiklikler inceleme durumunu yeniler.</p><label class="flex items-center gap-2"><input type="checkbox" name="submit_review" value="yes"/>Kaydederken incelemeye gönder</label></>}
     {post&&<Control tag="a" parentClass={"panel editor-settings editor-publish"} class="button secondary" data-ui-class={asideButtonClass} href={'/'+post.slug+'?preview=1'} target="_blank" rel="noopener" title="Kaydedilmiş sürümü yeni sekmede görüntüle"><Icon name="eye" size={17}/>Haberi görüntüle</Control>}
-    {((__field4)=><Control field={__field4} tag="label"><FieldCaption id={__field4.captionId} caption={"Durum"} required={undefined}/><Control field={__field4} tag="select" management name="status"><option value="draft" selected={!post||post.status!=='published'}>Taslak</option><option value="published" selected={post?.status==='published'}>Yayında</option></Control></Control>)(adminField(Astro.locals,undefined,true,[]))}
+    {((__field4)=><Control field={__field4} tag="label"><FieldCaption id={__field4.captionId} caption={"Durum"} required={undefined}/><Control field={__field4} tag="select" management name="status"><option value="draft" selected={!post||post.status!=='published'}>Taslak</option>{!writer&&<option value="published" selected={post?.status==='published'}>Yayında</option>}</Control></Control>)(adminField(Astro.locals,undefined,true,[]))}
     {post&&<p class="small muted">İlk yayın: <RelativeTime value={post.created_at}/></p>}
-    <div class="editor-publish-actions"><Control tag="button" parentClass={"editor-publish-actions"} class="button primary" id="save-post" data-ui-class={asideButtonClass} type="submit"><span id="save-label">{post?.status==='published'?'Güncelle':'Taslağı kaydet'}</span></Control>{post&&<div class="editor-secondary-actions"><Control tag="button" class="button secondary" data-ui-variant="outline" data-ui-class={asideButtonClass} form="archive-post-form" type="submit">{post.status==='archived'?'Taslağa geri al':'Arşivle'}</Control><Control tag="button" class="button secondary" data-ui-variant="outline" data-ui-class={asideButtonClass+' text-destructive hover:text-destructive'} form="delete-post-form" type="submit">Sil</Control></div>}</div>
+    <div class="editor-publish-actions"><Control tag="button" parentClass={"editor-publish-actions"} class="button primary" id="save-post" data-ui-class={asideButtonClass} type="submit"><span id="save-label">{post?.status==='published'?'Güncelle':'Taslağı kaydet'}</span></Control>{post&&!writer&&<div class="editor-secondary-actions"><Control tag="button" class="button secondary" data-ui-variant="outline" data-ui-class={asideButtonClass} form="archive-post-form" type="submit">{post.status==='archived'?'Taslağa geri al':'Arşivle'}</Control><Control tag="button" class="button secondary" data-ui-variant="outline" data-ui-class={asideButtonClass+' text-destructive hover:text-destructive'} form="delete-post-form" type="submit">Sil</Control></div>}</div>
    </section>
    <section class="panel editor-settings editor-metabox"><h2 class="admin-section-title">Kapak görseli</h2><div class="editor-metabox-body"><Control tag="img" id="cover-preview" class="editor-cover" src={post?.cover?mediaPreview(post.cover,640):undefined} decoding="async" hidden={!post?.cover} alt="Kapak görseli"/><Control tag="input" parentClass={"editor-metabox-body"} management type="hidden" name="cover" id="cover-field" value={post?.cover||''}/><div class="editor-cover-actions"><Control tag="button" class="button secondary" data-ui-class={asideButtonClass} type="button" data-media-target="cover">Değiştir</Control><Control tag="button" parentClass={"editor-metabox-body"} id="cover-remove" class="button secondary" data-ui-class={asideButtonClass} type="button" disabled={!post?.cover}>Kaldır</Control></div></div></section>
    <section class="panel editor-settings editor-metabox"><h2 class="admin-section-title">Kategori{true&&<Required/>}</h2><div class="editor-metabox-body">{((__field5)=><Control field={__field5} tag="label"><span class="sr-only">Kategori</span><Control field={__field5} tag="select" management name="category_id" required>{categories.map(c=><option value={c.id} selected={(post?.category_id??Number(siteSetting('default_category_id')))===c.id}>{c.name}</option>)}</Control></Control>)(adminField(Astro.locals,undefined,false,[]))}</div></section>
    <GameAssignmentSummary postId={post?.id}/>
-   <section class="panel editor-settings editor-metabox"><h2 class="admin-section-title">Etiketler</h2><div class="editor-metabox-body"><PostTagPicker client:load initialTags={postTags}/><Control tag="a" parentClass={"editor-metabox-body"} class="text-link" href="/admin/etiketler" target="_blank" rel="noopener">Etiketleri yönet</Control></div></section>
+   <section class="panel editor-settings editor-metabox"><h2 class="admin-section-title">Etiketler</h2><div class="editor-metabox-body"><PostTagPicker client:load initialTags={postTags}/>{!writer&&<Control tag="a" parentClass={"editor-metabox-body"} class="text-link" href="/admin/etiketler" target="_blank" rel="noopener">Etiketleri yönet</Control>}</div></section>
    <section class="panel editor-settings editor-metabox"><h2 class="admin-section-title">Yazar{true&&<Required/>}</h2><div class="editor-metabox-body">{((__field6)=><Control field={__field6} tag="label"><span class="sr-only">Yazar</span><Control field={__field6} tag="select" management name="author_id" required>{authors.map(a=><option value={a.id} selected={post?.author_id===a.id}>{a.display_name}</option>)}</Control></Control>)(adminField(Astro.locals,undefined,false,[]))}</div></section>
-   {post?.status==='published'&&<section class="panel editor-settings editor-metabox"><h2 class="admin-section-title">Arama performansı</h2><div class="editor-metabox-body"><Opportunities client:visible csrf={csrf} postId={post.id}/></div></section>}
+   {post?.status==='published'&&principalRole(Astro.locals.admin)==='admin'&&<section class="panel editor-settings editor-metabox"><h2 class="admin-section-title">Arama performansı</h2><div class="editor-metabox-body"><Opportunities client:visible csrf={csrf} postId={post.id}/></div></section>}
   </aside>
  </form>
  {post&&<form id="archive-post-form" action="/api/manage" method="post" hidden><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="id" value={post.id}/><input type="hidden" name="version" value={post.version}/><Control tag="input" management type="hidden" name="action" value={post.status==='archived'?'restore-post':'archive-post'}/></form>}
  {post&&<form id="delete-post-form" action="/api/manage" method="post" data-confirm-resource={post.title} hidden><Control tag="input" management type="hidden" name="csrf" value={csrf}/><Control tag="input" management type="hidden" name="id" value={post.id}/><input type="hidden" name="version" value={post.version}/><Control tag="input" management type="hidden" name="action" value="delete-post"/></form>}
- {post&&<ContentHistory kind="post" id={post.id} version={post.version} csrf={csrf}/>}
+ {post&&!writer&&<ContentHistory kind="post" id={post.id} version={post.version} csrf={csrf}/>}
  <MediaPicker csrf={csrf}/>
  <script>
  import {initPostEditor} from '../../../lib/post-editor';

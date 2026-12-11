@@ -1,0 +1,19 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import Control from '../../components/controls/Control.astro';
+import {all} from '../../lib/db.mjs';
+import {isWriter} from '../../lib/roles.mjs';
+import {adminPage} from '../../lib/admin-pagination.mjs';
+import AdminPagination from '../../components/AdminPagination.astro';
+import {one} from '../../lib/db.mjs';
+const principal=Astro.locals.admin;
+if(!isWriter(principal))return Astro.redirect('/admin/haberler',303);
+const total=one<{n:number}>('SELECT COUNT(*) n FROM posts WHERE author_id=?',principal.member_id).n;
+const page=adminPage(Astro.url.searchParams.get('sayfa'),total,30);
+const posts=all<{id:number;title:string;status:string;slug:string;submitted_at:number}>(`SELECT p.id,p.title,p.status,p.slug,r.submitted_at FROM posts p LEFT JOIN post_review_requests r ON r.post_id=p.id WHERE p.author_id=? ORDER BY p.updated_at DESC,p.id DESC LIMIT 30 OFFSET ?`,principal.member_id,(page-1)*30);
+---
+<Admin title="Yazılarım" active="posts">
+ <div class="page-heading"><div><h1>Yazılarım</h1><p class="muted">Kendi taslaklarını hazırla ve editör incelemesine gönder. Yayınlanan yazıları editörler düzenler.</p></div><Control tag="a" class="button primary" href="/admin/duzenle/yeni">Yeni haber</Control></div>
+ <section class="panel"><div class="table-scroll"><table class="admin-table"><thead><tr><th>Başlık</th><th>Durum</th><th>İşlem</th></tr></thead><tbody>{posts.map(post=><tr><td>{post.title}</td><td>{post.status==='draft'?(post.submitted_at?'İnceleme bekliyor':'Taslak'):post.status==='published'?'Yayında':'Arşiv'}</td><td>{post.status==='draft'?<a class="text-link" href={'/admin/duzenle/'+post.id}>Düzenle</a>:post.status==='published'?<a class="text-link" href={'/'+post.slug}>Görüntüle</a>:null}</td></tr>)}</tbody></table></div>{!posts.length&&<p class="p-5 muted">Henüz yazın bulunmuyor.</p>}</section>
+ <AdminPagination page={page} total={total} limit={30} hrefForPage={p=>'/admin/yazilarim?sayfa='+p}/>
+</Admin>

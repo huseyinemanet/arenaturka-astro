@@ -16,7 +16,9 @@ run("UPDATE members SET role='admin' WHERE id=?",first);
 run('INSERT INTO google_accounts VALUES(?,?,?)','original-sub',first,100);
 run('INSERT INTO member_sessions VALUES(?,?,?,?)','session-token',first,'csrf',999999);
 test('Updates only member fields; keeps role, registration and linked sessions for unchanged email',()=>{
- assert.equal(updateMember({...input,role:'member',registered_at:999}).saved,true);
+ assert.equal(updateMember({...input,role:'member',registered_at:999}).status,403);
+ assert.equal(one('SELECT display_name FROM members WHERE id=?',first).display_name,'Edit Player');
+ assert.equal(updateMember({...input,registered_at:999}).saved,true);
  const m=one('SELECT * FROM members WHERE id=?',first);assert.equal(m.display_name,'Changed Name');assert.equal(m.role,'admin');assert.equal(m.registered_at,100);assert.equal(one('SELECT COUNT(*) n FROM member_sessions WHERE member_id=?',first).n,1);
 });
 test('Rejects duplicate identity, missing members and invalid groups without changing existing row',()=>{

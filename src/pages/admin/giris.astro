@@ -1,14 +1,15 @@
 ---
 
 
+import {isStaff} from '../../lib/roles.mjs';
 import FieldCaption from "../../components/controls/FieldCaption.astro";
 import {adminField} from "../../lib/admin-fields";
 import Control from "../../components/controls/Control.astro";
 import AdminAlert from "../../components/AdminAlert";
 import Management from '../../layouts/Management.astro';
 import Icon from '../../components/Icon.astro';
-if(Astro.locals.admin)return Astro.redirect('/admin');
-if(Astro.locals.member?.role==='admin')return Astro.redirect('/admin/dogrula',303);
+if(Astro.locals.admin&&!Astro.url.searchParams.has('yenile'))return Astro.redirect('/admin');
+if(isStaff(Astro.locals.member?.role))return Astro.redirect('/admin/dogrula'+(Astro.url.searchParams.has('yenile')?'?yenile=1':''),303);
 const error=Astro.url.searchParams.has('hata');
 ---
 <Management title="Yönetici girişi">

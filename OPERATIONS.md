@@ -188,3 +188,24 @@ See docs/DRIVE_BACKUPS.md. Host backup/verification and hourly notification serv
 Host CPU history: `deploy/astro-status.py` samples `/proc/stat` every minute and keeps 24 hours of one-minute averages in `data/.cpu-history.json` (root-only, never committed). The timer runs the installed copy `/usr/local/sbin/arenaturka-astro-status`, which `release.py` does not update; after a release that changes `deploy/astro-status.py`, copy it from the clean production checkout (`install -m 700`) and run `systemctl start arenaturka-astro-status.service`. CPU is informational on /admin/teknik and does not change overall health.
 
 The runtime stage upgrades libpam, libzstd1, zlib1g, glibc (libc6/libc-bin) and util-linux packages with apt (official Node base, unchanged FROM) because the base had not yet rebuilt with those Debian security fixes and the OS scan gate blocks fixable high issues. Remove packages from that RUN line once the pinned base already carries them.
+
+## Member roles
+
+Members retain their existing accounts. `member`, `writer`, `editor`, and `admin`
+are the only assignable roles; groups/ranks grant no access. Existing member and
+legacy administrators retain access. Writers can edit only their own drafts and
+submit them for review; editors manage content, media and comments, but cannot
+manage members, privileges, technical settings or integrations. Unknown staff
+routes/actions default to denied. Every queued mutation rechecks the original
+session, elevation and role. Draft previews also enforce writer ownership.
+
+Roles are edited under Üyeler → Düzenle → Hesap ve giriş bilgileri. A role change
+requires verification within ten minutes, captured identity version and CSRF.
+The existing identity audit records actor/time/changed field names. Role changes
+invalidate elevated access immediately; normal member sessions remain intact.
+Migration 0028 preserves existing roles and adds last-active-admin update/delete
+triggers plus draft review requests. Editing a draft clears its review request
+unless the writer resubmits it. No new role can publish without editor/admin
+permission. The release gate `member-role-boundaries` exercises real HTTP against
+synthetic isolated data and verifies both existing admin login paths. Image
+rollback retains roles/review data; the previous image only admits administrators.

@@ -1,3 +1,4 @@
+import {isWriter,writerPostAllowed} from '../roles.mjs';
 import {publicationError} from '../partnerships.mjs';
 import {validateAlbumContent} from '../albums.mjs';
 import {writeDatabase} from '../db-write.mjs';
@@ -12,7 +13,7 @@ import {slugOwner,savePostWithHistory} from '../post-slugs.mjs';
 import {cleanHtml,plain,searchable,slugify} from '../core.mjs';
 import {contentText} from '../content-html.mjs';
 import {decodeHTML} from 'entities';
-import {writingText} from '../writing-style.mjs';
+import {writingText,writingMarkup} from '../writing-style.mjs';
 import type {PostRow} from '../db-types';
 import {newsroomDraftGuard,bindNewsroomDraft} from '../newsroom-drafts.mjs';
 import type {ManagementActionInput} from './types';
@@ -24,6 +25,7 @@ type SaveResult = {id?:number; version?:number; error?:string; status?:number; c
 // newsroom binding adds draft-only and event-key checks inside the same write.
 export async function savePost(form:FormData,{now,admin}:Pick<ManagementActionInput,'now'|'admin'>,{restoring=false,newsroom}:SaveOptions={}):Promise<SaveResult>{
  const id=Number(form.get('id'))||0,existing=id?one('SELECT * FROM posts WHERE id=?',id):null;
+ if(isWriter(admin)&&id&&!writerPostAllowed(admin,existing))return {error:'Yalnızca kendi taslaklarını düzenleyebilirsin.',status:403};
  if(id&&!existing)return {error:'Haber bulunamadı',status:404};
  const gameSelection=!restoring&&form.has('post_game_id')?{
   id:Number(form.get('post_game_id')),version:newsroom?1:Number(form.get('game_control_version')),
@@ -32,8 +34,9 @@ export async function savePost(form:FormData,{now,admin}:Pick<ManagementActionIn
   !Number.isSafeInteger(gameSelection.version)||gameSelection.version<1))return {error:'Oyun seçimi geçersiz.',status:400};
  const tagSelection=form.get('tag_picker')==='1'?parseTagSelection(form):form.has('tags')?parsePostTags(form.get('tags')):null;
  if(tagSelection?.error)return {error:tagSelection.error,status:tagSelection.status};
- const title=restoring?String(form.get('title')||''):String(form.get('title')||'').trim().slice(0,300),content=restoring?String(form.get('content')||''):cleanHtml(String(form.get('content')||''));
+ const title=restoring?String(form.get('title')||''):writingText(String(form.get('title')||'').trim().slice(0,300)),content=restoring?String(form.get('content')||''):writingMarkup(cleanHtml(String(form.get('content')||'')));
  const category=Number(form.get('category_id')),author=Number(form.get('author_id')),status=String(form.get('status'));
+ if(isWriter(admin)&&(status!=='draft'||author!==admin.member_id))return {error:'Yalnızca kendi adına taslak kaydedebilirsin.',status:403};
  if(!title||!plain(content)||!one('SELECT id FROM categories WHERE id=?',category)||!one('SELECT id FROM members WHERE id=?',author)||!['draft','published'].includes(status))return {error:'Başlık, içerik, kategori ve yazar geçerli olmalı',status:400};
  let slug=restoring?String(form.get('slug')||''):slugify(String(form.get('slug')||title));
  if(one('SELECT id FROM pages WHERE slug=?',slug)||one('SELECT page_id FROM page_slug_history WHERE slug=?',slug)||RESERVED_SLUGS.has(slug))return {error:'Bu adres bir site sayfası için ayrılmış. Farklı bir kalıcı bağlantı seçin.',status:409};
@@ -43,10 +46,11 @@ export async function savePost(form:FormData,{now,admin}:Pick<ManagementActionIn
  if(rawCover&&!validCover(rawCover))return {error:'Geçerli bir medya veya Cloudinary bağlantısı girin',status:400};
  const cover=rawCover||null;
  const submittedExcerpt=String(form.get('excerpt')??'');
- const excerpt=restoring?submittedExcerpt:(submittedExcerpt.trim()||contentText(content).slice(0,230)).slice(0,500);
+ const excerpt=restoring?submittedExcerpt:writingText((submittedExcerpt.trim()||contentText(content).slice(0,230)).slice(0,500));
  const search=searchable(title+' '+plain(content));
  let target=id;
  return retryDatabaseWrite(()=>withContentWrite('post',id,form.get('version'),admin?.username,newsroom?'newsroom-draft':restoring?'restore':'save',()=>{
+  if(isWriter(admin)&&id&&!writerPostAllowed(admin,one('SELECT author_id,status FROM posts WHERE id=?',id)))return {error:'Bu taslak artık düzenlenemez.',status:403};
   const draftError=newsroom&&newsroomDraftGuard(id,newsroom);if(draftError)return draftError;
   if(one('SELECT id FROM pages WHERE slug=?',slug)||one('SELECT page_id FROM page_slug_history WHERE slug=?',slug))return {error:'Bu adres başka bir sayfaya ait.',status:409};
   if(!one('SELECT id FROM categories WHERE id=?',category)||!one('SELECT id FROM members WHERE id=?',author))return {error:'Yazar veya kategori artık mevcut değil.',status:409};
@@ -64,6 +68,7 @@ export async function savePost(form:FormData,{now,admin}:Pick<ManagementActionIn
   if(tagSelection)replacePostTags(target,tagSelection.tags);
   if(gameSelection)editAssignment(db,{postId:target,contentVersion:contentVersion('post',target),
    controlVersion:newsroom?Number(one('SELECT control_version FROM game_match_state WHERE post_id=?',target)?.control_version||1):gameSelection.version,mode:gameSelection.id?'manual':'auto',gameId:gameSelection.id});
+  if(isWriter(admin)&&form.get('submit_review')==='yes')run('INSERT INTO post_review_requests(post_id,member_id,submitted_at) VALUES(?,?,?) ON CONFLICT(post_id) DO UPDATE SET member_id=excluded.member_id,submitted_at=excluded.submitted_at',target,admin.member_id,now);
   if(newsroom)bindNewsroomDraft(target,newsroom,now);
   },now,{transaction:false});
   return saved?{id:target}:{error:'Bu kalıcı bağlantı başka bir habere ait',status:409};

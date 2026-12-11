@@ -1,3 +1,4 @@
+import {isStaff} from './roles.mjs';
 import {identityActor,clearIdentityActor} from './member-identity.mjs';
 import {OAuth2Client} from 'google-auth-library';
 import {createHash} from 'node:crypto';
@@ -87,13 +88,13 @@ export function readMemberSession(raw,now=Math.floor(Date.now()/1000),{upgrade=t
  * @returns {import('./session-types').MemberAdminSession | null}
  */
 export function memberAdminSession(member,now=Math.floor(Date.now()/1000)){
- if(member?.role!=='admin'||member.source_active!==1||!one(`SELECT 1 FROM admin_elevations e JOIN member_sessions s ON s.token_hash=e.session_hash JOIN members m ON m.id=s.member_id JOIN member_identity_versions v ON v.member_id=m.id AND v.deleted=0 WHERE e.session_hash=? AND e.expires_at>? AND e.identity_version=v.version AND m.role='admin' AND m.source_active=1 AND (s.expires_at=0 OR s.expires_at>?)`,member.token_hash,now,now))return null;
- return {auth_kind:'member',member_id:member.member_id,username:member.login,token_hash:member.token_hash,csrf:member.csrf,expires_at:member.expires_at};
+ if(!isStaff(member?.role)||member.source_active!==1||!one(`SELECT 1 FROM admin_elevations e JOIN member_sessions s ON s.token_hash=e.session_hash JOIN members m ON m.id=s.member_id JOIN member_identity_versions v ON v.member_id=m.id AND v.deleted=0 WHERE e.session_hash=? AND e.expires_at>? AND e.identity_version=v.version AND m.role IN ('admin','editor','writer') AND m.source_active=1 AND (s.expires_at=0 OR s.expires_at>?)`,member.token_hash,now,now))return null;
+ return {auth_kind:'member',role:member.role,member_id:member.member_id,username:member.login,token_hash:member.token_hash,csrf:member.csrf,expires_at:member.expires_at};
 }
 
 export const ADMIN_ELEVATION_SECONDS=12*3600;
 export function grantAdminSession(sessionHash,now=Math.floor(Date.now()/1000),expectedVersion=null){
- const current=one(`SELECT v.version FROM member_sessions s JOIN members m ON m.id=s.member_id JOIN member_identity_versions v ON v.member_id=m.id AND v.deleted=0 WHERE s.token_hash=? AND m.role='admin' AND m.source_active=1 AND (s.expires_at=0 OR s.expires_at>?)`,sessionHash,now);
+ const current=one(`SELECT v.version FROM member_sessions s JOIN members m ON m.id=s.member_id JOIN member_identity_versions v ON v.member_id=m.id AND v.deleted=0 WHERE s.token_hash=? AND m.role IN ('admin','editor','writer') AND m.source_active=1 AND (s.expires_at=0 OR s.expires_at>?)`,sessionHash,now);
  if(!current||(expectedVersion!==null&&current.version!==expectedVersion))return false;
  run('INSERT INTO admin_elevations VALUES(?,?,?,?) ON CONFLICT(session_hash) DO UPDATE SET identity_version=excluded.identity_version,verified_at=excluded.verified_at,expires_at=excluded.expires_at',sessionHash,current.version,now,now+ADMIN_ELEVATION_SECONDS);return true;
 }

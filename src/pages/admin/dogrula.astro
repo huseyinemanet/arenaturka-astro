@@ -1,4 +1,5 @@
 ---
+import {isStaff} from '../../lib/roles.mjs';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import NativePage from '../../components/native/NativePage.astro';
 import AuthShell from '../../components/native/AuthShell.astro';
@@ -9,8 +10,8 @@ import {one} from '../../lib/db.mjs';
 import {googleConfigured} from '../../lib/member-auth.mjs';
 import {verifyAdminPassword} from '../../lib/admin-elevation.mjs';
 const member=Astro.locals.member;
-if(!member||member.role!=='admin')return Astro.redirect('/admin/giris',303);
-if(Astro.locals.admin)return Astro.redirect('/admin',303);
+if(!member||!isStaff(member.role))return Astro.redirect('/admin/giris?yenile=1',303);
+if(Astro.locals.admin&&!Astro.url.searchParams.has('yenile'))return Astro.redirect('/admin',303);
 let error=Astro.url.searchParams.has('hata')?'Google doğrulaması tamamlanamadı. Aynı yönetici hesabıyla yeniden dene.':'';
 if(Astro.request.method==='POST'){
  let form;try{form=await Astro.request.formData();}catch{Astro.response.status=400;error='Form okunamadı.';}

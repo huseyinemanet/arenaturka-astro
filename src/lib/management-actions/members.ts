@@ -1,3 +1,5 @@
+import {one} from '../db.mjs';
+import {roleVerification} from '../role-verification.mjs';
 import {writeDatabase} from '../db-write.mjs';
 import {retryDatabaseWrite} from '../database-admission.mjs';
 import {withMemberWrite,checkMemberVersion} from '../member-identity.mjs';
@@ -11,6 +13,9 @@ export async function membersAction({request,redirect,form,action,now,admin}:Man
  if(action==='update-member'){
   const conflict=checkMemberVersion(Number(form.get('id')),form.get('version'));
   if(conflict)return contentErrorResponse(conflict);
+  const roleChanged=()=>form.has('role')&&String(form.get('role'))!==one('SELECT role FROM members WHERE id=?',Number(form.get('id')))?.role;
+  const roleError=roleChanged()?roleVerification(admin):null;
+  if(roleError)return Response.json({...roleError,ok:false,message:roleError.error},{status:roleError.status});
   const file=form.get('avatar_file');
   // Only an uploaded, validated image can change this form's avatar assignment.
   form.delete('avatar_media_id');
@@ -19,7 +24,7 @@ export async function membersAction({request,redirect,form,action,now,admin}:Man
    if(stored.error)return new Response(stored.error,{status:stored.status});
    form.set('avatar_media_id',String(stored.id));
   }
-  const result=await retryDatabaseWrite(()=>updateMember(Object.fromEntries(form),{actor:'admin:'+admin.username}));
+  const result=await retryDatabaseWrite(()=>{const failure=roleChanged()?roleVerification(admin):null;return failure||updateMember(Object.fromEntries(form),{actor:'admin:'+admin.username,allowRoleChange:true});});
   if(result.error)return contentErrorResponse(result);
   let target:URL;try{target=new URL(String(form.get('return_to')||'/admin/uyeler'),request.url);}catch{target=new URL('/admin/uyeler',request.url);}
   const current=new URL(request.url);

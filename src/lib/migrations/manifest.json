@@ -162,6 +162,12 @@
       "name": "0027-iyzico-checkout.mjs",
       "checksum": "210499fcaea7f9750da2a26a05207184d1ecaf3b0b0efb24d3d0cefd58b83d55",
       "minimumReaderVersion": 25
+    },
+    {
+      "version": 28,
+      "name": "0028-member-roles.mjs",
+      "checksum": "3ad7f1c1e5d53d07c114fc57d3481bf656b378a4dbd86601f117859c68d41da8",
+      "minimumReaderVersion": 25
     }
   ]
 }

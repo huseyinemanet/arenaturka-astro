@@ -1,3 +1,4 @@
+import {isStaff} from './roles.mjs';
 import {one,db} from './db.mjs';
 import {safeEqual} from './core.mjs';
 import {writeDatabase} from './db-write.mjs';
@@ -8,7 +9,7 @@ import {databaseFailure,retryDatabaseWrite} from './database-admission.mjs';
 
 export async function verifyAdminPassword(context,form){
  const {request,url,locals}=context,member=locals.member;
- if(request.headers.get('origin')!==url.origin||!member||member.role!=='admin'||!safeEqual(String(form.get('csrf')||''),member.csrf))return {status:403,error:'Oturum doğrulanamadı.'};
+ if(request.headers.get('origin')!==url.origin||!member||!isStaff(member.role)||!safeEqual(String(form.get('csrf')||''),member.csrf))return {status:403,error:'Oturum doğrulanamadı.'};
  const options={signal:request.signal,deadline:Date.now()+3000};
  try{
   if(!await writeDatabase(()=>limitMemberAuth('admin-confirm:'+member.member_id,8),options))return {status:429,error:'Çok fazla deneme. 15 dakika sonra tekrar dene.'};

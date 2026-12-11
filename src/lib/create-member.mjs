@@ -1,3 +1,4 @@
+import {roles} from './roles.mjs';
 import {withMemberWrite,identityActor,clearIdentityActor} from './member-identity.mjs';
 import './member-credentials.mjs';
 import {db,one,run} from './db.mjs';
@@ -19,10 +20,10 @@ export function createMember(input,now=Math.floor(Date.now()/1000),actor='system
  }catch(error){db.exec('ROLLBACK');throw error;}
 }
 
-export function updateMember(input,{actor='system'}={}){
- return withMemberWrite(Number(input.id),input.version,actor,'admin-update',()=>updateMemberFields(input));
+export function updateMember(input,{actor='system',allowRoleChange=false}={}){
+ return withMemberWrite(Number(input.id),input.version,actor,'admin-update',()=>updateMemberFields(input,allowRoleChange));
 }
-function updateMemberFields(input){
+function updateMemberFields(input,allowRoleChange){
  const id=Number(input.id),login=String(input.login||'').trim(),displayName=String(input.display_name||'').trim(),email=String(input.email||'').trim().toLowerCase(),groupId=Number(input.group_id||0);
  if(!Number.isSafeInteger(id)||id<1)return {error:'Geçerli bir üye seçin.',status:400};
  if(!displayName||displayName.length>60||/[\u0000-\u001f\u007f]/.test(displayName))return {error:'Görünen ad 1–60 karakter olmalı.',status:400};
@@ -32,6 +33,13 @@ function updateMemberFields(input){
   const fail=(error,status)=>({error,status});
   const existing=one('SELECT * FROM members WHERE id=?',id);
   if(!existing)return fail('Üye bulunamadı.',404);
+  const role=input.role===undefined?existing.role:String(input.role);
+  if(role!==existing.role){
+   if(!allowRoleChange)return fail('Yetki değiştirme izni gerekiyor.',403);
+   if(!Object.hasOwn(roles,role))return fail('Geçerli bir yetki seç.',400);
+   if(existing.source_active!==1)return fail('Kapalı hesaba yetki verilemez.',409);
+   if(existing.role==='admin'&&one("SELECT COUNT(*) n FROM members WHERE role='admin' AND source_active=1").n<=1)return fail('Son aktif yöneticinin yetkisi kaldırılamaz.',409);
+  }
   // Preserve unchanged legacy handles while validating newly entered handles.
   if(login!==existing.login&&!/^[a-zA-Z0-9][a-zA-Z0-9._-]{2,39}$/.test(login))return fail('Kullanıcı adı 3–40 karakter olmalı; harf, rakam, nokta, tire veya alt çizgi kullanın.',400);
   if(one('SELECT id FROM members WHERE lower(login)=lower(?) AND id!=?',login,id)||(login!==existing.login&&one('SELECT member_id FROM member_login_history WHERE login=? COLLATE NOCASE',login)))return fail('Bu kullanıcı adı zaten kullanılıyor.',409);
@@ -45,7 +53,7 @@ function updateMemberFields(input){
   const loginChanged=login!==existing.login;
   const emailChanged=email!==String(existing.email||'').trim().toLowerCase();
   if(loginChanged)run('INSERT OR IGNORE INTO member_login_history(login,member_id) VALUES(?,?)',existing.login,id);
-  run('UPDATE members SET login=?,display_name=?,email=?,assigned_group_id=? WHERE id=?',login,displayName,email,groupId||null,id);
+  run('UPDATE members SET login=?,display_name=?,email=?,assigned_group_id=?,role=? WHERE id=?',login,displayName,email,groupId||null,role,id);
   if(emailChanged||loginChanged){
    run('DELETE FROM member_auth_tokens WHERE member_id=? OR email=? OR email=?',id,String(existing.email||'').trim().toLowerCase(),email);
    run('DELETE FROM member_account_actions WHERE member_id=?',id);

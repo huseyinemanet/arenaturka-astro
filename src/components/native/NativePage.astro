@@ -1,5 +1,6 @@
 ---
 
+import {isWriter} from '../../lib/roles.mjs';
 import {preloadMediaMetadata} from '../../lib/media-lookup.mjs';
 import {renderArticleTables} from '../../lib/article-tables';
 import ArticleTags from "../ArticleTags";
@@ -29,12 +30,12 @@ const navigation=page==='detail'?articleNavigation(options.post.category):undefi
 if(navigation)Astro.locals.articleNavigation=navigation;
 const breadcrumbs=navigation&&options.post?articleBreadcrumbs(Astro.url.pathname,options.post.title,navigation):[];
 const chrome=loadChrome(Astro.url?.pathname,options.post?.category||(/^\/kategori\//.test(Astro.url?.pathname||'')?categoryNameForPath(Astro.url.pathname):''),navigation),featured=options.featured||[];
-const inlineEdit=page==='detail'&&!management&&!!Astro.locals.admin&&!!options.post?.id&&!Astro.url.searchParams.has('preview');
+const inlineEdit=page==='detail'&&!management&&!!Astro.locals.admin&&!isWriter(Astro.locals.admin)&&!!options.post?.id&&!Astro.url.searchParams.has('preview');
 // The discovery sidebar replaces both legacy blocks. Keep fallback layouts intact.
 const games=page==='home'&&!options.sidebar?nativeGames():[],cheats=page==='home'&&!options.sidebar?nativeCheats():[];
 const visiblePosts=[...posts,...featured,...cheats,options.post,options.next,...(options.related||[]),...(options.talking||[]),...(options.sidebar?.related||[]),...(options.sidebar?.latest||[])];
 preloadMediaMetadata(visiblePosts.flatMap(post=>post?.cover?[post.cover]:[]));
-const values={...chrome.values,...(page==='detail'?postValues(options.post):{}),list_title:options.title||'Son Haberler',...(page==='detail'&&Astro.locals.admin&&!management?{edit_href:'/admin/duzenle/'+options.post.id}:{}),modified_iso:options.post?.updated_at>options.post?.created_at?new Date(options.post.updated_at*1000).toISOString():''};
+const values={...chrome.values,...(page==='detail'?postValues(options.post):{}),list_title:options.title||'Son Haberler',...(page==='detail'&&Astro.locals.admin&&!isWriter(Astro.locals.admin)&&!management?{edit_href:'/admin/duzenle/'+options.post.id}:{}),modified_iso:options.post?.updated_at>options.post?.created_at?new Date(options.post.updated_at*1000).toISOString():''};
 
 const tags=page==='detail'?all<TagRow>('SELECT t.* FROM tags t JOIN post_tags pt ON pt.tag_id=t.id WHERE pt.post_id=? ORDER BY t.normalized',options.post.id):[];
 const sponsor=page==='detail'?sponsorForPost(options.post.id):null;

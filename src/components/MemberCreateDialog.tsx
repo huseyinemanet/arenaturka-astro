@@ -1,3 +1,4 @@
+import {roles} from '../lib/roles.mjs';
 import {readAdminResult,navigateAdminResult,adminFailure} from '../lib/admin-actions';
 import {notifyAdmin} from '../lib/admin-toast';
 import {useEffect,useRef,useState} from 'react';
@@ -86,13 +87,14 @@ export default function MemberCreateDialog({csrf,groups,members,initialMember,re
        <AccordionItem value="group" data-member-section="group"><AccordionTrigger><span>Üye grubu{' '}<span className="ml-2 font-normal text-muted-foreground">{member.group_name||'Otomatik rütbe'}</span></span></AccordionTrigger><AccordionContent>{groupField}</AccordionContent></AccordionItem>
        <AccordionItem value="account"><AccordionTrigger>Hesap ve giriş bilgileri</AccordionTrigger><AccordionContent>
         <dl className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm [&_dd]:m-0 [&_dd]:break-words [&_dd]:text-right [&_dt]:text-muted-foreground">
-         <dt>Yetki</dt><dd>{member.role==='admin'?'Yönetici':'Üye'}</dd>
+         <dt><Label htmlFor="member-role">Yetki</Label></dt><dd><NativeSelect id="member-role" name="role" defaultValue={member.role}>{Object.entries(roles).map(([value,label])=><NativeSelectOption key={value} value={value}>{label}</NativeSelectOption>)}</NativeSelect></dd>
          <dt>Kayıt tarihi</dt><dd>{new Intl.DateTimeFormat('tr-TR',{dateStyle:'medium',timeZone:'Europe/Istanbul'}).format(new Date(member.registered_at*1000))}</dd>
          <dt>Google hesabı</dt><dd>{member.google_linked?'Bağlı':'Bağlı değil'}</dd>
          <dt>E-posta / parola</dt><dd>{member.password_enabled?'Doğrulanmış':'Kurulmamış'}</dd>
          <dt>Aktif oturum</dt><dd>{member.active_sessions}</dd>
          <dt>Bekleyen hesap işlemi</dt><dd>{member.pending_actions?'Var':'Yok'}</dd>
         </dl>
+        <p className="text-sm text-muted-foreground">Yetki değişikliği için son 10 dakika içinde doğrulama gerekir. <a className="underline" href="/admin/dogrula?yenile=1" target="_blank" rel="noopener">Yeni sekmede doğrula</a>. Grup ve rütbe yönetim yetkisi vermez.</p>
         <p className="text-sm"><a href={'/admin/uye-kimligi/'+member.id} target="_blank" rel="noopener" className="underline">Kimlik değişiklik kaydını aç</a></p>
         <p className="text-sm text-muted-foreground">Parola ve bağlı hesap işlemleri üyenin Hesabım ekranından yönetilir.</p>
        </AccordionContent></AccordionItem>

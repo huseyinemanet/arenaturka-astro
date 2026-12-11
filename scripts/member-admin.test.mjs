@@ -16,6 +16,7 @@ test('Admin elevation expires at 12 hours without expiring membership, never sli
  assert.equal(memberAdminSession(member,43300),null);
  assert(readMemberSession(raw,100+8*86400));
  assert.equal(one('SELECT expires_at FROM admin_elevations').expires_at,43300);
+ run("INSERT INTO members(id,login,display_name,email,registered_at,role,source_active) VALUES(99,'Backup','Backup','backup@example.test',1,'admin',1)");
  run("UPDATE members SET role='member' WHERE id=1");assert.equal(memberAdminSession(member,101),null);
  run("UPDATE members SET role='admin' WHERE id=1");assert.equal(memberAdminSession(readMemberSession(raw),101),null);
  assert.equal(grantAdminSession(digest(raw),101,member.identity_version),false);
