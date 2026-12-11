@@ -64,9 +64,5 @@
 .sidebar-topic-arrow{flex:none;display:inline-flex;color:var(--primary,#c73c00);transition:transform 160ms}
 .sidebar-topic:hover .sidebar-topic-arrow{transform:translateX(2px)}
 
-@media(min-width:810px){
- .arena-single-page>.at-f7U5c{overflow:clip}
- .arena-single-page .at-197ymwq:has(>.at-htyw>.article-context-sidebar){overflow:visible}
- .arena-single-page .at-htyw:has(>.article-context-sidebar){align-self:stretch;height:auto;position:relative;top:auto;overflow:visible}
- .article-context-sidebar{position:sticky;top:20px;max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
-}
+/* Article sidebar follows the document instead of sticking to the viewport. */
+.arena-single-page .at-htyw:has(>.article-context-sidebar){position:relative;top:auto}

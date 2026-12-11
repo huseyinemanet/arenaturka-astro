@@ -16,11 +16,10 @@ retain their existing click-to-load behavior.
 
 Liked hearts use red within the existing share button. Article tables use
 proportional numerals. Body figure images have a 6px radius, no pointer events,
-selection or WebKit dragging. On desktop the context sidebar is sticky with a
-viewport-bounded scroll area; the outer layout uses overflow:clip so it does not
-create an intervening scroll container. Mobile keeps normal document flow.
+selection or WebKit dragging. The context sidebar stays in normal document flow on desktop and mobile,
+without a separate scrolling area or sticky positioning.
 
 Verification: isolated cover extraction/sanitization and member-list tests;
 post-likes HTTP gate checks account authentication and private published-only
-listing. Browser checks cover activation, red heart, sticky position after page
+listing. Browser checks cover activation, red heart, sidebar document flow after page
 scroll and account pagination. No migration or private configuration change.
