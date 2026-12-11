@@ -33,6 +33,18 @@ test('Share controls render original Nucleo icons, names, focus tooltips and saf
   const icons=findAll(n=>n.name==='svg'&&!!n.attribs['data-nucleo'],doc.children);
   assert.deepEqual(icons.map(n=>n.attribs['data-nucleo']),['twitter','facebook','whatsapp','telegram','mail']);
   assert.equal(findAll(n=>n.attribs?.class==='article-share-tooltip',doc.children).length,5);
-  assert.doesNotMatch(html,/<script\b|<iframe\b|<astro-island\b/);
+  assert.doesNotMatch(html,/<iframe\b|<astro-island\b/);
+  const scripts=findAll(n=>n.name==='script',doc.children);assert.equal(scripts.length,1);assert.match(scripts[0].attribs.src,/\/src\/components\/native\/ArticleShare\.astro\?astro&type=script/);
+ }finally{await renderer.close();}
+});
+
+
+test('Like uses shared outline control immediately before Edit with a private client state placeholder',async()=>{
+ const renderer=await astroRenderer();try{
+  const html=await renderer.render('src/components/native/ArticleShare.astro',{title:'Haber',url:'https://arenaturka.com/haber',postId:42,editHref:'/admin/duzenle/42'});
+  const doc=parseDocument(html),buttons=findAll(n=>n.name==='button',doc.children);assert.equal(buttons.length,1);
+  const button=buttons[0];assert.equal(button.attribs['data-slot'],'button');assert.equal(button.attribs['data-variant'],'outline');assert.equal(button.attribs['aria-pressed'],'false');assert.equal(button.attribs.disabled,'');
+  assert.match(html,/data-nucleo="heart"/);assert(html.indexOf('data-post-like="42"')<html.indexOf('article-share-edit-item'));
+  assert(!html.includes('csrf'));assert(!html.includes('arena_member'));
  }finally{await renderer.close();}
 });

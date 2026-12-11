@@ -1,3 +1,4 @@
+import {mergeGuestLikes} from './post-likes.mjs';
 import {isStaff} from './roles.mjs';
 import {identityActor,clearIdentityActor} from './member-identity.mjs';
 import {OAuth2Client} from 'google-auth-library';
@@ -69,7 +70,8 @@ export function memberForGoogle(payload,now=Math.floor(Date.now()/1000)){
   run('INSERT INTO google_accounts VALUES(?,?,?)',payload.sub,member.id,now);clearIdentityActor();db.exec('COMMIT');return member;
  }catch(error){db.exec('ROLLBACK');throw error;}
 }
-export function createMemberSession(memberId,now=Math.floor(Date.now()/1000),{adminVerified=false}={}){
+export function createMemberSession(memberId,now=Math.floor(Date.now()/1000),{adminVerified=false,visitorHash=null}={}){
+ mergeGuestLikes(visitorHash,memberId,now);
  const raw=token();run('DELETE FROM member_sessions WHERE expires_at<>0 AND expires_at<=?',now);
  run('INSERT INTO member_sessions VALUES(?,?,?,?)',digest(raw),memberId,token(),0);if(adminVerified)grantAdminSession(digest(raw),now);return raw;
 }

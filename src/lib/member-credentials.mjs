@@ -1,3 +1,4 @@
+import {likeVisitorHash,LIKE_COOKIE} from './post-likes.mjs';
 import {databaseFailure,retryDatabaseWrite} from './database-admission.mjs';
 import {writeDatabase} from './db-write.mjs';
 import {runPassword,passwordFailure,checkPasswordRequest} from './password-pool.mjs';
@@ -89,8 +90,8 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
    identityActor('registration','google-register');
    const result=run("INSERT INTO members(login,display_name,email,registered_at,role,source_active) VALUES(?,?,?,?,'member',1)",login,name,pending.email,now),id=Number(result.lastInsertRowid);
    run('INSERT INTO google_accounts VALUES(?,?,?)',pending.subject,id,now);run("INSERT INTO member_terms VALUES(?,?,'google')",id,now);
-   run('DELETE FROM member_google_pending WHERE token_hash=?',pending.token_hash);clearIdentityActor();const session=createMemberSession(id);db.exec('COMMIT');
-   cookies.delete('arena_google_signup',{path:'/'});cookies.set('arena_member',session,memberCookieOptions);
+   run('DELETE FROM member_google_pending WHERE token_hash=?',pending.token_hash);clearIdentityActor();const session=createMemberSession(id,undefined,{visitorHash:likeVisitorHash(cookies)});db.exec('COMMIT');
+   cookies.delete('arena_google_signup',{path:'/'});cookies.delete(LIKE_COOKIE,{path:'/'});cookies.set('arena_member',session,memberCookieOptions);
    return {status:303,to:pending.return_to};
   }catch(error){db.exec('ROLLBACK');throw error;}
   },passwordOptions);
@@ -109,10 +110,10 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
    checkPasswordRequest(request.signal,passwordOptions.deadline);
    const current=one('SELECT m.id FROM members m JOIN member_credentials c ON c.member_id=m.id WHERE m.id=? AND m.source_active=1 AND lower(m.email)=? AND c.verified_email=? AND c.password_hash=?',member.id,email,email,member.password_hash);
    if(!current){db.exec('ROLLBACK');return {status:401,error:'E-posta veya parola hatalı. Yeniden giriş yapmayı dene.'};}
-   raw=createMemberSession(member.id,undefined,{adminVerified:true});db.exec('COMMIT');
+   raw=createMemberSession(member.id,undefined,{adminVerified:true,visitorHash:likeVisitorHash(cookies)});db.exec('COMMIT');
   }catch(error){db.exec('ROLLBACK');throw error;}
   },passwordOptions);if(result)return result;
-  cookies.set('arena_member',raw,memberCookieOptions);
+  cookies.delete(LIKE_COOKIE,{path:'/'});cookies.set('arena_member',raw,memberCookieOptions);
   cookies.delete('arena_google_signup',{path:'/'});
   return {status:303,to:safeReturn(form.get('sonraki')||'/')};
  }

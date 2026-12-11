@@ -1,3 +1,4 @@
+import {likeVisitorHash,LIKE_COOKIE} from '../../../lib/post-likes.mjs';
 import {databaseFailure,retryDatabaseWrite} from '../../../lib/database-admission.mjs';
 import {one} from '../../../lib/db.mjs';
 import {digest} from '../../../lib/core.mjs';
@@ -29,7 +30,8 @@ export const GET=async({url,cookies,redirect,request})=>{
    if(signup){cookies.set('arena_google_signup',signup,{...cookieOptions,maxAge:600});return redirect('/kayit?google=1',303);}
    return redirect('/giris?hata=uye&sonraki='+encodeURIComponent(String(state.return_to)),303);
   }
-  cookies.set('arena_member',await writeDatabase(()=>createMemberSession(member.id,undefined,{adminVerified:true}),{signal:request.signal}),memberCookieOptions);
+  cookies.set('arena_member',await writeDatabase(()=>createMemberSession(member.id,undefined,{adminVerified:true,visitorHash:likeVisitorHash(cookies)}),{signal:request.signal}),memberCookieOptions);
+  cookies.delete(LIKE_COOKIE,{path:'/'});
   cookies.delete('arena_google_signup',{path:'/'});
   return redirect(state.return_to,303);
  }catch(error){if(databaseFailure(error))throw error;return fail('dogrulama');}

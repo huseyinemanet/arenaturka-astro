@@ -63,7 +63,7 @@ test('Deleting a destination after preview never resurrects it during import',as
 });
 test('The additive transfer schema remains readable by the previous migration reader',async()=>{
  const {copyFileSync}=await import('node:fs'),{verifyMigrations}=await import('../src/lib/schema-migrations.mjs');
- const previous=join(dir,'reader-v25');mkdirSync(previous);const source=join(process.cwd(),'src/lib/migrations'),manifest=JSON.parse(readFileSync(join(source,'manifest.json'),'utf8'));manifest.migrations=manifest.migrations.slice(0,25);for(const entry of manifest.migrations)copyFileSync(join(source,entry.name),join(previous,entry.name));writeFileSync(join(previous,'manifest.json'),JSON.stringify(manifest));const result=verifyMigrations(db,{directory:previous});assert.equal(result.readerVersion,25);assert.equal(result.version,28);
+ const previous=join(dir,'reader-v25');mkdirSync(previous);const source=join(process.cwd(),'src/lib/migrations'),manifest=JSON.parse(readFileSync(join(source,'manifest.json'),'utf8'));manifest.migrations=manifest.migrations.slice(0,25);for(const entry of manifest.migrations)copyFileSync(join(source,entry.name),join(previous,entry.name));writeFileSync(join(previous,'manifest.json'),JSON.stringify(manifest));const result=verifyMigrations(db,{directory:previous});assert.equal(result.readerVersion,25);assert.equal(result.version,29);
 });
 test('Existing legacy tags are preserved and streamed downloads enforce authorization and byte ranges',async()=>{
  run("INSERT INTO tags(name,normalized,letter,source_usage_count,created_at) VALUES('#Legacy,','legacy-tag','l',0,1)");

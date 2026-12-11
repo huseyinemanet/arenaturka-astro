@@ -168,6 +168,12 @@
       "name": "0028-member-roles.mjs",
       "checksum": "3ad7f1c1e5d53d07c114fc57d3481bf656b378a4dbd86601f117859c68d41da8",
       "minimumReaderVersion": 25
+    },
+    {
+      "version": 29,
+      "name": "0029-post-likes.mjs",
+      "checksum": "58146585e2ea016bbd39beaab1f4772b7750348a0776d467317be2ea0addb66b",
+      "minimumReaderVersion": 25
     }
   ]
 }

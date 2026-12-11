@@ -2,13 +2,18 @@
 import Control from '../controls/Control.astro';
 import Icon from '../Icon.astro';
 import {articleShareLinks} from '../../lib/article-share';
-interface Props {title:string;url:string;editHref?:string}
-const {title,url,editHref}=Astro.props;
+interface Props {postId?:number;title:string;url:string;editHref?:string}
+const {title,url,editHref,postId}=Astro.props;
 const links=articleShareLinks(title,url);
 ---
 <nav class="article-share" aria-label="Haberi paylaş"><Fragment set:html={"<!--email_off-->"}/>
  {links.map(link=><span class="article-share-item"><Control tag="a" class="icon-button article-share-button" data-ui-variant="outline" data-ui-size="icon" href={link.href} target={link.external?'_blank':undefined} rel="external nofollow noopener noreferrer" aria-label={link.label} aria-description={link.external?'Yeni sekmede açılır':undefined}>
  <Icon name={link.icon} size={link.icon==='mail'?16:18}/>
  </Control><span class="article-share-tooltip" aria-hidden="true">{link.label}</span></span>)}
+{postId&&<span class="article-share-item article-share-like-item" data-post-like={postId}>
+ <Control tag="button" type="button" class="article-share-button" data-ui-variant="outline" data-ui-size="default" aria-label="Yazıyı beğen" aria-pressed="false" disabled data-like-button><Icon name="heart" size={16}/><span data-like-count>–</span></Control>
+ <span class="article-share-tooltip" aria-hidden="true" data-like-tooltip>Yazıyı beğen</span>
+ <span class="sr-only" role="status" aria-live="polite" data-like-status></span>
+</span>}
 {editHref&&<span class="article-share-item article-share-edit-item"><Control tag="a" class="icon-button article-share-button article-share-edit" data-ui-variant="outline" data-ui-size="icon" href={editHref} aria-label="Haberi düzenle" data-admin-edit-link><Icon name="edit" size={16}/></Control><span class="article-share-tooltip" aria-hidden="true">Haberi düzenle</span></span>}
-<Fragment set:html={"<!--/email_off-->"}/></nav>
+<Fragment set:html={"<!--/email_off-->"}/><script>import {initPostLikes} from '../../lib/post-like-client';initPostLikes();</script></nav>

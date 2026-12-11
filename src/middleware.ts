@@ -48,7 +48,8 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
     if(request.headers.get('origin')!==url.origin) return new Response('Geçersiz istek kaynağı',{status:403});
     if(url.pathname!=='/api/security-report'&&Number(request.headers.get('content-length')||0)>16*1024*1024) return new Response('Dosya çok büyük',{status:413});
   }
-  const requiresAdmin=(url.pathname.startsWith('/admin')||url.pathname.startsWith('/api/')) && !['/admin/giris','/admin/dogrula','/api/login','/api/security-report'].includes(url.pathname) && !/^\/api\/polls\/[1-9]\d*(?:\/vote)?\/?$/.test(url.pathname);
+  const publicLikes=/^\/api\/post-likes\/[1-9]\d*$/.test(url.pathname)&&['GET','POST'].includes(request.method);
+  const requiresAdmin=!publicLikes&&(url.pathname.startsWith('/admin')||url.pathname.startsWith('/api/')) && !['/admin/giris','/admin/dogrula','/api/login','/api/security-report'].includes(url.pathname) && !/^\/api\/polls\/[1-9]\d*(?:\/vote)?\/?$/.test(url.pathname);
   if(requiresAdmin&&!admin) {
     if(url.pathname.startsWith('/api/'))return adminUnauthorized();
     return context.redirect(isStaff(member?.role)?'/admin/dogrula':'/admin/giris',303);
