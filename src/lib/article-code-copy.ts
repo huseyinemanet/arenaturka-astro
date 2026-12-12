@@ -3,6 +3,7 @@ export function initArticleCodeCopy() {
   if (button.dataset.ready) continue;
   button.dataset.ready = 'true';
   button.hidden = false;
+  const label = button.querySelector<HTMLElement>('[data-copy-text]')!;
   const block = button.closest('.article-code-block')!;
   const code = block.querySelector('pre code')!;
   const status = block.querySelector<HTMLElement>('.article-code-status')!;
@@ -14,7 +15,7 @@ export function initArticleCodeCopy() {
    try {
     if (!navigator.clipboard?.writeText) throw new Error('Clipboard unavailable');
     await navigator.clipboard.writeText(text);
-    button.textContent = 'Kopyalandı';
+    label.textContent = 'Kopyalandı';
     status.textContent = 'Bloğun tamamı panoya kopyalandı.';
    } catch {
     // Keep the complete text selected when clipboard permission is unavailable.
@@ -23,10 +24,10 @@ export function initArticleCodeCopy() {
     range.selectNodeContents(code);
     selection?.removeAllRanges();
     selection?.addRange(range);
-    button.textContent = 'Metin seçildi';
+    label.textContent = 'Metin seçildi';
     status.textContent = 'Panoya erişilemedi. Seçili metni cihazının Kopyala komutuyla kopyalayabilirsin.';
    }
-   timer = setTimeout(() => {button.textContent = button.dataset.copyLabel || 'Kopyala';}, 2500);
+   timer = setTimeout(() => {label.textContent = button.dataset.copyLabel || 'Kopyala';}, 2500);
   });
  }
 }

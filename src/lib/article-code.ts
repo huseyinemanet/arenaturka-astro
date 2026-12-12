@@ -1,6 +1,8 @@
 import {parseDocument} from 'htmlparser2';
 import {findAll, getOuterHTML, textContent, replaceElement} from 'domutils';
 import {encode} from 'entities';
+import {buttonVariants} from './control-variants';
+import {icon} from './icons.mjs';
 import hljs from 'highlight.js/lib/common';
 import powershell from 'highlight.js/lib/languages/powershell';
 
@@ -38,7 +40,7 @@ export function renderArticleCode(html: string): string {
   const prompt = result.language === 'plaintext' && text.length > 600;
   const label = prompt ? 'Prompt / metin' : result.label;
   const copyLabel = prompt ? 'Promptu kopyala' : 'Kopyala';
-  const wrapper = parseDocument(`<div class="article-code-block" data-language="${encode(result.language)}"><div class="article-code-toolbar"><span class="article-code-language">${encode(label)}</span><button type="button" class="article-code-copy" data-copy-label="${copyLabel}" aria-label="${prompt ? 'Promptun tamamını kopyala' : 'Kod bloğunun tamamını kopyala'}" hidden>${copyLabel}</button><span class="article-code-status" role="status" aria-live="polite"></span></div><pre tabindex="0" aria-label="${encode(label)} bloğu"><code class="hljs language-${encode(result.language)}">${result.html}</code></pre></div>`).children[0];
+  const wrapper = parseDocument(`<div class="article-code-block" data-language="${encode(result.language)}"><div class="article-code-toolbar"><span class="article-code-language">${encode(label)}</span><button type="button" class="${buttonVariants({variant: 'outline', className: 'article-code-copy min-h-11'})}" data-slot="button" data-variant="outline" data-size="default" data-copy-label="${copyLabel}" aria-label="${prompt ? 'Promptun tamamını kopyala' : 'Kod bloğunun tamamını kopyala'}" hidden>${icon('clone', {size: 16})}<span data-copy-text>${copyLabel}</span></button><span class="article-code-status" role="status" aria-live="polite"></span></div><pre tabindex="0" aria-label="${encode(label)} bloğu"><code class="hljs language-${encode(result.language)}">${result.html}</code></pre></div>`).children[0];
   replaceElement(pre, wrapper);
  }
  return getOuterHTML(document, {encodeEntities: 'utf8'});
