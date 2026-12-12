@@ -104,8 +104,7 @@ def day_report(state, root, date):
             'source_problems':list(sources.values()),'media_attempts':dict(media),
             'media_success_rate':media.get('success',0)/sum(media.values()) if media else None,
             'mean_duration_seconds':sum(durations)/len(durations) if durations else None,
-            'model_failures':dict(Counter(c.get('model_result',{}).get('reason') or
-                ('claude_quota' if c.get('model_result',{}).get('quota_retry_at') else 'unknown')
+            'model_failures':dict(Counter('claude_quota' if c.get('model_result',{}).get('quota_retry_at') else c.get('model_result',{}).get('reason') or 'unknown'
                 for k,c in state['cycles'].items() if k.startswith(day) and c.get('status') in ('failed','interrupted'))),
             'cycles':cycles}
     return report

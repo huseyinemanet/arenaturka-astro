@@ -463,7 +463,7 @@ def import_image_once(room, token, source_url, alt, client):
         if code == 'fetch_failed' and re.search(r'HTTP (401|403|451)\b', message or ''):
             code = 'source_denied'
         failure_type = ('source_denied' if code == 'source_denied' else
-                        'timeout' if 'tim' in (message or '').lower() else
+                        'timeout' if code == 'timeout' or status == 504 or 'tim' in (message or '').lower() else
                         'invalid_image' if code in ('not_image','too_large') else
                         'source_http' if 'HTTP ' in (message or '') else 'connection')
         slot = room.run('status')['lease']['slot']

@@ -126,8 +126,9 @@ class CompletionTests(unittest.TestCase):
             self.assertTrue(again['cached'])
             self.assertEqual(client.import_media.call_count,1)
             client.import_media.reset_mock()
-            client.import_media.return_value=(504,{'code':'timeout','message':'timeout'})
-            import_image(room,t,'https://publisher.example/b.png','Görsel',client)
+            client.import_media.return_value=(504,{'code':'timeout','message':'Kaynak görsel zaman aşımına uğradı.'})
+            result=import_image(room,t,'https://publisher.example/b.png','Görsel',client)
+            self.assertEqual(result['failure_type'],'timeout')
             import_image(room,t,'https://publisher.example/b.png','Görsel',client)
             self.assertEqual(client.import_media.call_count,2)
 
