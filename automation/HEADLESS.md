@@ -48,3 +48,13 @@ DRAFT.json üst düzeyinde `media_review` zorunludur (draft içine koyma):
 {"media_review":{"sources":[{"evidence":".editorial/runs/SLOT/read-article-HASH.json","decisions":{"GORSEL_ID":{"action":"body"},"DIGER_ID":{"action":"skip","category":"unrelated","reason":"Bu kare haberin konusu değil; kaynak sayfadaki başka bir haberin küçük görseli."}}}]}}
 ```
 Asıl kaynak ve kullanılan doğrulayıcı kaynakların güncel `read-article` dosyalarını ekle. Her `media.images` adayı için `cover`, `body` veya `skip` kararı ver. Cover/body için adayın `urls` listesinden uygun HTTPS adresini `import-image` ile aktar; dönen CMS adresini son kapakta/HTML'de kullan. Araç aynı koşunun içe aktarma makbuzuyla bunu denetler. Skip kategorileri: `unrelated`, `duplicate`, `rights_unclear`, `unverified`, `import_failed`; her birine görsele özgü somut gerekçe yaz. “İkinci görsel yok” gerekçesi mevcut adayları incelemek yerine kullanılamaz. `media.truncated=true` ise yayınlama, pending bırak. Eski kanıtta `media` yoksa kaynağı yeniden oku. Kaynakta hiç aday yoksa `decisions:{}` kullanılabilir; bu yalnız tarayıcı olmadan alınan HTML'nin sonucudur, sayfada kesinlikle fotoğraf yok demek değildir. Kontrol hatasında eksikleri tamamla; denetimi aşmak için görselleri listeden çıkarma. Bu kontrol görsel doğruluğu/kullanım hakkını otomatik kanıtlamaz; editoryal değerlendirme zorunludur.
+
+## Kesinti ve devam
+Önce brief.reconcile ve brief.resume işlerini işle. Aynı event_key, yazar ve CMS kimliğini koru.
+Araştırma, medya, prepared ve reviewed aşamalarını checkpoint --event dosyasıyla kaydet.
+Yeni kaynak okuma ve medya makbuzları mevcut koşuya ait olmalı; önceki kanıtları değiştirme.
+Kapak içe aktarmasını uzun haber metnini yazmadan önce doğrula.
+Geçici hatada record ile pending ve blocker: transient kaydet; retry_after verme, sistem 1/3/6 saat uygular.
+Dördüncü hata ve 72 saati geçen işler incelemeye ayrılır. Aynı URL'yi bir turda en fazla iki kez dene.
+Her aday için section ve published_at değerlerini ilk selected kaydına ekle.
+Model başlangıcından 25 dakika sonra yeni haber başlatma. Saat 19.00'da işi güvenle kapat.

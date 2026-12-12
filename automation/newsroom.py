@@ -11,7 +11,7 @@ import secrets
 import tempfile
 import time
 from zoneinfo import ZoneInfo
-from newsroom_workflow import checkpoint, source_result, resume_plan, resource_capacity, BLOCKERS, DEFAULT_LIMITS
+from newsroom_workflow import checkpoint, source_result, resume_plan, resource_capacity, BLOCKERS, DEFAULT_LIMITS, SCHEDULE_HOURS
 
 ROOT = Path(__file__).resolve().parents[1] / '.editorial'
 LEASE = 2700
@@ -45,12 +45,25 @@ class Newsroom:
             finally:
                 if os.path.exists(tmp): os.unlink(tmp)
 
-    def run(self, action, token=None, event=None, now=None, manual_reason=None, reason=None, apply=False, limits=None):
+    def run(self, action, token=None, event=None, now=None, manual_reason=None, reason=None, apply=False, limits=None, target_slot=None):
         stamp = time.time() if now is None else now
         date = datetime.fromtimestamp(stamp, ZoneInfo('Europe/Istanbul'))
         slot = date.strftime('%Y-%m-%dT%H')
         with self.locked(write=action not in ('status', 'plan', 'backlog', 'prune')) as state:
             lease = state['lease']
+            if action == 'scheduled-start':
+                from newsroom_runtime import pending_slots
+                state['catchup'] = pending_slots(state, date)
+                if not 8 <= date.hour < 19:
+                    return {'ok': True, 'status': 'outside_schedule'}
+                if state.get('retry_after', 0) > stamp:
+                    return {'ok': True, 'status': 'cooldown'}
+                current = slot if date.hour in SCHEDULE_HOURS else None
+                choices = ([current] if current in state['catchup'] else []) + state['catchup']
+                if not choices:
+                    return {'ok': True, 'status': 'completed'}
+                target_slot = choices[0]
+                action = 'start'
             if action == 'status':
                 return {'ok':True, **state}
             if action == 'prune':
@@ -59,7 +72,7 @@ class Newsroom:
                 return {'ok':True, 'status':'prune', **prune_runs(state, self.root, date, apply=apply)}
             if action in ('plan', 'backlog'):
                 return {'ok':True, **resume_plan(state, self.root, date)}
-            if action in ('start', 'manual-start'):
+            if action in ('start', 'manual-start', 'scheduled-start'):
                 chosen = dict(DEFAULT_LIMITS)
                 for name, value in (limits or {}).items():
                     if name not in chosen or not isinstance(value, int) or not 0 <= value <= DEFAULT_LIMITS[name]:
@@ -69,7 +82,9 @@ class Newsroom:
                     if not isinstance(manual_reason, str) or not manual_reason.strip():
                         raise ValueError('Manual start requires the explicit user instruction.')
                     slot = date.strftime('%Y-%m-%dT%H%M%S') + '-manual-' + secrets.token_hex(4)
-                elif not 9 <= date.hour <= 18:
+                elif target_slot:
+                    slot = target_slot
+                elif date.hour not in SCHEDULE_HOURS:
                     return {'ok':True,'status':'outside_schedule'}
                 if lease and lease['expires'] > stamp:
                     return {'ok':True,'status':'busy'}
@@ -86,10 +101,16 @@ class Newsroom:
                 previous = state['cycles'].get(slot)
                 attempts = list(previous.get('attempts', [])) if previous else []
                 if previous:
+                    import shutil
+                    prior_dir = self.root/'runs'/slot
+                    if prior_dir.exists():
+                        history = self.root/'attempts'/slot/str(len(attempts)+1)
+                        if not history.exists():
+                            shutil.copytree(prior_dir, history)
                     attempts.append({k:v for k,v in previous.items() if k != 'attempts'})
                 token = secrets.token_hex(24)
                 state['lease'] = {'token':token,'slot':slot,'expires':stamp+LEASE}
-                state['cycles'][slot] = {'status':'running','started_at':date.isoformat(), 'attempts':attempts, 'limits':chosen}
+                state['cycles'][slot] = {'status':'running','started_at':date.isoformat(), 'attempts':attempts, 'limits':chosen, 'new_work': (previous or {}).get('new_work', []), 'backlog_work': (previous or {}).get('backlog_work', [])}
                 if action == 'manual-start':
                     state['cycles'][slot].update(trigger='explicit_user', manual_reason=manual_reason.strip())
                 evidence = self.root / 'runs' / slot
@@ -103,6 +124,9 @@ class Newsroom:
             # still expires, and a refused command rolls back with the transaction.
             lease['expires'] = max(lease['expires'], stamp+LEASE)
             cycle = state['cycles'][lease['slot']]
+            if action in ('record', 'save_intent') and not 8 <= date.hour < 19:
+                if not event or event.get('status') in ('selected', 'save_intent', 'publish_intent'):
+                    raise ValueError('Publication window closed; resume after 08:00.')
             if action in ('record', 'checkpoint') and isinstance(event, dict):
                 key = event.get('event_key')
                 prior = state['events'].get(key)
@@ -118,6 +142,11 @@ class Newsroom:
                         if len(bucket) >= limit:
                             raise ValueError('Cycle work limit reached; retain remaining work for the next scheduled run.')
                         bucket.append(key)
+            if action == 'model-start':
+                cycle['model_started_at'] = stamp
+            if action == 'record' and isinstance(event, dict) and event.get('status') == 'selected':
+                if stamp-cycle.get('model_started_at', stamp) >= 1500:
+                    raise ValueError('New story deadline reached; finish existing work.')
             if action == 'renew':
                 lease['expires'] = stamp+LEASE
             elif action == 'checkpoint':
@@ -138,6 +167,8 @@ class Newsroom:
                 if action == 'fail':
                     outcome['reason'] = reason.strip()[:1000]
                 state['cycles'][lease['slot']].update(outcome)
+                if action == 'fail':
+                    state['retry_after'] = stamp + 1800
                 state['lease'] = None
                 from newsroom_workflow import archive_old, prune_runs
                 archived = archive_old(state, self.root, date, keep_slot=lease['slot'])
@@ -148,6 +179,8 @@ class Newsroom:
                 except OSError as error:
                     pruned = {'error': str(error)[:200]}
                 return {'ok':True, 'status':action, 'archived':archived, 'pruned':pruned}
+            elif action == 'model-start':
+                pass
             elif action == 'record':
                 if not isinstance(event, dict) or not isinstance(event.get('event_key'), str) or not event['event_key'].strip():
                     raise ValueError('A stable event_key is required.')
@@ -160,7 +193,7 @@ class Newsroom:
                     raise ValueError('Invalid event status.')
                 if event.get('blocker') is not None and event['blocker'] not in BLOCKERS:
                     raise ValueError('Invalid event blocker.')
-                if event.get('blocker') == 'transient':
+                if event.get('blocker') == 'transient' and event.get('retry_after'):
                     retry = datetime.fromisoformat(event['retry_after'])
                     if retry.tzinfo is None:
                         raise ValueError('Retry time must be timezone-aware.')
@@ -185,7 +218,16 @@ class Newsroom:
                 if prior and prior.get('blocker') in BLOCKERS and event.get('blocker', prior.get('blocker')) is None:
                     from newsroom_workflow import evidence_file
                     evidence_file(self.root, event['condition_change_evidence'])
-                state['events'][key] = {**(prior or {}), **event, 'updated_at':date.isoformat(),
+                from datetime import timedelta
+                metadata = {'first_seen_at': (prior or {}).get('first_seen_at', (prior or {}).get('updated_at', date.isoformat()))}
+                if status == 'pending' and event.get('blocker') == 'transient' and not event.get('retry_after'):
+                    count = (prior or {}).get('retry_count', 0) + 1
+                    metadata.update(retry_count=count, last_error=event['reason'], last_attempt_at=date.isoformat())
+                    if count >= 4:
+                        metadata.update(review_reason='retry_exhausted')
+                    else:
+                        metadata.update(retry_after=(date+timedelta(hours=(1,3,6)[count-1])).isoformat())
+                state['events'][key] = {**(prior or {}), **event, **metadata, 'updated_at':date.isoformat(),
                                        'created_slot': (prior or {}).get('created_slot', lease['slot'])}
             else:
                 raise ValueError('Unknown action.')
@@ -193,6 +235,12 @@ class Newsroom:
 
 def main():
     import sys
+    if len(sys.argv) > 1 and sys.argv[1] in ('health', 'catchup-plan', 'review-list', 'summary'):
+        from newsroom_runtime import diagnostics
+        room = Newsroom()
+        result = diagnostics(room.run('status'), room.root, datetime.now(ZoneInfo('Europe/Istanbul')))
+        print(json.dumps(result, ensure_ascii=False, indent=2))
+        return 0
     from newsroom_commands import dispatch, COMMANDS
     if len(sys.argv) > 1 and sys.argv[1] in COMMANDS:
         return dispatch(sys.argv[1:], Newsroom())
@@ -255,7 +303,7 @@ def main():
         from newsroom_draft import main as save_draft
         return save_draft(sys.argv[1:])
     parser=argparse.ArgumentParser(description=__doc__, epilog='Helpers: scan, albums, tags, internal-links, verify-anon, report, save-draft. Use COMMAND --help.')
-    parser.add_argument('action',choices=['start','manual-start','status','plan','backlog','renew','record','checkpoint','source','resources','complete','fail','prune'])
+    parser.add_argument('action',choices=['scheduled-start','start','manual-start','status','plan','backlog','model-start','renew','record','checkpoint','source','resources','complete','fail','prune'])
     parser.add_argument('--apply', action='store_true', help='prune only: actually delete; without it prune reports what it would delete.')
     parser.add_argument('--max-new', type=int, help='start/manual-start: new-story limit for this run (0-10, default 10).')
     parser.add_argument('--max-backlog', type=int, help='start/manual-start: continuation limit for this run (0-3, default 3).')
@@ -274,7 +322,7 @@ def main():
         if args.apply and args.action != 'prune':
             raise ValueError('--apply is only valid for prune.')
         limits = {k: v for k, v in (('new', args.max_new), ('backlog', args.max_backlog)) if v is not None}
-        if limits and args.action not in ('start', 'manual-start'):
+        if limits and args.action not in ('start', 'manual-start', 'scheduled-start'):
             raise ValueError('--max-new/--max-backlog are only valid when starting a run.')
         if args.action == 'record' and isinstance(event, list):
             # Batch decisions (e.g. many rejections) in one call; each item is validated on its own.

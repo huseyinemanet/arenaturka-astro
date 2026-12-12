@@ -352,6 +352,8 @@ def save_draft(room, token, spec, client, now=None, search=None):
         act('record', {'event_key': key, 'status': 'save_intent', 'reason': reason,
                                    'save_request_sha256': request_hash, **({'cms_id': cms_id} if cms_id else {})})
     act('renew')
+    if not 8 <= datetime.fromtimestamp(clock if clock is not None else __import__('time').time(), __import__('zoneinfo').ZoneInfo('Europe/Istanbul')).hour < 19:
+        return {'ok': False, 'status': 'deferred', 'reason': 'Publication window closed'}
     try:
         status, body = client.post({**payload, 'csrf': found['csrf']})
     except Uncertain as error:
@@ -456,10 +458,19 @@ def import_image(room, token, source_url, alt, client):
         # The publisher refused the server (hotlink/WAF). Never retry or work around it.
         if code == 'fetch_failed' and re.search(r'HTTP (401|403|451)\b', message or ''):
             code = 'source_denied'
+        failure_type = ('source_denied' if code == 'source_denied' else
+                        'timeout' if 'tim' in (message or '').lower() else
+                        'invalid_image' if code in ('not_image','too_large') else
+                        'source_http' if 'HTTP ' in (message or '') else 'connection')
+        slot = room.run('status')['lease']['slot']
+        evidence = write_evidence(room, slot, source_url, 'media-failure',
+                                  {'source_url': source_url, 'http_status': status, 'code': code,
+                                   'message': message, 'failure_type': failure_type})
         return {'ok': False, 'http_status': status, 'code': code, 'message': message,
-                'next': {'source_denied': 'Do not retry this URL; use one official alternative or save the draft without a cover.',
+                'failure_type': failure_type, 'evidence': evidence,
+                'next': {'source_denied': 'Do not retry this URL; use one official alternative or retain the event as pending with a transient blocker; never publish without a cover.',
                          'blocked_address': 'Choose another image.', 'not_image': 'Choose another image.'}.get(code,
-                        'Do not retry more than once; otherwise save the draft without a cover.')}
+                        'Do not retry more than once; otherwise retain the event as pending with a transient blocker; never publish without a cover.')}
     slot = room.run('status')['lease']['slot']
     item = body['item']
     evidence = write_evidence(room, slot, source_url, 'media-import',

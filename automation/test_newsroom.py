@@ -11,6 +11,16 @@ class NewsroomTests(unittest.TestCase):
         self.room=Newsroom(self.tmp.name)
         self.now=datetime(2026,10,20,11,tzinfo=ZoneInfo('Europe/Istanbul')).timestamp()
         self.token=self.room.run('start',now=self.now)['token']
+    def test_schedule_runs_at_8_and_skips_9(self):
+        day=lambda h: datetime(2026,10,21,h,tzinfo=ZoneInfo('Europe/Istanbul')).timestamp()
+        with tempfile.TemporaryDirectory() as tmp:
+            room=Newsroom(tmp)
+            self.assertEqual(room.run('start',now=day(7))['status'],'outside_schedule')
+            self.assertEqual(room.run('start',now=day(9))['status'],'outside_schedule')
+            first=room.run('start',now=day(8))
+            self.assertEqual(first['status'],'started')
+            room.run('complete',first['token'],now=day(8)+60)
+            self.assertEqual(room.run('start',now=day(10))['status'],'started')
     def test_overlap_and_expired_owner(self):
         self.assertEqual(self.room.run('start',now=self.now+1)['status'],'busy')
         self.room.run('start',now=self.now+LEASE+1)

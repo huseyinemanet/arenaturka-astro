@@ -6,6 +6,8 @@ from pathlib import Path
 STAGES = ('research', 'media', 'prepared', 'reviewed', 'saved', 'preview', 'anonymous')
 # Upper bounds per run; a run may choose lower limits at start, never higher.
 DEFAULT_LIMITS = {'new': 10, 'backlog': 3}
+# Hourly run slots (Istanbul): 08:00, then 10:00-18:00. 09:00 is intentionally skipped.
+SCHEDULE_HOURS = (8, 10, 11, 12, 13, 14, 15, 16, 17, 18)
 BLOCKERS = ('policy_blocked', 'full_text_required', 'human_action', 'transient')
 
 
@@ -79,6 +81,11 @@ def resume_plan(state, root, date):
         if status in ('draft', 'published', 'rejected'):
             delivered.append(key)
             continue
+        from newsroom_runtime import review_reason
+        if review_reason(event, date) or (event.get('retry_after') and date < datetime.fromisoformat(event['retry_after'])):
+            waiting.append({'event_key': key, 'blocker': 'human_action' if review_reason(event, date) else 'transient',
+                            'retry_after': event.get('retry_after')})
+            continue
         job = {'event_key': key, 'cms_id': event.get('cms_id'), 'reason': event.get('reason')}
         if status in ('save_intent', 'publish_intent'):
             reconcile.append({**job, 'next_action': 'reconcile_in_CMS_never_create_again'})
@@ -123,12 +130,12 @@ def resume_plan(state, root, date):
     cycle = state['cycles'].get((state.get('lease') or {}).get('slot'), {})
     # Scheduled hours today that never started (app closed or computer asleep).
     day = date.strftime('%Y-%m-%d')
-    missed = [f'{hour:02d}:00' for hour in range(9, min(date.hour, 19))
+    missed = [f'{hour:02d}:00' for hour in SCHEDULE_HOURS if hour < min(date.hour, 19)
               if f'{day}T{hour:02d}' not in state['cycles']]
     return {'cycle_work': {k: cycle.get(k, []) for k in ('new_work', 'backlog_work')},
             'limits': cycle.get('limits') or DEFAULT_LIMITS,
             'missed_slots_today': missed,
-            'mode': 'draft_only', 'resume': ready, 'reconcile': reconcile,
+            'mode': 'published', 'resume': ready, 'reconcile': reconcile,
             'waiting': waiting, 'terminal_events': delivered,
             'sources': sources, 'source_resume':source_resume,
             'source_waiting':source_waiting, 'global_blocked': False,
@@ -295,7 +302,7 @@ def compact_plan(plan):
         job['read'] = STAGE_DOCS.get(job['next_action'], ['automation/CMS.md'])
     for job in reconcile:
         job['read'] = ['automation/CMS.md']
-    return {'ok': True, 'mode': 'draft_only', 'limits': limits,
+    return {'ok': True, 'mode': 'published', 'limits': limits,
             'resume': jobs, 'reconcile': reconcile, 'new_in_progress': new_jobs,
             'remaining': {'new': max(0, limits['new']-len(new_keys)), 'backlog': available},
             'deferred_ready': len(plan['resume']) + len(plan['reconcile']) - len(jobs) - len(reconcile) - len(new_jobs),

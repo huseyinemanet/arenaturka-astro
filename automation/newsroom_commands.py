@@ -183,6 +183,9 @@ def scan(config, state, cache, now, get=fetch):
         # A denial is rechecked once a day with the same method and identity; it is
         # never retried through another tool. Legacy denials without a date retry once.
         denied_until = prior.get('retry_after') if prior.get('status') == 'access_denied' else None
+        if prior.get('status') == 'configuration_required' and prior.get('retry_after') and now < datetime.fromisoformat(prior['retry_after']):
+            outcomes.append(prior)
+            continue
         if denied_until and now < datetime.fromisoformat(denied_until):
             outcomes.append(prior)
             continue
@@ -253,10 +256,11 @@ def scan(config, state, cache, now, get=fetch):
                 outcomes.append({'source': name, 'status': 'coverage_current',
                                  'discovery_error': type(error).__name__})
             else:
+                configuration = isinstance(error, ValueError) and ('policy review' in str(error) or 'access review' in str(error))
                 denied = code in (401, 403, 451)
-                outcomes.append({'source': name, 'status': 'access_denied' if denied else 'transient',
+                outcomes.append({'source': name, 'status': 'configuration_required' if configuration else ('access_denied' if denied else 'transient'),
                                  'error': type(error).__name__, 'detail': str(error)[:200],
-                                 'retry_after': (now+(DENIAL_RETRY if denied else timedelta(hours=1))).isoformat()})
+                                 'retry_after': (now+(DENIAL_RETRY if denied or configuration else timedelta(hours=1))).isoformat()})
     return {'checked_at': now.isoformat(), 'candidates': candidates, 'sources': outcomes,
             'seen_urls': seen, 'coverage_complete': False}
 
@@ -288,7 +292,7 @@ def cms_search(action, term, cookie=None, get=fetch):
             'note': 'First public result page only; not a duplicate search across CMS drafts.'}
 
 
-def shortlist(items, config, size=SHORTLIST):
+def source_shortlist(items, config, size=SHORTLIST):
     """Round-robin the newest item of each source, official sources first in each round.
 
     One high-volume site can no longer fill the whole list; nothing is dropped from
@@ -310,6 +314,17 @@ def shortlist(items, config, size=SHORTLIST):
             if not groups[name]:
                 del groups[name]
     return picked
+
+
+def shortlist(items, config, size=SHORTLIST):
+    sections = ('oyun', 'teknoloji', 'otomobil', 'eglence')
+    groups = {section: source_shortlist([x for x in items if x.get('section', 'oyun') == section], config, size) for section in sections}
+    result = []
+    while any(groups.values()) and len(result) < size:
+        for section in sections:
+            if groups[section] and len(result) < size:
+                result.append(groups[section].pop(0))
+    return result
 
 
 class Readable(HTMLParser):
@@ -502,7 +517,14 @@ def dispatch(argv, room):
             result = discover(room, state, args.token)
         elif args.action == 'brief':
             from newsroom_draft import session_status
-            result = brief(discover(room, state, args.token), room.run('plan'), session_status(room))
+            session = session_status(room)
+            for delay in (2, 5):
+                if session.get('status') != 'unreachable':
+                    break
+                __import__('time').sleep(delay)
+                room.run('renew', args.token)
+                session = session_status(room)
+            result = brief(discover(room, state, args.token), room.run('plan'), session)
         elif args.action == 'read-article':
             if not args.query:
                 raise ValueError('Article URL is required')

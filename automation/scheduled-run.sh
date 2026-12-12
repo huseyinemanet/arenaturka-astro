@@ -7,6 +7,9 @@ ROOT=${0:A:h:h}
 cd "$ROOT" || exit 1
 export PATH="/opt/homebrew/bin:$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
 umask 077
+if [[ -z ${ARENA_NEWSROOM_SUPERVISED:-} && -z ${ARENA_NEWSROOM_MANUAL_REASON:-} ]]; then
+  exec python3 -B automation/newsroom_supervisor.py
+fi
 LOGDIR="$ROOT/.editorial/scheduled"; mkdir -p "$LOGDIR"
 LOG="$LOGDIR/$(date +%F).log"
 log() { print -r -- "$(date '+%F %T') $*" >> "$LOG"; }
@@ -17,19 +20,19 @@ DRY=${ARENA_NEWSROOM_DRY_RUN:-}
 json() { "$PY" -I -c "import json,sys; d=json.load(sys.stdin); print(eval(sys.argv[1], {}, {'d': d}))" "$1"; }
 
 # Lightweight defaults: few stories per run and a cheaper model. Override per machine.
-LIMITS=(--max-new "${ARENA_NEWSROOM_MAX_NEW:-5}" --max-backlog "${ARENA_NEWSROOM_MAX_BACKLOG:-1}")
+LIMITS=(--max-new "${ARENA_NEWSROOM_MAX_NEW:-5}" --max-backlog "${ARENA_NEWSROOM_MAX_BACKLOG:-2}")
 MODEL=${ARENA_NEWSROOM_MODEL:-sonnet}
 if [[ -n ${ARENA_NEWSROOM_MANUAL_REASON:-} ]]; then
   # Only for an explicit user-requested run outside the schedule (e.g. a test).
   start=$("$PY" automation/newsroom.py manual-start --manual-reason "$ARENA_NEWSROOM_MANUAL_REASON" "${LIMITS[@]}" 2>&1)
 else
-  start=$("$PY" automation/newsroom.py start "${LIMITS[@]}" 2>&1)
+  start=$("$PY" automation/newsroom.py scheduled-start "${LIMITS[@]}" 2>&1)
 fi
 st=$(print -r -- "$start" | json "d.get('status') or d.get('error')" 2>/dev/null || print parse_error)
 if [[ $st != started ]]; then
   # outside_schedule / completed stay silent; busy and errors are logged.
   [[ $st == outside_schedule || $st == completed ]] || { log "start: $st"; [[ $st == busy ]] || notify "Başlatılamadı: $st"; }
-  exit 0
+  exit 10
 fi
 TOKEN=$(print -r -- "$start" | json "d['token']")
 SLOT=$(print -r -- "$start" | json "d['slot']")
@@ -49,8 +52,8 @@ if [[ $idle == True ]]; then log "idle"; finish complete; notify "Bitti: yeni i�
 if [[ $session != ok ]]; then
   # The headless runner has no browser fallback; never research without a usable session.
   log "cms_session=$session"
-  finish fail --reason "CMS oturumu: $session (başsız koşuda tarayıcı yedeği yok; .editorial/cms-cookie yenilenmeli)"
-  notify "CMS oturumu $session: çerezi yenileyin (newsroom.py session)."; exit 0
+  finish fail --reason "CMS bağlantısı veya yetkisi: $session"
+  notify "CMS bağlantısı veya yetkisi $session (newsroom.py session)."; exit 0
 fi
 if [[ -n $DRY ]]; then log "dry run: would invoke model"; finish complete; exit 0; fi
 if [[ -z $CLAUDE ]]; then log "claude CLI not found"; finish fail --reason "claude CLI bulunamadı"; notify "claude CLI bulunamadı."; exit 0; fi
@@ -58,11 +61,13 @@ if [[ -z $CLAUDE ]]; then log "claude CLI not found"; finish fail --reason "clau
 PROMPT="$(cat automation/PROMPT-headless.txt)
 
 TOKEN=$TOKEN
+Yeni haber başlatma sınırı model başlangıcından 25 dakika, toplam süre 30 dakika. 19.00 itibarıyla yeni işlem başlatma.
 SLOT=$SLOT
 BRIEF=$BRIEF_FILE"
 EDITORIAL="//$ROOT/.editorial/**"
 MCP=$(mktemp); print '{"mcpServers":{}}' > "$MCP"
 model_args=(--model "$MODEL")
+finish model-start
 log "invoking model $MODEL"
 # caffeinate keeps the Mac awake for the run; the watchdog bounds it below the 45-minute lease.
 caffeinate -i -s "$CLAUDE" -p "$PROMPT" "${model_args[@]}" \
@@ -71,7 +76,7 @@ caffeinate -i -s "$CLAUDE" -p "$PROMPT" "${model_args[@]}" \
   --disallowedTools "WebFetch" "WebSearch" "Bash(git *)" "Bash(ssh *)" \
   > "$LOGDIR/$SLOT.model.json" 2>> "$LOG" &
 pid=$!
-deadline=$(( SECONDS + ${ARENA_NEWSROOM_MAX_SECONDS:-1200} ))
+deadline=$(( SECONDS + ${ARENA_NEWSROOM_MAX_SECONDS:-1800} ))
 while kill -0 $pid 2>/dev/null; do
   if (( SECONDS > deadline )); then log "watchdog: model exceeded time budget"; kill $pid; sleep 5; kill -9 $pid 2>/dev/null; break; fi
   sleep 10
@@ -87,9 +92,8 @@ print(l.get('slot')==sys.argv[2] and s['cycles'].get(sys.argv[2],{}).get('status
 if [[ $still == True ]]; then
   finish fail --reason "model koşuyu kapatmadan bitti (çıkış $code)"; notify "Koşu yarım kaldı; kayıtlar korundu."
 else
-  result=$("$PY" -I -c "import json,sys; s=json.load(open(sys.argv[1])); c=s['cycles'][sys.argv[2]]; print(c['status'], len(c.get('new_work',[])))" "$ROOT/.editorial/state.json" "$SLOT")
-  turns=$("$PY" -I -c "import json,sys; d=json.load(open(sys.argv[1])); print(d.get('num_turns'))" "$LOGDIR/$SLOT.model.json" 2>/dev/null)
-  log "closed: $result | model turns: $turns"
-  if [[ ${result% *} == completed ]]; then notify "Bitti: ${result#* } içerik üretildi."; else notify "Koşu sonucu: $result"; fi
+  result=$("$PY" -B -c "import sys; sys.path.insert(0,'automation'); from newsroom import Newsroom; from newsroom_runtime import cycle_summary; import sys; r=Newsroom(); d=cycle_summary(r.run('status'),r.root,sys.argv[1]); print(str(d['published'])+' yayın doğrulandı, '+str(d['pending'])+' haber bekliyor')" "$SLOT" 2>/dev/null)
+  log "closed: $result"
+  notify "$result"
 fi
 exit 0
