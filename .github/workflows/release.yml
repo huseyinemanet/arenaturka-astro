@@ -96,6 +96,7 @@ jobs:
           command -v restic
           command -v ssh-keygen
           python3 -m unittest discover -s deploy -p 'test_*.py'
+          python3 -B -m unittest discover -s automation -p 'test_*.py'
 
   publish:
     name: Publish

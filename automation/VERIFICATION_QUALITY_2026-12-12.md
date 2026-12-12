@@ -1,6 +1,8 @@
 # İkinci kalite aşaması doğrulaması
 
-12 Aralık 2026 tarihinde 173 Python newsroom, 5 anonim erişim ve 19 tsx CMS testi geçti.
+12 Aralık 2026 tarihinde 181 Python otomasyon testi ve 19 tsx CMS testi geçti.
+Python sayısı 173 newsroom, 5 anonim erişim ve 3 kaynak yapılandırma testini kapsar.
+Otomasyon testleri mevcut Recovery CI kapısına eklendi; önceki kapılar korunur.
 Yeni regresyonlar kaynak/iddia bağını, eksik okuma parçalarını, medya kullanım kapsamını,
 gzip boyut sınırını, Steam duyuru kimliğini, kuyruk bütçesini, eskiyen önerileri ve HTML güvenliğini kapsar.
 
