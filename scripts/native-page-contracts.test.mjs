@@ -1,5 +1,6 @@
 import {icon} from '../src/lib/icons.mjs';
 import {renderArticleTables} from '../src/lib/article-tables';
+import {renderArticleCode} from '../src/lib/article-code';
 import {enhanceControls} from '../src/lib/ui-controls';
 import test,{after} from 'node:test';
 import assert from 'node:assert/strict';
@@ -47,7 +48,7 @@ const hosts=(html,member)=>html.replace(/(<nav class="latest-news"[^>]*>[\s\S]*?
 async function compare(page,rows,options={},member=null){
  const actual=await renderer.render('src/components/native/NativePage.astro',{page,posts:rows,options},{},{locals:{member}});
  const legacy=hosts(nativePage(page,rows,options),member);
- const expected=page==='detail'?renderArticleTables(legacy):legacy;
+ const expected=page==='detail'?renderArticleCode(renderArticleTables(legacy)):legacy;
  assert.equal(createHash('sha256').update(JSON.stringify(normalize(actual,page==='detail'))).digest('hex'),createHash('sha256').update(JSON.stringify(normalize(expected,page==='detail'))).digest('hex'),page+' '+JSON.stringify({featured:options.featured?.length,rows:rows.length,member:!!member}));
  const islands=[...actual.matchAll(/<astro-island\b[^>]*>/g)].map(match=>match[0]);
  if(page==='detail'){

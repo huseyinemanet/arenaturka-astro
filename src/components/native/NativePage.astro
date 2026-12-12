@@ -4,6 +4,7 @@ import {articleCoverVideo} from '../../lib/article-cover-video';
 import {isWriter} from '../../lib/roles.mjs';
 import {preloadMediaMetadata} from '../../lib/media-lookup.mjs';
 import {renderArticleTables} from '../../lib/article-tables';
+import {renderArticleCode} from '../../lib/article-code';
 import ArticleTags from "../ArticleTags";
 import Control from "../controls/Control.astro";
 import HomeFrame from './HomeFrame.astro';
@@ -41,7 +42,7 @@ const values={...chrome.values,...(page==='detail'?postValues(options.post):{}),
 const tags=page==='detail'?all<TagRow>('SELECT t.* FROM tags t JOIN post_tags pt ON pt.tag_id=t.id WHERE pt.post_id=? ORDER BY t.normalized',options.post.id):[];
 const sponsor=page==='detail'?sponsorForPost(options.post.id):null;
 const coverMedia=page==='detail'?articleCoverVideo(options.post.content):{video:null,body:''};
-const body=page==='detail'?renderArticleTables(nativeRichImages(normalizeContent(coverMedia.body,tags.map(t=>t.name)))):'';
+const body=page==='detail'?renderArticleCode(renderArticleTables(nativeRichImages(normalizeContent(coverMedia.body,tags.map(t=>t.name))))):'';
 const optimizable=(post:PostTemplateSource)=>nativeImageAttributes({src:post.cover||'/tema/assets/6bdcba94dbe4f7df.png'})['data-optimized-image'];
 const firstFeature=featured.find(optimizable);
 const prefix=nativeRichImages(options.prefix||'',!firstFeature);

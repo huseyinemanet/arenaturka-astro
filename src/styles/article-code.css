@@ -1,0 +1,50 @@
+/* Light code cards. Only the code scrolls horizontally; its toolbar stays in view. */
+.arena-single-page .native-article-body .article-code-block {
+ position:relative; min-width:0; max-width:100%; margin:28px 0;
+ border:1px solid #dbe1e8; border-radius:12px; background:#f8fafc; color:#24292f;
+}
+.arena-single-page .native-article-body .article-code-toolbar {
+ position:sticky; top:12px; z-index:3; display:flex; align-items:center; justify-content:space-between;
+ gap:12px; min-height:56px; padding:6px 12px 6px 18px;
+ border-bottom:1px solid #dbe1e8; border-radius:11px 11px 0 0;
+ background:#f1f5f9; box-shadow:0 2px 4px #0f172a08;
+ font:500 12px/1.4 Inter,Arial,sans-serif;
+}
+.arena-single-page .native-article-body .article-code-language {color:#475569; min-width:0; overflow-wrap:anywhere}
+.arena-single-page .native-article-body .article-code-copy {
+ flex:none; margin-left:auto; min-height:44px; padding:10px 14px; border:1px solid #cbd5e1;
+ border-radius:8px; background:#fff; color:#334155; font:600 13px/1.4 Inter,Arial,sans-serif;
+ cursor:pointer; touch-action:manipulation;
+}
+.arena-single-page .native-article-body .article-code-copy[hidden] {display:none}
+.arena-single-page .native-article-body .article-code-copy:hover {background:#e2e8f0;color:#0f172a}
+.arena-single-page .native-article-body .article-code-copy:focus-visible,
+.arena-single-page .native-article-body .article-code-block pre:focus-visible {outline:2px solid #c93400;outline-offset:3px}
+.arena-single-page .native-article-body .article-code-block pre {
+ display:block; box-sizing:border-box; max-width:100%; margin:0; padding:20px;
+ border:0; border-radius:0 0 11px 11px; background:transparent; color:#24292f;
+ overflow:auto; white-space:pre; tab-size:2; font:400 14px/1.7 ui-monospace,SFMono-Regular,Consolas,monospace;
+}
+.arena-single-page .native-article-body .article-code-block pre code {
+ display:block; padding:0; border:0; border-radius:0; background:transparent; color:inherit;
+ font:inherit; white-space:inherit; overflow-wrap:normal; word-break:normal;
+}
+.arena-single-page .native-article-body .article-code-block[data-language="plaintext"] pre {white-space:pre-wrap;overflow-wrap:anywhere}
+.arena-single-page .native-article-body .article-code-block[data-language="plaintext"] code {overflow-wrap:anywhere}
+.article-code-status {position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+/* GitHub-style light syntax colors, scoped to rendered article blocks. */
+.article-code-block .hljs-comment,.article-code-block .hljs-quote {color:#57606a}
+.article-code-block .hljs-keyword,.article-code-block .hljs-selector-tag,.article-code-block .hljs-literal {color:#cf222e}
+.article-code-block .hljs-string,.article-code-block .hljs-regexp,.article-code-block .hljs-addition {color:#0a3069}
+.article-code-block .hljs-number,.article-code-block .hljs-built_in,.article-code-block .hljs-attr,.article-code-block .hljs-variable,.article-code-block .hljs-symbol {color:#0550ae}
+.article-code-block .hljs-title,.article-code-block .hljs-section,.article-code-block .hljs-selector-class {color:#8250df}
+.article-code-block .hljs-name,.article-code-block .hljs-type {color:#116329}
+.article-code-block .hljs-meta {color:#953800}
+.article-code-block .hljs-deletion {color:#82071e;background:#ffebe9}
+@media(max-width:600px) {
+ .arena-single-page .native-article-body .article-code-block {margin:24px 0}
+ .arena-single-page .native-article-body .article-code-toolbar {top:8px;padding-inline:12px;gap:8px}
+ .arena-single-page .native-article-body .article-code-block pre {padding:16px;font-size:13px;line-height:1.75}
+}
+/* The legacy article frame clips decoration without becoming a scroll container. */
+.arena-single-page > .at-f7U5c:has(.article-code-block) {overflow:clip}
