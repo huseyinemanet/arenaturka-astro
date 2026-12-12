@@ -6,6 +6,8 @@ verified re-read. A retry with the same event replays server-side by event_key.
 """
 import argparse
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+import time
 from html.parser import HTMLParser
 from urllib.parse import urlsplit, urljoin, unquote, parse_qsl
 import hashlib
@@ -350,7 +352,7 @@ def save_draft(room, token, spec, client, now=None, search=None):
     payload = {**draft, 'event_key': key, **({'id': cms_id, 'version': version} if cms_id else {})}
     request_hash = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     reason = spec['reason']
-    if not 8 <= datetime.fromtimestamp(clock if clock is not None else __import__('time').time(), __import__('zoneinfo').ZoneInfo('Europe/Istanbul')).hour < 19:
+    if not 8 <= datetime.fromtimestamp(clock if clock is not None else time.time(), ZoneInfo('Europe/Istanbul')).hour < 19:
         return {'ok': False, 'status': 'deferred', 'reason': 'Publication window closed'}
     if prior.get('status') != 'save_intent':
         act('record', {'event_key': key, 'status': 'save_intent', 'reason': reason,

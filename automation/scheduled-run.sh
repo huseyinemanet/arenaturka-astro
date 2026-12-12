@@ -69,8 +69,7 @@ MCP=$(mktemp); trap 'rm -f "$MCP"' EXIT; print '{"mcpServers":{}}' > "$MCP"
 model_args=(--model "$MODEL")
 finish model-start
 log "invoking model $MODEL"
-# caffeinate keeps the Mac awake for the run; the watchdog bounds it below the 45-minute lease.
-export ARENA_NEWSROOM_MODEL_SLOT="$SLOT"
+# The supervisor holds caffeinate across preparation and model execution.
 "$PY" -B automation/newsroom_model.py "$LOGDIR/$SLOT.model.json" "$TOKEN" "$CLAUDE" -p "$PROMPT" "${model_args[@]}" \
   --strict-mcp-config --mcp-config "$MCP" --no-session-persistence --output-format json \
   --allowedTools "Read" "Glob" "Grep" "Write($EDITORIAL)" "Edit($EDITORIAL)" "Bash(python3 automation/newsroom.py *)" \

@@ -81,14 +81,14 @@ def resume_plan(state, root, date):
         if status in ('draft', 'published', 'rejected'):
             delivered.append(key)
             continue
+        job = {'event_key': key, 'cms_id': event.get('cms_id'), 'reason': event.get('reason')}
+        if status in ('save_intent', 'publish_intent'):
+            reconcile.append({**job, 'next_action': 'reconcile_in_CMS_never_create_again'})
+            continue
         from newsroom_runtime import review_reason
         if review_reason(event, date) or (event.get('retry_after') and date < datetime.fromisoformat(event['retry_after'])):
             waiting.append({'event_key': key, 'blocker': 'human_action' if review_reason(event, date) else 'transient',
                             'retry_after': event.get('retry_after')})
-            continue
-        job = {'event_key': key, 'cms_id': event.get('cms_id'), 'reason': event.get('reason')}
-        if status in ('save_intent', 'publish_intent'):
-            reconcile.append({**job, 'next_action': 'reconcile_in_CMS_never_create_again'})
             continue
         # Older receipts keep their identities and evidence. Classify their existing
         # explicit outcomes without resetting or reopening the events.
@@ -116,6 +116,12 @@ def resume_plan(state, root, date):
         # An existing ID is never permission to create or modify a published record.
         ready.append({**job, 'next_action': next_stage, 'valid_stages': valid,
                       'invalid_stages': invalid, 'must_reread_CMS': True})
+    def continuation_priority(job):
+        event = state['events'][job['event_key']]
+        prepared = event.get('progress', {}).get('prepared')
+        return (0 if prepared or event.get('waiting_for') == 'media' else 1,
+                event.get('last_attempt_at', ''), event.get('first_seen_at', event.get('created_slot', '')))
+    ready.sort(key=continuation_priority)
     sources = state.get('sources', {})
     source_resume, source_waiting = [], []
     for key, source in sources.items():

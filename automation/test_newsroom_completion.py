@@ -151,3 +151,20 @@ class CompletionTests(unittest.TestCase):
             t=room.run('start',now=n)['token']
             with self.assertRaisesRegex(ValueError,'window'):
                 room.run('record',t,{'event_key':'x','status':'save_intent','reason':'write'},now=n+61)
+
+    def test_uncertain_write_bypasses_old_cooldown_and_review(self):
+        with tempfile.TemporaryDirectory() as d:
+            room=Newsroom(d);n=DATE.timestamp();t=room.run('start',now=n)['token']
+            room.run('record',t,{'event_key':'x','status':'pending','reason':'timeout','blocker':'transient'},now=n)
+            room.run('record',t,{'event_key':'x','status':'save_intent','reason':'may be committed'},now=n)
+            plan=room.run('plan',now=n+1)
+            self.assertEqual([e['event_key'] for e in plan['reconcile']],['x'])
+
+    def test_checkpoint_cannot_bypass_new_story_deadline(self):
+        with tempfile.TemporaryDirectory() as d:
+            room=Newsroom(d);n=DATE.timestamp();t=room.run('start',now=n)['token']
+            room.run('model-start',t,now=n)
+            room.run('record',t,{'event_key':'x','status':'pending','reason':'discovery'},now=n)
+            path=Path(d)/'read.json';path.write_text('{}')
+            with self.assertRaisesRegex(ValueError,'deadline'):
+                room.run('checkpoint',t,{'event_key':'x','stage':'research','artifact':str(path),'reason':'read'},now=n+1501)

@@ -130,15 +130,14 @@ class Newsroom:
             if action in ('record', 'save_intent') and not 8 <= date.hour < 19:
                 if not event or event.get('status') in ('selected', 'save_intent', 'publish_intent'):
                     raise ValueError('Publication window closed; resume after 08:00.')
-            if action == 'record' and isinstance(event, dict) and event.get('status') == 'selected':
-                if event.get('event_key') not in cycle.get('new_work', []) + cycle.get('backlog_work', []) and stamp-cycle.get('model_started_at', stamp) >= 1500:
-                    raise ValueError('New story deadline reached; finish existing work.')
             if action in ('record', 'checkpoint') and isinstance(event, dict):
                 key = event.get('event_key')
                 prior = state['events'].get(key)
                 # Discovery-only pending receipts do not consume a writing slot.
                 working = action == 'checkpoint' or event.get('status') in ('selected', 'save_intent', 'draft')
                 if working:
+                    if key not in cycle.get('new_work', []) + cycle.get('backlog_work', []) and stamp-cycle.get('model_started_at', stamp) >= 1500:
+                        raise ValueError('New story deadline reached; finish existing work.')
                     new_keys = cycle.setdefault('new_work', [])
                     old_keys = cycle.setdefault('backlog_work', [])
                     if key not in new_keys + old_keys:
