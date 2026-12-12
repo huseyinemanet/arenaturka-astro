@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Draft-only CMS save through /api/newsroom/drafts. Never publishes or schedules.
+"""CMS save through /api/newsroom/drafts. Supports immediate publication or drafts.
 
 save_intent is recorded before the write and the draft receipt only after a
 verified re-read. A retry with the same event replays server-side by event_key.
@@ -345,15 +345,17 @@ def save_draft(room, token, spec, client, now=None, search=None):
         raise ValueError('CMS endpoint unavailable (HTTP %s); no write attempted' % status)
     if cms_id and found['draft']['status'] != 'draft':
         raise ValueError('CMS record %s is not a draft; no write attempted' % cms_id)
+    from newsroom_recovery import prepared_checkpoints
+    prepared_checkpoints(room, token, spec, draft, clock)
     payload = {**draft, 'event_key': key, **({'id': cms_id, 'version': version} if cms_id else {})}
     request_hash = hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     reason = spec['reason']
+    if not 8 <= datetime.fromtimestamp(clock if clock is not None else __import__('time').time(), __import__('zoneinfo').ZoneInfo('Europe/Istanbul')).hour < 19:
+        return {'ok': False, 'status': 'deferred', 'reason': 'Publication window closed'}
     if prior.get('status') != 'save_intent':
         act('record', {'event_key': key, 'status': 'save_intent', 'reason': reason,
                                    'save_request_sha256': request_hash, **({'cms_id': cms_id} if cms_id else {})})
     act('renew')
-    if not 8 <= datetime.fromtimestamp(clock if clock is not None else __import__('time').time(), __import__('zoneinfo').ZoneInfo('Europe/Istanbul')).hour < 19:
-        return {'ok': False, 'status': 'deferred', 'reason': 'Publication window closed'}
     try:
         status, body = client.post({**payload, 'csrf': found['csrf']})
     except Uncertain as error:
@@ -438,7 +440,7 @@ def session_cookie(room, environ=os.environ, allow_token=True):
     return value
 
 
-def import_image(room, token, source_url, alt, client):
+def import_image_once(room, token, source_url, alt, client):
     """Import one publisher image into the media library; writes no post."""
     if not isinstance(alt, str) or not alt.strip():
         raise ValueError('A specific alt text is required.')
@@ -477,6 +479,41 @@ def import_image(room, token, source_url, alt, client):
                               {'source_url': source_url, 'fetched_url': body.get('source_url'), 'item': item,
                                'existing': body.get('existing'), 'http_status': status})
     return {'ok': True, 'media_id': item['id'], 'url': item['url'], 'existing': body.get('existing'), 'evidence': evidence}
+
+
+def import_image(room, token, source_url, alt, client):
+    from newsroom_commands import write_private
+    import time
+    room.run('renew', token)
+    state = room.run('status')
+    slot = state['lease']['slot']
+    normalized = repr(image_identity(source_url))
+    key = hashlib.sha256(normalized.encode()).hexdigest()[:16]
+    attempt_path = room.root/'runs'/slot/('media-attempts-'+key+'.json')
+    deny_path = room.root/'media-denials.json'
+    denials = json.loads(deny_path.read_text()) if deny_path.exists() else {}
+    denial = denials.get(normalized) or denials.get(source_url)
+    if denial and denial['expires'] > time.time():
+        return {'ok': False, 'code': 'source_denied', 'failure_type': 'source_denied',
+                'message': 'Source already refused this image; use a verified official alternative.', 'cached': True}
+    attempts = json.loads(attempt_path.read_text()) if attempt_path.exists() else []
+    if len(attempts) >= 2:
+        return {'ok': False, 'code': 'retry_exhausted', 'message': 'Two import attempts already recorded for this run.'}
+    while len(attempts) < 2:
+        result = import_image_once(room, token, source_url, alt, client)
+        attempts.append({'at': datetime.now(timezone.utc).isoformat(), 'source_url': source_url,
+                         'ok': result.get('ok'), 'code': result.get('code'), 'failure_type': result.get('failure_type'),
+                         'http_status': result.get('http_status', 201 if result.get('ok') else None)})
+        write_private(attempt_path, attempts)
+        if result.get('ok'):
+            return result
+        if result.get('code') == 'source_denied':
+            denials[normalized] = {'expires': time.time()+86400, 'reason': result.get('message')}
+            write_private(deny_path, {u:d for u,d in denials.items() if d['expires'] > time.time()})
+            return result
+        if result.get('http_status') not in (429, 502, 503, 504) or result.get('code') in ('blocked_address','not_image','too_large'):
+            return result
+    return result
 
 
 def manage_token(room, action, client):

@@ -12,6 +12,10 @@ from newsroom import Newsroom
 from newsroom_runtime import diagnostics
 
 def main():
+    import signal
+    def interrupted(signum, frame):
+        raise KeyboardInterrupt
+    signal.signal(signal.SIGTERM, interrupted)
     room = Newsroom()
     room.root.mkdir(exist_ok=True, mode=0o700)
     with (room.root/'runner.lock').open('a') as lock:
@@ -24,19 +28,33 @@ def main():
             while True:
                 date = datetime.now(ZoneInfo('Europe/Istanbul'))
                 # Daily reports include evidence-based counts and never contact the CMS.
-                report_date = date if date.hour >= 19 else date-timedelta(days=1)
                 reports = room.root/'reports'
                 reports.mkdir(exist_ok=True, mode=0o700)
+                from newsroom_commands import write_private
+                from newsroom_runtime import day_report, monitoring_report
+                state = room.run('status')
+                report_date = date if date.hour >= 19 else date-timedelta(days=1)
                 report = reports/(report_date.strftime('%Y-%m-%d')+'-operations.json')
-                if not report.exists():
-                    data = diagnostics(room.run('status'), room.root, report_date)
-                    from newsroom_commands import write_private
-                    write_private(report, data)
+                # Replace with the latest evidence, including delayed reconciliations.
+                write_private(report,day_report(state,room.root,report_date))
+                monitor = reports/'monitoring.json'
+                if monitor.exists():
+                    started_at=json.loads(monitor.read_text())['started_at']
+                else:
+                    started_at=date.isoformat()
+                write_private(monitor,monitoring_report(state,room.root,date,started_at))
                 if not 8 <= date.hour < 19:
+                    room.run('scheduled-start')  # Persist missed slots even on a night-time wake.
                     break
-                result = subprocess.run(['/bin/zsh', 'automation/scheduled-run.sh'],
-                                        env={**os.environ, 'ARENA_NEWSROOM_SUPERVISED': '1'})
-                if result.returncode != 0:
+                process = subprocess.Popen(['/bin/zsh', 'automation/scheduled-run.sh'],
+                                           env={**os.environ, 'ARENA_NEWSROOM_SUPERVISED': '1'}, start_new_session=True)
+                try:
+                    code = process.wait()
+                finally:
+                    if process.poll() is None:
+                        from newsroom_model import terminate_group
+                        terminate_group(process)
+                if code != 0:
                     break
                 time.sleep(1)
         finally:
@@ -44,4 +62,7 @@ def main():
             awake.wait(timeout=5)
 
 if __name__ == '__main__':
-    main()
+    try:
+        main()
+    except KeyboardInterrupt:
+        pass

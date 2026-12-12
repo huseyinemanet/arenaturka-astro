@@ -362,7 +362,9 @@
         "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true,
         "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22.",
+        "feed_page_template": "https://variety.com/feed/?paged={page}",
+        "pagination_verified_on": "2026-12-12"
       }
     },
     {
@@ -445,7 +447,9 @@
         "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true,
         "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+        "reason": "Feed returned XML with HTTP 200 on 2026-11-22.",
+        "feed_page_template": "https://techcrunch.com/feed/?paged={page}",
+        "pagination_verified_on": "2026-12-12"
       },
       "section": "teknoloji"
     },
@@ -466,28 +470,28 @@
     {
       "name": "TechRadar",
       "url": "https://www.techradar.com/",
-      "feed_url": "https://www.techradar.com/rss",
+      "feed_url": "https://www.techradar.com/feeds.xml",
       "role": "global",
       "access": {
         "preferred": "http_feed_discovery",
         "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true,
-        "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+        "verified_on": "2026-12-12",
+        "reason": "Verified public HTTPS XML feed. Feed host and article origin checked independently."
       },
       "section": "teknoloji"
     },
     {
       "name": "Tom's Hardware",
       "url": "https://www.tomshardware.com/",
-      "feed_url": "https://www.tomshardware.com/feeds/all",
+      "feed_url": "https://www.tomshardware.com/feeds.xml",
       "role": "global",
       "access": {
         "preferred": "http_feed_discovery",
         "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true,
-        "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+        "verified_on": "2026-12-12",
+        "reason": "Verified public HTTPS XML feed. Feed host and article origin checked independently."
       },
       "section": "teknoloji"
     },
@@ -584,8 +588,9 @@
         "preferred": "http_feed_discovery",
         "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true,
-        "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+        "verified_on": "2026-12-12",
+        "reason": "Verified public HTTPS XML feed. Feed host and article origin checked independently.",
+        "reviewed_feed_host": "feeds.feedburner.com"
       },
       "section": "teknoloji"
     },
@@ -634,14 +639,15 @@
     {
       "name": "Tamindir",
       "url": "https://www.tamindir.com/",
-      "feed_url": "https://www.tamindir.com/feed/",
+      "feed_url": "https://feeds.feedburner.com/tamindir/stream",
       "role": "global",
       "access": {
         "preferred": "http_feed_discovery",
         "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true,
-        "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+        "verified_on": "2026-12-12",
+        "reason": "Verified public HTTPS XML feed. Feed host and article origin checked independently.",
+        "reviewed_feed_host": "feeds.feedburner.com"
       },
       "section": "teknoloji"
     },
@@ -675,15 +681,15 @@
     },
     {
       "name": "Jalopnik",
-      "url": "https://jalopnik.com/",
-      "feed_url": "https://jalopnik.com/rss",
+      "url": "https://www.jalopnik.com/",
+      "feed_url": "https://www.jalopnik.com/feed/",
       "role": "global",
       "access": {
         "preferred": "http_feed_discovery",
         "fallback": "rendered_browser_after_empty_or_stale_response_only",
         "require_article_timestamp": true,
-        "verified_on": "2026-11-22",
-        "reason": "Feed returned XML with HTTP 200 on 2026-11-22."
+        "verified_on": "2026-12-12",
+        "reason": "Verified public HTTPS XML feed. Feed host and article origin checked independently."
       },
       "section": "otomobil"
     },

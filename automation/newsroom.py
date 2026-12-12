@@ -56,10 +56,11 @@ class Newsroom:
                 state['catchup'] = pending_slots(state, date)
                 if not 8 <= date.hour < 19:
                     return {'ok': True, 'status': 'outside_schedule'}
-                if state.get('retry_after', 0) > stamp:
+                if state.get('model_retry_after', 0) > stamp:
                     return {'ok': True, 'status': 'cooldown'}
                 current = slot if date.hour in SCHEDULE_HOURS else None
-                choices = ([current] if current in state['catchup'] else []) + state['catchup']
+                eligible = [key for key in state['catchup'] if state['cycles'].get(key, {}).get('retry_after', 0) <= stamp]
+                choices = ([current] if current in eligible else []) + eligible
                 if not choices:
                     return {'ok': True, 'status': 'completed'}
                 target_slot = choices[0]
@@ -111,6 +112,8 @@ class Newsroom:
                 token = secrets.token_hex(24)
                 state['lease'] = {'token':token,'slot':slot,'expires':stamp+LEASE}
                 state['cycles'][slot] = {'status':'running','started_at':date.isoformat(), 'attempts':attempts, 'limits':chosen, 'new_work': (previous or {}).get('new_work', []), 'backlog_work': (previous or {}).get('backlog_work', [])}
+                if target_slot:
+                    state['cycles'][slot]['trigger'] = 'scheduled' if target_slot == date.strftime('%Y-%m-%dT%H') else 'catchup'
                 if action == 'manual-start':
                     state['cycles'][slot].update(trigger='explicit_user', manual_reason=manual_reason.strip())
                 evidence = self.root / 'runs' / slot
@@ -127,6 +130,9 @@ class Newsroom:
             if action in ('record', 'save_intent') and not 8 <= date.hour < 19:
                 if not event or event.get('status') in ('selected', 'save_intent', 'publish_intent'):
                     raise ValueError('Publication window closed; resume after 08:00.')
+            if action == 'record' and isinstance(event, dict) and event.get('status') == 'selected':
+                if event.get('event_key') not in cycle.get('new_work', []) + cycle.get('backlog_work', []) and stamp-cycle.get('model_started_at', stamp) >= 1500:
+                    raise ValueError('New story deadline reached; finish existing work.')
             if action in ('record', 'checkpoint') and isinstance(event, dict):
                 key = event.get('event_key')
                 prior = state['events'].get(key)
@@ -144,9 +150,6 @@ class Newsroom:
                         bucket.append(key)
             if action == 'model-start':
                 cycle['model_started_at'] = stamp
-            if action == 'record' and isinstance(event, dict) and event.get('status') == 'selected':
-                if stamp-cycle.get('model_started_at', stamp) >= 1500:
-                    raise ValueError('New story deadline reached; finish existing work.')
             if action == 'renew':
                 lease['expires'] = stamp+LEASE
             elif action == 'checkpoint':
@@ -166,9 +169,23 @@ class Newsroom:
                 outcome = {'status': 'completed' if action=='complete' else 'failed', 'finished_at': date.isoformat()}
                 if action == 'fail':
                     outcome['reason'] = reason.strip()[:1000]
+                for key in set(cycle.get('new_work', []) + cycle.get('backlog_work', [])):
+                    item = state['events'].get(key, {})
+                    if item.get('status') == 'selected':
+                        count = item.get('retry_count', 0)+1
+                        from datetime import timedelta
+                        item.update(status='pending', blocker='transient', retry_count=count,
+                                    last_attempt_at=date.isoformat(), last_error='Interrupted before publication',
+                                    retry_after=(date+timedelta(hours=(1,3,6)[min(count-1,2)])).isoformat())
+                        if count >= 4:
+                            item['review_reason']='retry_exhausted'
                 state['cycles'][lease['slot']].update(outcome)
+                from newsroom_runtime import cycle_summary
+                cycle['summary'] = cycle_summary(state, self.root, lease['slot'])
+                cycle['outcome'] = ('partial' if cycle['summary']['pending'] else
+                                    'no_news' if not cycle['summary']['published'] else 'completed') if action == 'complete' else 'failed'
                 if action == 'fail':
-                    state['retry_after'] = stamp + 1800
+                    state['cycles'][lease['slot']]['retry_after'] = stamp + 1800
                 state['lease'] = None
                 from newsroom_workflow import archive_old, prune_runs
                 archived = archive_old(state, self.root, date, keep_slot=lease['slot'])
@@ -181,6 +198,18 @@ class Newsroom:
                 return {'ok':True, 'status':action, 'archived':archived, 'pruned':pruned}
             elif action == 'model-start':
                 pass
+            elif action == 'public-proof':
+                from newsroom_workflow import evidence_file
+                artifact = evidence_file(self.root, event['artifact'])
+                proof = json.loads(Path(artifact['path']).read_text())
+                item = state['events'][event['event_key']]
+                if item['status'] != 'published' or proof.get('url') != item.get('url') or proof.get('cookie_sent') is not False or proof.get('classification') != 'public_response' or proof.get('status') != 200:
+                    raise ValueError('Public proof does not match a verified published event')
+                item['public_verification'] = {**artifact, 'checked_at': date.isoformat()}
+                verified_work = cycle.setdefault('verified_work', [])
+                if event['event_key'] not in verified_work:
+                    verified_work.append(event['event_key'])
+                item.setdefault('progress', {})['anonymous'] = {**artifact, 'checked_at': date.isoformat()}
             elif action == 'record':
                 if not isinstance(event, dict) or not isinstance(event.get('event_key'), str) or not event['event_key'].strip():
                     raise ValueError('A stable event_key is required.')
@@ -219,7 +248,16 @@ class Newsroom:
                     from newsroom_workflow import evidence_file
                     evidence_file(self.root, event['condition_change_evidence'])
                 from datetime import timedelta
-                metadata = {'first_seen_at': (prior or {}).get('first_seen_at', (prior or {}).get('updated_at', date.isoformat()))}
+                metadata = {'first_seen_at': (prior or {}).get('first_seen_at', (prior or {}).get('created_slot','')[:13] or date.isoformat())}
+                if prior is None and event.get('source_url') and (self.root/'discovery.json').exists():
+                    discovery = json.loads((self.root/'discovery.json').read_text())
+                    source = next((item for item in discovery.get('queue',[]) if item['url'] == event['source_url']), {})
+                    for name in ('published_at','section'):
+                        if source.get(name):
+                            metadata[name] = source[name]
+                if status == 'published':
+                    metadata['published_slot'] = (prior or {}).get('published_slot', lease['slot'])
+
                 if status == 'pending' and event.get('blocker') == 'transient' and not event.get('retry_after'):
                     count = (prior or {}).get('retry_count', 0) + 1
                     metadata.update(retry_count=count, last_error=event['reason'], last_attempt_at=date.isoformat())
@@ -229,16 +267,41 @@ class Newsroom:
                         metadata.update(retry_after=(date+timedelta(hours=(1,3,6)[count-1])).isoformat())
                 state['events'][key] = {**(prior or {}), **event, **metadata, 'updated_at':date.isoformat(),
                                        'created_slot': (prior or {}).get('created_slot', lease['slot'])}
+                if status in ('published','draft') and Path(event['verification_evidence']).is_file():
+                    state['events'][key].setdefault('progress', {})['saved'] = {
+                        'path': event['verification_evidence'],
+                        'sha256': __import__('hashlib').sha256(Path(event['verification_evidence']).read_bytes()).hexdigest(),
+                        'checked_at': date.isoformat()}
             else:
                 raise ValueError('Unknown action.')
             return {'ok':True,'status':action}
 
 def main():
     import sys
-    if len(sys.argv) > 1 and sys.argv[1] in ('health', 'catchup-plan', 'review-list', 'summary'):
-        from newsroom_runtime import diagnostics
-        room = Newsroom()
-        result = diagnostics(room.run('status'), room.root, datetime.now(ZoneInfo('Europe/Istanbul')))
+    if len(sys.argv) > 1 and sys.argv[1] in ('health', 'catchup-plan', 'review-list', 'summary', 'daily-report', 'notification'):
+        from newsroom_runtime import diagnostics, day_report, cycle_summary, notification
+        parser = argparse.ArgumentParser()
+        parser.add_argument('action')
+        parser.add_argument('--slot')
+        parser.add_argument('--date')
+        args=parser.parse_args()
+        room=Newsroom()
+        state=room.run('status')
+        date=datetime.now(ZoneInfo('Europe/Istanbul'))
+        if args.date:
+            date=datetime.fromisoformat(args.date).replace(tzinfo=ZoneInfo('Europe/Istanbul'))
+        if args.action == 'notification':
+            print(notification(state,room.root,args.slot))
+            return 0
+        result=diagnostics(state,room.root,date)
+        if args.action == 'catchup-plan':
+            result={'ok':True,'schedule':result['schedule']}
+        elif args.action == 'review-list':
+            result={'ok':True,'review':result['review']}
+        elif args.action == 'summary' and args.slot:
+            result=cycle_summary(state,room.root,args.slot)
+        elif args.action == 'daily-report':
+            result=day_report(state,room.root,date)
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     from newsroom_commands import dispatch, COMMANDS

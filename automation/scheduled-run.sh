@@ -65,23 +65,18 @@ Yeni haber başlatma sınırı model başlangıcından 25 dakika, toplam süre 3
 SLOT=$SLOT
 BRIEF=$BRIEF_FILE"
 EDITORIAL="//$ROOT/.editorial/**"
-MCP=$(mktemp); print '{"mcpServers":{}}' > "$MCP"
+MCP=$(mktemp); trap 'rm -f "$MCP"' EXIT; print '{"mcpServers":{}}' > "$MCP"
 model_args=(--model "$MODEL")
 finish model-start
 log "invoking model $MODEL"
 # caffeinate keeps the Mac awake for the run; the watchdog bounds it below the 45-minute lease.
-caffeinate -i -s "$CLAUDE" -p "$PROMPT" "${model_args[@]}" \
+export ARENA_NEWSROOM_MODEL_SLOT="$SLOT"
+"$PY" -B automation/newsroom_model.py "$LOGDIR/$SLOT.model.json" "$TOKEN" "$CLAUDE" -p "$PROMPT" "${model_args[@]}" \
   --strict-mcp-config --mcp-config "$MCP" --no-session-persistence --output-format json \
   --allowedTools "Read" "Glob" "Grep" "Write($EDITORIAL)" "Edit($EDITORIAL)" "Bash(python3 automation/newsroom.py *)" \
   --disallowedTools "WebFetch" "WebSearch" "Bash(git *)" "Bash(ssh *)" \
-  > "$LOGDIR/$SLOT.model.json" 2>> "$LOG" &
-pid=$!
-deadline=$(( SECONDS + ${ARENA_NEWSROOM_MAX_SECONDS:-1800} ))
-while kill -0 $pid 2>/dev/null; do
-  if (( SECONDS > deadline )); then log "watchdog: model exceeded time budget"; kill $pid; sleep 5; kill -9 $pid 2>/dev/null; break; fi
-  sleep 10
-done
-wait $pid 2>/dev/null; code=$?
+  2>> "$LOG"
+code=$?
 rm -f "$MCP"
 log "model exited $code"
 
@@ -90,10 +85,10 @@ still=$("$PY" -I -c "
 import json,sys; s=json.load(open(sys.argv[1])); l=s.get('lease') or {}
 print(l.get('slot')==sys.argv[2] and s['cycles'].get(sys.argv[2],{}).get('status')=='running')" "$ROOT/.editorial/state.json" "$SLOT")
 if [[ $still == True ]]; then
-  finish fail --reason "model koşuyu kapatmadan bitti (çıkış $code)"; notify "Koşu yarım kaldı; kayıtlar korundu."
-else
-  result=$("$PY" -B -c "import sys; sys.path.insert(0,'automation'); from newsroom import Newsroom; from newsroom_runtime import cycle_summary; import sys; r=Newsroom(); d=cycle_summary(r.run('status'),r.root,sys.argv[1]); print(str(d['published'])+' yayın doğrulandı, '+str(d['pending'])+' haber bekliyor')" "$SLOT" 2>/dev/null)
-  log "closed: $result"
-  notify "$result"
+  cause=$("$PY" -B -c "import json,sys; c=json.load(open(sys.argv[1]))['cycles'][sys.argv[2]]; r=c.get('model_result',{}); print('claude_quota' if r.get('quota_retry_at') else r.get('reason') or 'model_exit_'+str(r.get('exit_code')))" "$ROOT/.editorial/state.json" "$SLOT")
+  finish fail --reason "$cause"
 fi
+result=$("$PY" -B automation/newsroom.py notification --slot "$SLOT")
+log "closed: $result"
+notify "$result"
 exit 0

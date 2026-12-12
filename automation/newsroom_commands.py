@@ -14,7 +14,7 @@ import xml.etree.ElementTree as ET
 from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 
-COMMANDS = {'brief', 'scan', 'albums', 'tags', 'internal-links', 'verify-anon', 'report', 'read-article', 'verify-preview'}
+COMMANDS = {'brief', 'scan', 'albums', 'tags', 'internal-links', 'verify-anon', 'report', 'read-article', 'verify-preview', 'reconcile-event'}
 BASE = Path(__file__).resolve().parent
 UA = 'ArenaTurkaNewsroom/1.0 (+https://arenaturka.com/iletisim)'
 SEEN_TTL = timedelta(days=7)
@@ -161,6 +161,14 @@ def parse_feed(body, base, since, now, stats=None):
 
 
 def scan(config, state, cache, now, get=fetch):
+    import time
+    deadline=time.monotonic()+240
+    original_get=get
+    def bounded_get(url, *args):
+        if time.monotonic() >= deadline:
+            raise TimeoutError('Discovery preparation budget exhausted')
+        return original_get(url, *args)
+    get=bounded_get
     candidates, outcomes = [], []
     stored = cache.get('seen_urls', {})
     if isinstance(stored, list):  # Older caches kept a bare list without dates.
@@ -170,6 +178,10 @@ def scan(config, state, cache, now, get=fetch):
              for key in ('source_url', 'url') if isinstance(event.get(key), str)}
     for source in config['sources']:
         name, url = source['name'], source['url']
+        if time.monotonic() >= deadline:
+            outcomes.append({'source':name,'status':'deferred','reason':'Discovery preparation budget exhausted',
+                             'retry_after':(now+timedelta(minutes=5)).isoformat()})
+            continue
         access, recorded = source.get('access', {}), state.get('sources', {}).get(name, {})
         checked = recorded.get('checked_at')
         recently_covered = (recorded.get('status') == 'ok' and checked and
@@ -179,7 +191,10 @@ def scan(config, state, cache, now, get=fetch):
         if access.get('status') == 'policy_blocked' or recorded.get('status') == 'policy_blocked':
             outcomes.append({'source': name, 'status': 'policy_blocked'})
             continue
+        fingerprint = hashlib.sha256(json.dumps({'url':url, 'feed':source.get('feed_url'), 'host':access.get('reviewed_feed_host')},sort_keys=True).encode()).hexdigest()
         prior = cache.get('sources', {}).get(name, {})
+        if prior.get('status') == 'configuration_required' and prior.get('configuration_fingerprint') != fingerprint:
+            prior = {}
         # A denial is rechecked once a day with the same method and identity; it is
         # never retried through another tool. Legacy denials without a date retry once.
         denied_until = prior.get('retry_after') if prior.get('status') == 'access_denied' else None
@@ -215,7 +230,7 @@ def scan(config, state, cache, now, get=fetch):
                 outcomes.append({'source': name, 'status': 'coverage_current' if recently_covered
                                  else 'needs_rendered_discovery'})
                 continue
-            if urllib.parse.urlsplit(feed_url).netloc != urllib.parse.urlsplit(url).netloc:
+            if urllib.parse.urlsplit(feed_url).netloc not in {urllib.parse.urlsplit(url).netloc, access.get('reviewed_feed_host')}:
                 raise ValueError('Feed origin needs explicit policy review')
             since = now-timedelta(hours=48)
             if recorded.get('covered_through'):
@@ -223,7 +238,8 @@ def scan(config, state, cache, now, get=fetch):
                 since = max(datetime.fromisoformat(recorded['covered_through'])-timedelta(hours=2),
                             now-SEEN_TTL+timedelta(hours=1))
             stats = {}
-            items = parse_feed(get(feed_url), feed_url, since, now, stats)
+            from newsroom_feeds import feed_pages
+            items, stats = feed_pages(feed_url, url, since, now, get, parse_feed, page_template=access.get('feed_page_template'))
             for item in items:
                 if item['url'] not in seen and item['url'] not in known:
                     candidates.append({**item, 'source': name, 'section': source.get('section', 'oyun'), 'fact_verified': False})
@@ -242,7 +258,7 @@ def scan(config, state, cache, now, get=fetch):
                       'feed_verified' if feed_verified else 'discovery_only')
             outcome = {'source': name, 'status': status, 'feed_url': feed_url,
                        'dated_items': len(items), 'window_covered': feed_verified,
-                       'verified_from': required.isoformat(), 'undated_items': stats.get('undated'),
+                       'verified_from': required.isoformat(), 'undated_items': stats.get('undated'), 'pages': stats.get('pages', 1), 'page_limit_reached': stats.get('page_limit_reached', False),
                        'oldest_entry': stats['oldest'].isoformat() if stats.get('oldest') else None}
             if feed_verified:
                 outcome.update(covered_through=now.isoformat(), items=items,
@@ -259,7 +275,7 @@ def scan(config, state, cache, now, get=fetch):
                 configuration = isinstance(error, ValueError) and ('policy review' in str(error) or 'access review' in str(error))
                 denied = code in (401, 403, 451)
                 outcomes.append({'source': name, 'status': 'configuration_required' if configuration else ('access_denied' if denied else 'transient'),
-                                 'error': type(error).__name__, 'detail': str(error)[:200],
+                                 'error': type(error).__name__, 'detail': str(error)[:200], 'configuration_fingerprint': fingerprint,
                                  'retry_after': (now+(DENIAL_RETRY if denied or configuration else timedelta(hours=1))).isoformat()})
     return {'checked_at': now.isoformat(), 'candidates': candidates, 'sources': outcomes,
             'seen_urls': seen, 'coverage_complete': False}
@@ -455,7 +471,8 @@ def discover(room, state, token, now=None, get=fetch):
                     raise
                 source.update(status='discovery_only', window_covered=False, record_error=str(error)[:200])
     result.pop('seen_urls')
-    result['candidates'] = shortlist(queue.values(), config)
+    from newsroom_selection import group
+    result['candidates'] = shortlist(group(queue.values(), config), config)
     result['queued_total'] = len(queue)
     result['writing_limit'] = 10
     return result
@@ -468,7 +485,7 @@ def brief(found, plan, session=None):
     session = session or {'status': 'not_checked'}
     work = plan['resume'] + plan['reconcile'] + plan['new_in_progress']
     attention = [x for x in found['sources'] if x['status'] in
-                 ('discovery_only', 'listing_incomplete', 'transient')]
+                 ('discovery_only', 'listing_incomplete', 'transient', 'configuration_required', 'deferred')]
     # Sources without any machine-readable list can only be read in a browser. They
     # are reported every run but never make a run idle-blocking or a failure.
     manual = [x for x in found['sources'] if x['status'] == 'needs_rendered_discovery']
@@ -524,11 +541,27 @@ def dispatch(argv, room):
                 __import__('time').sleep(delay)
                 room.run('renew', args.token)
                 session = session_status(room)
-            result = brief(discover(room, state, args.token), room.run('plan'), session)
+            if session.get('status') == 'ok':
+                from newsroom_recovery import reconcile
+                from newsroom_draft import CmsClient, session_cookie
+                client = CmsClient(session_cookie(room))
+                unresolved = [key for key,e in state['events'].items() if e['status'] in ('save_intent','publish_intent')]
+                for key in unresolved[:2]:
+                    reconcile(room,args.token,key,client)
+                state = room.run('status')
+            if session.get('status') != 'ok':
+                result = {'ok': True, 'idle': False, 'cms_session': session, 'candidates': [],
+                          'resume': [], 'reconcile': [], 'source_status_counts': {}, 'queued_total': 0}
+            else:
+                result = brief(discover(room, state, args.token), room.run('plan'), session)
         elif args.action == 'read-article':
             if not args.query:
                 raise ValueError('Article URL is required')
             result = read_article(args.query, json.loads((BASE/'sources.json').read_text()), state)
+        elif args.action == 'reconcile-event':
+            from newsroom_recovery import reconcile
+            from newsroom_draft import CmsClient, session_cookie
+            result = reconcile(room, args.token, args.query, CmsClient(session_cookie(room)))
         elif args.action == 'verify-preview':
             from newsroom_draft import CmsClient, session_cookie
             cookie = session_cookie(room)
@@ -547,6 +580,13 @@ def dispatch(argv, room):
             result = cms_search(args.action, args.query, session_cookie(room) or None)
         room.run('renew', args.token)
         write_private(output, result)
+        if args.action == 'read-article':
+            from newsroom_recovery import capture_source
+            capture_source(room, args.token, result, output)
+        if args.action == 'verify-anon' and result.get('classification') == 'public_response' and result.get('status') == 200:
+            for key, event in room.run('status')['events'].items():
+                if event.get('url') == args.query and event['status'] == 'published':
+                    room.run('public-proof', args.token, {'event_key': key, 'artifact': str(output)})
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 1 if result.get('ok') is False or result.get('classification') in ('edge_blocked','unverified') else 0
     except (OSError, ValueError, TypeError, KeyError, ET.ParseError) as error:

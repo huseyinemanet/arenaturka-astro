@@ -58,3 +58,16 @@ Geçici hatada record ile pending ve blocker: transient kaydet; retry_after verm
 Dördüncü hata ve 72 saati geçen işler incelemeye ayrılır. Aynı URL'yi bir turda en fazla iki kez dene.
 Her aday için section ve published_at değerlerini ilk selected kaydına ekle.
 Model başlangıcından 25 dakika sonra yeni haber başlatma. Saat 19.00'da işi güvenle kapat.
+
+## Güncel devam mekanizması
+Araçlar read-article sonrasında araştırma kanıtını, doğrulanmış save-draft girişiminde medya,
+hazırlanan metin ve mekanik inceleme aşamalarını otomatik kaydeder. Kaydedilmiş olmak
+editoryal inceleme yerine geçmez. Yazar kartına ve kaynaklara göre son okumayı yap.
+Önceki metni yeniden kullanırken kaynak ve görsel incelemesini mevcut koşuda yenile.
+brief, belirsiz CMS yazılarını önce yalnız GET ile uzlaştırır.
+Kalan belirsiz işler için reconcile-event EVENT_KEY komutunu kullan.
+Bağlantı kanıtı bulunamazsa yeni kayıt oluşturma, belirsiz bırak ve raporla.
+related_candidates aynı olayı anlatabilecek kaynak önerileridir; editoryal doğrulama gerekir.
+Aynı olayı yeniden yayımlama. Haberler için mevcut en az 7 puan eşiği korunur.
+source_denied sonucunda boyut, kırpma veya araç değiştirerek yeniden deneme.
+Doğrulanmış resmi alternatif görsel yoksa olayı gerekçesiyle pending bırak.
