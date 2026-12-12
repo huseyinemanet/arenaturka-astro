@@ -61,33 +61,44 @@ document.addEventListener('click',event=>{
  window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});
 });
 
-// Header autocomplete stays inside the search field; no modal or focus trap.
+// Header autocomplete uses the same ranked search as the full results page.
 document.querySelectorAll('.inline-search').forEach(form=>{
  const input=form.querySelector('input'),panel=form.querySelector('.inline-search-panel'),list=panel.querySelector('ul'),status=panel.querySelector('[role=status]'),all=panel.querySelector('.inline-search-all');
- let timer,controller,version=0,active=-1;
+ let timer,controller,version=0,active=-1,pending=false;
+ const options=()=>[...list.querySelectorAll('[role=option]')];
  const close=()=>{panel.hidden=true;input.setAttribute('aria-expanded','false');input.removeAttribute('aria-activedescendant');active=-1;};
  const open=()=>{panel.hidden=false;input.setAttribute('aria-expanded','true');};
- const select=index=>{const options=[...list.querySelectorAll('a')];active=index;options.forEach((a,i)=>a.setAttribute('aria-selected',String(i===index)));if(options[index])input.setAttribute('aria-activedescendant',options[index].id);else input.removeAttribute('aria-activedescendant');};
+ const select=index=>{active=index;const rows=options();rows.forEach((a,i)=>a.setAttribute('aria-selected',String(i===index)));if(rows[index]){input.setAttribute('aria-activedescendant',rows[index].id);rows[index].scrollIntoView({block:'nearest'});}else input.removeAttribute('aria-activedescendant');};
+ const normalize=value=>value.toLocaleLowerCase('tr').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
+ const highlighted=(node,text,q)=>{const terms=q.split(/[^\p{L}\p{N}]+/u).map(normalize).filter(Boolean);for(const token of text.split(/(\s+)/)){const part=document.createElement(terms.some(t=>normalize(token).includes(t))?'strong':'span');part.textContent=token;node.append(part);}};
+ const group=(label,rows,q)=>{
+  if(!rows.length)return;const item=document.createElement('li'),heading=document.createElement('span'),group=document.createElement('ul');item.role='presentation';heading.className='inline-search-group';heading.id=input.id+'-group-'+list.children.length;heading.textContent=label;group.role='group';group.setAttribute('aria-labelledby',heading.id);item.append(heading,group);list.append(item);
+  for(const row of rows){const li=document.createElement('li'),a=document.createElement('a');li.role='presentation';a.href=row.url;a.id=input.id+'-option-'+options().length;a.role='option';a.tabIndex=-1;a.setAttribute('aria-selected','false');
+   if(row.thumbnail){const img=document.createElement('img');img.src=row.thumbnail;img.alt='';img.width=44;img.height=44;img.loading='lazy';img.className='inline-search-thumb';img.addEventListener('error',()=>img.remove(),{once:true});a.append(img);}
+   const copy=document.createElement('span'),title=document.createElement('span');copy.className='inline-search-copy';title.className='inline-search-title';highlighted(title,row.title,q);copy.append(title);
+   const detail=[row.subtitle,row.date?new Date(row.date*1000).toLocaleDateString('tr-TR'):null].filter(Boolean).join(' · ');if(detail){const small=document.createElement('small');small.textContent=detail;copy.append(small);}a.append(copy);li.append(a);group.append(li);
+  }
+ };
+ list.addEventListener('click',event=>{if(pending)event.preventDefault();});
  input.addEventListener('input',()=>{
-  clearTimeout(timer);controller?.abort();const request=++version,q=input.value.trim();close();loadingFeedback(list,'search',false);list.replaceChildren();status.textContent='';status.classList.remove('sr-only');delete status.dataset.loading;input.removeAttribute('aria-busy');
-  if(q.length<2)return;
-  all.href='/arama/'+cleanSegment(q);open();status.textContent='Aranıyor…';status.dataset.loading='true';loadingFeedback(list,'search',true);
+  clearTimeout(timer);controller?.abort();const request=++version,q=input.value.trim().slice(0,150);select(-1);status.classList.remove('sr-only');
+  if(q.length<2){pending=false;list.replaceChildren();status.textContent='';input.removeAttribute('aria-busy');delete panel.dataset.pending;close();return;}
+  pending=true;panel.dataset.pending='true';input.setAttribute('aria-busy','true');all.href='/arama/'+cleanSegment(q);all.textContent='«'+q+'» için tüm sonuçları gör';open();status.textContent='Aranıyor…';
   timer=setTimeout(async()=>{
-   controller=new AbortController();const currentController=controller,timeout=setTimeout(()=>currentController.abort(),15000);input.setAttribute('aria-busy','true');
-   try{const response=await fetch('/tema-servis/search?q='+encodeURIComponent(q),{signal:controller.signal});if(!response.ok)throw Error();const rows=await response.json();if(request!==version)return;
-    list.replaceChildren();for(const [i,row] of rows.entries()){const li=document.createElement('li'),a=document.createElement('a');a.href=row.url;if(row.thumbnail){const image=document.createElement('img');image.src=row.thumbnail;image.alt='';image.width=44;image.height=33;image.loading='lazy';image.decoding='async';image.className='inline-search-thumb';image.addEventListener('error',()=>image.remove(),{once:true});a.append(image);}const title=document.createElement('span');title.className='inline-search-title';title.textContent=row.title;a.append(title);a.id=input.id+'-option-'+i;a.role='option';a.tabIndex=-1;a.setAttribute('aria-selected','false');li.append(a);list.append(li);}
-    if(rows.length){status.textContent=rows.length+' öneri bulundu.';status.classList.add('sr-only');}
-    else status.replaceChildren(form.querySelector('.inline-search-empty').content.cloneNode(true));
-   }catch{if(request===version)status.textContent='Öneriler yüklenemedi. Enter ile arayabilirsin.';}
-   finally{clearTimeout(timeout);if(request===version){delete status.dataset.loading;input.removeAttribute('aria-busy');loadingFeedback(list,'search',false);}}
+   controller=new AbortController();const current=controller,timeout=setTimeout(()=>current.abort(),8000);
+   try{const response=await fetch('/tema-servis/search?v=2&q='+encodeURIComponent(q),{signal:current.signal});if(!response.ok)throw Error();const result=await response.json();if(request!==version)return;
+    list.replaceChildren();group('Oyunlar',result.games,q);group('İçerikler',result.posts,q);group('Bunu mu aradın?',result.suggestions,q);all.href=result.allResultsUrl;
+    if(options().length){status.textContent=options().length+' öneri bulundu.';status.classList.add('sr-only');}else status.replaceChildren(form.querySelector('.inline-search-empty').content.cloneNode(true));
+   }catch{if(request===version){list.replaceChildren();status.textContent='Öneriler yüklenemedi. Enter ile arayabilirsin.';}}
+   finally{clearTimeout(timeout);if(request===version){pending=false;delete panel.dataset.pending;input.removeAttribute('aria-busy');}}
   },180);
  });
  input.addEventListener('focus',()=>{if(input.value.trim().length>=2&&(list.children.length||status.textContent))open();});
  input.addEventListener('keydown',event=>{
-  const count=list.children.length;
+  const count=options().length;
   if(event.key==='Escape'){event.preventDefault();close();}
-  else if((event.key==='ArrowDown'||event.key==='ArrowUp')&&count){event.preventDefault();open();select((active+(event.key==='ArrowDown'?1:count-1)+count)%count);}
-  else if(event.key==='Enter'&&!panel.hidden&&active>=0){event.preventDefault();location.assign(list.querySelectorAll('a')[active].href);}
+  else if(!pending&&(event.key==='ArrowDown'||event.key==='ArrowUp')&&count){event.preventDefault();open();select(active<0?(event.key==='ArrowDown'?0:count-1):(active+(event.key==='ArrowDown'?1:count-1))%count);}
+  else if(event.key==='Enter'&&!pending&&!panel.hidden&&active>=0){event.preventDefault();location.assign(options()[active].href);}
  });
  form.addEventListener('focusout',event=>{if(!form.contains(event.relatedTarget))close();});
  document.addEventListener('pointerdown',event=>{if(!form.contains(event.target))close();});

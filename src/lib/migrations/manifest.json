@@ -174,6 +174,12 @@
       "name": "0029-post-likes.mjs",
       "checksum": "58146585e2ea016bbd39beaab1f4772b7750348a0776d467317be2ea0addb66b",
       "minimumReaderVersion": 25
+    },
+    {
+      "version": 30,
+      "name": "0030-public-search-index.mjs",
+      "checksum": "4ae1ae62511e14c17e8112f6148ba2f76eaf86800f49096cc405ff38d711b2bc",
+      "minimumReaderVersion": 25
     }
   ]
 }

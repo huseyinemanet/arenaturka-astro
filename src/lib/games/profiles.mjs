@@ -22,7 +22,7 @@ export function readProfile(db,gameId){
   price:Object.hasOwn(value,'price')?value.price:price.at&&(price.free||Number.isSafeInteger(price.final))?{free:!!price.free,final:price.final,initial:price.initial,discount:Number(price.discount||0),at:price.at}:null
  };
 }
-function gameSlugs(rows){
+export function gameSlugs(rows){
  const used=new Set(),slugs=new Map();
  for(const row of rows){
   let slug=slugify(row.name)||'oyun';

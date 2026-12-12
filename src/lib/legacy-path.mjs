@@ -53,7 +53,8 @@ export function legacyPath(url){
  if(path==='/arsiv'){const id=Number(sp.get('kategori'))||0,c=id?one('SELECT * FROM categories WHERE id=?',id):null;if(id&&!c)return null;const q=(sp.get('q')||'').slice(0,150),platform={PC:'pc',PlayStation:'playstation',Xbox:'xbox',Nintendo:'nintendo',Mobil:'mobil'}[q];return pagePath(!c&&platform?'/platform/'+platform:archivePath(q,c),page);}
  if(/\/sayfa\/1$/.test(path))return path.replace(/\/sayfa\/1$/,'').replace(/\/yorumlar$/,'');
  if(path==='/oyun')return '/oyunlar';
- if(path==='/arama'&&sp.has('q'))return searchPath((sp.get('q')||'').slice(0,150));
+ if(path==='/arama'&&sp.has('q')){const filters=new URLSearchParams();if(['oyunlar','icerikler'].includes(sp.get('tur')))filters.set('tur',sp.get('tur'));if(sp.get('sirala')==='yeni')filters.set('sirala','yeni');return searchPath((sp.get('q')||'').slice(0,150))+(filters.size?'?'+filters:'');}
+ const oldSearch=path.match(/^\/arama\/([^/]+)\/sayfa\/([1-9]\d*)$/);if(oldSearch)return '/arama/'+oldSearch[1]+'?sayfa='+oldSearch[2];
  if(path==='/konu-etiketleri'&&['etiket','harf','etiket_sayfa','sayfa','start'].some(k=>sp.has(k))){const n=sp.has('start')?1+Math.floor(Math.max(0,Number(sp.get('start'))||0)/60):page;return pagePath(tagDirectoryPath((sp.get('etiket')||'').replace(/^#+/,'').slice(0,150),(sp.get('harf')||'').slice(0,2)),n);}
  if(/^\/konu-etiketleri\/[^/]+$/.test(path)&&sp.has('sayfa'))return pagePath(path,page);
  const oldCategory=path.match(/^\/kategori\/smf-board-(\d+)$/);if(oldCategory){const c=one('SELECT * FROM categories WHERE id=?',Number(oldCategory[1]));return c?categoryPath(c):null;}

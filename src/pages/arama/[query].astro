@@ -1,0 +1,24 @@
+---
+import Site from '../../layouts/Site.astro';
+import NativePage from '../../components/native/NativePage.astro';
+import Control from '../../components/controls/Control.astro';
+import {siteSetting} from '../../lib/site-settings.mjs';
+import {siteSearch} from '../../lib/site-search.mjs';
+const q=String(Astro.params.query||'').replace(/-/g,' ');
+const type=['oyunlar','icerikler'].includes(Astro.url.searchParams.get('tur'))?Astro.url.searchParams.get('tur'):'tumu';
+const limit=Number(siteSetting('archive_page_size'));
+const page=Math.max(1,Math.min(10000,Math.floor(Number(Astro.url.searchParams.get('sayfa')))||1));
+const newest=Astro.url.searchParams.get('sirala')==='yeni';
+const result=siteSearch(q,{limit,offset:(page-1)*limit,newest});
+const link=(tur=type,sayfa=1)=>'?'+new URLSearchParams({tur,sayfa:String(sayfa),sirala:newest?'yeni':'alaka'});
+---
+<Site title={'Arama: '+q} analytics={{type:'search',page,search_term:q,result_count:type==='oyunlar'?result.games.length:type==='icerikler'?result.total:result.games.length+result.total,search_type:type==='oyunlar'?'games':type==='icerikler'?'posts':'all'}}><NativePage page="home" options={{title:'Arama: '+q}}><section slot="rows" class="search-results">
+<form action="/arama" method="get"><Control tag="input" name="q" value={q} aria-label="Arama sözcüğü" minlength="2" maxlength="150" required/><input type="hidden" name="tur" value={type}/><label>Sıralama <Control tag="select" name="sirala" disabled={type==='oyunlar'}><option value="alaka" selected={!newest}>En alakalı</option><option value="yeni" selected={newest}>En yeni</option></Control></label><Control tag="button">Ara</Control></form>
+<nav aria-label="Sonuç türü">{[['tumu','Tümü'],['oyunlar','Oyunlar'],['icerikler','İçerikler']].map(([value,label])=><a href={link(value)} aria-current={type===value?'page':undefined}>{label} ({value==='oyunlar'?result.games.length:value==='icerikler'?result.total:result.games.length+result.total})</a>)}</nav>
+{type!=='icerikler'&&result.games.length>0&&<section><h2>Oyunlar ({result.games.length})</h2>{result.games.slice(type==='oyunlar'?(page-1)*48:0,type==='oyunlar'?page*48:3).map(g=><a class="result" href={g.url}>{g.thumbnail&&<img src={g.thumbnail} alt="" width="48" loading="lazy"/>}<span><strong>{g.title}</strong><small>{g.subtitle}</small></span></a>)}{type==='tumu'&&result.games.length>3&&<a href={link('oyunlar')}>Tüm oyunları gör</a>}</section>}
+{type!=='oyunlar'&&<section><h2>İçerikler ({result.total})</h2>{result.posts.map(p=><a class="result" href={p.url}>{p.thumbnail&&<img src={p.thumbnail} alt="" width="80" loading="lazy"/>}<span>{p.title}<small>{p.subtitle} · {new Date(p.date*1000).toLocaleDateString('tr-TR')}</small></span></a>)}</section>}
+{(type==='oyunlar'?!result.games.length:type==='icerikler'?!result.total:!result.games.length&&!result.total)&&<p>Sonuç bulunamadı. Başka bir sözcük deneyin.</p>}
+{result.suggestions.length>0&&<section><h2>Bunu mu aradın?</h2>{result.suggestions.map(s=><a class="result" href={s.url}>{s.title}</a>)}</section>}
+<nav aria-label="Arama sayfaları">{page>1&&<a href={link(type,page-1)}>Önceki</a>}{(type==='oyunlar'?result.games.length>page*48:result.total>page*limit)&&<a href={link(type,page+1)}>Sonraki</a>}</nav>
+</section></NativePage></Site>
+<style>.search-results{padding:24px;width:100%;box-sizing:border-box}.search-results nav{display:flex;flex-wrap:wrap;gap:16px;margin:20px 0}.search-results nav a[aria-current=page]{font-weight:700;border-bottom:2px solid #c73c00}.search-results form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.search-results label{display:flex;flex-direction:column;gap:4px}.search-results h2{font-size:18px;margin:24px 0 8px}.search-results a:focus-visible{outline:2px solid #c73c00;outline-offset:3px}.result{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #eee}.result img{object-fit:cover;border-radius:4px}.result small{display:block;color:#666;margin-top:4px}</style>

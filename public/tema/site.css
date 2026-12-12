@@ -132,3 +132,7 @@
 
 .arena-native-site:not(.arena-management) .native-article-body :is(p,li) a:not([data-slot]){text-decoration-line:none}
 .arena-native-site:not(.arena-management) .native-article-body :is(p,li) a:not([data-slot]):hover{text-decoration-line:underline}
+.inline-search-panel{width:min(480px,calc(100vw - 32px));max-width:none;right:0;left:auto;max-height:70vh;overflow:auto}
+.inline-search-panel .inline-search-group{display:block;padding:12px 10px 4px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#aaa}.inline-search-panel ul{list-style:none;margin:0;padding:0}.inline-search-copy{min-width:0;display:flex;flex-direction:column;gap:3px}.inline-search-copy small{font-size:11px;color:#aaa}.inline-search-title strong{font-weight:700;color:#fff}.inline-search-panel[data-pending=true] [role=option]{opacity:.5;pointer-events:none}.inline-search-panel [role=option][aria-selected=true]{background:#383838}.inline-search-all{position:sticky;bottom:0;background:#202020}
+
+.inline-search-panel>ul{max-height:min(440px,55vh);overflow:auto}.inline-search-panel ul[role=group]{max-height:none;overflow:visible}@media(max-width:809.98px){.inline-search-panel{width:100%;max-width:100%}}

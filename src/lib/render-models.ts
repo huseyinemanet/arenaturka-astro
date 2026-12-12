@@ -6,7 +6,7 @@ export type ResponsiveVariant='desktop'|'tablet'|'mobile';
 export type PageCapabilities={commentForm:boolean;newsFeed:boolean;video:boolean};
 export type AnalyticsContext={
  type?:'post'|'category'|'search';post_id?:number;category_id?:number;page?:number;
- search_term?:string;result_count?:number;search_type?:'tags'|'posts';
+ search_term?:string;result_count?:number;search_type?:'tags'|'posts'|'games'|'all';
 };
 export type SiteProps={title?:string;description?:string;article?:boolean;seoPost?:PostWithAuthor;analytics?:AnalyticsContext;pollSidebar?:boolean;capabilities?:PageCapabilities};
 export type BaseLayoutProps={
