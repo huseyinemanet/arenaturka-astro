@@ -193,3 +193,10 @@ class CompletionTests(unittest.TestCase):
             self.assertEqual(summary['pending'],1)
             self.assertEqual(summary['outcome'],'partial')
             self.assertIn('1 haber bekliyor',notification(state,Path(d),'2026-12-12T11'))
+
+    def test_article_exposes_source_links_without_following_them(self):
+        from newsroom_commands import read_article
+        get=Mock(return_value=b'<article><p>Source <a href="https://official.example/notice">official notice</a><a href="javascript:bad()">bad</a></p></article>')
+        result=read_article('https://publisher.example/news',{'sources':[]},{},get)
+        self.assertEqual(result['source_links'],[{'url':'https://official.example/notice','text':'official notice'}])
+        self.assertEqual(get.call_count,1)

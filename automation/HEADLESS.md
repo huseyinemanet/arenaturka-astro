@@ -71,3 +71,6 @@ related_candidates aynı olayı anlatabilecek kaynak önerileridir; editoryal do
 Aynı olayı yeniden yayımlama. Haberler için mevcut en az 7 puan eşiği korunur.
 source_denied sonucunda boyut, kırpma veya araç değiştirerek yeniden deneme.
 Doğrulanmış resmi alternatif görsel yoksa olayı gerekçesiyle pending bırak.
+read-article.source_links kaynak metindeki bağlantı adaylarını verir. Bunlar doğrulanmış
+kaynak değildir. Resmi duyuruyu ve alternatif resmi görseli bulmak için ilgili bağlantıyı
+en fazla iki makale kuralı içinde oku. Erişim reddini başka yöntemle aşma.
