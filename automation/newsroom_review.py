@@ -207,7 +207,12 @@ def waiting_metrics(state,keys=None):
         reason=(event.get('last_error','')+' '+event.get('reason','')).casefold()
         if any(x in reason for x in ('görsel','gorsel','kapak','cover','cdn')):media+=1
         if any(x in reason for x in ('boş','bos ','truncat','okunamad','empty','read-article')):reading+=1
-    return {'eligible':len(events),'media_waiting':media,'reading_waiting':reading,
+    publications=[e for e in events if e['status']=='published' and (e.get('claim_review_evidence') or state['cycles'].get(e.get('published_slot',''),{}).get('quality_version')==1)]
+    reviewed=sum(bool(e.get('claim_review_evidence')) for e in publications)
+    checked=sum(e.get('postcheck_status') not in (None,'pending') for e in publications)
+    return {'quality_publications':len(publications),'claim_review_coverage':reviewed/len(publications) if publications else None,
+            'postcheck_result_coverage':checked/len(publications) if publications else None,
+            'eligible':len(events),'media_waiting':media,'reading_waiting':reading,
             'media_wait_rate':media/len(events) if events else None,
             'reading_wait_rate':reading/len(events) if events else None}
 
@@ -229,7 +234,13 @@ def update_quality_pilot(room,now=None):
                 if now-timedelta(days=7)<=datetime.fromisoformat(event.get('updated_at',''))<=now:baseline_keys.add(key)
             except ValueError:pass
         pilot={'version':1,'started_at':now.isoformat(),'baseline':waiting_metrics(state,baseline_keys),'cohort':[]}
-    start=datetime.fromisoformat(pilot['started_at'])
+    try:
+        if not isinstance(pilot,dict):raise ValueError('Invalid pilot')
+        start=datetime.fromisoformat(pilot['started_at'])
+        if start.tzinfo is None:raise ValueError('Pilot time needs timezone')
+    except (ValueError,KeyError,TypeError):
+        return {'version':1,'status':'unavailable','reason':'invalid_pilot_record',
+                'ready_for_comparison':False,'source_ranking_active':False}
     end=start+timedelta(days=7)
     cohort=set(pilot['cohort'])
     for key,event in state['events'].items():
