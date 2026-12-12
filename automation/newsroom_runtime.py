@@ -111,7 +111,7 @@ def day_report(state, root, date):
 def monitoring_report(state, root, date, started_at):
     """First ten normal slots and rolling seven-day baseline comparison."""
     started=datetime.fromisoformat(started_at)
-    slots=[k for k,c in state['cycles'].items() if len(k)==13 and c.get('started_at','')>=started_at
+    slots=[k for k,c in state['cycles'].items() if len(k)==13 and c.get('trigger')!='catchup' and c.get('started_at','')>=started_at
            and c.get('status')!='running']
     baseline=[day_report(state,root,started-timedelta(days=i)) for i in range(7,0,-1)]
     current=[day_report(state,root,started+timedelta(days=i)) for i in range(7)]

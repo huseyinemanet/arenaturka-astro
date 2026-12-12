@@ -489,6 +489,13 @@ def import_image(room, token, source_url, alt, client):
     room.run('renew', token)
     state = room.run('status')
     slot = state['lease']['slot']
+    receipt_path = room.root/'runs'/slot/('save-draft-'+hashlib.sha256(source_url.encode()).hexdigest()[:12]+'-media-import.json')
+    if receipt_path.exists():
+        receipt = json.loads(receipt_path.read_text())
+        item = receipt.get('item') or {}
+        if receipt.get('source_url') == source_url and item.get('id') and item.get('url'):
+            return {'ok':True, 'media_id':item['id'], 'url':item['url'], 'existing':True,
+                    'evidence':str(receipt_path), 'cached':True}
     normalized = repr(image_identity(source_url))
     key = hashlib.sha256(normalized.encode()).hexdigest()[:16]
     attempt_path = room.root/'runs'/slot/('media-attempts-'+key+'.json')

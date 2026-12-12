@@ -168,3 +168,16 @@ class CompletionTests(unittest.TestCase):
             path=Path(d)/'read.json';path.write_text('{}')
             with self.assertRaisesRegex(ValueError,'deadline'):
                 room.run('checkpoint',t,{'event_key':'x','stage':'research','artifact':str(path),'reason':'read'},now=n+1501)
+
+    def test_imported_image_reuses_receipt_without_network(self):
+        from newsroom_draft import import_image
+        with tempfile.TemporaryDirectory() as d:
+            room=Newsroom(d);t=room.run('manual-start',manual_reason='unit test')['token']
+            client=Mock()
+            client.get.return_value=(200,{'csrf':'private'})
+            client.import_media.return_value=(201,{'ok':True,'existing':False,'item':{'id':7,'url':'https://arenaturka.com/media/a.jpg'}})
+            import_image(room,t,'https://publisher.example/a.jpg','Görsel',client)
+            for i in range(3):
+                result=import_image(room,t,'https://publisher.example/a.jpg','Görsel',client)
+                self.assertTrue(result['cached'])
+            self.assertEqual(client.import_media.call_count,1)
