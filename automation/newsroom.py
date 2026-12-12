@@ -113,6 +113,7 @@ class Newsroom:
                 state['lease'] = {'token':token,'slot':slot,'expires':stamp+LEASE}
                 state['cycles'][slot] = {'status':'running','started_at':date.isoformat(), 'attempts':attempts, 'limits':chosen, 'new_work': (previous or {}).get('new_work', []), 'backlog_work': (previous or {}).get('backlog_work', [])}
                 if target_slot:
+                    state['cycles'][slot]['quality_version']=1
                     state['cycles'][slot]['trigger'] = 'scheduled' if target_slot == date.strftime('%Y-%m-%dT%H') else 'catchup'
                 if action == 'manual-start':
                     state['cycles'][slot].update(trigger='explicit_user', manual_reason=manual_reason.strip())
@@ -197,6 +198,21 @@ class Newsroom:
                 return {'ok':True, 'status':action, 'archived':archived, 'pruned':pruned}
             elif action == 'model-start':
                 pass
+            elif action == 'queue-postcheck':
+                item=state['events'][event['event_key']]
+                if item['status']!='published':raise ValueError('Only published events can be checked')
+                expected=event['expected']
+                key=str(expected['id'])+'-'+str(expected['version'])
+                state.setdefault('postchecks',{}).setdefault(key,{'event_key':event['event_key'],'url':item['url'],
+                            'expected':expected,'status':'pending','queued_at':date.isoformat()})
+                item['postcheck_status']='pending'
+            elif action == 'quality-proof':
+                from newsroom_workflow import evidence_file
+                artifact=evidence_file(self.root,event['artifact'])
+                proof=json.loads(Path(artifact['path']).read_text())
+                if proof.get('event_key')!=event['event_key'] or proof.get('status')!='passed':
+                    raise ValueError('Quality proof does not match event')
+                state['events'][event['event_key']]['claim_review_evidence']=artifact
             elif action == 'public-proof':
                 from newsroom_workflow import evidence_file
                 artifact = evidence_file(self.root, event['artifact'])
@@ -252,7 +268,7 @@ class Newsroom:
                     discovery = json.loads((self.root/'discovery.json').read_text())
                     source = next((item for item in discovery.get('queue',[]) if item['url'] == event['source_url']), {})
                     for name in ('published_at','section'):
-                        if source.get(name):
+                        if source.get(name) and not event.get(name):
                             metadata[name] = source[name]
                 if status == 'published':
                     metadata['published_slot'] = (prior or {}).get('published_slot', lease['slot'])
@@ -280,7 +296,7 @@ class Newsroom:
 
 def main():
     import sys
-    if len(sys.argv) > 1 and sys.argv[1] in ('health', 'catchup-plan', 'review-list', 'summary', 'daily-report', 'notification'):
+    if len(sys.argv) > 1 and sys.argv[1] in ('health', 'catchup-plan', 'review-list', 'summary', 'daily-report', 'notification', 'review-report', 'postcheck'):
         from newsroom_runtime import diagnostics, day_report, cycle_summary, notification
         parser = argparse.ArgumentParser()
         parser.add_argument('action')
@@ -294,6 +310,15 @@ def main():
             date=datetime.fromisoformat(args.date).replace(tzinfo=ZoneInfo('Europe/Istanbul'))
         if args.action == 'notification':
             print(notification(state,room.root,args.slot))
+            return 0
+        if args.action=='review-report':
+            from newsroom_review import write_review
+            print(json.dumps(write_review(room),ensure_ascii=False))
+            return 0
+        if args.action=='postcheck':
+            from newsroom_postcheck import process_jobs
+            from newsroom_draft import CmsClient,session_cookie
+            print(json.dumps(process_jobs(room,CmsClient(session_cookie(room))),ensure_ascii=False))
             return 0
         result=diagnostics(state,room.root,date)
         if args.action == 'catchup-plan':

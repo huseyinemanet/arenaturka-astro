@@ -18,6 +18,7 @@ def related(a, b):
 def group(items, config):
     roles={s['name']: s.get('role') for s in config.get('sources',[])}
     ranked=sorted(items,key=lambda x: (roles.get(x.get('source')) not in ('primary','announcements'),
+                                      -config.get('source_quality',{}).get(x.get('source'),0.5),
                                       -__import__('datetime').datetime.fromisoformat(x['published_at']).timestamp()))
     groups=[]
     buckets={}

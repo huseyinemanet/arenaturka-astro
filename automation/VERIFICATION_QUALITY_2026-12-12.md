@@ -1,0 +1,24 @@
+# İkinci kalite aşaması doğrulaması
+
+12 Aralık 2026 tarihinde 173 Python newsroom, 5 anonim erişim ve 19 tsx CMS testi geçti.
+Yeni regresyonlar kaynak/iddia bağını, eksik okuma parçalarını, medya kullanım kapsamını,
+gzip boyut sınırını, Steam duyuru kimliğini, kuyruk bütçesini, eskiyen önerileri ve HTML güvenliğini kapsar.
+
+DonanımHaber örneğinde gzip yanıtı açılmadığı için boş kalan metin yeni okuyucuda 906 karakter döndü.
+Steam örneğinde mevcut public HTML içindeki duyuru verisinden 330 karakter elde edildi.
+Steam kaydının app_id değeri 0 olduğu için resmi oyun yayıncısı duyurusu olarak onaylanmadı.
+Yalnız görünür/yayımlanmış ve URL kimliği eşleşen duyuru verisi kullanılır.
+
+On bir marka/yayıncı sayfası kayda alındı. Dokuzu public_page, Samsung ve Lucid review_required.
+Bu kayıtlar görsel kullanım izni sağlamaz. Her kullanılan görselin bağlam/atıf değerlendirmesi gerekir.
+
+Yerel inceleme sayfası tarayıcıda açıldı. Arama tek Lucid kaydına süzdü.
+72 saat filtresi 48 güncel kaydı gösterdi. JavaScript hatası görülmedi.
+Test sekmesi ve yalnız yerel görsel kontrol için açılan HTTP sunucusu kapatıldı.
+
+Mevcut CMS 5229 sayfası salt okunur kontrolde başlık/gövde/kapak/açıklama/bağlantı denetimini geçti.
+İki görsel HTTP 200 image/jpeg döndürdü. CMS içerik değişikliği yapılmadı.
+
+İlk on çalışma ve önceki yedi günlük takip korunur. Ayrı kalite pilotu başlangıç ölçümünü saklar.
+Yüzde 50 bekleme azalması ve yüzde 100 yeni kalite kontrol kapsamı gelecekte ölçülecektir.
+Anlamsal doğruluk ve kullanım değerlendirmesi editoryal incelemedir; mekanik kanıt bağı bunu tek başına kanıtlamaz.

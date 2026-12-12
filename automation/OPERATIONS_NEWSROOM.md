@@ -59,3 +59,56 @@ Eski kayıtlarda eksik ölçümler unknown veya null görünür.
 monitoring.json ilk on normal çalışmayı, önceki yedi günü ve yeni yedi günü takip eder.
 Son saat için 24 saat telafi fırsatı dolmadan yedi günlük karşılaştırma tamamlanmış sayılmaz.
 Bu sohbete bağlı saatlik takip, iki değerlendirme bildirilince kendini durdurur.
+
+## İkinci kalite aşaması
+
+Okuyucu gzip ve deflate yanıtlarını açılmış boyutu da iki MiB ile sınırlayarak çözer.
+Ana article/main gövdesi veya aynı URL'ye ait yayımlanmış JSON-LD articleBody kullanılır.
+Steam'de yalnız mevcut herkese açık sayfanın data-partnereventstore verisi okunur.
+Duyuru kimliği ve varsa uygulama kimliği eşleşmelidir; gizli/yayımlanmamış veri kullanılmaz.
+Grup veya küratör kaydı resmi oyun yayıncısı duyurusu sayılmaz; kimlik ayrıca değerlendirilir.
+Özel API, oturum taklidi veya erişim engelini aşan yöntem eklenmemiştir.
+
+Uzun makalenin tamamı özel kaynak kanıtında saklanır. CLI sekiz bin karakterlik bölümler verir.
+read-part URL --part N --token TOKEN bütün parçaların okunma durumunu aynı kanıta kaydeder.
+Son bölümden sonra verilen kanıt özeti claim_review içine alınır.
+Metin önizlemesinin truncated olması ham HTML/medya kesilmesiyle aynı değildir.
+Ham yanıt veya medya kesilmişse yayın yapılmaz.
+
+Yeni otomatik yayınlar claim_review ve media_review.asset_usage ister.
+Makine, iddianın son metinde bulunmasını, pasajın güncel kaynak kanıtında yer almasını,
+bütün kaynak bölümlerinin okunmasını ve görseller için değerlendirme bulunmasını denetler.
+Anlamın doğruluğu ve kullanım değerlendirmesi editoryal model incelemesidir.
+Resmi alan adı veya başarılı indirme kullanım izni yerine geçmez.
+
+Yayın makbuzu sonrası postcheck işi kalıcı kuyruğa eklenir.
+verify-anon sırasında ilk sayfa kontrolü yapılır. Kalan kontroller mevcut ajanla sürer.
+Her tur en fazla üç iş ve on kaynak isteği işler. Geçici hatalar en fazla üç defa denenir.
+İsteklerde CMS kimliği/çerezi dış kaynaklara gönderilmez.
+CMS sürümü değişmişse eski beklenen sürüm güncellenmez; sonuç changed olur.
+Başlık, gövde, kapak, görsel alt metinleri/açıklamaları, bağlantılar ve oyun ilişkisi kontrol edilir.
+Sorunlarda yerel rapor ve tek seferlik masaüstü bildirimi oluşur; yazı değiştirilmez.
+
+review-report yerel HTML/JSON raporunu üretir. Çıktı .editorial/review/index.html yolundadır.
+postcheck komutu CMS'ye yalnız GET yaparak bekleyen kontrol işlerini işler.
+official-sources TERM --token TOKEN kayıtlı resmi sayfaları listeler.
+source-registry.json içindeki public_page yalnız erişim sonucudur, görsel izni değildir.
+review_required kayıtlar otomatik alternatif yöntemle zorlanmaz.
+
+update-proposal --event FILE --token TOKEN mevcut yazının sürümünü okuyarak öneri oluşturur.
+Önerilen son metin kaynak kontrolünden geçer; aynı paragraf belirsiz biçimde iki kez eşleşemez.
+Önerilerdeki yakalanmış sürüm sabit kalır. Düzenlenmiş yazının önerisi stale görünür.
+Önerilerin sırayla kontrolünde en eski kontrol zamanı önce gelir. CMS POST kullanılmaz.
+
+Yerel rapor bölüm, sorun, durum ve yaş filtreleri içerir.
+Hazır metin mevcut aşama kanıtından veya aynı olayın kaydedilmiş taslak dosyasından gösterilir.
+Kaynak HTML çalıştırılmaz. Bilinen kimlik bilgisi kalıpları rapordan çıkarılır.
+Eski kayıtta bölüm/başlık yoksa bilinmeyen alan uydurulmaz.
+
+quality-pilot.json ikinci aşamanın başlangıç ölçümünü korur.
+İlk yedi gün kaynak ölçümleri yalnız raporlanır. Sonra benzer haberlerin kaynak seçiminde
+okunabilirlik kullanılabilir. Birincil kaynak önceliği ve bölüm kontenjanları korunur.
+Kaynak erişimi ve editoryal sonuçlar ayrı sayılır; erişim başarısı doğruluk puanı değildir.
+Mevcut ilk on çalışma ve yedi günlük takip sıfırlanmaz.
+Yeni kalite pilotunun son gözlemleri için 24 saatlik telafi payı vardır.
+Hasarlı türetilmiş ölçüm dosyası kaynak sıralamasını etkinleştirmez ve otomatik yayını engellemez.

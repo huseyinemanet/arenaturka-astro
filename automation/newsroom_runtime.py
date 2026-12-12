@@ -91,7 +91,12 @@ def day_report(state, root, date):
                    for key in cycle.get('new_work',[])+cycle.get('backlog_work',[])+cycle.get('verified_work',[])
                    if state['events'].get(key,{}).get('status')=='published'}
     completed=sum(state['cycles'].get(k,{}).get('status')=='completed' for k in scheduled)
-    report={'day':day,'planned':len(scheduled),'completed':completed,
+    eligible={key for key in published if state['cycles'].get(state['events'][key].get('published_slot',''),{}).get('quality_version')==1}
+    reviewed=sum(bool(state['events'][key].get('claim_review_evidence')) for key in eligible)
+    quality={'eligible_publications':len(eligible),'claim_reviewed':reviewed,
+             'claim_review_coverage':reviewed/len(eligible) if eligible else None,
+             'postchecks':dict(Counter(job['status'] for job in state.get('postchecks',{}).values() if job['event_key'] in eligible))}
+    report={'quality':quality,'day':day,'planned':len(scheduled),'completed':completed,
             'missing':[k for k in scheduled if k not in state['cycles']],
             'recovered':sum((bool(state['cycles'].get(k,{}).get('attempts')) or state['cycles'].get(k,{}).get('trigger')=='catchup') and state['cycles'][k]['status']=='completed' for k in scheduled),
             'success_rate':completed/len(scheduled),

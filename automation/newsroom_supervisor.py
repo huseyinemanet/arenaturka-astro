@@ -43,6 +43,20 @@ def main():
                 else:
                     started_at=date.isoformat()
                 write_private(monitor,monitoring_report(state,room.root,date,started_at))
+                from newsroom_draft import CmsClient, session_cookie
+                from newsroom_postcheck import process_jobs
+                from newsroom_review import write_review
+                try:
+                    checked=process_jobs(room,CmsClient(session_cookie(room)))
+                    if checked.get('alerts') and not os.environ.get('ARENA_NEWSROOM_NO_NOTIFY'):
+                        message=str(len(checked['alerts']))+' haberde yayın sonrası kontrol sorunu var. Yerel inceleme raporuna bakın.'
+                        subprocess.run(['osascript','-e','on run argv','-e','display notification (item 1 of argv) with title "ArenaTurka kalite kontrolü"','-e','end run',message],
+                                       stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL,check=False)
+                    from newsroom_quality import refresh_proposals
+                    refresh_proposals(room,CmsClient(session_cookie(room)))
+                    write_review(room)
+                except (OSError,ValueError,KeyError) as error:
+                    print('Local quality processing deferred: '+type(error).__name__,flush=True)
                 if not 8 <= date.hour < 19:
                     room.run('scheduled-start')  # Persist missed slots even on a night-time wake.
                     break

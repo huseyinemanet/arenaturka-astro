@@ -347,6 +347,9 @@ def save_draft(room, token, spec, client, now=None, search=None):
         raise ValueError('CMS endpoint unavailable (HTTP %s); no write attempted' % status)
     if cms_id and found['draft']['status'] != 'draft':
         raise ValueError('CMS record %s is not a draft; no write attempted' % cms_id)
+    if draft['status']=='published' and (spec.get('claim_review') or state['cycles'][slot].get('quality_version')==1):
+        from newsroom_quality import persist_claim_review
+        persist_claim_review(room,token,spec,draft,clock)
     from newsroom_recovery import prepared_checkpoints
     prepared_checkpoints(room, token, spec, draft, clock)
     payload = {**draft, 'event_key': key, **({'id': cms_id, 'version': version} if cms_id else {})}
@@ -393,13 +396,16 @@ def verified_receipt(act, room, client, key, reason, slot, prior, body, request_
     evidence = write_evidence(room, slot, key, 'receipt', {'request_sha256': request_hash, 'response': body, 'reread': reread})
     receipt = {'event_key': key, 'status': wanted, 'reason': reason, 'cms_id': identity, 'title': draft.get('title'),
                'cms_version': None if changed else draft['version'], 'cms_changed_after_write': changed,
-               'preview_path': draft.get('preview'), 'verified_at': stamp.isoformat(),
+               'section': draft.get('section','oyun'), 'preview_path': draft.get('preview'), 'verified_at': stamp.isoformat(),
                'verification_evidence': evidence, 'reconciliation_evidence': evidence}
     if wanted == 'published':
         receipt['url'] = 'https://arenaturka.com/' + str(draft.get('slug'))
     if prior.get('blocker') is not None:
         receipt.update(blocker=None, condition_change_evidence=evidence)
     act('record', receipt)
+    if wanted=='published':
+        from newsroom_postcheck import manifest
+        act('queue-postcheck', {'event_key':key,'expected':manifest(draft)})
     act('renew')
     return {'ok': True, 'status': wanted, 'id': identity, 'version': receipt['cms_version'],
             'replayed': bool(body.get('replayed')), 'changed_after_write': changed,
@@ -595,10 +601,15 @@ def main(argv=None):
         load_spec(room, spec)
         from newsroom_media import check_media_review
         check_media_review(room, spec)
+        if spec.get('status',spec.get('draft',{}).get('status','published'))=='published':
+            from newsroom_quality import validate_claim_review,validate_media_usage
+            _,checked_draft=load_spec(room,spec)
+            validate_claim_review(room,spec,checked_draft)
+            validate_media_usage(spec,checked_draft)
         result = save_draft(room, args.token, spec,
                             CmsClient(session_cookie(room)))
     except (OSError, ValueError, TypeError, KeyError) as error:
-        result = {'ok': False, 'error': str(error)}
+        result = {'ok': False, 'error': str(error), 'code':getattr(error,'code',None)}
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result.get('ok') else 1
 

@@ -1,0 +1,202 @@
+{
+  "version": 1,
+  "publishers": [
+    {
+      "name": "Xbox",
+      "section": "oyun",
+      "topics": [
+        "Xbox",
+        "Microsoft",
+        "BioShock"
+      ],
+      "pages": [
+        "https://news.xbox.com/"
+      ],
+      "identity_reference": "https://news.xbox.com/",
+      "checked_at": "2026-12-12T10:50:38.789462+00:00",
+      "access_status": "public_page",
+      "access_error": null,
+      "media_usage": "per_asset_review_required",
+      "attribution": "Use the credit specified on the source asset page."
+    },
+    {
+      "name": "PlayStation",
+      "section": "oyun",
+      "topics": [
+        "Sony",
+        "PlayStation",
+        "PS5"
+      ],
+      "pages": [
+        "https://blog.playstation.com/"
+      ],
+      "identity_reference": "https://blog.playstation.com/",
+      "checked_at": "2026-12-12T10:50:39.794992+00:00",
+      "access_status": "public_page",
+      "access_error": null,
+      "media_usage": "per_asset_review_required",
+      "attribution": "Use the credit specified on the source asset page."
+    },
+    {
+      "name": "Rockstar",
+      "section": "oyun",
+      "topics": [
+        "Rockstar",
+        "GTA",
+        "Red Dead"
+      ],
+      "pages": [
+        "https://www.rockstargames.com/newswire"
+      ],
+      "identity_reference": "https://www.rockstargames.com/newswire",
+      "checked_at": "2026-12-12T10:50:38.185653+00:00",
+      "access_status": "public_page",
+      "access_error": null,
+      "media_usage": "per_asset_review_required",
+      "attribution": "Use the credit specified on the source asset page."
+    },
+    {
+      "name": "Nintendo",
+      "section": "oyun",
+      "topics": [
+        "Nintendo",
+        "Switch",
+        "Mario"
+      ],
+      "pages": [
+        "https://www.nintendo.com/us/whatsnew/"
+      ],
+      "identity_reference": "https://www.nintendo.com/us/whatsnew/",
+      "checked_at": "2026-12-12T10:50:38.428932+00:00",
+      "access_status": "public_page",
+      "access_error": null,
+      "media_usage": "per_asset_review_required",
+      "attribution": "Use the credit specified on the source asset page."
+    },
+    {
+      "name": "Google",
+      "section": "teknoloji",
+      "topics": [
+        "Google",
+        "Nest",
+        "Pixel",
+        "Android"
+      ],
+      "pages": [
+        "https://blog.google/"
+      ],
+      "identity_reference": "https://blog.google/",
+      "checked_at": "2026-12-12T10:50:38.898536+00:00",
+      "access_status": "public_page",
+      "access_error": null,
+      "media_usage": "per_asset_review_required",
+      "attribution": "Use the credit specified on the source asset page."
+    },
+    {
+      "name": "Samsung",
+      "section": "teknoloji",
+      "topics": [
+        "Samsung",
+        "Galaxy"
+      ],
+      "pages": [
+        "https://news.samsung.com/global/"
+      ],
+      "identity_reference": "https://news.samsung.com/global/",
+      "checked_at": "2026-12-12T10:50:58.603347+00:00",
+      "access_status": "review_required",
+      "access_error": "TimeoutError",
+      "media_usage": "per_asset_review_required",
+      "attribution": "Use the credit specified on the source asset page."
+    },
+    {
+      "name": "Lucid",
+      "section": "otomobil",
+      "topics": [
+        "Lucid",
+        "Gravity",
+        "Air"
+      ],
+      "pages": [
+        "https://lucidmotors.com/media-room"
+      ],
+      "identity_reference": "https://lucidmotors.com/media-room",
+      "checked_at": "2026-12-12T10:50:39.163046+00:00",
+      "access_status": "review_required",
+      "access_error": "ValueError",
+      "media_usage": "per_asset_review_required",
+      "attribution": "Use the credit specified on the source asset page."
+    },
+    {
+      "name": "CD Projekt Red",
+      "section": "oyun",
+      "topics": [
+        "CD Projekt",
+        "Cyberpunk",
+        "Witcher"
+      ],
+      "pages": [
+        "https://press.cdprojektred.com/"
+      ],
+      "identity_reference": "https://press.cdprojektred.com/",
+      "checked_at": "2026-12-12T10:50:39.662206+00:00",
+      "access_status": "public_page",
+      "access_error": null,
+      "media_usage": "per_asset_review_required",
+      "attribution": "Use the credit specified on the source asset page."
+    },
+    {
+      "name": "Netflix",
+      "section": "eglence",
+      "topics": [
+        "Netflix",
+        "film",
+        "dizi"
+      ],
+      "pages": [
+        "https://about.netflix.com/en/newsroom"
+      ],
+      "identity_reference": "https://about.netflix.com/en/newsroom",
+      "checked_at": "2026-12-12T10:57:16.571671+00:00",
+      "access_status": "public_page",
+      "access_error": null,
+      "media_usage": "per_asset_review_required",
+      "attribution": "Use the credit specified on the source asset page."
+    },
+    {
+      "name": "Disney",
+      "section": "eglence",
+      "topics": [
+        "Disney",
+        "Marvel",
+        "Pixar"
+      ],
+      "pages": [
+        "https://thewaltdisneycompany.com/news/"
+      ],
+      "identity_reference": "https://thewaltdisneycompany.com/news/",
+      "checked_at": "2026-12-12T10:57:11.082337+00:00",
+      "access_status": "public_page",
+      "access_error": null,
+      "media_usage": "per_asset_review_required",
+      "attribution": "Use the credit specified on the source asset page."
+    },
+    {
+      "name": "Toyota",
+      "section": "otomobil",
+      "topics": [
+        "Toyota",
+        "Lexus"
+      ],
+      "pages": [
+        "https://global.toyota/en/newsroom/"
+      ],
+      "identity_reference": "https://global.toyota/en/newsroom/",
+      "checked_at": "2026-12-12T10:57:08.895880+00:00",
+      "access_status": "public_page",
+      "access_error": null,
+      "media_usage": "per_asset_review_required",
+      "attribution": "Use the credit specified on the source asset page."
+    }
+  ]
+}
