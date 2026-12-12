@@ -60,7 +60,7 @@ class InventoryActionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);repo=Mock();repo.cache=root/'absent-cache'
             repo.verified.return_value=[{'id':'a'*64,'time':'2026-11-03T06:00:00Z','secret':'not-public'}]
-            with patch.object(backup,'STATE',root), patch.object(backup,'Repository',return_value=repo), patch('sys.argv',['drive-backup','status']):
+            with patch.object(backup,'STATE',root), patch.object(backup,'Repository',return_value=repo), patch.object(backup,'run',return_value=b'tmpfs'), patch('sys.argv',['drive-backup','status']):
                 backup.main()
             repo.check_identity.assert_called_once()
             repo.call.assert_not_called()
