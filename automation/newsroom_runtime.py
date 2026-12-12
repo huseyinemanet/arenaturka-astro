@@ -29,7 +29,8 @@ def review_reason(event, date):
 
 def cycle_summary(state, root, slot):
     cycle = state['cycles'].get(slot, {})
-    keys = set(cycle.get('new_work', []) + cycle.get('backlog_work', []) + cycle.get('verified_work', []))
+    keys = set(cycle.get('new_work', []) + cycle.get('backlog_work', []) + cycle.get('verified_work', []) + cycle.get('observed_work', []))
+    keys.update(key for key,event in state['events'].items() if event.get('created_slot') == slot)
     for old in cycle.get('attempts', []):
         keys.update(old.get('new_work', []) + old.get('backlog_work', []))
     verified = set()
@@ -43,7 +44,8 @@ def cycle_summary(state, root, slot):
     published = [key for key in keys if state['events'].get(key, {}).get('status') == 'published'
                  and state['events'][key].get('url') in verified
                  and state['events'][key].get('published_slot', slot) == slot]
-    waiting = [key for key in keys if key not in published and state['events'].get(key, {}).get('status') != 'rejected']
+    waiting = [key for key in keys if key not in published and state['events'].get(key, {}).get('status') != 'rejected'
+               and not (state['events'].get(key, {}).get('status') == 'published' and state['events'][key].get('published_slot',slot) != slot)]
     return {'slot': slot, 'status': cycle.get('status'), 'published': len(published), 'pending': len(waiting),
             'backlog_completed': len(set(published) & set(cycle.get('backlog_work', []))),
             'event_keys': sorted(published), 'outcome': cycle.get('outcome') or ('partial' if waiting else 'completed')}

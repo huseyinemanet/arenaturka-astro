@@ -264,6 +264,9 @@ class Newsroom:
                         metadata.update(review_reason='retry_exhausted')
                     else:
                         metadata.update(retry_after=(date+timedelta(hours=(1,3,6)[count-1])).isoformat())
+                observed = cycle.setdefault('observed_work', [])
+                if key not in observed:
+                    observed.append(key)
                 state['events'][key] = {**(prior or {}), **event, **metadata, 'updated_at':date.isoformat(),
                                        'created_slot': (prior or {}).get('created_slot', lease['slot'])}
                 if status in ('published','draft') and Path(event['verification_evidence']).is_file():

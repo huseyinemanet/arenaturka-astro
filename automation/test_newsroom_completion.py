@@ -181,3 +181,15 @@ class CompletionTests(unittest.TestCase):
                 result=import_image(room,t,'https://publisher.example/a.jpg','Görsel',client)
                 self.assertTrue(result['cached'])
             self.assertEqual(client.import_media.call_count,1)
+
+    def test_pending_before_selection_appears_in_cycle_notification(self):
+        from newsroom_runtime import cycle_summary, notification
+        with tempfile.TemporaryDirectory() as d:
+            room=Newsroom(d);n=DATE.timestamp();t=room.run('start',now=n)['token']
+            room.run('record',t,{'event_key':'cover-failed','status':'pending','reason':'no cover','blocker':'transient'},now=n)
+            room.run('complete',t,now=n+1)
+            state=room.run('status')
+            summary=cycle_summary(state,Path(d),'2026-12-12T11')
+            self.assertEqual(summary['pending'],1)
+            self.assertEqual(summary['outcome'],'partial')
+            self.assertIn('1 haber bekliyor',notification(state,Path(d),'2026-12-12T11'))
