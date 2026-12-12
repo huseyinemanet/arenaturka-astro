@@ -1,6 +1,13 @@
 ---
 import Site from '../../layouts/Site.astro';
 import NativePage from '../../components/native/NativePage.astro';
+import PostCard from '../../components/native/PostCard.astro';
+import GameDirectory from '../../components/native/GameDirectory.astro';
+import type {PostTemplateSource} from '../../lib/render-models';
+import {all,cardSelect} from '../../lib/db.mjs';
+import {pagination} from '../../lib/pagination.mjs';
+import {renderEmptyState} from '../../components/SharedEmpty';
+import {icon} from '../../lib/icons.mjs';
 import Control from '../../components/controls/Control.astro';
 import {siteSetting} from '../../lib/site-settings.mjs';
 import {siteSearch} from '../../lib/site-search.mjs';
@@ -11,14 +18,52 @@ const page=Math.max(1,Math.min(10000,Math.floor(Number(Astro.url.searchParams.ge
 const newest=Astro.url.searchParams.get('sirala')==='yeni';
 const result=siteSearch(q,{limit,offset:(page-1)*limit,newest});
 const link=(tur=type,sayfa=1)=>'?'+new URLSearchParams({tur,sayfa:String(sayfa),sirala:newest?'yeni':'alaka'});
+const ids=type==='oyunlar'?[]:result.posts.map(post=>post.id);
+const rows=ids.length?all<PostTemplateSource>(cardSelect+" WHERE p.status='published' AND p.id IN ("+ids.map(()=>'?').join(',')+')',...ids):[];
+const posts=ids.map(id=>rows.find(post=>post.id===id)).filter((post):post is PostTemplateSource=>Boolean(post));
+const games=result.games.slice(type==='oyunlar'?(page-1)*48:0,type==='oyunlar'?page*48:3).map(game=>({...game,searchHref:game.url,name:game.title,cover:game.thumbnail?.replace('/t_cover_small/','/t_cover_big/')}));
+const count=type==='oyunlar'?result.games.length:type==='icerikler'?result.total:result.games.length+result.total;
+const pages=pagination({page},type==='oyunlar'?result.games.length:result.total,type==='oyunlar'?48:limit,n=>link(type,n),'Arama sayfaları');
 ---
-<Site title={'Arama: '+q} analytics={{type:'search',page,search_term:q,result_count:type==='oyunlar'?result.games.length:type==='icerikler'?result.total:result.games.length+result.total,search_type:type==='oyunlar'?'games':type==='icerikler'?'posts':'all'}}><NativePage page="home" options={{title:'Arama: '+q}}><section slot="rows" class="search-results">
-<form action="/arama" method="get"><Control tag="input" name="q" value={q} aria-label="Arama sözcüğü" minlength="2" maxlength="150" required/><input type="hidden" name="tur" value={type}/><label>Sıralama <Control tag="select" name="sirala" disabled={type==='oyunlar'}><option value="alaka" selected={!newest}>En alakalı</option><option value="yeni" selected={newest}>En yeni</option></Control></label><Control tag="button">Ara</Control></form>
-<nav aria-label="Sonuç türü">{[['tumu','Tümü'],['oyunlar','Oyunlar'],['icerikler','İçerikler']].map(([value,label])=><a href={link(value)} aria-current={type===value?'page':undefined}>{label} ({value==='oyunlar'?result.games.length:value==='icerikler'?result.total:result.games.length+result.total})</a>)}</nav>
-{type!=='icerikler'&&result.games.length>0&&<section><h2>Oyunlar ({result.games.length})</h2>{result.games.slice(type==='oyunlar'?(page-1)*48:0,type==='oyunlar'?page*48:3).map(g=><a class="result" href={g.url}>{g.thumbnail&&<img src={g.thumbnail} alt="" width="48" loading="lazy"/>}<span><strong>{g.title}</strong><small>{g.subtitle}</small></span></a>)}{type==='tumu'&&result.games.length>3&&<a href={link('oyunlar')}>Tüm oyunları gör</a>}</section>}
-{type!=='oyunlar'&&<section><h2>İçerikler ({result.total})</h2>{result.posts.map(p=><a class="result" href={p.url}>{p.thumbnail&&<img src={p.thumbnail} alt="" width="80" loading="lazy"/>}<span>{p.title}<small>{p.subtitle} · {new Date(p.date*1000).toLocaleDateString('tr-TR')}</small></span></a>)}</section>}
-{(type==='oyunlar'?!result.games.length:type==='icerikler'?!result.total:!result.games.length&&!result.total)&&<p>Sonuç bulunamadı. Başka bir sözcük deneyin.</p>}
-{result.suggestions.length>0&&<section><h2>Bunu mu aradın?</h2>{result.suggestions.map(s=><a class="result" href={s.url}>{s.title}</a>)}</section>}
-<nav aria-label="Arama sayfaları">{page>1&&<a href={link(type,page-1)}>Önceki</a>}{(type==='oyunlar'?result.games.length>page*48:result.total>page*limit)&&<a href={link(type,page+1)}>Sonraki</a>}</nav>
-</section></NativePage></Site>
-<style>.search-results{padding:24px;width:100%;box-sizing:border-box}.search-results nav{display:flex;flex-wrap:wrap;gap:16px;margin:20px 0}.search-results nav a[aria-current=page]{font-weight:700;border-bottom:2px solid #c73c00}.search-results form{display:flex;flex-wrap:wrap;gap:12px;align-items:end}.search-results label{display:flex;flex-direction:column;gap:4px}.search-results h2{font-size:18px;margin:24px 0 8px}.search-results a:focus-visible{outline:2px solid #c73c00;outline-offset:3px}.result{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid #eee}.result img{object-fit:cover;border-radius:4px}.result small{display:block;color:#666;margin-top:4px}</style>
+<Site title={'Arama: '+q} analytics={{type:'search',page,search_term:q,result_count:count,search_type:type==='oyunlar'?'games':type==='icerikler'?'posts':'all'}}>
+ <NativePage page="home" posts={posts} options={{title:'Arama sonuçları',pagination:pages}}>
+  <section slot="rows" class="search-results" aria-label="Arama sonuçları">
+   <form action="/arama" method="get" class="search-query">
+    <div class="search-field"><Control tag="input" type="search" name="q" value={q} aria-label="Arama sözcüğü" minlength="2" maxlength="150" required/></div>
+    <input type="hidden" name="tur" value={type}/><input type="hidden" name="sirala" value={newest?'yeni':'alaka'}/>
+    <Control tag="button">Ara</Control>
+   </form>
+   <div class="search-toolbar">
+    <nav class="search-types" aria-label="Sonuç türü">{[['tumu','Tümü'],['oyunlar','Oyunlar'],['icerikler','İçerikler']].map(([value,label])=><Control tag="a" class="button" data-ui-variant="ghost" data-ui-class={type===value?'bg-background shadow-xs hover:bg-background':''} href={link(value)} aria-current={type===value?'page':undefined}>{label}<span class="search-count">{value==='oyunlar'?result.games.length:value==='icerikler'?result.total:result.games.length+result.total}</span></Control>)}</nav>
+    {type!=='oyunlar'&&<form class="search-sort" method="get" data-search-sort>
+     <input type="hidden" name="tur" value={type}/>
+     <Control tag="select" name="sirala" aria-label="İçerikleri sırala"><option value="alaka" selected={!newest}>En alakalı</option><option value="yeni" selected={newest}>En yeni</option></Control>
+     <noscript><Control tag="button">Uygula</Control></noscript>
+    </form>}
+   </div>
+   <p class="search-summary">“{q}” için {count.toLocaleString('tr-TR')} sonuç bulundu.</p>
+   {type!=='icerikler'&&games.length>0&&<section class="search-section" aria-labelledby="search-games-heading">
+    <div class="search-section-heading"><h2 id="search-games-heading">Oyunlar <span>{result.games.length}</span></h2>{type==='tumu'&&result.games.length>3&&<Control tag="a" class="button" data-ui-variant="ghost" href={link('oyunlar')}>Tüm oyunlar <Fragment set:html={icon('chevron',{size:16})}/></Control>}</div>
+    <GameDirectory games={games}/>
+   </section>}
+   {type!=='oyunlar'&&posts.length>0&&<section class="search-section search-posts" aria-labelledby="search-posts-heading">
+    <div class="search-section-heading"><h2 id="search-posts-heading">İçerikler <span>{result.total}</span></h2></div>
+    {posts.map((post,index)=><PostCard post={post} heading="h3" priority={index===0}/>)}</section>}
+   {!count&&<Fragment set:html={renderEmptyState({icon:'search',title:'Sonuç bulunamadı',description:'Farklı bir oyun adı veya daha kısa bir sözcükle tekrar dene.'})}/>}
+   {result.suggestions.length>0&&<aside class="search-suggestions" aria-label="Arama önerileri"><h2>Bunu mu aradın?</h2><div>{result.suggestions.map(s=><Control tag="a" class="button" href={s.url}>{s.title}<Fragment set:html={icon('chevron',{size:16})}/></Control>)}</div></aside>}
+  </section>
+ </NativePage>
+</Site>
+<script>
+ document.addEventListener('change',event=>{
+  const select=event.target;
+  if(select instanceof HTMLSelectElement&&select.closest('[data-search-sort]'))select.form?.requestSubmit();
+ });
+</script>
+<style>
+ .search-results{width:100%;min-width:0;font-family:Inter,sans-serif;color:var(--foreground)}
+ .search-query{display:flex;gap:12px;margin:0 0 20px}.search-field{position:relative;flex:1;min-width:0}
+ .search-toolbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.search-types{display:flex;gap:2px;padding:4px;background:var(--muted);border-radius:var(--radius);max-width:100%;overflow-x:auto}.search-count{font-size:12px;color:var(--muted-foreground);font-variant-numeric:tabular-nums}.search-sort{display:flex;gap:8px;margin:0}.search-summary{margin:16px 0 28px;color:var(--muted-foreground);font-size:13px;line-height:1.6;overflow-wrap:anywhere}
+ .search-section+.search-section{margin-top:32px;padding-top:28px;border-top:1px solid var(--border)}.search-section-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:20px}.search-section-heading h2,.search-suggestions h2{font-family:'OA Bold',Inter,sans-serif;font-size:20px;line-height:1.3;font-weight:400;letter-spacing:-.6px;margin:0}.search-section-heading h2 span{font:400 14px Inter,sans-serif;color:var(--muted-foreground);margin-left:6px}.search-section :global(.gd-section){margin-bottom:0}.search-section :global(.gd-grid){grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 20px}.search-posts :global(article:last-child){margin-bottom:0}.search-suggestions{margin-top:24px;padding:20px;background:var(--muted);border-radius:var(--radius)}.search-suggestions>div{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}
+ @media(max-width:600px){.search-query{gap:8px}.search-types{width:100%;justify-content:space-between}.search-types :global(a){padding-left:10px;padding-right:10px}.search-sort{margin-left:auto}.search-summary{margin-bottom:24px}.search-section :global(.gd-grid){grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 16px}.search-section-heading{margin-bottom:16px}}
+</style>
