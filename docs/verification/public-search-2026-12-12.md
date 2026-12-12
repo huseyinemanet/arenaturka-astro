@@ -30,3 +30,9 @@ Final local release gates: 764 application tests, Astro typecheck (zero errors),
 production build, 115 deployment Python tests and 187 automation Python tests
 passed. Built HTTP checks confirmed filter-preserving no-JS redirects, noindex
 and page-two content. Final desktop panel at 1479px measured visually as 480px.
+
+The first production browser check found a stale client asset: both stylesheet
+and script still used the November article-navigation cache key. Bump both to
+public-search-20261212 so the deployed version-2 client is fetched without asking
+visitors to clear their caches. The server search page already resolved GTA 6
+to its catalog profile and 155 published articles during this check.
