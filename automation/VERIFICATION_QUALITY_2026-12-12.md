@@ -1,7 +1,7 @@
 # İkinci kalite aşaması doğrulaması
 
-12 Aralık 2026 tarihinde 185 Python otomasyon testi ve 19 tsx CMS testi geçti.
-Python sayısı 177 newsroom, 5 anonim erişim ve 3 kaynak yapılandırma testini kapsar.
+12 Aralık 2026 tarihinde 187 Python otomasyon testi ve 19 tsx CMS testi geçti.
+Python sayısı 179 newsroom, 5 anonim erişim ve 3 kaynak yapılandırma testini kapsar.
 Otomasyon testleri mevcut Recovery CI kapısına eklendi; önceki kapılar korunur.
 Yeni regresyonlar kaynak/iddia bağını, eksik okuma parçalarını, medya kullanım kapsamını,
 gzip boyut sınırını, Steam duyuru kimliğini, kuyruk bütçesini, eskiyen önerileri ve HTML güvenliğini kapsar.
@@ -33,3 +33,9 @@ Atıf başlıkta olmak zorunda değildir; son makalede kaynak/belirsizlik ifades
 Doğrulama hataları olayın inceleme kaydında korunur. Kapak tekrarı denetimi gevşetilmedi.
 
 Geçerli iddia/görsel incelemesiyle tek CMS POST, yayın makbuzu ve postcheck kuyruğu oluşturma yolu da izole testte doğrulandı.
+
+Collider örneğinde ham HTML 539781 bayttı; sınır sorunu taşımadan kaynaklanmıyordu.
+Aynı fotoğrafın w/h/q varyantları ayrı aday sayılıyordu.
+Makale metniyle aynı DOM kapsamı kullanılıp teslim varyantları varlık kimliğiyle birleştirildi.
+Bütün 67 teslim adresi korundu; 16 farklı görsel adayı kaldı ve truncated=false oldu.
+Ayrı 65 dosyalık kaynakta 60 aday sınırı ve truncated denetimi korunur.

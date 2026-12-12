@@ -118,3 +118,8 @@ Yönetilen modelde complete/fail gerçek kapanış yerine kapanış isteğini ka
 Yalnız yönetici, model ve araç işlemleri bittikten sonra koşuyu kapatır.
 Böylece devam eden haberlerin sahipliği erken kapanışla düşmez.
 Modelin Agent/Task araçları kapalıdır. Doğrulama hata nedeni yerel inceleme kaydında korunur.
+
+Görseller mümkünse metinle aynı article/articleBody DOM kapsamından çıkarılır.
+Boyut/kalite/kırpma varyantları aynı varlık altında toplanır; kaynak adresleri kaybedilmez.
+Sınır farklı görsel varlıkları üzerinde uygulanır. Gerçekten 60'tan fazla farklı adayda
+truncated=true korunur. Bu işlem görselleri incelemeden listeden silme yetkisi vermez.

@@ -288,3 +288,20 @@ class QualityTests(unittest.TestCase):
         self.assertIn('claim_review_evidence',state['events']['story'])
         self.assertEqual(state['postchecks']['7-1']['status'],'pending')
         self.assertEqual(client.post.call_count,1)
+
+    def test_article_media_scope_keeps_body_images_and_excludes_other_page_cards(self):
+        from newsroom_commands import read_article
+        cards=''.join('<img src="https://cdn.example/card'+str(i)+'.jpg">' for i in range(70))
+        page=('<div class="cards">'+cards+'</div><div class="article-body"><p>Actual article text.</p><img src="https://cdn.example/body.jpg"></div>').encode()
+        result=read_article('https://publisher.example/news',{'sources':[]},{},Mock(return_value=page))
+        self.assertFalse(result['media']['truncated'])
+        self.assertEqual(len(result['media']['images']),1)
+        self.assertEqual(result['media']['images'][0]['urls'],['https://cdn.example/body.jpg'])
+
+    def test_delivery_variants_group_without_losing_asset_urls(self):
+        from newsroom_media import extract_images
+        html='<article>'+''.join('<img src="https://cdn.example/same.jpg?w='+str(i)+'&amp;q=60">' for i in range(70))+'</article>'
+        result=extract_images(html,'https://publisher.example/news')
+        self.assertFalse(result['truncated'])
+        self.assertEqual(len(result['images']),1)
+        self.assertEqual(len(result['images'][0]['urls']),70)

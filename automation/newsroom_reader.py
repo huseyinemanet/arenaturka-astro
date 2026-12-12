@@ -16,7 +16,7 @@ def clean(text):
 class ArticleParser(HTMLParser):
     def __init__(self):
         super().__init__()
-        self.stack=[]; self.candidates=[]; self.fallback=[]; self.scripts=[]; self.script=None;self.steam_events=[]
+        self.stack=[]; self.candidates=[]; self.fallback=[]; self.scripts=[]; self.script=None;self.steam_events=[];self.selected_html=None
 
     def handle_starttag(self,tag,attrs):
         a=dict(attrs)
@@ -30,7 +30,10 @@ class ArticleParser(HTMLParser):
         blocked=tag in BLOCKED or a.get('aria-hidden')=='true' or 'hidden' in a
         marker=(a.get('class','')+' '+a.get('id','')).lower()
         rank=3 if a.get('itemprop')=='articleBody' or any(x in marker for x in ('habericerik','haber-icerik','habermetin','news-content','article-body')) else 2 if tag=='article' else 1 if tag=='main' else 0
-        node={'tag':tag,'blocked':blocked,'rank':rank,'parts':[]}
+        raw=self.get_starttag_text() or '<'+tag+'>'
+        for parent in self.stack:
+            if parent['rank']:parent['html'].append(raw)
+        node={'tag':tag,'blocked':blocked,'rank':rank,'parts':[],'html':[raw]}
         if tag in BLOCKS:
             self._append('\n')
         if tag not in VOID:
@@ -49,10 +52,15 @@ class ArticleParser(HTMLParser):
             if node['rank']:node['parts'].append(text)
 
     def handle_data(self,data):
+        from html import escape
+        for node in self.stack:
+            if node['rank']:node['html'].append(escape(data,quote=False))
         if self.script is not None:self.script.append(data)
         self._append(data)
 
     def handle_endtag(self,tag):
+        for node in self.stack:
+            if node['rank']:node['html'].append('</'+tag+'>')
         if tag=='script' and self.script is not None:
             self.scripts.append(''.join(self.script));self.script=None
         for i in range(len(self.stack)-1,-1,-1):
@@ -65,9 +73,12 @@ class ArticleParser(HTMLParser):
 
     def finish(self):
         self.candidates.extend(n for n in self.stack if n['rank'])
-        choices=[(n['rank'],clean(''.join(n['parts']))) for n in self.candidates]
+        choices=[(n['rank'],clean(''.join(n['parts'])),''.join(n['html'])) for n in self.candidates]
         choices=[x for x in choices if x[1]]
-        return max(choices,key=lambda x:(x[0],len(x[1])))[1] if choices else ''
+        if not choices:return ''
+        chosen=max(choices,key=lambda x:(x[0],len(x[1])))
+        self.selected_html=chosen[2]
+        return chosen[1]
 
 def articles(value):
     if isinstance(value,list):
@@ -103,7 +114,7 @@ def extract_article(html,url,fallback):
                     if isinstance(value,list):return ', '.join(name(v) for v in value[:5])[:1000]
                     return str(value or '')[:300]
                 identity={'publisher':name(node.get('publisher')),'author':name(node.get('author'))}
-    media_html=None
+    media_html=parser.selected_html
     host=urlsplit(url).hostname or ''
     target=re.search(r'/news/(app|group)/(\d+)/view/(\d+)',urlsplit(url).path)
     if host=='store.steampowered.com' and target:

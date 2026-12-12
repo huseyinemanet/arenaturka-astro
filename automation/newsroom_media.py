@@ -74,14 +74,24 @@ def extract_images(html, base):
     parser = Images(base)
     parser.feed(html)
     scope = next((s for s in ('article', 'main', 'page') if any(x['scope']==s for x in parser.items)), 'page')
-    items, seen = [], set()
+    from newsroom_draft import image_identity
+    items, aliases = [], {}
     for raw in parser.items:
-        if raw['scope'] != scope or seen.intersection(raw['urls']): continue
-        seen.update(raw['urls'])
-        figure = raw.pop('_figure')
-        raw['caption'] = ' '.join(''.join(figure['caption']).split())[:600] if figure else ''
-        raw['id'] = hashlib.sha256(raw['urls'][0].encode()).hexdigest()[:16]
-        items.append(raw)
+        if raw['scope'] != scope:continue
+        keys=[image_identity(url) for url in raw['urls']]
+        group=next((aliases[key] for key in keys if key in aliases),None)
+        figure=raw.pop('_figure')
+        caption=' '.join(''.join(figure['caption']).split())[:600] if figure else ''
+        if group is not None:
+            group['urls']=list(dict.fromkeys(group['urls']+raw['urls']))
+            if not group['alt']:group['alt']=raw['alt']
+            if not group['caption']:group['caption']=caption
+        else:
+            raw['caption']=caption
+            raw['id']=hashlib.sha256(repr(keys[0]).encode()).hexdigest()[:16]
+            group=raw
+            items.append(group)
+        for key in keys:aliases[key]=group
     return {'version': VERSION, 'scope': scope, 'images': items[:60], 'truncated': len(items)>60}
 
 

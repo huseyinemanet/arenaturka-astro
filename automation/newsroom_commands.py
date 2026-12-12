@@ -434,7 +434,8 @@ def read_article(url, config, state, get=fetch, limit=8000):
         target = urllib.parse.urljoin(url, link['href'])
         parsed = urllib.parse.urlsplit(target)
         if parsed.scheme == 'https' and not parsed.username and not parsed.password and len(target) <= 1000:
-            source_links.append({'url':target, 'text':link['text']})
+            if target not in {item['url'] for item in source_links}:
+                source_links.append({'url':target, 'text':link['text']})
     return {'ok': True, 'url': url, 'meta': parser.meta, 'source_links': source_links, 'media': media, 'text': text[:limit], 'truncated': len(text) > limit, '_full_text': text,
             'parts_total':len(parts), 'read_parts':[1], 'reading_complete':len(parts)==1,
             'extraction_method':extracted['extraction_method'], 'source_identity':extracted['source_identity'],
