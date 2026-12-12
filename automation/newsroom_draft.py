@@ -610,6 +610,15 @@ def main(argv=None):
                             CmsClient(session_cookie(room)))
     except (OSError, ValueError, TypeError, KeyError) as error:
         result = {'ok': False, 'error': str(error), 'code':getattr(error,'code',None)}
+        if 'room' in locals() and isinstance(locals().get('spec'),dict) and spec.get('event_key'):
+            try:
+                current=room.run('status')
+                if (current.get('lease') or {}).get('token')==args.token:
+                    message=str(error)
+                    kind='media' if any(word in message.casefold() for word in ('görsel','cover','image','asset_usage')) else 'claim_review'
+                    room.run('validation-error',args.token,{'event_key':spec['event_key'],'reason':message,'waiting_for':kind})
+            except (OSError,ValueError,KeyError):
+                pass
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result.get('ok') else 1
 

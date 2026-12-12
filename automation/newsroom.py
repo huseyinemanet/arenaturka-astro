@@ -46,6 +46,8 @@ class Newsroom:
                 if os.path.exists(tmp): os.unlink(tmp)
 
     def run(self, action, token=None, event=None, now=None, manual_reason=None, reason=None, apply=False, limits=None, target_slot=None):
+        if os.environ.get('ARENA_NEWSROOM_MANAGED')=='1' and action in ('start','manual-start','scheduled-start'):
+            raise ValueError('Headless workers cannot start or replace a run. Use the supplied ownership only.')
         stamp = time.time() if now is None else now
         date = datetime.fromtimestamp(stamp, ZoneInfo('Europe/Istanbul'))
         slot = date.strftime('%Y-%m-%dT%H')
@@ -166,6 +168,9 @@ class Newsroom:
                     raise ValueError('Reconcile uncertain CMS writes before completing a cycle.')
                 if action == 'fail' and (not isinstance(reason, str) or not reason.strip()):
                     raise ValueError('fail requires --reason with the specific technical cause or unread source windows.')
+                if os.environ.get('ARENA_NEWSROOM_MANAGED')=='1':
+                    cycle['completion_requested']={'action':action,'reason':reason,'requested_at':date.isoformat()}
+                    return {'ok':True,'status':'completion_requested','note':'Runner closes ownership after the model and all tool work exit.'}
                 outcome = {'status': 'completed' if action=='complete' else 'failed', 'finished_at': date.isoformat()}
                 if action == 'fail':
                     outcome['reason'] = reason.strip()[:1000]
@@ -175,7 +180,7 @@ class Newsroom:
                         count = item.get('retry_count', 0)+1
                         from datetime import timedelta
                         item.update(status='pending', blocker='transient', retry_count=count,
-                                    last_attempt_at=date.isoformat(), last_error='Interrupted before publication',
+                                    last_attempt_at=date.isoformat(), last_error=item.get('last_error') or 'Interrupted before publication',
                                     retry_after=(date+timedelta(hours=(1,3,6)[min(count-1,2)])).isoformat())
                         if count >= 4:
                             item['review_reason']='retry_exhausted'
@@ -198,6 +203,11 @@ class Newsroom:
                 return {'ok':True, 'status':action, 'archived':archived, 'pruned':pruned}
             elif action == 'model-start':
                 pass
+            elif action == 'validation-error':
+                item=state['events'].get(event['event_key'])
+                if item and item['status'] in ('selected','pending'):
+                    item.update(last_error=str(event['reason'])[:1000],waiting_for=event.get('waiting_for','claim_review'),
+                                last_validation_error_at=date.isoformat())
             elif action == 'queue-postcheck':
                 item=state['events'][event['event_key']]
                 if item['status']!='published':raise ValueError('Only published events can be checked')

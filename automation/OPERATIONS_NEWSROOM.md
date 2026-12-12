@@ -112,3 +112,9 @@ Kaynak erişimi ve editoryal sonuçlar ayrı sayılır; erişim başarısı doğ
 Mevcut ilk on çalışma ve yedi günlük takip sıfırlanmaz.
 Yeni kalite pilotunun son gözlemleri için 24 saatlik telafi payı vardır.
 Hasarlı türetilmiş ölçüm dosyası kaynak sıralamasını etkinleştirmez ve otomatik yayını engellemez.
+
+Başsız model kendi start/manual-start çağrısını yapamaz.
+Yönetilen modelde complete/fail gerçek kapanış yerine kapanış isteğini kaydeder.
+Yalnız yönetici, model ve araç işlemleri bittikten sonra koşuyu kapatır.
+Böylece devam eden haberlerin sahipliği erken kapanışla düşmez.
+Modelin Agent/Task araçları kapalıdır. Doğrulama hata nedeni yerel inceleme kaydında korunur.

@@ -1,7 +1,7 @@
 # İkinci kalite aşaması doğrulaması
 
-12 Aralık 2026 tarihinde 181 Python otomasyon testi ve 19 tsx CMS testi geçti.
-Python sayısı 173 newsroom, 5 anonim erişim ve 3 kaynak yapılandırma testini kapsar.
+12 Aralık 2026 tarihinde 184 Python otomasyon testi ve 19 tsx CMS testi geçti.
+Python sayısı 176 newsroom, 5 anonim erişim ve 3 kaynak yapılandırma testini kapsar.
 Otomasyon testleri mevcut Recovery CI kapısına eklendi; önceki kapılar korunur.
 Yeni regresyonlar kaynak/iddia bağını, eksik okuma parçalarını, medya kullanım kapsamını,
 gzip boyut sınırını, Steam duyuru kimliğini, kuyruk bütçesini, eskiyen önerileri ve HTML güvenliğini kapsar.
@@ -24,3 +24,10 @@ Mevcut CMS 5229 sayfası salt okunur kontrolde başlık/gövde/kapak/açıklama/
 İlk on çalışma ve önceki yedi günlük takip korunur. Ayrı kalite pilotu başlangıç ölçümünü saklar.
 Yüzde 50 bekleme azalması ve yüzde 100 yeni kalite kontrol kapsamı gelecekte ölçülecektir.
 Anlamsal doğruluk ve kullanım değerlendirmesi editoryal incelemedir; mekanik kanıt bağı bunu tek başına kanıtlamaz.
+
+Canlı 14.00 denemesinde erken complete ve başsız alt görevin manual-start çağırması yakalandı.
+Yönetilen başsız süreçler artık yeni koşu açamaz. complete/fail yalnız kapanış isteği kaydeder;
+sahipliği model ve araçlar çıktıktan sonra yönetici kapatır. Agent/Task araçları kapatıldı.
+Hazırlanmış metinler, medya makbuzları ve CMS kimlikleri korunarak çalışma yeniden ele alındı.
+Atıf başlıkta olmak zorunda değildir; son makalede kaynak/belirsizlik ifadesinin bulunması denetlenir.
+Doğrulama hataları olayın inceleme kaydında korunur. Kapak tekrarı denetimi gevşetilmedi.

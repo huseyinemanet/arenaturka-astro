@@ -244,3 +244,28 @@ class QualityTests(unittest.TestCase):
         page='<h1>'+self.draft['title']+'</h1><img data-image-role="hero" src="'+self.draft['cover']+'">'+self.draft['content']+body.replace('<figcaption>Kaynak B</figcaption>','')
         issues=check_page(expected,{'status':200,'type':'text/html','body':page.encode()},'https://arenaturka.com/story')
         self.assertIn('caption_mismatch',issues)
+
+    def test_managed_worker_cannot_replace_owner_or_close_sibling_work(self):
+        from unittest.mock import patch
+        with patch.dict('os.environ',{'ARENA_NEWSROOM_MANAGED':'1'}):
+            with self.assertRaisesRegex(ValueError,'cannot start'):
+                self.room.run('manual-start',manual_reason='invented approval',now=DATE.timestamp())
+            result=self.room.run('complete',self.token,now=DATE.timestamp())
+            self.assertEqual(result['status'],'completion_requested')
+            self.assertEqual(self.room.run('status')['cycles'][self.slot]['status'],'running')
+            self.room.run('record',self.token,{'event_key':'second','status':'selected','reason':'still working'},now=DATE.timestamp())
+        self.room.run('complete',self.token,now=DATE.timestamp())
+        self.assertEqual(self.room.run('status')['cycles'][self.slot]['status'],'completed')
+
+    def test_headline_attribution_can_be_in_article_body(self):
+        claim=self.spec['claim_review']['claims'][0]
+        claim.update(verdict='attributed',attribution='Yayıncı açıklamasına göre')
+        draft={**self.draft,'content':self.draft['content']+'<p>Yayıncı açıklamasına göre bilgiler paylaşıldı.</p>'}
+        self.assertEqual(validate_claim_review(self.room,self.spec,draft)['status'],'passed')
+
+    def test_validation_failure_reason_survives_deferred_completion(self):
+        self.room.run('validation-error',self.token,{'event_key':'story','reason':'cover repeated','waiting_for':'media'},now=DATE.timestamp())
+        self.room.run('complete',self.token,now=DATE.timestamp())
+        event=self.room.run('status')['events']['story']
+        self.assertEqual(event['last_error'],'cover repeated')
+        self.assertEqual(event['waiting_for'],'media')

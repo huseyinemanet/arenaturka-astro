@@ -41,8 +41,8 @@ def validate_claim_review(room,spec,draft):
             raise QualityError('Claim must match the final title, excerpt or body')
         if claim['verdict']=='attributed':
             attribution=plain(claim.get('attribution',''))
-            if len(attribution)<3 or attribution not in plain(draft[field]):
-                raise QualityError('Attribution must appear in the reviewed field')
+            if len(attribution)<3 or attribution not in plain(' '.join(str(draft.get(name,'')) for name in ('title','excerpt','content'))):
+                raise QualityError('Attribution must appear in the final article')
         path=Path(claim.get('evidence','')).resolve()
         if not path.is_relative_to(root) or not path.is_file():
             raise QualityError('Use current-run article evidence')
