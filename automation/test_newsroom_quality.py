@@ -20,14 +20,14 @@ class QualityTests(unittest.TestCase):
         self.root=Path(self.tmp.name);self.room=Newsroom(self.root)
         self.token=self.room.run('scheduled-start',now=DATE.timestamp())['token']
         self.slot='2026-12-12T11'
-        self.room.run('record',self.token,{'event_key':'story','status':'selected','reason':'source'},now=DATE.timestamp())
+        self.room.run('record',self.token,{'event_key':'story','status':'selected','reason':'source','source_url':'https://official.example/news'},now=DATE.timestamp())
         self.source=self.root/'runs'/self.slot/'read-article-test.json'
         self.source.write_text(json.dumps({'ok':True,'url':'https://official.example/news','text_full':'The game releases on December 12, 2026.',
-                                          'text':'The game releases on December 12, 2026.','reading_complete':True,'media':{'truncated':False}}))
+                                          'text':'The game releases on December 12, 2026.','reading_complete':True,'media':{'version':1,'images':[],'truncated':False}}))
         self.draft={'id':7,'version':1,'status':'published','title':'Oyun 12 Aralık tarihinde çıkıyor','excerpt':'Oyun tarihi açıklandı.',
                     'content':'<p>Oyun 12 Aralık tarihinde çıkıyor.</p>','cover':'https://arenaturka.com/media/cover.jpg','game':None}
         self.spec={'event_key':'story','reason':'source','draft':self.draft,
-                   'media_review':{'asset_usage':[{'url':self.draft['cover'],'source_url':'https://official.example/news','assessment':'reviewed',
+                   'media_review':{'sources':[{'evidence':str(self.source),'decisions':{}}],'asset_usage':[{'url':self.draft['cover'],'source_url':'https://official.example/news','assessment':'reviewed',
                                                    'credit':'Yayıncı','context':'Duyurulan oyunun resmi tanıtım görseli.'}]},
                    'claim_review':{'version':1,'reviewed_fields':['title','excerpt','content'],'critical_claims_complete':True,'claims':[{
                        'category':'date','field':'title','text':self.draft['title'],'verdict':'confirmed','evidence':str(self.source),
@@ -269,3 +269,22 @@ class QualityTests(unittest.TestCase):
         event=self.room.run('status')['events']['story']
         self.assertEqual(event['last_error'],'cover repeated')
         self.assertEqual(event['waiting_for'],'media')
+
+    def test_reviewed_publication_records_quality_and_queues_postcheck(self):
+        from newsroom_draft import save_draft
+        draft={'title':self.draft['title'],'excerpt':self.draft['excerpt'],
+               'content':'<p>Oyun 12 Aralık tarihinde çıkıyor. <a href="https://arenaturka.com/oyun/test">Oyun</a></p>',
+               'cover':self.draft['cover'],'category_id':1,'author_id':1,'game_id':1,'tag_ids':[1]}
+        spec={**self.spec,'draft':draft}
+        reread={'id':7,'version':1,'status':'published','slug':'test-review','title':draft['title'],
+                'cover':draft['cover'],'content':draft['content'],'game':1}
+        client=Mock()
+        client.get.side_effect=[(200,{'csrf':'private'}),(200,{'ok':True,'binding':{'id':7,'unchanged_since_write':True},'draft':reread})]
+        client.post.return_value=(201,{'ok':True,'id':7,'version':1})
+        result=save_draft(self.room,self.token,spec,client,now=DATE,search=Mock(return_value={'ok':True,'items':[]}))
+        self.assertTrue(result['ok'])
+        state=self.room.run('status')
+        self.assertEqual(state['events']['story']['status'],'published')
+        self.assertIn('claim_review_evidence',state['events']['story'])
+        self.assertEqual(state['postchecks']['7-1']['status'],'pending')
+        self.assertEqual(client.post.call_count,1)
