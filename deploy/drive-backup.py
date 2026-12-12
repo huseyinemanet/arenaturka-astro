@@ -33,7 +33,7 @@ TAG = 'arenaturka-recovery-v1'
 APP = Path('/opt/arenaturka-astro')
 CONFIG = Path('/root/.config/arenaturka-drive-backup')
 STATE = Path('/var/lib/arenaturka-drive-backup')
-RAM = Path('/dev/shm/arenaturka-drive-backup')
+RAM = Path('/run/arenaturka_drive_backup')
 DEPLOY_LOCK = Path('/tmp/arenaturka-deployment.lock')
 SKIP = {'.cache', '__pycache__', 'node_modules', 'dist', '.astro', '.DS_Store'}
 
@@ -331,16 +331,21 @@ class Repository:
 
 
 def reserve_ram():
+    if run(['findmnt', '-n', '-o', 'FSTYPE', '--mountpoint', RAM]).strip() != b'tmpfs':
+        raise BackupError('ram_mount_required')
     # Staging is released before restore, so only one copy needs space at a time.
     size = int(run(['du', '-sb', APP / 'data']).split()[0])
     required = size + (320 + 256) * 1024**2
     available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()
                          if line.startswith('MemAvailable:'))) * 1024
-    if shutil.disk_usage('/dev/shm').free < required or available < required + 256 * 1024**2:
+    free = shutil.disk_usage(RAM).free
+    print(json.dumps({'phase': 'capacity', 'required_bytes': required,
+                      'staging_free_bytes': free, 'host_available_bytes': available}), flush=True)
+    if free < required or available < required + 256 * 1024**2:
         raise BackupError('insufficient_ram')
 
 
-def backup(repo):
+def backup(repo, preserve_history=False):
     repo.check_identity()
     repo.clear_dead_local_locks()
     today = now().astimezone(ZONE).date().isoformat()
@@ -348,7 +353,8 @@ def backup(repo):
     if any(day(s['time']) == today for s in existing):
         # Reconcile a crash after promotion, before local status/retention.
         newest = max(existing, key=lambda s: s['time'])
-        repo.apply_retention()
+        if not preserve_history:
+            repo.apply_retention()
         return {'snapshot': newest['id'], 'success_at': newest['time'], 'unchanged': True, 'verified_at': now().isoformat()}
     RAM.mkdir(mode=0o700, parents=True, exist_ok=True)
     # Exclusive service lock is already held; only our own stale RAM work is removed.
@@ -399,7 +405,8 @@ def backup(repo):
                   'verified_at': now().isoformat(), 'files': restored['files'], 'counts': restored['counts']}
         # Persist verification before pruning; pruning failure still raises an alert.
         atomic_json(STATE / 'last-success.json', result)
-        repo.apply_retention()
+        if not preserve_history:
+            repo.apply_retention()
         return result
 
 
@@ -468,6 +475,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('action', choices=['backup', 'check', 'watch', 'verify', 'drill-report', 'status'])
     parser.add_argument('--target', type=Path)
+    parser.add_argument('--preserve-history', action='store_true',
+                        help='Skip all retention/deletion during a recovery backup')
     args = parser.parse_args()
     os.umask(0o077)
     if args.action == 'verify':
@@ -497,6 +506,8 @@ def main():
                 raise SystemExit(1) from None
             return
         try:
+            if run(['findmnt', '-n', '-o', 'FSTYPE', '--mountpoint', RAM]).strip() != b'tmpfs':
+                raise BackupError('ram_mount_required')
             repo = Repository()
             if args.action == 'check':
                 repo.check_identity()
@@ -506,7 +517,7 @@ def main():
             elif args.action == 'status':
                 repo.check_identity()
             else:
-                result = backup(repo)
+                result = backup(repo, preserve_history=args.preserve_history)
                 atomic_json(STATE / 'last-success.json', result)
             # Read remote metadata only after successful work; never publish credentials.
             inventory = repo.verified()

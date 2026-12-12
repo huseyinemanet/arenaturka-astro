@@ -34,6 +34,30 @@ def fixture(root):
     return b.verify(root)
 
 
+class CapacityTests(unittest.TestCase):
+    def capacity(self, free, available, fs=b'tmpfs'):
+        with patch.object(b, 'run', side_effect=[fs, b'1422720852']), \
+             patch.object(b.shutil, 'disk_usage', return_value=Mock(free=free)), \
+             patch.object(Path, 'read_text', return_value=f'MemAvailable: {available // 1024} kB'), \
+             redirect_stdout(io.StringIO()):
+            b.reserve_ram()
+
+    def test_current_data_fits_dedicated_mount(self):
+        self.capacity(2304 * 1024**2, 2800 * 1024**2)
+
+    def test_old_shm_limit_is_rejected(self):
+        with self.assertRaisesRegex(b.BackupError, 'insufficient_ram'):
+            self.capacity(2002710528, 2800 * 1024**2)
+
+    def test_host_headroom_still_required(self):
+        with self.assertRaisesRegex(b.BackupError, 'insufficient_ram'):
+            self.capacity(2304 * 1024**2, 2000 * 1024**2)
+
+    def test_disk_staging_is_rejected(self):
+        with self.assertRaisesRegex(b.BackupError, 'ram_mount_required'):
+            self.capacity(2304 * 1024**2, 2800 * 1024**2, b'ext4')
+
+
 class VerificationTests(unittest.TestCase):
     def test_notification_failure_does_not_log_provider_details(self):
         with tempfile.TemporaryDirectory() as d, patch.object(b, 'STATE', Path(d)), patch('sys.argv', ['backup', 'watch']), patch.object(b, 'watch', side_effect=RuntimeError('private-provider-detail')):
@@ -197,6 +221,14 @@ class RepositoryTests(unittest.TestCase):
                 first=b.backup(self.repo);second=b.backup(self.repo)
         self.assertEqual(first['snapshot'],second['snapshot']);self.assertTrue(second['unchanged'])
         self.assertEqual(len(self.repo.verified()),1)
+
+    def test_recovery_backup_preserves_history_including_same_day(self):
+        with patch.object(b, 'RAM', self.staging), patch.object(b, 'STATE', self.root/'state'), patch.object(b, 'reserve_ram'), patch.object(b, 'prepare', side_effect=fixture), patch.object(self.repo, 'apply_retention') as retention:
+            first = b.backup(self.repo, preserve_history=True)
+            second = b.backup(self.repo, preserve_history=True)
+            self.assertEqual(first['snapshot'], second['snapshot'])
+            retention.assert_not_called()
+        self.repo.call('check', '--read-data')
 
     def test_failed_upload_never_promotes_or_prunes(self):
         for failure in ('quota_exceeded','connection_lost'):

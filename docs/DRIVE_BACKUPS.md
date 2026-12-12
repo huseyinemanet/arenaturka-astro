@@ -60,7 +60,7 @@ Media references are verified against the copied database;
 a concurrent edit/deletion or unstable source retries capture up to three times,
 then aborts the attempt. RAM capacity is
 checked before staging. Staging and downloaded verification copies exist only in
-`/dev/shm/arenaturka-drive-backup`; Restic metadata cache is also RAM-only and
+`/run/arenaturka_drive_backup`; Restic metadata cache is also RAM-only and
 removed after the operation. There are no persistent server backup archives.
 A failed attempt cannot promote a snapshot or remove verified history. One process
 lock prevents overlapping backup/check runs. Restic locks are never force-unlocked.
@@ -200,3 +200,15 @@ it warns for failed backup/check/drill, disabled scheduling, backup/inventory
 older than 30 hours, full check older than 8 days or drill older than 35 days.
 Displayed counts are the last verified remote inventory, not a live Drive request
 per page view. The installer updates the existing collector from tracked source.
+
+## RAM capacity
+
+A dedicated persistent systemd mount provides a 2304 MiB tmpfs ceiling, independent
+of the default half-RAM /dev/shm limit. It allocates memory only as used. Backup
+services require this mount and have a 2560 MiB cgroup ceiling. The preflight still
+requires data size plus 576 MiB staging overhead and a further 256 MiB of available
+host RAM; it refuses insufficient capacity rather than reducing verification.
+Data growth beyond these limits requires a capacity review, not disabling guards.
+The installer refuses active Drive services. No application image is changed.
+For incident recovery, `backup --preserve-history` skips all retention and prune;
+normal scheduled runs retain the existing seven-successful-date policy.

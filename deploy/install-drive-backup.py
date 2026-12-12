@@ -10,6 +10,7 @@ import subprocess
 APP = Path('/opt/arenaturka-astro')
 STATE = Path('/var/lib/arenaturka-drive-backup')
 BASE = 'arenaturka-drive-backup'
+MOUNT = 'run-arenaturka_drive_backup.mount'
 
 
 def run(*args):
@@ -27,19 +28,31 @@ NoNewPrivileges=true
 PrivateTmp=false
 ProtectSystem=strict
 ProtectHome=read-only
-ReadWritePaths=/dev/shm /var/lib/arenaturka-drive-backup /root/.config/arenaturka-drive-backup /tmp
+ReadWritePaths=/run/arenaturka_drive_backup /var/lib/arenaturka-drive-backup /root/.config/arenaturka-drive-backup /tmp
 RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
-MemoryMax=1800M
+MemoryMax=2560M
 TimeoutStartSec=3h
 TimeoutStopSec=30
 KillMode=control-group
 '''
-    result = {}
+    result = {MOUNT: """[Unit]
+Description=ArenaTurka private RAM-only backup staging
+
+[Mount]
+What=tmpfs
+Where=/run/arenaturka_drive_backup
+Type=tmpfs
+Options=size=2304M,mode=0700,nosuid,nodev,noexec
+
+[Install]
+WantedBy=multi-user.target
+"""}
     for action, calendar in [('backup', '*-*-* 03:00:00 Europe/Istanbul'),
                              ('check', 'Sun *-*-* 06:00:00 Europe/Istanbul'),
                              ('watch', 'hourly')]:
         name = BASE if action == 'backup' else BASE + '-' + action
         unit = '[Unit]\nDescription=ArenaTurka encrypted Drive ' + action + '\nWants=network-online.target\nAfter=network-online.target\n'
+        unit += 'Requires=' + MOUNT + '\nAfter=' + MOUNT + '\n'
         if action == 'backup':
             unit += 'StartLimitIntervalSec=12h\nStartLimitBurst=3\nOnFailure=' + BASE + '-watch.service\n'
         unit += '\n' + common + 'ExecStart=/usr/bin/python3 /usr/local/sbin/arenaturka-drive-backup ' + action + '\n'
@@ -64,6 +77,10 @@ def main():
         raise SystemExit('Production branch must be main')
     if run('git', '-C', str(APP), 'rev-parse', 'HEAD') != run('git', '-C', str(APP), 'rev-parse', 'origin/main'):
         raise SystemExit('Production source must equal origin/main')
+    for action in ('', '-check', '-watch'):
+        state = run('systemctl', 'show', BASE + action + '.service', '--property=ActiveState', '--value')
+        if state in ('active', 'activating', 'deactivating'):
+            raise SystemExit('Wait for active Drive services before installing')
     STATE.mkdir(mode=0o700, exist_ok=True)
     if not (STATE/'enrolled.json').exists():
         from datetime import datetime, timezone
@@ -82,6 +99,7 @@ def main():
         p.chmod(0o644)
     run('systemd-analyze', 'verify', *[str(Path('/etc/systemd/system') / n) for n in units()])
     run('systemctl', 'daemon-reload')
+    run('systemctl', 'enable', '--now', MOUNT)
     if args.activate:
         success = json.loads((STATE / 'last-success.json').read_text())
         if not success.get('verified_at') or not success.get('snapshot'):
