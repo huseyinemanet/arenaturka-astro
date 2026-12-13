@@ -93,3 +93,43 @@ test('Login page carries the destination into both authentication methods and ex
  assert.equal((await loadMemberEntry(context('/giris'),'login')).next,'/');
  assert.equal((await loadMemberEntry(context('/giris?sonraki=https%3A%2F%2Fevil.test'),'login')).next,'/');
 });
+
+test('Google returns stay local after normalization and never restart login',()=>{
+ for(const path of ['/a/..//example.test','/index.php?action=googleoauth;sa=start','/kayit','/%61uth/google','/%2Fexample.test'])assert.equal(auth.safeReturn(path),'/');
+ assert.equal(auth.safeReturn('/haber?q=oyun#yorumlar'),'/haber?q=oyun#yorumlar');
+});
+
+test('Two Google tabs can finish independently and an unrelated callback leaves both intact',async()=>{
+ const {GET:start}=await import('../src/pages/auth/google/index.ts');
+ const {GET:finish}=await import('../src/pages/auth/google/callback.ts');
+ const jar=new Map();
+ const cookies={get:key=>jar.get(key),set:(key,value,opts)=>jar.set(key,{value,opts}),delete:key=>jar.delete(key)};
+ const context=path=>{
+  const url=new URL(path,'https://arenaturka.com');
+  return {url,request:new Request(url),cookies,locals:{},redirect:(to,status)=>new Response(null,{status,headers:{Location:to}})};
+ };
+ const states=[];
+ for(const path of ['/bir','/iki']){
+  const response=await start(context('/auth/google?sonraki='+path));
+  const state=new URL(response.headers.get('location')).searchParams.get('state');
+  states.push(state);
+  assert.deepEqual(jar.get(auth.googleFlowCookie(state)).opts,{...auth.cookieOptions,maxAge:600});
+ }
+ await finish(context('/auth/google/callback?error=access_denied'));
+ assert.equal(jar.size,2);
+ for(const [i,path] of ['bir','iki'].entries()){
+  const result=await finish(context('/auth/google/callback?error=access_denied&state='+states[i]));
+  assert.equal(result.headers.get('location'),'/giris?hata=dogrulama&sonraki=%2F'+path);
+  assert.equal(jar.size,1-i);
+ }
+});
+
+test('Failed session creation rolls back a first Google link',async()=>{
+ const {writeDatabase}=await import('../src/lib/db-write.mjs');
+ run("INSERT INTO members(id,login,display_name,email,registered_at,source_active) VALUES(77,'atomic','Atomic','atomic@gmail.com',1,1)");
+ await assert.rejects(writeDatabase(()=>{
+  assert.equal(auth.memberForGoogle({sub:'atomic',email:'atomic@gmail.com',email_verified:true}).id,77);
+  throw new Error('session failed');
+ }),/session failed/);
+ assert.equal(one('SELECT member_id FROM google_accounts WHERE member_id=77'),undefined);
+});

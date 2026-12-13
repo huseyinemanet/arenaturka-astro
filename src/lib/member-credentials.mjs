@@ -37,7 +37,7 @@ export function googleSignup(raw,now=Math.floor(Date.now()/1000)){
 }
 export function beginGoogleSignup(payload,returnTo,now=Math.floor(Date.now()/1000)){
  const email=normalizeMemberEmail(payload.email);
- if(!registrationOpen()||payload.email_verified!==true||!validMemberEmail(email)||!payload.sub||(!email.endsWith('@gmail.com')&&!payload.hd)||one('SELECT id FROM members WHERE lower(email)=?',email))return null;
+ if(!registrationOpen()||payload.email_verified!==true||!validMemberEmail(email)||!payload.sub||(!email.endsWith('@gmail.com')&&!payload.hd)||one('SELECT 1 FROM google_accounts WHERE subject=?',payload.sub)||one('SELECT id FROM members WHERE lower(email)=?',email))return null;
  const raw=token();run('DELETE FROM member_google_pending WHERE expires_at<=?',now);
  run('INSERT INTO member_google_pending VALUES(?,?,?,?,?)',digest(raw),payload.sub,email,safeReturn(returnTo),now+600);return raw;
 }
@@ -86,13 +86,13 @@ async function handleMemberEntry(context,form,{send=queueMemberEmail,mailReady=m
   db.exec('BEGIN IMMEDIATE');
   try{
    checkPasswordRequest(request.signal,passwordOptions.deadline);
-   if(!googleSignup(cookies.get('arena_google_signup')?.value)||one('SELECT id FROM members WHERE lower(email)=? OR lower(login)=lower(?)',pending.email,login)||one('SELECT member_id FROM member_login_history WHERE login=? COLLATE NOCASE',login)||one('SELECT subject FROM google_accounts WHERE subject=?',pending.subject)){db.exec('ROLLBACK');return {status:409,error:'Bu üyelik bilgileri artık kullanılamıyor. Giriş yapmayı veya başka bir kullanıcı adı seçmeyi dene.'};}
+   if(!registrationOpen()||!googleSignup(cookies.get('arena_google_signup')?.value)||one('SELECT id FROM members WHERE lower(email)=? OR lower(login)=lower(?)',pending.email,login)||one('SELECT member_id FROM member_login_history WHERE login=? COLLATE NOCASE',login)||one('SELECT subject FROM google_accounts WHERE subject=?',pending.subject)){db.exec('ROLLBACK');return {status:409,error:'Bu üyelik bilgileri artık kullanılamıyor. Giriş yapmayı veya başka bir kullanıcı adı seçmeyi dene.'};}
    identityActor('registration','google-register');
    const result=run("INSERT INTO members(login,display_name,email,registered_at,role,source_active) VALUES(?,?,?,?,'member',1)",login,name,pending.email,now),id=Number(result.lastInsertRowid);
    run('INSERT INTO google_accounts VALUES(?,?,?)',pending.subject,id,now);run("INSERT INTO member_terms VALUES(?,?,'google')",id,now);
    run('DELETE FROM member_google_pending WHERE token_hash=?',pending.token_hash);clearIdentityActor();const session=createMemberSession(id,undefined,{visitorHash:likeVisitorHash(cookies)});db.exec('COMMIT');
    cookies.delete('arena_google_signup',{path:'/'});cookies.delete(LIKE_COOKIE,{path:'/'});cookies.set('arena_member',session,memberCookieOptions);
-   return {status:303,to:pending.return_to};
+   return {status:303,to:safeReturn(pending.return_to)};
   }catch(error){db.exec('ROLLBACK');throw error;}
   },passwordOptions);
  }

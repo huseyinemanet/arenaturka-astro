@@ -69,7 +69,8 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
   const response=await measureAsync('ssr',()=>protectedAdmin?withDatabaseAuthorization(authorize,next):next());
   response.headers.set('X-Robots-Tag',robotsForPage(url.pathname,response.status,url.searchParams.has('preview')));
   response.headers.set('X-Content-Type-Options','nosniff');
-  if(!response.headers.has('Referrer-Policy'))response.headers.set('Referrer-Policy','strict-origin-when-cross-origin');
+  if(url.pathname.startsWith('/auth/google'))response.headers.set('Referrer-Policy','no-referrer');
+  else if(!response.headers.has('Referrer-Policy'))response.headers.set('Referrer-Policy','strict-origin-when-cross-origin');
   if(session||locals.member||/^\/(?:admin|api|auth|bakim-modu|giris|kayit|parolami-unuttum|parola-sifirla|eposta-dogrula|hesabim)(?:\/|$)/.test(url.pathname)) response.headers.set('Cache-Control','private, no-store');
   // Default browser privacy headers are applied after the internal cache boundary.
   return response;
@@ -78,7 +79,7 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
 async function maintenanceResponse(context){
  const {url,request,cookies}=context;
  if(!['GET','HEAD'].includes(request.method)||/^\/(?:admin|api|auth|bakim-modu|_astro|_theme|tema-servis|tema|media|avatar|emoji-images)(?:\/|$)|^\/(?:robots\.txt|favicon)/.test(url.pathname))return null;
- const state=maintenanceState();if(!state.enabled)return null;
+ const state=maintenanceState();if(!state.enabled||legacyGooglePath(url))return null;
  const raw=cookies.get('arena_admin')?.value;
  if(raw&&one('SELECT 1 FROM sessions WHERE token_hash=? AND expires_at>?',digest(raw),Math.floor(Date.now()/1000)))return null;
  const page=await context.rewrite('/bakim-modu');

@@ -26,17 +26,24 @@ export const cookieOptions={path:'/',httpOnly:true,secure:true,sameSite:'lax'};
 export const memberCookieOptions={...cookieOptions,maxAge:400*86400};
 export function safeReturn(value){
  if(typeof value!=='string'||!value.startsWith('/')||value.startsWith('//')||/[\\\r\n]/.test(value))return '/';
- try{const url=new URL(value,SITE);return url.origin===SITE&&!/^\/(?:auth|giris|api|admin)(?:\/|$)/.test(url.pathname)?url.pathname+url.search+url.hash:'/';}catch{return '/';}
+ try{
+  const url=new URL(value,SITE);
+  // Recheck the serialized path before using it as a relative Location.
+  const path=decodeURIComponent(url.pathname);
+  if(url.origin!==SITE||/^\/[\/\\]/.test(path)||/^\/(?:auth|giris|kayit|api|admin|index\.php)(?:\/|$)/i.test(path))return '/';
+  return url.pathname+url.search+url.hash;
+ }catch{return '/';}
 }
 export function memberLoginHref(url){
  return '/giris?sonraki='+encodeURIComponent(safeReturn(url.pathname+url.search+url.hash));
 }
+export const googleFlowCookie=state=>'__Host-arena_oauth_'+digest(state).slice(0,32);
 export function beginGoogle(returnTo,now=Math.floor(Date.now()/1000)){
  const state=token(),browser=token(),verifier=token(),nonce=token();
  run('DELETE FROM oauth_states WHERE expires_at<=?',now);
  run('INSERT INTO oauth_states VALUES(?,?,?,?,?,?)',digest(state),digest(browser),verifier,nonce,safeReturn(returnTo),now+600);
  const params=new URLSearchParams({client_id:process.env.GOOGLE_OAUTH_CLIENT_ID,redirect_uri:googleCallback(),response_type:'code',scope:'openid email',state,nonce,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256',prompt:'select_account'});
- return {browser,url:'https://accounts.google.com/o/oauth2/v2/auth?'+params};
+ return {browser,cookie:googleFlowCookie(state),url:'https://accounts.google.com/o/oauth2/v2/auth?'+params};
 }
 export function consumeGoogleState(state,browser,now=Math.floor(Date.now()/1000)){
  if(typeof state!=='string'||typeof browser!=='string'||state.length!==64||browser.length!==64)return null;
@@ -46,8 +53,14 @@ export function consumeGoogleState(state,browser,now=Math.floor(Date.now()/1000)
  const deleted=run('DELETE FROM oauth_states WHERE state_hash=?',digest(state));
  return deleted.changes===1?{...row,adminFlow,adminFlowRequested:row.return_to==='/admin/dogrula'}:null;
 }
+// getToken returns credentials without storing them on the client. Reuse
+// Google's expiring signing certificate cache, never set user credentials.
+let googleClient;
 export async function verifyGoogleCode(code,state){
- const client=new OAuth2Client(process.env.GOOGLE_OAUTH_CLIENT_ID,process.env.GOOGLE_OAUTH_CLIENT_SECRET,googleCallback());
+ const client=googleClient??=new OAuth2Client({
+  clientId:process.env.GOOGLE_OAUTH_CLIENT_ID,clientSecret:process.env.GOOGLE_OAUTH_CLIENT_SECRET,
+  redirectUri:googleCallback(),transporterOptions:{timeout:10000}
+ });
  const {tokens}=await client.getToken({code,codeVerifier:state.verifier,redirect_uri:googleCallback()});
  const ticket=await client.verifyIdToken({idToken:tokens.id_token||'',audience:process.env.GOOGLE_OAUTH_CLIENT_ID});
  const payload=ticket.getPayload();
@@ -61,14 +74,15 @@ export function memberForGoogle(payload,now=Math.floor(Date.now()/1000)){
  // For first-time linking Google must be authoritative for the address.
  // Previously linked external-address Google accounts retain their source subject.
  if(!payload.email.toLowerCase().endsWith('@gmail.com')&&!payload.hd)return null;
- db.exec('BEGIN IMMEDIATE');
+ const ownsTransaction=!db.isTransaction;
+ if(ownsTransaction)db.exec('BEGIN IMMEDIATE');
  try{
   const matches=all('SELECT id,display_name,email,source_active FROM members WHERE lower(email)=lower(?)',payload.email);
   const member=matches.length===1&&matches[0].source_active===1?matches[0]:null;
-  if(!member||one('SELECT subject FROM google_accounts WHERE member_id=?',member.id)){db.exec('ROLLBACK');return null;}
+  if(!member||one('SELECT subject FROM google_accounts WHERE member_id=?',member.id)){if(ownsTransaction)db.exec('ROLLBACK');return null;}
   identityActor('member:'+member.id,'google-link');
-  run('INSERT INTO google_accounts VALUES(?,?,?)',payload.sub,member.id,now);clearIdentityActor();db.exec('COMMIT');return member;
- }catch(error){db.exec('ROLLBACK');throw error;}
+  run('INSERT INTO google_accounts VALUES(?,?,?)',payload.sub,member.id,now);clearIdentityActor();if(ownsTransaction)db.exec('COMMIT');return member;
+ }catch(error){if(ownsTransaction)db.exec('ROLLBACK');throw error;}
 }
 export function createMemberSession(memberId,now=Math.floor(Date.now()/1000),{adminVerified=false,visitorHash=null}={}){
  mergeGuestLikes(visitorHash,memberId,now);

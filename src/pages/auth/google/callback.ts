@@ -1,15 +1,20 @@
 import {likeVisitorHash,LIKE_COOKIE} from '../../../lib/post-likes.mjs';
-import {databaseFailure,retryDatabaseWrite} from '../../../lib/database-admission.mjs';
+import {databaseFailure} from '../../../lib/database-admission.mjs';
 import {one} from '../../../lib/db.mjs';
 import {digest} from '../../../lib/core.mjs';
 import {writeDatabase} from '../../../lib/db-write.mjs';
-import {consumeGoogleState,verifyGoogleCode,memberForGoogle,createMemberSession,grantAdminSession,googleConfigured,cookieOptions,memberCookieOptions} from '../../../lib/member-auth.mjs';
+import {googleFlowCookie,safeReturn,consumeGoogleState,verifyGoogleCode,memberForGoogle,createMemberSession,grantAdminSession,googleConfigured,cookieOptions,memberCookieOptions} from '../../../lib/member-auth.mjs';
 import {beginGoogleSignup} from '../../../lib/member-credentials.mjs';
 export const GET=async({url,cookies,redirect,request})=>{
- const browser=cookies.get('arena_oauth')?.value;
- cookies.delete('arena_oauth',{path:'/'});
- const state=await writeDatabase(()=>consumeGoogleState(url.searchParams.get('state'),browser),{signal:request.signal});
- const fail=(error:string)=>redirect((state?.adminFlowRequested?'/admin/dogrula':'/giris')+'?hata='+error+(state&&state.return_to!=='/'?'&sonraki='+encodeURIComponent(String(state.return_to)):''),303);
+ const key=url.searchParams.get('state');
+ const name=key&&/^[a-f0-9]{64}$/.test(key)?googleFlowCookie(key):null;
+ // Accept a flow started immediately before the release for its remaining lifetime.
+ const cookie=name&&cookies.get(name)?.value?name:'arena_oauth';
+ const browser=name&&cookies.get(cookie)?.value;
+ const state=browser&&/^[a-f0-9]{64}$/.test(browser)?await writeDatabase(()=>consumeGoogleState(key,browser),{signal:request.signal}):null;
+ if(state)cookies.delete(cookie,{...cookieOptions});
+ const next=safeReturn(state?.return_to);
+ const fail=(error:string)=>redirect((state?.adminFlowRequested?'/admin/dogrula':'/giris')+'?hata='+error+(next!=='/'?'&sonraki='+encodeURIComponent(next):''),303);
  if(!state||url.searchParams.has('error')||(state.adminFlowRequested&&!state.adminFlow))return fail('dogrulama');
  if(!googleConfigured())return fail('yapilandirma');
  try{
@@ -24,15 +29,20 @@ export const GET=async({url,cookies,redirect,request})=>{
    },{signal:request.signal});
    return granted?redirect('/admin',303):fail('dogrulama');
   }
-  const member=await retryDatabaseWrite(()=>memberForGoogle(payload),{signal:request.signal});
-  if(!member){
-   const signup=await writeDatabase(()=>beginGoogleSignup(payload,state.return_to),{signal:request.signal});
-   if(signup){cookies.set('arena_google_signup',signup,{...cookieOptions,maxAge:600});return redirect('/kayit?google=1',303);}
-   return redirect('/giris?hata=uye&sonraki='+encodeURIComponent(String(state.return_to)),303);
+  const visitorHash=likeVisitorHash(cookies);
+  const result=await writeDatabase(()=>{
+   const member=memberForGoogle(payload);
+   if(!member)return {signup:beginGoogleSignup(payload,next)};
+   return {session:createMemberSession(member.id,undefined,{adminVerified:true,visitorHash})};
+  },{signal:request.signal});
+  if(!result.session){
+   if(!result.signup)return fail('uye');
+   cookies.set('arena_google_signup',result.signup,{...cookieOptions,maxAge:600});
+   return redirect('/kayit?google=1&sonraki='+encodeURIComponent(next),303);
   }
-  cookies.set('arena_member',await writeDatabase(()=>createMemberSession(member.id,undefined,{adminVerified:true,visitorHash:likeVisitorHash(cookies)}),{signal:request.signal}),memberCookieOptions);
+  cookies.set('arena_member',result.session,memberCookieOptions);
   cookies.delete(LIKE_COOKIE,{path:'/'});
   cookies.delete('arena_google_signup',{path:'/'});
-  return redirect(state.return_to,303);
+  return redirect(next,303);
  }catch(error){if(databaseFailure(error))throw error;return fail('dogrulama');}
 };
