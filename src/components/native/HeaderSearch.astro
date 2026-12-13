@@ -32,7 +32,13 @@ const resultsId='header-search-'+variant+'-results'+scope;
 <script>
  document.querySelectorAll<HTMLDetailsElement>('.mobile-search-disclosure').forEach(details=>{
   const trigger=details.querySelector('summary');
-  details.addEventListener('toggle',()=>{trigger?.setAttribute('aria-label',details.open?'Aramayı kapat':'Aramayı aç');if(details.open)details.querySelector('input')?.focus();});
+  // Focus within the user gesture so mobile browsers also open the keyboard.
+  trigger?.addEventListener('click',event=>{
+   event.preventDefault();
+   details.open=!details.open;
+   if(details.open)details.querySelector('input')?.focus({preventScroll:true});
+  });
+  details.addEventListener('toggle',()=>{trigger?.setAttribute('aria-label',details.open?'Aramayı kapat':'Aramayı aç');if(details.open&&!details.contains(document.activeElement))details.querySelector('input')?.focus({preventScroll:true});});
   details.addEventListener('keydown',event=>{if(event.key==='Escape'){details.open=false;trigger?.focus();}});
   document.addEventListener('click',event=>{if(details.open&&event.target instanceof Node&&!details.contains(event.target))details.open=false;});
  });

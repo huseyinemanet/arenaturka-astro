@@ -84,3 +84,28 @@
 @media(max-width:640px){.game-profile{--gp-top:16px;--gp-gutter:20px;--gp-bottom:48px}.gp-hero-surface{grid-template-columns:1fr}.gp-cover{width:150px}.gp-heading h1{font-size:32px;line-height:1.15;letter-spacing:-.7px}.gp-posts a{grid-template-columns:104px minmax(0,1fr);gap:14px}.gp-post-text strong{font-size:17px;line-height:22px}.gp-scores strong{font-size:44px}}
 
 @media(max-width:640px){.gp-similar{grid-template-columns:repeat(auto-fill,minmax(105px,1fr));column-gap:14px}}
+
+/* Keep the mobile identity compact, with full-width readable details below it. */
+@media(max-width:640px){
+ .gp-hero-surface{grid-template-columns:88px minmax(0,1fr);gap:20px 16px;padding-block:28px 24px}
+ .gp-cover{width:88px;grid-column:1;grid-row:1}
+ .gp-heading{display:contents}
+ .gp-heading h1{grid-column:2;grid-row:1;align-self:center;font-size:28px;line-height:1.12;letter-spacing:-.6px}
+ .gp-heading>p,.gp-hero-meta{grid-column:1/-1}
+ .gp-bio{font-size:14px;line-height:1.65}
+ .gp-hero-meta,.gp-bio+.gp-hero-meta{margin:0;gap:12px}
+ .gp-hero-meta>div{grid-template-columns:1fr;gap:3px}
+ .gp-hero-meta dt{font-size:12px}
+ .gp-hero-meta dd{padding-inline-start:24px;line-height:1.6}
+ .gp-hero-meta dd a{display:inline-block}
+ .gp-hero-side{justify-content:flex-start;gap:20px;border-top:1px solid var(--gp-rule);padding-top:20px}
+ .gp-scores{width:100%}
+ .gp-scores>div,.gp-scores>div:first-child,.gp-scores>div:last-child{flex:1;padding-inline:12px}
+ .gp-scores strong{font-size:36px}
+ .gp-scores span{font-size:13px}
+ .gp-hero-backdrop{height:240px;object-position:center top;opacity:.2}
+ .at-kArFr main:has(.game-profile)>.at-a2sorh,.at-kArFr main:has(.game-profile)>.at-19y6ltp{left:0;right:0;height:12px;aspect-ratio:auto}
+ .at-kArFr main:has(.game-profile)>.at-a2sorh{top:0}
+ .at-kArFr main:has(.game-profile)>.at-19y6ltp{bottom:0}
+ .at-kArFr main:has(.game-profile)>:is(.at-a2sorh,.at-19y6ltp)>div{background-size:100% auto!important}
+}
