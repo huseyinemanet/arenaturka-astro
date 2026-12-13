@@ -29,3 +29,28 @@ test('migration backfills existing rows and escaped queries never become FTS syn
  const legacy=new DatabaseSync(':memory:');try{legacy.exec("CREATE TABLE posts(id INTEGER PRIMARY KEY,title TEXT,search_text TEXT);INSERT INTO posts VALUES(1,'Işık İçin','ışık için rehber')");up(legacy);assert.equal(legacy.prepare('SELECT rowid FROM public_search_fts WHERE public_search_fts MATCH ?').get('"isik" AND "icin"').rowid,1);}finally{legacy.close();}
  for(const q of ['" OR *','gta (6)','gta:6','%_','"gta" NEAR(6)'])assert.doesNotThrow(()=>siteSearch(q));
 });
+test('catalog refreshes across connections, profile edits and transaction rollback',async()=>{
+ const {DatabaseSync}=await import('node:sqlite');
+ const writer=new DatabaseSync(join(dir,'arena.sqlite'));
+ const revision=()=>db.prepare('SELECT revision FROM game_search_revision').get().revision;
+ try{
+  assert.equal(siteSearch('yeniad').games.length,0);
+  const before=revision();
+  writer.exec("INSERT INTO settings(key,value) VALUES('unrelated_search_test','1')");
+  assert.equal(revision(),before);
+  writer.exec("INSERT INTO games(id,igdb_id,name,url) VALUES(99,99,'Yeniad','')");
+  assert.equal(siteSearch('yeniad').games[0].id,99);
+  writer.exec("INSERT INTO game_aliases VALUES(99,'A Test','a test','igdb','',1)");
+  assert.equal(siteSearch('a te').games[0].id,99);
+  writer.exec("INSERT INTO settings(key,value) VALUES('game_profile:99','{\"name\":\"Özel Ad\"}')");
+  assert.equal(siteSearch('test a').games[0].title,'Özel Ad');
+  db.exec("BEGIN; UPDATE games SET name='Geçici' WHERE id=99");
+  try{assert.equal(siteSearch('gecici').games[0].id,99);}finally{db.exec('ROLLBACK');}
+  writer.exec("DELETE FROM settings WHERE key='game_profile:99'");
+  assert.equal(siteSearch('gecici').games.length,0);
+  assert.equal(siteSearch('yeniad').games[0].title,'Yeniad');
+  writer.exec("DELETE FROM game_aliases WHERE game_id=99; DELETE FROM games WHERE id=99");
+  assert.equal(siteSearch('a test').games.length,0);
+  assert.equal(siteSearch('yeniad').games.length,0);
+ }finally{writer.close();}
+});

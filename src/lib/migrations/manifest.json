@@ -180,6 +180,12 @@
       "name": "0030-public-search-index.mjs",
       "checksum": "4ae1ae62511e14c17e8112f6148ba2f76eaf86800f49096cc405ff38d711b2bc",
       "minimumReaderVersion": 25
+    },
+    {
+      "version": 31,
+      "name": "0031-game-search-revision.mjs",
+      "checksum": "3665598d6019dbd5e5b0f463a91389c9bf45f4cdb73237bf4ea2cc23c26a96ce",
+      "minimumReaderVersion": 25
     }
   ]
 }
