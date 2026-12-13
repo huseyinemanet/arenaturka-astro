@@ -12,6 +12,7 @@ const {db,run,one,all}=await import('../src/lib/db.mjs');
 const {submitMemberEntry,memberToken}=await import('../src/lib/member-credentials.mjs');
 const {queueMemberEmail,drainMemberMail,retryMemberMail,mailQueueStatus}=await import('../src/lib/member-mail-queue.mjs');
 const {digest}=await import('../src/lib/core.mjs');
+const {retryDatabaseWrite}=await import('../src/lib/database-admission.mjs');
 const now=()=>Math.floor(Date.now()/1000);
 run("INSERT INTO members(id,login,display_name,email,registered_at) VALUES(1,'fixture','Fixture','member@example.test',1)");
 run("INSERT INTO settings(key,value) VALUES('member_registration_enabled','1') ON CONFLICT(key) DO UPDATE SET value='1'");
@@ -81,7 +82,9 @@ test('A separate mail process survives web independence, excludes another consum
  t.after(async()=>{for(const child of [a,b])if(child&&child.exitCode===null&&child.signalCode===null){child.kill('SIGTERM');await once(child,'exit');}});
  for(let i=0;i<100&&!existsSync(marker);i++)await pause(20);assert(existsSync(marker));
  b=start();await pause(150);assert.equal(readFileSync(marker,'utf8').trim().split('\n').length,1);
- a.kill('SIGKILL');await once(a,'exit');rmSync(block);run('UPDATE member_mail_outbox SET lease_until=0 WHERE id=?',id);
+ a.kill('SIGKILL');await once(a,'exit');rmSync(block);
+ // The surviving worker can briefly hold the writer lock while the fixture expires the killed worker's lease.
+ await retryDatabaseWrite(()=>run('UPDATE member_mail_outbox SET lease_until=0 WHERE id=?',id));
  for(let i=0;i<100&&one('SELECT status FROM member_mail_outbox WHERE id=?',id).status!=='sent';i++)await pause(20);
  assert.equal(one('SELECT status FROM member_mail_outbox WHERE id=?',id).status,'sent');assert.equal(readFileSync(marker,'utf8').trim().split('\n').length,2);assert(Number(one('SELECT heartbeat FROM member_mail_worker_state').heartbeat)>Date.now()-20000);
 });
