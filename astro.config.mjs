@@ -11,7 +11,7 @@ export default defineConfig({
     // Astro hashes only compiler-owned scripts, including island hydration.
     // Keep inline style compatibility for the existing responsive templates.
     csp: {
-      scriptDirective: { resources: ["'self'", 'https://www.googletagmanager.com', 'https://www.google-analytics.com', 'https://platform.twitter.com', 'https://cdn.syndication.twimg.com', 'https://static.cloudflareinsights.com'] },
+      scriptDirective: { resources: ["'self'", 'https://www.googletagmanager.com', 'https://www.google-analytics.com', 'https://platform.twitter.com', 'https://cdn.syndication.twimg.com', 'https://static.cloudflareinsights.com', 'https://challenges.cloudflare.com'] },
       styleDirective: { resources: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://platform.twitter.com'] },
     },
     allowedDomains: [{ protocol: new URL(SEO.origin).protocol.slice(0,-1), hostname: new URL(SEO.origin).hostname, ...(new URL(SEO.origin).port?{port:new URL(SEO.origin).port}:{}) }],
