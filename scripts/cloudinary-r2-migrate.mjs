@@ -1,11 +1,10 @@
-// Inventory: Node 24+, CLOUDINARY_CLOUD_NAME/API_KEY/API_SECRET, and a read-only
-// SQLite snapshot. Redirect stdout to a private file outside the checkout.
-// Set ARENA_R2_RUN_STDIN=1 only when running the script itself via node's stdin.
-// Pilot: Node 18+, rclone, curl, and R2_ENDPOINT/R2_ACCESS_KEY_ID/SECRET_ACCESS_KEY
-// limited to the private arenaturka-media-pilot bucket. IDs are cover, gallery, body.
+// Inventory: Node 24+, Cloudinary API credentials, and a read-only SQLite snapshot.
+// Full production migration: run inside the app container with its R2 and Cloudinary
+// environment, and `/data/arena.sqlite`; the resumable checkpoint stays private in /data.
+// Pilot: Node 18+, rclone, curl, and credentials limited to the private pilot bucket.
 import { execFile } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { chmod, mkdtemp, readFile, rename, rm, unlink, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -110,7 +109,7 @@ function originalResolver(assets) {
    const withoutExtension = withExtension.replace(extension, '');
    const asset = byName.get(type + '/' + withoutExtension) ?? byName.get(type + '/' + withExtension);
    if (asset) {
-    if (version && version !== 1 && asset.version !== version) return { reason: 'different_version' };
+    if (version && version !== 1 && asset.version !== version) return { asset, version, reason: 'different_version' };
     return { asset };
    }
    if (offset === last) break;
@@ -158,7 +157,7 @@ export function compareCms(assets, { media, contents, galleryItems }) {
 
  function record(url, reference) {
   const result = resolveOriginal(url);
-  if (result?.asset) {
+  if (result?.asset && result.reason !== 'different_version') {
    const assetId = result.asset.id;
    references.push({ ...reference, url, assetId });
    return assetId;
@@ -352,6 +351,189 @@ export async function runPilot(manifest, ids, storage, { fetchOriginal = downloa
  }
 }
 
+function migrationMime(bytes) {
+ const detected = originalMime(bytes);
+ if (detected) return detected;
+ if (bytes.subarray(0, 5).toString('ascii') === '<?xml' || bytes.subarray(0, 4).toString('ascii') === '<svg') return 'image/svg+xml';
+ return null;
+}
+
+function migrationUrl(hash, mime) {
+ const extension = { 'image/jpeg':'jpg', 'image/png':'png', 'image/gif':'gif', 'image/webp':'webp', 'image/avif':'avif' }[mime];
+ if (!extension) throw new Error('Unsupported Cloudinary image format');
+ return 'https://media.arenaturka.com/media/' + hash.slice(0, 24) + '.' + extension;
+}
+
+function cloudinaryImageUrl(value, format) {
+ const url = new URL(value);
+ const prefix = '/' + cloud + '/image/upload/';
+ if (url.protocol !== 'https:' || url.hostname !== 'res.cloudinary.com' || url.username || url.password || url.search || url.hash || !url.pathname.includes(prefix)) return null;
+ if (format === 'png') url.pathname = url.pathname.replace(prefix, prefix + 'f_png/');
+ return url.href;
+}
+
+async function migrationDownload(asset) {
+ const svg = asset.format === 'svg';
+ const url = cloudinaryImageUrl(asset.url, svg ? 'png' : null);
+ if (!url) throw new Error('Cloudinary image URL is invalid');
+ const bytes = await request(url, {}, async response => {
+  const expected = svg ? 'image/png' : imageMimes[asset.format];
+  if (!expected || response.headers.get('content-type')?.split(';')[0] !== expected) throw new Error('Cloudinary MIME mismatch');
+  const chunks = [];
+  let size = 0;
+  for await (const chunk of response.body) {
+   size += chunk.length;
+   if (size > Math.max(asset.bytes * 4, 32 * 1024 * 1024)) throw new Error('Cloudinary download exceeds the migration safety limit');
+   chunks.push(chunk);
+  }
+  return Buffer.concat(chunks, size);
+ });
+ if (migrationMime(bytes) !== (svg ? 'image/png' : imageMimes[asset.format])) throw new Error('Cloudinary image signature mismatch');
+ if (!svg && bytes.length !== asset.bytes) throw new Error('Cloudinary size mismatch');
+ return bytes;
+}
+
+async function saveMigrationState(path, state) {
+ const temporary = path + '.tmp';
+ await writeFile(temporary, JSON.stringify(state), { mode: 0o600 });
+ await chmod(temporary, 0o600);
+ await rename(temporary, path);
+}
+
+async function migrateAll(databasePath) {
+ const statePath = process.env.ARENA_R2_MIGRATION_STATE || '/data/.cloudinary-r2-migration.json';
+ const assets = await listImages(process.env);
+ if (assets.some(asset => asset.restricted)) throw new Error('The Cloudinary inventory contains restricted images; migration stopped');
+ if (databasePath && databasePath !== '/data/arena.sqlite') throw new Error('Production migration must use /data/arena.sqlite');
+ const { uploadR2Image } = await import('../src/lib/media.mjs');
+ const { db: appDb, all: appAll, one: appOne, run: appRun } = await import('../src/lib/db.mjs');
+ const state = { schema: 1, phase: 'copy', completed: {} };
+ try {
+  Object.assign(state, JSON.parse(await readFile(statePath, 'utf8')));
+  if (state.schema !== 1 || !state.completed || typeof state.completed !== 'object') throw new Error('Invalid Cloudinary migration checkpoint');
+ } catch (error) {
+  if (error.code !== 'ENOENT') throw error;
+ }
+ const urls = new Map();
+ let copied = 0, skipped = 0, bytesTotal = 0;
+ for (const asset of assets) {
+  const previous = state.completed[asset.id];
+  if (previous && previous.version === asset.version && previous.sourceBytes === asset.bytes && /^[a-f0-9]{64}$/.test(previous.sha256 || '') && isR2MediaUrl(previous.url)) {
+   urls.set(asset.id, previous.url); skipped++; continue;
+  }
+  const bytes = await migrationDownload(asset);
+  const hash = sha256(bytes), mime = migrationMime(bytes), url = migrationUrl(hash, mime);
+  const uploaded = await uploadR2Image(bytes, { hash, mime, env: process.env });
+  if (uploaded !== url) throw new Error('R2 returned an unexpected public URL');
+  const verification = await request(url, { headers: { accept: '*/*' } }, async response => {
+   if (response.headers.get('content-type')?.split(';')[0] !== mime) throw new Error('R2 public MIME verification failed');
+   const chunks = []; let size = 0;
+   for await (const chunk of response.body) { size += chunk.length; if (size > bytes.length) throw new Error('R2 public object exceeds its source size'); chunks.push(chunk); }
+   const actual = Buffer.concat(chunks, size);
+   if (actual.length !== bytes.length || sha256(actual) !== hash) throw new Error('R2 public object failed SHA-256 verification');
+   return true;
+  });
+  if (!verification) throw new Error('R2 public verification failed');
+  state.completed[asset.id] = { version: asset.version, sourceBytes: asset.bytes, bytes: bytes.length, sha256: hash, url };
+  urls.set(asset.id, url); copied++; bytesTotal += bytes.length;
+  if (copied % 100 === 0) {
+   await saveMigrationState(statePath, state);
+   console.log(JSON.stringify({ phase:'copy', copied, skipped, total:assets.length, bytes:bytesTotal }));
+  }
+ }
+ await saveMigrationState(statePath, state);
+
+ const resolve = originalResolver(assets);
+ function replaceUrl(value, reference) {
+  if (typeof value !== 'string' || !value) return value;
+  return value.replace(/(?:https?:)?(?:\\?\/\\?\/)?res\.cloudinary\.com\/[^\s"'<>\\)]+/gi, raw => {
+   const clean = raw.replaceAll('\\/', '/').replace(/&amp;|&#38;|&#x26;/gi, '&').replace(/[),.;]+$/, '');
+   const normalized = clean.startsWith('//') ? 'https:' + clean : clean.startsWith('res.cloudinary.com/') ? 'https://' + clean : clean;
+   const found = resolve(normalized);
+   const expectedHash = found?.asset?.publicId.match(/^arenaturka\/astro\/([a-f0-9]{64})$/)?.[1];
+   if (!found?.asset || found.reason === 'different_version' && (!expectedHash || state.completed[found.asset.id]?.sha256 !== expectedHash)) {
+    throw new Error('Unmatched Cloudinary URL in current CMS data (' + reference + ')');
+   }
+   const url = urls.get(found.asset.id);
+   if (!url) throw new Error('Cloudinary asset was not copied (' + reference + ')');
+   return url;
+  });
+ }
+
+ function currentContent(kind) {
+  return kind === 'post'
+   ? appAll("SELECT p.id,p.cover,p.content,p.excerpt,v.version FROM posts p JOIN content_versions v ON v.kind='post' AND v.entity_id=p.id WHERE p.cover LIKE '%res.cloudinary.com%' OR p.content LIKE '%res.cloudinary.com%' OR p.excerpt LIKE '%res.cloudinary.com%' ORDER BY p.id")
+   : appAll("SELECT p.id,p.content,v.version FROM pages p JOIN content_versions v ON v.kind='page' AND v.entity_id=p.id WHERE p.content LIKE '%res.cloudinary.com%' ORDER BY p.id");
+ }
+ // Resolve every live URL before writing any CMS rows, so an inventory gap
+ // cannot leave the database only partly migrated.
+ for (const kind of ['post', 'page']) for (const row of currentContent(kind)) {
+  if (kind === 'post') {
+   replaceUrl(row.cover, kind + ':' + row.id + ':cover');
+   replaceUrl(row.content, kind + ':' + row.id + ':content');
+   replaceUrl(row.excerpt, kind + ':' + row.id + ':excerpt');
+  } else replaceUrl(row.content, kind + ':' + row.id + ':content');
+ }
+ for (const row of appAll("SELECT * FROM media WHERE cloudinary_url LIKE '%res.cloudinary.com%' OR original_url LIKE '%res.cloudinary.com%'")) {
+  const source = isCloudinaryUrl(row.cloudinary_url) ? row.cloudinary_url : row.original_url;
+  if (isCloudinaryUrl(source)) replaceUrl(source, 'media:' + row.id);
+ }
+ for (const kind of ['post', 'page']) {
+  let rows = currentContent(kind), migrated = 0;
+  while (rows.length) {
+   const batch = rows.splice(0, 25);
+   appDb.exec('BEGIN IMMEDIATE');
+   try {
+    const changeId = createHash('sha256').update(kind + ':' + Date.now() + ':' + Math.random()).digest('hex').slice(0, 32);
+    appRun('INSERT INTO content_write_context VALUES(1,?,?,?,?,?)', kind, 0, changeId, 'system', 'cloudinary-r2-migration');
+    for (const selected of batch) {
+     const fresh = kind === 'post' ? appOne('SELECT * FROM posts WHERE id=?', selected.id) : appOne('SELECT * FROM pages WHERE id=?', selected.id);
+     if (!fresh) continue;
+     const fields = kind === 'post'
+      ? { cover:replaceUrl(fresh.cover, kind + ':' + fresh.id + ':cover'), content:replaceUrl(fresh.content, kind + ':' + fresh.id + ':content'), excerpt:replaceUrl(fresh.excerpt, kind + ':' + fresh.id + ':excerpt') }
+      : { content:replaceUrl(fresh.content, kind + ':' + fresh.id + ':content') };
+     if (!Object.values(fields).some(value => String(value ?? '').includes('res.cloudinary.com'))) continue;
+     const columns = Object.keys(fields);
+     appRun('UPDATE ' + (kind === 'post' ? 'posts' : 'pages') + ' SET ' + columns.map(key => key + '=?').join(',') + ' WHERE id=?', ...columns.map(key => fields[key]), fresh.id);
+     migrated++;
+    }
+    appRun('DELETE FROM content_write_context');
+    appDb.exec('COMMIT');
+   } catch (error) { appDb.exec('ROLLBACK'); throw error; }
+   await saveMigrationState(statePath, state);
+  }
+  console.log(JSON.stringify({ phase:'content', kind, migrated }));
+ }
+
+ let media = appAll("SELECT * FROM media WHERE cloudinary_url LIKE '%res.cloudinary.com%' OR original_url LIKE '%res.cloudinary.com%' ORDER BY id"), migratedMedia = 0;
+ while (media.length) {
+  const batch = media.splice(0, 50);
+  appDb.exec('BEGIN IMMEDIATE');
+  try {
+   appRun("INSERT INTO media_write_context VALUES(1,'system','cloudinary-r2-migration')");
+   for (const selected of batch) {
+    const row = appOne('SELECT * FROM media WHERE id=?', selected.id);
+    if (!row) continue;
+    const source = isCloudinaryUrl(row.cloudinary_url) ? row.cloudinary_url : row.original_url;
+    if (!isCloudinaryUrl(source)) continue;
+    const found = resolve(source);
+    if (!found?.asset || found.reason === 'different_version' && !/^arenaturka\/astro\/[a-f0-9]{64}$/.test(found.asset.publicId)) throw new Error('Unmatched Cloudinary media record ' + row.id);
+    const url = urls.get(found.asset.id);
+    if (!url) throw new Error('Cloudinary media asset was not copied ' + row.id);
+    if (row.cloudinary_url !== url) { appRun('UPDATE media SET cloudinary_url=? WHERE id=?', url, row.id); migratedMedia++; }
+   }
+   appRun('DELETE FROM media_write_context');
+   appDb.exec('COMMIT');
+  } catch (error) { appDb.exec('ROLLBACK'); throw error; }
+ }
+ const remaining = appOne("SELECT (SELECT COUNT(*) FROM media WHERE cloudinary_url LIKE '%res.cloudinary.com%')+(SELECT COUNT(*) FROM posts WHERE cover LIKE '%res.cloudinary.com%' OR content LIKE '%res.cloudinary.com%' OR excerpt LIKE '%res.cloudinary.com%')+(SELECT COUNT(*) FROM pages WHERE content LIKE '%res.cloudinary.com%') AS n");
+ if (Number(remaining.n) !== 0) throw new Error('Cloudinary references remain in current content');
+ state.phase = 'complete'; state.assetCount = assets.length; state.migratedMedia = migratedMedia; state.finishedAt = new Date().toISOString();
+ await unlink(statePath).catch(error => { if (error.code !== 'ENOENT') throw error; });
+ await unlink(statePath + '.tmp').catch(error => { if (error.code !== 'ENOENT') throw error; });
+ console.log(JSON.stringify({ phase:'complete', assets:assets.length, copied, skipped, migratedMedia, remaining:Number(remaining.n), bytes:bytesTotal }));
+}
+
 async function main([command, input, ...args]) {
  if (command === 'inventory' && input && args.length === 0) {
   const assets = await listImages(process.env);
@@ -373,8 +555,10 @@ async function main([command, input, ...args]) {
  } else if (command === 'pilot' && input && args.length === 3) {
   const manifest = JSON.parse(await readFile(input === '-' ? '/dev/stdin' : input, 'utf8'));
   await runPilot(manifest, args, rcloneStorage(process.env), { report: result => console.log(JSON.stringify(result)) });
+ } else if (command === 'migrate' && input && args.length === 0) {
+  await migrateAll(input);
  } else {
-  throw new Error('Usage: inventory <sqlite-file> | pilot <inventory.json> <cover-asset-id> <gallery-asset-id> <body-asset-id>');
+  throw new Error('Usage: inventory <sqlite-file> | pilot <inventory.json> <cover-asset-id> <gallery-asset-id> <body-asset-id> | migrate /data/arena.sqlite');
  }
 }
 
