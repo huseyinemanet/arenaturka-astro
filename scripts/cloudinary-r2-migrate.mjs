@@ -492,8 +492,8 @@ async function migrateAll(databasePath) {
      const fields = kind === 'post'
       ? { cover:replaceUrl(fresh.cover, kind + ':' + fresh.id + ':cover'), content:replaceUrl(fresh.content, kind + ':' + fresh.id + ':content'), excerpt:replaceUrl(fresh.excerpt, kind + ':' + fresh.id + ':excerpt') }
       : { content:replaceUrl(fresh.content, kind + ':' + fresh.id + ':content') };
-     if (!Object.values(fields).some(value => String(value ?? '').includes('res.cloudinary.com'))) continue;
      const columns = Object.keys(fields);
+     if (!columns.some(key => fields[key] !== fresh[key])) continue;
      appRun('UPDATE ' + (kind === 'post' ? 'posts' : 'pages') + ' SET ' + columns.map(key => key + '=?').join(',') + ' WHERE id=?', ...columns.map(key => fields[key]), fresh.id);
      migrated++;
     }
