@@ -407,6 +407,7 @@ async function migrateAll(databasePath) {
  if (databasePath && databasePath !== '/data/arena.sqlite') throw new Error('Production migration must use /data/arena.sqlite');
  const { uploadR2Image } = await import('../src/lib/media.mjs');
  const { db: appDb, all: appAll, one: appOne, run: appRun } = await import('../src/lib/db.mjs');
+ const unreferenced = new Set(compareCms(assets, withCmsSnapshot(appDb)).cloudinaryOnly);
  const state = { schema: 1, phase: 'copy', completed: {} };
  try {
   Object.assign(state, JSON.parse(await readFile(statePath, 'utf8')));
@@ -415,13 +416,28 @@ async function migrateAll(databasePath) {
   if (error.code !== 'ENOENT') throw error;
  }
  const urls = new Map();
- let copied = 0, skipped = 0, bytesTotal = 0;
+ state.unavailable ??= {};
+ let copied = 0, skipped = 0, unavailable = 0, bytesTotal = 0;
  for (const asset of assets) {
   const previous = state.completed[asset.id];
   if (previous && previous.version === asset.version && previous.sourceBytes === asset.bytes && /^[a-f0-9]{64}$/.test(previous.sha256 || '') && isR2MediaUrl(previous.url)) {
    urls.set(asset.id, previous.url); skipped++; continue;
   }
-  const bytes = await migrationDownload(asset);
+  const missing = state.unavailable[asset.id];
+  if (missing && missing.version === asset.version && missing.sourceBytes === asset.bytes && unreferenced.has(asset.id)) {
+   unavailable++; continue;
+  }
+  let bytes;
+  try {
+   bytes = await migrationDownload(asset);
+  } catch (error) {
+   if (error.message !== 'Cloudinary HTTP 404' || !unreferenced.has(asset.id)) throw error;
+   state.unavailable[asset.id] = { version: asset.version, sourceBytes: asset.bytes, reason: 'cloudinary_404_unreferenced' };
+   unavailable++;
+   await saveMigrationState(statePath, state);
+   console.log(JSON.stringify({ phase:'copy', copied, skipped, unavailable, total:assets.length, bytes:bytesTotal }));
+   continue;
+  }
   const hash = sha256(bytes), mime = migrationMime(bytes), url = migrationUrl(hash, mime);
   const uploaded = await uploadR2Image(bytes, { hash, mime, env: process.env });
   if (uploaded !== url) throw new Error('R2 returned an unexpected public URL');
@@ -531,7 +547,7 @@ async function migrateAll(databasePath) {
  state.phase = 'complete'; state.assetCount = assets.length; state.migratedMedia = migratedMedia; state.finishedAt = new Date().toISOString();
  await unlink(statePath).catch(error => { if (error.code !== 'ENOENT') throw error; });
  await unlink(statePath + '.tmp').catch(error => { if (error.code !== 'ENOENT') throw error; });
- console.log(JSON.stringify({ phase:'complete', assets:assets.length, copied, skipped, migratedMedia, remaining:Number(remaining.n), bytes:bytesTotal }));
+ console.log(JSON.stringify({ phase:'complete', assets:assets.length, copied, skipped, unavailable, migratedMedia, remaining:Number(remaining.n), bytes:bytesTotal }));
 }
 
 async function main([command, input, ...args]) {
