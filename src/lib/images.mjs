@@ -1,4 +1,5 @@
 import {decodeHTML} from 'entities';
+import {isR2MediaUrl} from './asset-identity.mjs';
 export const EMPTY_IMAGE='data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=';
 const hiddenMedia={desktop:'(max-width: 1399.98px)',tablet:'(max-width: 809.98px), (min-width: 1400px)',mobile:'(min-width: 810px)'};
 const encode=value=>String(value).replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;');
@@ -6,8 +7,9 @@ const read=(tag,name)=>{const m=tag.match(new RegExp('(?:\\s)'+name+'\\s*=\\s*([
 const remove=(tag,name)=>tag.replace(new RegExp('\\s'+name+'\\s*=\\s*(["\\\']).*?\\1','gi'),'');
 export function cloudinaryVariantUrl(source,width){
  let url;try{url=new URL(source);}catch{return null;}
- if(url.protocol!=='https:'||url.hostname!=='res.cloudinary.com'||!url.pathname.startsWith('/dr0lghkx2/image/upload/'))return null;
  if(![96,160,320,480,640,960,1280,1600].includes(width))return null;
+ if(isR2MediaUrl(url.href))return 'https://media.arenaturka.com/cdn-cgi/image/width='+width+',format=auto,quality=82,onerror=redirect'+url.pathname;
+ if(url.protocol!=='https:'||url.hostname!=='res.cloudinary.com'||!url.pathname.startsWith('/dr0lghkx2/image/upload/'))return null;
  const start='/dr0lghkx2/image/upload/',tail=url.pathname.slice(start.length),version=tail.match(/(?:^|\/)v\d+\//);
  const split=version?version.index+(tail[version.index]==='/'?1:0):0;
  url.pathname=start+tail.slice(0,split)+'c_limit,w_'+width+',f_webp,q_auto:good/'+tail.slice(split);url.search='';url.hash='';return url.href;

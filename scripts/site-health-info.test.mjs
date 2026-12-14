@@ -19,7 +19,7 @@ test('technical report allowlists configuration, distinguishes stale host measur
   db.prepare('INSERT INTO settings VALUES(?,?)').run('unrelated_private_setting','private-setting-marker');
   let info=await readSiteHealthInfo();
   assert.equal(info.sections.find(s=>s.id==='host').rows.find(([key])=>key==='Ölçüm durumu')[1],'Ölçüm alınamadı');
-  assert.match(siteHealthReport(info),/Cloudinary: Yapılandırılmış/);
+  assert.match(siteHealthReport(info),/Medya deposu: Cloudinary yapılandırıldı/);
   assert.match(siteHealthReport(info),/Hızlı bütünlük kontrolü: ok/);
   assert.match(siteHealthReport(info),/Veri dizini: .*Okunabilir: Evet/);
   for(const secret of ['private-api-key-marker','private-api-secret-marker','private-client-marker','private-google-secret-marker','unrelated-private-marker','private-setting-marker'])assert.ok(!siteHealthReport(info).includes(secret));

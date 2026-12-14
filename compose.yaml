@@ -28,6 +28,8 @@ services:
     env_file:
       - .google-oauth.env
       - .cloudinary.env
+      - path: .r2.env
+        required: false
       - .member-mail.env
       - path: .ga4.env
         required: false

@@ -43,7 +43,7 @@ export async function savePost(form:FormData,{now,admin}:Pick<ManagementActionIn
  const owner=slugOwner(slug);
  if(owner!==undefined&&owner!==id) return {error:'Bu kalıcı bağlantı başka bir haberde kullanılıyor veya eski adresi olarak korunuyor',status:409};
  const rawCover=String(form.get('cover')||'').trim();
- if(rawCover&&!validCover(rawCover))return {error:'Geçerli bir medya veya Cloudinary bağlantısı girin',status:400};
+ if(rawCover&&!validCover(rawCover))return {error:'Geçerli bir medya bağlantısı girin',status:400};
  const cover=rawCover||null;
  const submittedExcerpt=String(form.get('excerpt')??'');
  const excerpt=restoring?submittedExcerpt:writingText((submittedExcerpt.trim()||contentText(content).slice(0,230)).slice(0,500));

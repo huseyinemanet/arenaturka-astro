@@ -55,7 +55,7 @@ export async function gamesAction({form,action,redirect,request}:ManagementActio
  }
  const summary=String(form.get('summary')||'').trim(),note=String(form.get('note')||'').trim(),hero=String(form.get('hero')||'').trim();
  if(summary.length>1500||note.length>1000)return new Response('Metin çok uzun',{status:400});
- if(hero&&!validCover(hero))return new Response('Geçerli bir medya veya Cloudinary bağlantısı girin',{status:400});
+ if(hero&&!validCover(hero))return new Response('Geçerli bir medya bağlantısı girin',{status:400});
  await writeDatabase(()=>{
   const current=readProfileRecord(db,id);
   if(!summary&&!note&&!hero&&!current.metadata){run('DELETE FROM settings WHERE key=?',profileKey(id));return;}

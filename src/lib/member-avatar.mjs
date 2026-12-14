@@ -5,7 +5,7 @@ import {join} from 'node:path';
 import {one,run,DATA_DIR} from './db.mjs';
 import {digest,imageType} from './core.mjs';
 import {uploadImage} from './media.mjs';
-import {mediaUrl,isCloudinaryUrl} from './asset-identity.mjs';
+import {mediaUrl,isManagedMediaUrl,isR2MediaUrl} from './asset-identity.mjs';
 import {cloudinaryVariantUrl} from './images.mjs';
 
 export const MEMBER_AVATAR_MAX_BYTES=2*1024*1024;
@@ -24,10 +24,11 @@ export async function storeMemberAvatar(file,{upload=uploadImage,now=Math.floor(
  const hash=digest(bytes),existing=one('SELECT * FROM media WHERE sha256=? ORDER BY id LIMIT 1',hash);
  const filename=existing?.filename||hash.slice(0,24)+'.'+ext;
  let url=existing?mediaUrl(existing):null;
- if(!isCloudinaryUrl(url)){
+ const wantsR2=process.env.MEDIA_STORAGE_PROVIDER==='r2';
+ if(!isManagedMediaUrl(url)||(wantsR2&&!isR2MediaUrl(url))){
   try{url=await upload(bytes,{hash,mime:'image/'+(ext==='jpg'?'jpeg':ext)});}catch{return {error:'Avatar yüklenemedi. Lütfen tekrar dene.',status:502};}
  }
- if(!isCloudinaryUrl(url))return {error:'Avatar yüklenemedi. Lütfen tekrar dene.',status:502};
+ if(!isManagedMediaUrl(url))return {error:'Avatar yüklenemedi. Lütfen tekrar dene.',status:502};
  await mkdir(join(DATA_DIR,'media'),{recursive:true});await writeFile(join(DATA_DIR,'media',filename),bytes);
  await writeDatabase(()=>{
  run('INSERT OR IGNORE INTO media(filename,sha256,mime,size,created_at,alt) VALUES(?,?,?,?,?,?)',filename,hash,'image/'+(ext==='jpg'?'jpeg':ext),file.size,now,'Üye avatarı');

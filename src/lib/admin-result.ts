@@ -22,7 +22,7 @@ export function actionMessage(data: FormData) {
   case 'save-page': return 'Sayfa kaydedildi.';
   case 'save-post': return data.get('status') === 'published' ? (data.get('id') ? 'Haber güncellendi ve yayında.' : 'Haber oluşturuldu ve yayınlandı.') : 'Taslak kaydedildi.';
   case 'delete-category': return 'Kategori silindi. Varsa haberleri seçilen kategoriye aktarıldı.';
-  case 'delete-media': return 'Görsel kütüphaneden kaldırıldı. Cloudinary dosyası korundu.';
+  case 'delete-media': return 'Görsel kütüphaneden kaldırıldı. CDN dosyası korundu.';
   case 'delete-comment': return 'Yorum çöp kutusuna taşındı. Detay ekranından geri alabilirsiniz.';
   case 'bulk-comments': return 'Seçilen yorumlar güncellendi.';
   case 'comment-note': return 'Yönetici notu kaydedildi.';
