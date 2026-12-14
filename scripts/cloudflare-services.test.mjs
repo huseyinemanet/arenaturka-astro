@@ -1,11 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {cloudflareTurnstileConfigured,verifyTurnstile} from '../src/lib/cloudflare-services.mjs';
+import {cloudflareTurnstileConfigured,cloudflareTurnstileSiteKey,verifyTurnstile} from '../src/lib/cloudflare-services.mjs';
 
 test('Turnstile is enabled only when both widget keys are configured',()=>{
  assert.equal(cloudflareTurnstileConfigured({CF_TURNSTILE_SITE_KEY:'site'}),false);
  assert.equal(cloudflareTurnstileConfigured({CF_TURNSTILE_SECRET_KEY:'secret'}),false);
  assert.equal(cloudflareTurnstileConfigured({CF_TURNSTILE_SITE_KEY:'site',CF_TURNSTILE_SECRET_KEY:'secret'}),true);
+ assert.equal(cloudflareTurnstileSiteKey({CF_TURNSTILE_SITE_KEY:'site'}),'');
+ assert.equal(cloudflareTurnstileSiteKey({CF_TURNSTILE_SITE_KEY:'site',CF_TURNSTILE_SECRET_KEY:'secret'}),'site');
 });
 
 test('Turnstile verification requires the expected hostname and comment action',async t=>{

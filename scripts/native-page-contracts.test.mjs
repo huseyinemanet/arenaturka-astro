@@ -111,6 +111,24 @@ test('Signed-in comment forms omit identity fields while guest forms still requi
  }
 });
 
+test('Astro comment form renders Turnstile only when both credentials are configured',async()=>{
+ const oldSite=process.env.CF_TURNSTILE_SITE_KEY,oldSecret=process.env.CF_TURNSTILE_SECRET_KEY;
+ try{
+  delete process.env.CF_TURNSTILE_SITE_KEY;delete process.env.CF_TURNSTILE_SECRET_KEY;
+  let html=await renderer.render('src/components/native/CommentForm.astro',{post:{...posts[0],comment_count:0},member:null});
+  assert(!html.includes('data-turnstile-sitekey'));assert(!html.includes('data-turnstile'));
+  process.env.CF_TURNSTILE_SITE_KEY='public-site-key';
+  html=await renderer.render('src/components/native/CommentForm.astro',{post:{...posts[0],comment_count:0},member:null});
+  assert(!html.includes('data-turnstile-sitekey'));assert(!html.includes('data-turnstile'));
+  process.env.CF_TURNSTILE_SECRET_KEY='private-secret-fixture';
+  html=await renderer.render('src/components/native/CommentForm.astro',{post:{...posts[0],comment_count:0},member:null});
+  assert(html.includes('data-turnstile-sitekey=\"public-site-key\"'));assert(html.includes('data-turnstile'));assert(!html.includes('private-secret-fixture'));
+ }finally{
+  if(oldSite===undefined)delete process.env.CF_TURNSTILE_SITE_KEY;else process.env.CF_TURNSTILE_SITE_KEY=oldSite;
+  if(oldSecret===undefined)delete process.env.CF_TURNSTILE_SECRET_KEY;else process.env.CF_TURNSTILE_SECRET_KEY=oldSecret;
+ }
+});
+
 test('Native comment forms preserve closed, expired and login-required states',async()=>{
  const post={...posts[0],comment_count:0};
  for(const fields of [{comments_enabled:'0'},{comments_enabled:'1',guest_comments_enabled:'0'},{guest_comments_enabled:'1',comment_close_days:'1'}]){

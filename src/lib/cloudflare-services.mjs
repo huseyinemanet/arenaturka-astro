@@ -1,5 +1,6 @@
 const TURNSTILE_VERIFY_URL='https://challenges.cloudflare.com/turnstile/v0/siteverify';
 export const cloudflareTurnstileConfigured=(env=process.env)=>Boolean(env.CF_TURNSTILE_SITE_KEY&&env.CF_TURNSTILE_SECRET_KEY);
+export const cloudflareTurnstileSiteKey=(env=process.env)=>cloudflareTurnstileConfigured(env)?env.CF_TURNSTILE_SITE_KEY:'';
 
 /** @param {unknown} token @param {{secret?:string,remoteIp?:string,signal?:AbortSignal}} [options] */
 export async function verifyTurnstile(token,{secret=process.env.CF_TURNSTILE_SECRET_KEY,remoteIp='',signal}={}){
