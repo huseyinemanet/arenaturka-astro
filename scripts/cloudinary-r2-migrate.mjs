@@ -405,7 +405,7 @@ async function migrateAll(databasePath) {
  const assets = await listImages(process.env);
  if (assets.some(asset => asset.restricted)) throw new Error('The Cloudinary inventory contains restricted images; migration stopped');
  if (databasePath && databasePath !== '/data/arena.sqlite') throw new Error('Production migration must use /data/arena.sqlite');
- const { uploadR2Image } = await import('../src/lib/media.mjs');
+ const { uploadR2Image, isR2MediaUrl } = await import('../src/lib/media.mjs');
  const { db: appDb, all: appAll, one: appOne, run: appRun } = await import('../src/lib/db.mjs');
  const unreferenced = new Set(compareCms(assets, withCmsSnapshot(appDb)).cloudinaryOnly);
  const state = { schema: 1, phase: 'copy', completed: {} };
