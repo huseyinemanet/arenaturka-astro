@@ -30,6 +30,8 @@ services:
       - .cloudinary.env
       - path: .r2.env
         required: false
+      - path: .cloudflare-services.env
+        required: false
       - .member-mail.env
       - path: .ga4.env
         required: false

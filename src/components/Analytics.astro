@@ -3,6 +3,7 @@
 const enabled = import.meta.env.PROD &&
   ['arenaturka.com', 'www.arenaturka.com'].includes(Astro.url.hostname) && !/^\/(?:is-birligi|iletisim|giris|kayit|parolami-unuttum|parola-sifirla|eposta-dogrula|hesabim|auth)(?:\/|$)/.test(Astro.url.pathname);
 const {context = {}, deferTracking = false} = Astro.props;
+const cloudflareAnalyticsToken = enabled && Astro.url.hostname === 'arenaturka.com' ? (process.env.CF_WEB_ANALYTICS_TOKEN || '2801b5a7df944188add780846f1309d5') : '';
 ---
 <meta name="msvalidate.01" content="49987F785EDDA1271EDCE08667346AAE"/>
 <meta name="yandex-verification" content="69eafe5644ac1ceb"/>
@@ -11,4 +12,5 @@ const {context = {}, deferTracking = false} = Astro.props;
   {!deferTracking && <script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-KRNP581HEL"></script>}
   <script is:inline defer src="/tema/analytics-bootstrap.js?v=1" data-defer-tracking={deferTracking?"1":"0"}></script>
   <script is:inline defer src="/tema/analytics.js?v=1" data-context={JSON.stringify(context)}></script>
+  {cloudflareAnalyticsToken && <script is:inline defer src="https://static.cloudflareinsights.com/beacon.min.js" data-cf-beacon={JSON.stringify({token:cloudflareAnalyticsToken})}></script>}
 </>}

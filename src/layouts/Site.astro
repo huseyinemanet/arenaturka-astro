@@ -55,7 +55,7 @@ const {commentForm:hasCommentForm,newsFeed:hasNewsFeed,video:hasVideo}=capabilit
  <Fragment slot="after-member">{hasCommentForm&&<CommentEnhancements/>}</Fragment>
  <Fragment slot="page-scripts">
   {hasNewsFeed&&<script is:inline defer src="/tema/news-feed.js?v=js-cleanup-20261019"></script>}
-  {hasCommentForm&&<script is:inline defer src="/tema/comments.js?v=cache-safety-20261106"></script>}
+  {hasCommentForm&&<script is:inline defer src="/tema/comments.js?v=cache-safety-20261214-turnstile"></script>}
   {hasVideo&&<script is:inline defer src="/tema/video.js?v=js-cleanup-20261019"></script>}
  </Fragment>
  <RelativeTimeRuntime slot="footer"/>

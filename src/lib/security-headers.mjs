@@ -5,13 +5,13 @@ export const CSP_POLICY=[
  "object-src 'none'",
  "frame-ancestors 'self'",
  "form-action 'self'",
- "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://platform.twitter.com https://cdn.syndication.twimg.com https://static.cloudflareinsights.com",
+ "script-src 'self' 'unsafe-inline' https://www.googletagmanager.com https://www.google-analytics.com https://platform.twitter.com https://cdn.syndication.twimg.com https://static.cloudflareinsights.com https://challenges.cloudflare.com",
  "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://platform.twitter.com",
  "font-src 'self' data: https://fonts.gstatic.com",
  "img-src 'self' data: blob: https:",
  "media-src 'self' blob: https:",
- "connect-src 'self' https://ipwho.is https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.cloudflareinsights.com https://cloudflareinsights.com https://syndication.twitter.com https://cdn.syndication.twimg.com",
- "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://platform.twitter.com https://syndication.twitter.com",
+ "connect-src 'self' https://ipwho.is https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com https://*.cloudflareinsights.com https://cloudflareinsights.com https://syndication.twitter.com https://cdn.syndication.twimg.com https://challenges.cloudflare.com",
+ "frame-src https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://platform.twitter.com https://syndication.twitter.com https://challenges.cloudflare.com",
  "worker-src 'self' blob:",
  "report-uri /api/security-report"
 ].join('; ');

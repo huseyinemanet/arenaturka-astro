@@ -3,6 +3,7 @@ import {retryDatabaseWrite} from '../lib/database-admission.mjs';
 import {siteSetting,commentAvailability} from '../lib/site-settings.mjs';
 import {db,one,run} from '../lib/db.mjs';
 import {validCommentToken,signComment} from '../lib/guest-comments.mjs';
+import {cloudflareTurnstileConfigured,verifyTurnstile} from '../lib/cloudflare-services.mjs';
 const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[c]));
 import type {APIContext} from 'astro';
 type CommentContext=Pick<APIContext,'request'|'url'> & {locals?:App.Locals};
@@ -17,6 +18,7 @@ export const POST=async({request,url,locals={}}:CommentContext)=>{
  const now=Math.floor(Date.now()/1000);
  if(!validCommentToken(form.get('token'),id,now))return reply('Formun süresi dolmuş. Sayfayı yenileyip yeniden deneyin.',403,post.slug);
  if(String(form.get('website')||''))return reply('Yorumun alındı. İncelendikten sonra yayımlanacak.',202,post.slug);
+ if(cloudflareTurnstileConfigured()&&!await verifyTurnstile(form.get('cf-turnstile-response'),{remoteIp:request.headers.get('cf-connecting-ip')||'',signal:request.signal}))return reply('Güvenlik doğrulaması tamamlanamadı. Lütfen doğrulamayı yenileyip tekrar dene.',403,post.slug);
  const member=locals.member;
  const availability=commentAvailability(post,member,now);if(!availability.open)return reply(availability.reason,403,post.slug);
  const name=member?member.display_name:String(form.get('name')||'').trim(),email=(member?member.email:String(form.get('email')||'').trim()).toLowerCase(),text=String(form.get('comment')||'').trim();
