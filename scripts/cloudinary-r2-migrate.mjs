@@ -400,6 +400,25 @@ async function saveMigrationState(path, state) {
  await rename(temporary, path);
 }
 
+async function withSqliteWrite(db, write, pause = delay) {
+ for (let attempt = 0; ; attempt++) {
+  try {
+   db.exec('BEGIN IMMEDIATE');
+   try {
+    const result = write();
+    db.exec('COMMIT');
+    return result;
+   } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+   }
+  } catch (error) {
+   if (db.isTransaction || !/SQLITE_BUSY|database is locked/i.test(error.message) || attempt >= 5) throw error;
+   await pause(Math.min(5000, 250 * 2 ** attempt));
+  }
+ }
+}
+
 async function migrateAll(databasePath) {
  const statePath = process.env.ARENA_R2_MIGRATION_STATE || '/data/.cloudinary-r2-migration.json';
  const assets = await listImages(process.env);
@@ -407,6 +426,9 @@ async function migrateAll(databasePath) {
  if (databasePath && databasePath !== '/data/arena.sqlite') throw new Error('Production migration must use /data/arena.sqlite');
  const { uploadR2Image, isR2MediaUrl, isCloudinaryUrl } = await import('../src/lib/media.mjs');
  const { db: appDb, all: appAll, one: appOne, run: appRun } = await import('../src/lib/db.mjs');
+ // The application keeps busy_timeout at zero. Migration runs in its own
+ // process, so allow short live-site writes to finish without changing app behavior.
+ appDb.exec('PRAGMA busy_timeout=5000');
  const unreferenced = new Set(compareCms(assets, withCmsSnapshot(appDb)).cloudinaryOnly);
  const state = { schema: 1, phase: 'copy', completed: {} };
  try {
@@ -498,8 +520,7 @@ async function migrateAll(databasePath) {
   let rows = currentContent(kind), migrated = 0;
   while (rows.length) {
    const batch = rows.splice(0, 25);
-   appDb.exec('BEGIN IMMEDIATE');
-   try {
+   await withSqliteWrite(appDb, () => {
     const changeId = createHash('sha256').update(kind + ':' + Date.now() + ':' + Math.random()).digest('hex').slice(0, 32);
     appRun('INSERT INTO content_write_context VALUES(1,?,?,?,?,?)', kind, 0, changeId, 'system', 'cloudinary-r2-migration');
     for (const selected of batch) {
@@ -514,8 +535,7 @@ async function migrateAll(databasePath) {
      migrated++;
     }
     appRun('DELETE FROM content_write_context');
-    appDb.exec('COMMIT');
-   } catch (error) { appDb.exec('ROLLBACK'); throw error; }
+   });
    await saveMigrationState(statePath, state);
   }
   console.log(JSON.stringify({ phase:'content', kind, migrated }));
@@ -524,8 +544,7 @@ async function migrateAll(databasePath) {
  let media = appAll("SELECT * FROM media WHERE cloudinary_url LIKE '%res.cloudinary.com%' OR original_url LIKE '%res.cloudinary.com%' ORDER BY id"), migratedMedia = 0;
  while (media.length) {
   const batch = media.splice(0, 50);
-  appDb.exec('BEGIN IMMEDIATE');
-  try {
+  await withSqliteWrite(appDb, () => {
    appRun("INSERT INTO media_write_context VALUES(1,'system','cloudinary-r2-migration')");
    for (const selected of batch) {
     const row = appOne('SELECT * FROM media WHERE id=?', selected.id);
@@ -539,8 +558,7 @@ async function migrateAll(databasePath) {
     if (row.cloudinary_url !== url) { appRun('UPDATE media SET cloudinary_url=? WHERE id=?', url, row.id); migratedMedia++; }
    }
    appRun('DELETE FROM media_write_context');
-   appDb.exec('COMMIT');
-  } catch (error) { appDb.exec('ROLLBACK'); throw error; }
+  });
  }
  const remaining = appOne("SELECT (SELECT COUNT(*) FROM media WHERE cloudinary_url LIKE '%res.cloudinary.com%')+(SELECT COUNT(*) FROM posts WHERE cover LIKE '%res.cloudinary.com%' OR content LIKE '%res.cloudinary.com%' OR excerpt LIKE '%res.cloudinary.com%')+(SELECT COUNT(*) FROM pages WHERE content LIKE '%res.cloudinary.com%') AS n");
  if (Number(remaining.n) !== 0) throw new Error('Cloudinary references remain in current content');
