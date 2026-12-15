@@ -1166,17 +1166,19 @@ def verify_admin_elevation(base, data):
         db.execute('BEGIN IMMEDIATE')
         before_job_id=db.execute('SELECT coalesce(max(id),0) FROM background_jobs').fetchone()[0]
         with ThreadPoolExecutor(max_workers=1) as pool:
+            baseline=database_capacity_status(base,cookie)['writes']['counts']['retries']
             future=pool.submit(request,base,'/api/maintenance',{'operation':'recount','csrf':csrf},'https://arenaturka.com',cookie)
             try:
                 for attempt in range(40):
                     state=database_capacity_status(base,cookie)
-                    if state['writes']['active']:break
+                    if state['writes']['active'] and state['writes']['counts']['retries']>baseline:break
                     time.sleep(.01)
-                else:raise RuntimeError('Administrator write did not reach database admission')
+                else:raise RuntimeError('Administrator write did not reach a database lock retry')
                 db.execute('UPDATE admin_elevations SET verified_at=1,expires_at=2 WHERE session_hash=?',(hashlib.sha256(raw.encode()).hexdigest(),))
                 db.commit()
-                if future.result(timeout=5)[0]!=401:
-                    raise RuntimeError('Queued administrator write ignored post-wait expiry')
+                status=future.result(timeout=5)[0]
+                if status!=401:
+                    raise RuntimeError(f'Queued administrator write returned HTTP {status} after expiry')
                 assert_no_new_recount_job(db, before_job_id)
             finally:
                 if db.in_transaction:db.rollback()
