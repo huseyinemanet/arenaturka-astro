@@ -84,6 +84,7 @@ const serverFacts = [
   </div>
 
   <section class="hx-card hx-software">
+   {software.rows.filter(row=>row.key==='nginx'&&row.state==='ok').map(row=><p class="hx-muted">Nginx Ubuntu paketi · Kurulu sürüm {row.installed} · Güncel</p>)}
    <header class="hx-card-head"><h2><Icon name="box" size={16}/>Yazılım güncellemeleri</h2><div class="hx-head-actions"><span class:list={['hx-status',software.updates>0?'is-info':'is-ok']}>{software.updates} uygulanabilir</span><span class:list={['hx-status',software.unknown>0?'is-warning':'is-ok']}>{software.unknown} doğrulanamayan</span><span class="hx-muted"><Icon name="clock" size={13}/><RelativeTime value={software.checkedAt}/></span></div></header>
    <SoftwareUpdates rows={software.rows.filter(row=>row.state!=='ok')} client:load />
   </section>

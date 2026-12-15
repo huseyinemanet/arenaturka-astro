@@ -39,6 +39,19 @@ export function classifyUpdate(row, now=Date.now()) {
  if(major(row.installed)!==major(row.latest)) return wait('Uyumluluk incelemesi','Ana sürüm geçişi için uyumluluk kontrolü gerekiyor.');
  return {...row,statusLabel:'Uygulanabilir'};
 }
+
+// Ubuntu backports security fixes without changing the upstream version.
+export function nginxPackageResult(row, host) {
+ if(row.key!=='nginx') return row;
+ const pkg=row.package;
+ if(!host || host.stale || !pkg?.verified || !pkg.installed || !pkg.candidate)
+  return {...row,state:'unknown',statusLabel:'Kanal kontrolü bekleniyor'};
+ return {...row,installed:pkg.installed,targetVersion:pkg.candidate,
+  state:pkg.updateAvailable?'warning':'ok',
+  statusLabel:pkg.updateAvailable?'Uygulanabilir':'Güncel',
+  reason:'Yapılandırılmış Ubuntu paket kanalı esas alınır.',
+  checkedAt:host.collectedAt};
+}
 export function summarizeSoftware(rows) {
  const updates=rows.filter(row=>row.state==='warning').length, waiting=rows.filter(row=>row.state==='waiting').length, unknown=rows.filter(row=>row.state==='unknown').length;
  const securityFindings=rows.filter(row=>row.securityStatus==='vulnerable').length,securityUnknown=rows.filter(row=>row.securityStatus==='unknown').length;
@@ -111,6 +124,7 @@ export async function readSoftwareVersions(dataDir,host,sqlite) {
  }
  let audit;try{audit=JSON.parse(await readFile(join(dataDir,'security-audit.json'),'utf8'));}catch{}
  rows=rows.map(row=>securityResult(classifyUpdate(versionResult({...row,...cache.entries?.[row.key],...(['nginx','docker','compose'].includes(row.key)&&host?.stale?{installed:null}:{})})),audit));
+ rows=rows.map(row=>nginxPackageResult(row,host));
  const securityAge=now-Date.parse(audit?.checkedAt),securityFresh=!audit?.failed&&Number.isFinite(securityAge)&&securityAge>=-60000&&securityAge<=24*HOUR;
  if(audit?.os){const high=Number(audit.os.HIGH||0),critical=Number(audit.os.CRITICAL||0);if(high||critical)rows.push({key:'os-security',label:'Container işletim sistemi güvenliği',installed:'Debian 12',source:'https://security-tracker.debian.org/tracker/',state:securityFresh?'waiting':'unknown',statusLabel:securityFresh?'Dağıtım yaması bekleniyor':'Güvenlik taraması güncel değil',reason:`Son Trivy taraması: ${critical} kritik, ${high} yüksek paket kaydı. Düzeltmesi bulunan yüksek/kritik kayıtlar yayını engeller. Paket kaydı sayısı, uygulamada kanıtlanmış açık sayısı değildir.`,checkedAt:audit.checkedAt});}
  return {...summarizeSoftware(rows),checkedAt:cache.attemptedAt};

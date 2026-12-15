@@ -3,7 +3,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {clearSoftwareVersionCache,readSoftwareVersions,compareVersions,versionResult,classifyUpdate,summarizeSoftware,securityResult} from '../src/lib/software-versions.mjs';
+import {nginxPackageResult,clearSoftwareVersionCache,readSoftwareVersions,compareVersions,versionResult,classifyUpdate,summarizeSoftware,securityResult} from '../src/lib/software-versions.mjs';
 import {overallState} from '../src/lib/technical-status.mjs';
 test('waiting releases stay visible without degrading healthy checks or hiding real issues',()=>{
  const waiting=[{key:'sqlite',state:'waiting'},{key:'nginx',state:'waiting'},{key:'docker',state:'waiting'}];
@@ -74,4 +74,13 @@ test('security findings remain separate from update availability and stale scans
  assert.equal(securityResult({key:'npm:react'},undefined,now).securityStatus,'unknown');
  assert.equal(securityResult({key:'npm:react'},{...audit,failed:true},now).securityStatus,'unknown');
  assert.equal(securityResult({key:'node',installed:'24.22.0'},audit,now).securityStatus,'vulnerable');
+});
+
+test('Nginx uses fresh Ubuntu package versions even when upstream differs',()=>{
+ const row={key:'nginx',installed:'1.24.0',latest:'1.30.6',package:{verified:true,installed:'1.24.0-2ubuntu7.23',candidate:'1.24.0-2ubuntu7.23',updateAvailable:false}};
+ const host={collectedAt:new Date().toISOString(),stale:false};
+ assert.equal(nginxPackageResult(row,host).state,'ok');
+ assert.equal(nginxPackageResult(row,host).installed,'1.24.0-2ubuntu7.23');
+ assert.equal(nginxPackageResult({...row,package:{...row.package,updateAvailable:true}},host).state,'warning');
+ assert.equal(nginxPackageResult(row,{...host,stale:true}).state,'unknown');
 });
