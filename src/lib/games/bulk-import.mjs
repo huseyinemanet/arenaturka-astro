@@ -57,9 +57,9 @@ export function bulkPublicState(db,state,includeRows=false){
  }:{})};
 }
 
-function classify(row,now){
- if(!row||!eligibleTypes.has(row.game_type?.type)||row.version_parent||
-  !Number.isFinite(row.first_release_date)||row.first_release_date<=0||row.first_release_date>now/1000||
+export function classify(row,now,calendar=false){
+ if(!row||(!eligibleTypes.has(row.game_type?.type)&&!(calendar&&["DLC / Addon","Expansion","Port"].includes(row.game_type?.type)))||row.version_parent||
+  (!calendar&&(!Number.isFinite(row.first_release_date)||row.first_release_date<=0||row.first_release_date>now/1000))||
   row.themes?.some(theme=>Number(theme?.id??theme)===42||/^erotic$/i.test(theme?.name||'')))return null;
  let game;
  try{game=decodeGame(row);}catch{return null;}

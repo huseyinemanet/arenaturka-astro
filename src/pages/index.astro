@@ -1,4 +1,5 @@
 ---
+import ReleaseWidget from '../components/ReleaseWidget.astro';
 import {loadListingSidebar} from '../lib/article-sidebar';
 import type {HomeRenderModel} from '../lib/render-models';
 import {siteSetting} from '../lib/site-settings.mjs';
@@ -9,4 +10,4 @@ import NativePage from '../components/native/NativePage.astro';
 const posts=loadHomePosts();
 const model:HomeRenderModel={featured:posts.slice(0,5),more:true,sidebar:loadListingSidebar({excludeIds:posts.map(p=>p.id)})};
 ---
-<Site capabilities={{commentForm:false,newsFeed:posts.length>5,video:false}} pollSidebar title={siteSetting('home_title')}><NativePage page="home" posts={posts.slice(5)} options={model}><SponsorCard slot="prefix"/></NativePage></Site>
+<Site capabilities={{commentForm:false,newsFeed:posts.length>5,video:false}} pollSidebar title={siteSetting('home_title')}><NativePage page="home" posts={posts.slice(5)} options={model}><Fragment slot="prefix"><SponsorCard/><ReleaseWidget home/></Fragment></NativePage></Site>

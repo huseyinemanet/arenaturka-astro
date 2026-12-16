@@ -49,7 +49,7 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
     if(url.pathname!=='/api/security-report'&&Number(request.headers.get('content-length')||0)>16*1024*1024) return new Response('Dosya çok büyük',{status:413});
   }
   const publicLikes=/^\/api\/post-likes\/[1-9]\d*$/.test(url.pathname)&&['GET','POST'].includes(request.method);
-  const requiresAdmin=!publicLikes&&(url.pathname.startsWith('/admin')||url.pathname.startsWith('/api/')) && !['/admin/giris','/admin/dogrula','/api/login','/api/security-report'].includes(url.pathname) && !/^\/api\/polls\/[1-9]\d*(?:\/vote)?\/?$/.test(url.pathname);
+  const requiresAdmin=url.pathname!=='/api/takvim'&&!publicLikes&&(url.pathname.startsWith('/admin')||url.pathname.startsWith('/api/')) && !['/admin/giris','/admin/dogrula','/api/login','/api/security-report'].includes(url.pathname) && !/^\/api\/polls\/[1-9]\d*(?:\/vote)?\/?$/.test(url.pathname);
   if(requiresAdmin&&!admin) {
     if(url.pathname.startsWith('/api/'))return adminUnauthorized();
     return context.redirect(isStaff(member?.role)?'/admin/dogrula':'/admin/giris',303);
@@ -67,7 +67,7 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
     if(!valid)throw new AdminAuthorizationError();
   };
   const response=await measureAsync('ssr',()=>protectedAdmin?withDatabaseAuthorization(authorize,next):next());
-  response.headers.set('X-Robots-Tag',robotsForPage(url.pathname,response.status,url.searchParams.has('preview')));
+  if(!response.headers.has('X-Robots-Tag'))response.headers.set('X-Robots-Tag',robotsForPage(url.pathname,response.status,url.searchParams.has('preview')));
   response.headers.set('X-Content-Type-Options','nosniff');
   if(url.pathname.startsWith('/auth/google'))response.headers.set('Referrer-Policy','no-referrer');
   else if(!response.headers.has('Referrer-Policy'))response.headers.set('Referrer-Policy','strict-origin-when-cross-origin');

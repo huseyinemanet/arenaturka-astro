@@ -1,0 +1,302 @@
+---
+import Admin from '../../layouts/Admin.astro';
+import { db } from '../../lib/db.mjs';
+import { writeDatabase } from '../../lib/db-write.mjs';
+import { config, today, label, states, kinds, platforms, shift } from '../../lib/games/releases.mjs';
+import { editRelease } from '../../lib/games/release-admin.mjs';
+const user = Astro.locals.admin;
+if (!user) return new Response(null, { status: 403 });
+const csrf = user.csrf;
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (!csrf || csrf !== form.get('csrf')) return new Response(null, { status: 403 });
+  const result = await writeDatabase(() => editRelease(db, form, String(user.username)), {
+    signal: Astro.request.signal,
+  });
+  if (result === 200) return Astro.redirect('/admin/cikis-takvimi?kayit=1', 303);
+  Astro.response.status = result;
+}
+const q = Astro.url.searchParams,
+  tab = q.get('sekme') || 'genel',
+  id = Number(q.get('id')),
+  now = today();
+const settings = config(db),
+  old = id ? db.prepare('SELECT * FROM game_releases WHERE id=?').get(id) : null;
+const pending = old?.pending && !old.pending.startsWith('ignored:') ? JSON.parse(old.pending) : null;
+const nav = {
+  genel: 'Genel bakış',
+  liste: 'Çıkışlar',
+  kontrol: 'Kontrol bekleyenler',
+  gecmis: 'Tarih değişiklikleri',
+  ayar: 'Otomasyon',
+};
+const where =
+  tab === 'kontrol'
+    ? " AND (r.pending LIKE '{%' OR r.hidden=1 OR (r.state='planned' AND length(r.period)=10 AND r.period<?))"
+    : tab === 'genel'
+      ? ' AND r.period>=?'
+      : '';
+const page = Math.max(1, Math.min(100000, Number.parseInt(q.get('sayfa') || '1') || 1));
+const rows = db
+  .prepare(
+    'SELECT r.*,g.name FROM game_releases r JOIN games g ON g.id=r.game_id WHERE g.name LIKE ?' +
+      where +
+      ' ORDER BY r.period,g.name LIMIT 51 OFFSET ?',
+  )
+  .all('%' + (q.get('q') || '') + '%', ...(where ? [now] : []), (page - 1) * 50);
+const stats = db
+  .prepare(
+    "SELECT count(*) total,sum(pending LIKE '{%') review,sum(length(period)<10) unknown,sum(period BETWEEN ? AND ? AND length(period)=10 AND hidden=0) upcoming FROM game_releases",
+  )
+  .get(now, shift(now, 6));
+const history = db
+  .prepare(
+    "SELECT h.*,g.name FROM game_release_history h JOIN game_releases r ON h.release_id=r.id JOIN games g ON g.id=r.game_id WHERE h.event NOT IN ('Yeni kayıt','Düzenleme') ORDER BY h.id DESC LIMIT 50",
+  )
+  .all();
+const pagination = (n: number) => '?' + new URLSearchParams({ ...Object.fromEntries(q), sayfa: String(n) });
+---
+
+<Admin title="Çıkış takvimi" active="games">
+  <div class="rc-admin">
+    <header class="page-heading">
+      <h1>Çıkış takvimi</h1>
+      <a class="button" href="?sekme=duzenle">
+        Yeni çıkış
+      </a>
+    </header>
+    <nav>
+      {Object.entries(nav).map(([k, v]) => (
+        <a class="button secondary" aria-current={tab === k ? 'page' : undefined} href={'?sekme=' + k}>
+          {v}
+        </a>
+      ))}
+    </nav>
+    {q.has('kayit') && <p role="status">Kaydedildi.</p>}
+    {Astro.response.status >= 400 && (
+      <p role="alert">
+        {Astro.response.status === 409
+          ? 'Kayıt değişti veya aynı çıkış zaten var. Sayfayı yenile.'
+          : 'Tarihi, platformu ve HTTPS kaynağını kontrol et.'}
+      </p>
+    )}
+    {tab === 'genel' && (
+      <>
+        <p>
+          {stats.total} kayıt · Önümüzdeki 7 gün {stats.upcoming || 0} çıkış · {stats.unknown || 0} belirsiz tarih
+          · {stats.review || 0} uyuşmazlık
+        </p>
+        <h2>Haber önerileri</h2>
+        <p>
+          {label(now)} haftasında çıkacak oyunlar · {label(now.slice(0, 7))} oyun takvimi
+        </p>
+        {history.slice(0, 4).map((h: any) => (
+          <a href={'?sekme=duzenle&id=' + h.release_id}>
+            {h.name} · {h.event}
+          </a>
+        ))}
+      </>
+    )}
+    {tab === 'ayar' ? (
+      <form method="post" class="panel">
+        <input type="hidden" name="csrf" value={csrf} />
+        <input type="hidden" name="revision" value={settings.revision} />
+        <label>
+          <input type="checkbox" name="visible" checked={!!settings.visible} /> Takvimi göster
+        </label>
+        <label>
+          <input type="checkbox" name="enabled" checked={!!settings.enabled} /> IGDB güncellemeleri
+        </label>
+        <label>
+          <input type="checkbox" name="mail" checked={!!settings.mail} /> İzin verenlere e-posta gönder
+        </label>
+        <p>
+          Son başarılı kontrol · {settings.last_ok ? new Date(settings.last_ok).toLocaleString('tr-TR') : 'Yok'}{' '}
+          {settings.error}
+        </p>
+        <button class="button" name="op" value="settings">
+          Kaydet
+        </button>
+        <button class="button secondary" name="op" value="sync" disabled={!settings.enabled}>
+          Şimdi kontrol et / tekrar dene
+        </button>
+      </form>
+    ) : tab === 'gecmis' ? (
+      <section>
+        {history.map((h: any) => (
+          <p>
+            <a href={'?sekme=duzenle&id=' + h.release_id}>{h.name}</a> · {h.event} ·{' '}
+            {label(JSON.parse(h.before_data)?.period)} → {label(JSON.parse(h.after_data).period)} · {h.actor} ·{' '}
+            {new Date(h.created).toLocaleString('tr-TR')}
+          </p>
+        ))}
+      </section>
+    ) : tab === 'duzenle' ? (
+      <form method="post" class="panel">
+        <input type="hidden" name="csrf" value={csrf} />
+        <input type="hidden" name="revision" value={old?.revision || 0} />
+        <input type="hidden" name="id" value={old?.id || 0} />
+        <label>
+          Oyun{' '}
+          {old ? (
+            db.prepare('SELECT name FROM games WHERE id=?').get(old.game_id).name
+          ) : (
+            <select name="game" required>
+              <option value="">Seç</option>
+              {db
+                .prepare('SELECT id,name FROM games ORDER BY name')
+                .all()
+                .map((g: any) => (
+                  <option value={g.id}>{g.name}</option>
+                ))}
+            </select>
+          )}
+        </label>
+        {pending && (
+          <section>
+            <p>
+              IGDB önerisi · {pending.platform} · {label(pending.period)} · {pending.region}
+            </p>
+            <button name="op" value="accept" class="button">
+              Yeni bilgiyi kabul et
+            </button>
+            <button class="button secondary" name="op" value="keep">
+              Mevcut bilgiyi koru
+            </button>
+          </section>
+        )}
+        <label>
+          Tarih (2027-02-28, 2027-02, 2027-Q1, 2027 veya boş)
+          <input name="period" value={old?.period} />
+        </label>
+        <label>
+          Platform
+          <input required name="platform" list="platforms" value={old?.platform} />
+        </label>
+        <datalist id="platforms">
+          {Object.values(platforms).map((v) => (
+            <option value={v} />
+          ))}
+        </datalist>
+        {[
+          ['region', 'Bölge', { turkey: 'Türkiye', worldwide: 'Dünya', europe: 'Avrupa' }],
+          ['kind', 'Tür', kinds],
+          ['state', 'Durum', states],
+        ].map(([key, text, items]: any) => (
+          <label>
+            {text}
+            <select name={key}>
+              {Object.entries(items).map(([k, v]) => (
+                <option value={k} selected={old?.[key] === k}>
+                  {String(v)}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <label>
+          Resmi kaynak
+          <input name="link" type="url" required value={old?.link} />
+        </label>
+        <label>
+          Editör notu<textarea name="note">{old?.note}</textarea>
+        </label>
+        <label>
+          <input type="checkbox" name="hidden" checked={!!old?.hidden} /> Gizle
+        </label>
+        <label>
+          <input type="checkbox" name="locked" checked={old ? !!old.locked : true} /> Tarihi kilitle
+        </label>
+        <label>
+          <input type="checkbox" name="pinned" checked={!!old?.pinned} /> Öne çıkar
+        </label>
+        <button class="button" name="op" value="save">
+          Kaydet
+        </button>
+      </form>
+    ) : (
+      <>
+        <form>
+          <input type="hidden" name="sekme" value={tab} />
+          <input type="search" name="q" value={q.get('q') || ''} placeholder="Oyun ara" />
+          <button class="button">Ara</button>
+        </form>
+        <div class="rc-table">
+          <table>
+            <thead>
+              <tr>
+                <th>Oyun</th>
+                <th>Platform</th>
+                <th>Tarih</th>
+                <th>Durum</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.slice(0, 50).map((r: any) => (
+                <tr>
+                  <td>
+                    <a href={'?sekme=duzenle&id=' + r.id}>{r.name}</a>
+                  </td>
+                  <td>{r.platform}</td>
+                  <td>{label(r.period)}</td>
+                  <td>{r.pending.startsWith('{') ? 'Değişiklik var' : r.hidden ? 'Gizli' : states[r.state]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <nav>
+          {page > 1 && <a href={pagination(page - 1)}>Önceki</a>}
+          {rows.length > 50 && <a href={pagination(page + 1)}>Sonraki</a>}
+        </nav>
+      </>
+    )}
+  </div>
+</Admin>
+<style>
+  .rc-admin,
+  .rc-admin .panel {
+    display: grid;
+    gap: 16px;
+    min-width: 0;
+  }
+  .rc-admin .panel {
+    padding: 20px;
+    max-width: 780px;
+  }
+  .rc-admin nav,
+  .rc-admin form:not(.panel) {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .rc-admin label {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+  }
+  .rc-admin [aria-current] {
+    font-weight: bold;
+    text-decoration: underline;
+  }
+  .rc-table {
+    overflow: auto;
+  }
+  .rc-admin table {
+    width: 100%;
+    text-align: left;
+  }
+  .rc-admin td,
+  .rc-admin th {
+    padding: 12px;
+    border-bottom: 1px solid #8883;
+  }
+  .rc-admin :is(input:not([type='checkbox']), select, textarea) {
+    border: 1px solid #8886;
+    background: transparent;
+    padding: 9px;
+    border-radius: 6px;
+    max-width: 100%;
+  }
+</style>

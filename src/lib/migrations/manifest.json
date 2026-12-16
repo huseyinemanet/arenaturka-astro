@@ -186,6 +186,18 @@
       "name": "0031-game-search-revision.mjs",
       "checksum": "3665598d6019dbd5e5b0f463a91389c9bf45f4cdb73237bf4ea2cc23c26a96ce",
       "minimumReaderVersion": 25
+    },
+    {
+      "version": 32,
+      "name": "0032-release-calendar.mjs",
+      "checksum": "9caf72905398b0665904510b592b06377710ad81c41ca052709fd7f19f711c17",
+      "minimumReaderVersion": 25
+    },
+    {
+      "version": 33,
+      "name": "0033-release-invalidation.mjs",
+      "checksum": "8287f7094a6f8b2b3a3452dd7b88d3a0837f45a218309584a360b2a5926e0925",
+      "minimumReaderVersion": 25
     }
   ]
 }

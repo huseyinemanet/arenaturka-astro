@@ -1,0 +1,446 @@
+---
+import { label, root, platforms, kinds, shift, day } from '../lib/games/releases.mjs';
+import { langs, monday, monthShift, monthPath, ranges } from '../lib/games/calendar.mjs';
+import { google } from '../lib/games/follows.mjs';
+import { db } from '../lib/db.mjs';
+import ReleaseClient from './ReleaseClient.astro';
+import '../styles/calendar.css';
+interface Props {
+  data: any;
+  personal?: boolean;
+}
+const { data, personal = false } = Astro.props;
+const { anchor, range, now, filters, sorted, title, counts, list, all, section } = data;
+const q = Astro.url.searchParams,
+  base = Astro.url.pathname;
+const link = (changes: Record<string, string>, path = base) => {
+  const params = new URLSearchParams(q);
+  if (personal && !params.has('platform')) for (const value of filters.platform) params.append('platform', value);
+  params.delete('sayfa');
+  for (const [key, value] of Object.entries(changes))
+    if (value) params.set(key, value);
+    else params.delete(key);
+  return path + (params.size ? '?' + params : '');
+};
+const main = personal ? base : root;
+const dest = personal || (section && !/^\d+$/.test(section)) ? base : main;
+const move = (d: string, r = 'month') => link({ donem: r, tarih: d }, dest);
+const week = monday(anchor),
+  first = anchor.slice(0, 7) + '-01',
+  begin = monday(first);
+const weekDays = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pa'];
+const plus = (i: number) =>
+  range === 'week'
+    ? move(shift(anchor, i * 7), 'week')
+    : range === 'year'
+      ? move(monthShift(anchor, i * 12), 'year')
+      : move(monthShift(anchor, i));
+const options = (key: string) =>
+  [...new Set<string>(all.flatMap((r: any) => r[key]))]
+    .sort((a, b) => a.localeCompare(b, 'tr'))
+    .map((x) => [x, x]);
+const fieldsets: [string, string, string[][]][] = [
+  ['platform', 'Platform', Object.values(platforms).map((x) => [x, x])],
+  ['tur', 'Tür', options('genres')],
+  ['dil', 'Türkçe desteği', [['tr', 'Tüm Türkçe seçenekler'], ...Object.entries(langs)]],
+  ['tip', 'Çıkış türü', Object.entries(kinds)],
+  ['mod', 'Oyun modu', options('modes')],
+];
+// Keep the current day at the top even with scripting disabled.
+const activeIndex = sorted.findIndex((r: any) => r.period.length === 10 && r.period >= now);
+const initial =
+  range === 'month' && anchor.slice(0, 7) === now.slice(0, 7) && !q.has('tarih') && !section && activeIndex > 0
+    ? activeIndex
+    : 0;
+const requested = Number(q.get('sayfa'));
+const offset =
+  q.has('sayfa') && Number.isSafeInteger(requested) && requested >= 0 && requested < sorted.length
+    ? requested
+    : q.has('tarih') && range === 'month'
+      ? Math.max(
+          0,
+          sorted.findIndex((r: any) => r.period.length === 10 && r.period >= anchor),
+        )
+      : initial;
+const pageSize = 60,
+  pageRows = sorted.slice(offset, offset + pageSize);
+const byDate = new Map<string, any[]>();
+for (const r of pageRows) {
+  if (!byDate.has(r.period)) byDate.set(r.period, []);
+  byDate.get(r.period)!.push(r);
+}
+const dates = [...byDate.keys()];
+const active = dates.find((p) => p.length === 10 && p >= now) || dates[0];
+const popular = [
+  ...new Map<number, any>(
+    list
+      .filter((r: any) => r.period >= now && r.state !== 'released' && r.followers)
+      .map((r: any) => [r.game_id, r]),
+  ).values(),
+]
+  .sort((a, b) => b.followers - a.followers)
+  .slice(0, 5);
+const changes = db
+  .prepare(
+    "SELECT g.name,r.period,h.event FROM game_release_history h JOIN game_releases r ON r.id=h.release_id JOIN games g ON g.id=r.game_id WHERE r.hidden=0 AND h.event IN ('Tarih değişti','Tarih ileri alındı','Tarih öne çekildi','Ertelendi','İptal edildi') ORDER BY h.id DESC LIMIT 5",
+  )
+  .all();
+const posts = db
+  .prepare(
+    "SELECT DISTINCT p.slug,p.title FROM posts p JOIN post_games pg ON p.id=pg.post_id JOIN game_releases r ON r.game_id=pg.game_id WHERE p.status='published' AND r.hidden=0 AND r.period>=? ORDER BY p.created_at DESC LIMIT 4",
+  )
+  .all(now);
+const next = list.find((r: any) => r.period.length === 10 && r.period >= data.end);
+const featured = list
+  .filter((r: any) => r.period > now && r.period.length === 10)
+  .sort((a: any, b: any) => b.pinned - a.pinned || b.articles - a.articles)
+  .slice(0, 4);
+const days = (p: string) => Math.round((Date.parse(p) - Date.parse(now)) / day);
+const schema = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'BreadcrumbList',
+      itemListElement: [
+        ['Ana sayfa', '/'],
+        ['Oyunlar', '/oyunlar'],
+        [title, base],
+      ].map(([name, path], i) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        name,
+        item: 'https://arenaturka.com' + path,
+      })),
+    },
+    {
+      '@type': 'ItemList',
+      itemListElement: pageRows.map((r: any, i: number) => ({
+        '@type': 'ListItem',
+        position: i + 1,
+        item: {
+          '@type': 'VideoGame',
+          name: r.title,
+          url: 'https://arenaturka.com' + r.href,
+          gamePlatform: r.ports,
+        },
+      })),
+    },
+  ],
+};
+---
+
+{!personal && <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />}
+<section class="rc" data-cal>
+  <nav class="rc-crumb">
+    <a href="/">Ana sayfa</a> / <a href="/oyunlar">Oyunlar</a> / <a href={root}>Çıkış takvimi</a>
+  </nav>
+  <div class="rc-title">
+    <h1>{personal ? 'Çıkış Takvimim' : title}</h1>
+    <a href={personal ? root : '/hesabim/takvim'}>{personal ? 'Tüm oyunlar' : '☆ Takvimim'}</a>
+  </div>
+  <p>
+    {new Set(sorted.map((r: any) => r.game_id)).size} oyun · {sorted.filter((r: any) => r.tr.length).length} Türkçe
+    destekli çıkış · {sorted.filter((r: any) => r.kind === 'early').length} erken erişim
+  </p>
+  <div class="rc-layout">
+    <div class="rc-main">
+      <nav class="rc-tabs">
+        {Object.entries(ranges).map(([key, name]) => (
+          <a
+            aria-current={range === key && section !== 'ertelenenler' ? 'page' : undefined}
+            href={link({ donem: key, tarih: '' }, section === 'ertelenenler' ? main : dest)}
+          >
+            {name}
+          </a>
+        ))}
+      </nav>
+      <div class="rc-month">
+        <a aria-label="Önceki dönem" href={plus(-1)}>
+          ‹
+        </a>
+        <button data-pick>{range === 'year' ? anchor.slice(0, 4) : label(first.slice(0, 7))} ▾</button>
+        <a aria-label="Sonraki dönem" href={plus(1)}>
+          ›
+        </a>
+        <a class="rc-reset" href={move(now)}>
+          Bugüne dön
+        </a>
+      </div>
+      <dialog id="rc-picker">
+        <form method="dialog">
+          <button class="rc-x">Kapat ×</button>
+        </form>
+        <div class="rc-years">
+          {[-1, 0, 1, 2, 3].map((i) => (
+            <a href={personal ? move(monthShift(now, 12 * i), 'year') : root + '/' + (+now.slice(0, 4) + i)}>
+              {+now.slice(0, 4) + i}
+            </a>
+          ))}
+        </div>
+        <div class="rc-months">
+          {Array.from({ length: 12 }, (_, i) => {
+            const d = monthShift(anchor.slice(0, 4) + '-01-01', i);
+            return <a href={personal ? move(d) : monthPath(d)}>{label(d.slice(0, 7)).split(' ')[0]}</a>;
+          })}
+        </div>
+      </dialog>
+      <div class="rc-strip">
+        <a aria-label="Önceki hafta" href={move(shift(week, -7), 'week')}>
+          ‹
+        </a>
+        {weekDays.map((w, i) => {
+          const d = shift(week, i);
+          return (
+            <a href={move(d, 'month') + '#d' + d} class:list={{ chosen: d === anchor, current: d === now }}>
+              <span>{w}</span>
+              <b>{+d.slice(-2)}</b>
+              <small>{counts.get(d) || '–'}</small>
+            </a>
+          );
+        })}
+        <a aria-label="Sonraki hafta" href={move(shift(week, 7), 'week')}>
+          ›
+        </a>
+      </div>
+      <div class="rc-tools">
+        <button data-filter="platform">Platform ▾</button>
+        <button data-filter="tur">Tür ▾</button>
+        <button data-filter="dil">Filtreler {Object.values(filters).flat().length || ''}</button>
+        <button data-mode="list" aria-label="Liste" aria-pressed="true">
+          ☰
+        </button>
+        <button data-mode="grid" aria-label="Kapaklar">
+          ▦
+        </button>
+      </div>
+      <dialog id="rc-filters">
+        <form action={section === 'ertelenenler' ? base : main}>
+          <div class="rc-title">
+            <h2>Filtreler</h2>
+            <button formmethod="dialog">Kapat ×</button>
+          </div>
+          <input type="hidden" name="tarih" value={anchor} />
+          <input type="hidden" name="donem" value={range} />
+          {fieldsets.map(([key, name, items]) => (
+            <fieldset id={'filter-' + key}>
+              <legend>{name}</legend>
+              {items.map(([v, t]) => (
+                <label>
+                  <input type="checkbox" name={key} value={v} checked={filters[key].includes(v)} />
+                  {t}
+                </label>
+              ))}
+            </fieldset>
+          ))}
+          <label>
+            <input type="checkbox" name="ucretsiz" checked={q.has('ucretsiz')} />
+            Ücretsiz oyunlar
+          </label>
+          <footer>
+            <a href={personal ? main + '?donem=month' : main}>Temizle</a>
+            <button type="submit">Uygula</button>
+          </footer>
+        </form>
+      </dialog>
+      {(Object.values(filters).flat().length > 0 || q.has('ucretsiz')) && (
+        <p>
+          {Object.values(filters)
+            .flat()
+            .map((v: any) => langs[v] || kinds[v] || v)
+            .join(' · ')}{' '}
+          {q.has('ucretsiz') ? 'Ücretsiz' : ''} <a href={personal ? main + '?donem=month' : main}>Temizle ×</a>
+        </p>
+      )}
+      {!sorted.length && (
+        <section class="rc-empty">
+          <h2>Bu seçimde oyun bulunamadı</h2>
+          <a href={personal ? main + '?donem=month' : main}>Filtreleri temizle</a>
+          {next && <a href={move(next.period)}>Sonraki çıkış · {label(next.period)}</a>}
+        </section>
+      )}
+      {offset > 0 && (
+        <a class="rc-earlier" href={link({ sayfa: String(Math.max(0, offset - pageSize)) })}>
+          ↑ Önceki çıkışları göster
+        </a>
+      )}
+      {dates.map((p) => (
+        <section class="rc-group" id={'d' + p} data-active={p === active ? 'yes' : undefined}>
+          <h2>
+            {label(p)}{' '}
+            <small>
+              {p === now ? 'Bugün · ' : days(p) === 1 ? 'Yarın · ' : ''}
+              {counts.get(p)} çıkış
+            </small>
+          </h2>
+          <div class="rc-games">
+            {byDate.get(p)!.map((r) => (
+              <article>
+                <a class="rc-cover" href={r.href} tabindex="-1" aria-hidden="true">
+                  {r.image ? <img src={r.image} alt="" width="90" height="120" loading="lazy" /> : r.title[0]}
+                </a>
+                <div class="rc-info">
+                  <a class="rc-name" href={r.href}>
+                    {r.title}
+                  </a>
+                  <p>{r.genres.slice(0, 3).join(' · ')}</p>
+                  <div class="rc-ports">
+                    {r.ports.map((v: string) => (
+                      <span>{v}</span>
+                    ))}
+                  </div>
+                  <small>
+                    {[
+                      ...r.tr.map((v: string) => langs[v]),
+                      r.kind !== 'main' && kinds[r.kind],
+                      r.state === 'released'
+                        ? 'Yayınlandı'
+                        : r.state === 'delayed'
+                          ? 'Ertelendi'
+                          : days(p) > 0 && days(p) + ' gün kaldı',
+                      r.score && '%' + r.score + ' beklenti',
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                  </small>
+                  {p.length === 10 && days(p) >= 0 && (
+                    <details>
+                      <summary>Takvime ekle</summary>
+                      <a href={google(r)} rel="noreferrer" target="_blank">
+                        Google
+                      </a>{' '}
+                      · <a href={'/api/takvim?ics=' + r.id}>Apple / Outlook</a>
+                    </details>
+                  )}
+                </div>
+                <button data-follow={r.game_id} data-name={r.title} aria-label={'Takip et ' + r.title}>
+                  ☆
+                </button>
+              </article>
+            ))}
+          </div>
+        </section>
+      ))}
+      {offset + pageSize < sorted.length && (
+        <a class="rc-earlier" href={link({ sayfa: String(offset + pageSize) })}>
+          Sonraki çıkışları göster ↓
+        </a>
+      )}
+    </div>
+    <aside>
+      <h3>{label(first.slice(0, 7))}</h3>
+      <div class="rc-mini">
+        {weekDays.map((w) => (
+          <b>{w}</b>
+        ))}
+        {Array.from({ length: 42 }, (_, i) => {
+          const d = shift(begin, i),
+            n = counts.get(d) || 0;
+          return (
+            <a
+              href={move(d) + '#d' + d}
+              class:list={{ muted: d.slice(0, 7) !== first.slice(0, 7), chosen: d === anchor }}
+              title={label(d) + ' · ' + n + ' çıkış'}
+              style={'--rc-count:' + Math.min(1, n / 10)}
+            >
+              {+d.slice(-2)}
+            </a>
+          );
+        })}
+      </div>
+      <a class="rc-more" href={root + '/ertelenenler'}>
+        Ertelenen oyunlar →
+      </a>
+      {[
+        ['En çok beklenenler', popular],
+        ['Yaklaşan oyunlar', featured],
+      ].map(
+        ([name, rows]: any) =>
+          rows.length > 0 && (
+            <section>
+              <h3>{name}</h3>
+              {rows.map((r: any) => (
+                <a class="rc-side" href={r.href}>
+                  {r.image && <img src={r.image} alt="" width="44" height="58" loading="lazy" />}
+                  <span>
+                    {r.title}
+                    <small>
+                      {label(r.period)}
+                      {r.followers ? ' · ' + r.followers + ' takip' : ''}
+                    </small>
+                  </span>
+                </a>
+              ))}
+            </section>
+          ),
+      )}
+      {changes.length > 0 && (
+        <section>
+          <h3>Tarihi değişenler</h3>
+          {changes.map((r: any) => (
+            <p>
+              {r.name} · {r.event} · {label(r.period)}
+            </p>
+          ))}
+        </section>
+      )}
+      {posts.length > 0 && (
+        <section>
+          <h3>Oyun haberleri</h3>
+          {posts.map((r: any) => (
+            <a class="rc-side" href={'/' + r.slug}>
+              {r.title}
+            </a>
+          ))}
+        </section>
+      )}
+    </aside>
+  </div>
+</section>
+<ReleaseClient />
+<script>
+  const cal = document.querySelector<HTMLElement>('[data-cal]');
+  if (cal) {
+    const setMode = (mode: string) => {
+      cal.classList.toggle('rc-grid', mode === 'grid');
+      cal
+        .querySelectorAll<HTMLElement>('[data-mode]')
+        .forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
+    };
+    try {
+      setMode(localStorage.getItem('arena-calendar-view') || 'list');
+    } catch {}
+    cal.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          setMode(b.dataset.mode!);
+          localStorage.setItem('arena-calendar-view', b.dataset.mode!);
+        }),
+    );
+    cal.querySelector<HTMLButtonElement>('[data-pick]')!.onclick = () => cal.querySelector('dialog')!.showModal();
+    cal.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach(
+      (b) =>
+        (b.onclick = () => {
+          cal.querySelector<HTMLDialogElement>('#rc-filters')!.showModal();
+          document.getElementById('filter-' + b.dataset.filter)?.scrollIntoView();
+        }),
+    );
+    const strip = cal.querySelector<HTMLElement>('.rc-strip')!;
+    let startX = 0;
+    strip.addEventListener(
+      'touchstart',
+      (e) => {
+        startX = e.touches[0].clientX;
+      },
+      { passive: true },
+    );
+    strip.addEventListener(
+      'touchend',
+      (e) => {
+        const delta = e.changedTouches[0].clientX - startX;
+        if (Math.abs(delta) > 65)
+          strip.querySelector<HTMLAnchorElement>(delta > 0 ? 'a:first-child' : 'a:last-child')?.click();
+      },
+      { passive: true },
+    );
+  }
+</script>

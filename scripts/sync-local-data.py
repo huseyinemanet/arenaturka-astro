@@ -9,7 +9,7 @@ TARGET=ROOT/'data/local-preview'
 PREVIOUS=ROOT/'data/local-preview.previous'
 CONTROL=ROOT/'data/local-preview-control.json'
 CONTENT_TABLES=('posts','pages','members','categories','tags','media','media_albums','media_album_items','post_tags','comments','guest_comments','polls','poll_options','poll_votes','partnership_requests','partnership_quotes','partnership_publications','partnership_events')
-CLEAR_TABLES=('content_transfer_items','content_transfer_chunks','content_transfers','admin_elevations','sessions','member_sessions','member_auth_tokens','member_account_actions','member_google_pending','admin_oauth_flows','oauth_states','google_accounts','member_credentials','member_mail_events','member_mail_outbox','contact_mail_outbox','media_metadata_versions','media_job_changes','background_jobs','background_worker_state','member_mail_worker_state','login_attempts','member_auth_limits','contact_form_limits','comment_limits','poll_limits','partnership_limits')
+CLEAR_TABLES=('game_notifications','game_release_reminders','game_follows','game_expectations','content_transfer_items','content_transfer_chunks','content_transfers','admin_elevations','sessions','member_sessions','member_auth_tokens','member_account_actions','member_google_pending','admin_oauth_flows','oauth_states','google_accounts','member_credentials','member_mail_events','member_mail_outbox','contact_mail_outbox','media_metadata_versions','media_job_changes','background_jobs','background_worker_state','member_mail_worker_state','login_attempts','member_auth_limits','contact_form_limits','comment_limits','poll_limits','partnership_limits')
 PREVIEW_ADMIN='Tasarım önizlemesi'
 
 # Executed over SSH, not installed on the server. All production DB access is read-only.
@@ -149,6 +149,7 @@ def prepare_local_copy(directory,previous=None):
   tables={row[0] for row in db.execute("SELECT name FROM sqlite_master WHERE type='table'")}
   for table in CLEAR_TABLES:
    if table in tables:db.execute('DELETE FROM '+table)
+  if 'game_release_sync' in tables:db.execute('UPDATE game_release_sync SET mail=0,enabled=0')
   db.execute("DELETE FROM settings WHERE key IN ('game_bulk_import','game_bulk_catalog_cursor','game_score_sync') OR key GLOB 'game_bulk_candidate:*'")
   # Production passwords and OAuth links are not used for local preview authentication.
   db.execute("UPDATE admins SET password_hash='disabled'")

@@ -113,6 +113,7 @@ const fieldProps=(name:keyof typeof structured)=>{
 };
 ---
 <Admin title={selected?'Oyunu düzenle':importing?'Yeni oyun':bulk?'Toplu oyun ekle':'Oyunlar'} active="games">
+ <a class="button secondary" href="/admin/cikis-takvimi">Çıkış takvimi</a>
  {selected?<>
   <header class="page-heading game-edit-heading">
    <div>

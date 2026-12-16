@@ -1,0 +1,125 @@
+---
+import Site from '../../layouts/Site.astro';
+import NativePage from '../../components/native/NativePage.astro';
+import Calendar from '../../components/Calendar.astro';
+import { db } from '../../lib/db.mjs';
+import { calendar } from '../../lib/games/calendar.mjs';
+import { config, platforms, today } from '../../lib/games/releases.mjs';
+import { personal, events } from '../../lib/games/follows.mjs';
+import { gameSlugs } from '../../lib/games/profiles.mjs';
+const m = Astro.locals.member;
+if (!config(db).visible) return new Response(null, { status: 404 });
+if (!m) return Astro.redirect('/giris?sonraki=%2Fhesabim%2Ftakvim', 303);
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+Astro.response.headers.set('Referrer-Policy', 'no-referrer');
+const { prefs, ids } = personal(db, m.member_id)!;
+const url = new URL(Astro.url);
+if (prefs.platform && !url.search) url.searchParams.set('platform', prefs.platform);
+const data = calendar(db, url, '', m.member_id)!;
+const notifications = db
+  .prepare('SELECT * FROM game_notifications WHERE member_id=? ORDER BY id DESC LIMIT 50')
+  .all(m.member_id);
+const slugs = gameSlugs(db.prepare('SELECT id,name,igdb_id FROM games ORDER BY id').all());
+const games = db
+  .prepare(
+    'SELECT g.id,g.name FROM games g JOIN game_follows f ON f.game_id=g.id WHERE member_id=? ORDER BY f.created DESC',
+  )
+  .all(m.member_id);
+const tags = new Set(data.list.flatMap((r: any) => r.genres));
+const ports = new Set(data.list.map((r: any) => r.platform));
+const suggestions = [
+  ...new Map(
+    data.all
+      .filter(
+        (r: any) =>
+          !ids.includes(r.game_id) &&
+          r.period >= today() &&
+          ports.has(r.platform) &&
+          r.genres.some((g: string) => tags.has(g)),
+      )
+      .map((r: any) => [r.game_id, r]),
+  ).values(),
+].slice(0, 5);
+---
+
+<Site title="Çıkış Takvimim · ArenaTurka">
+  <NativePage page="about">
+    <nav class="rc rc-title">
+      <a href="#takip">Takip ettiklerim ({ids.length})</a>
+      <a href="#bildirim">Bildirimler ({notifications.filter((n: any) => !n.seen).length})</a>
+      <a href="#tercihler">Tercihler</a>
+    </nav>
+    <Calendar data={data} personal />
+    <div class="rc rc-account">
+      <section id="takip">
+        <h2>Takip ettiğim oyunlar</h2>
+        {games.map((g: any) => (
+          <div class="rc-title">
+            <a href={'/oyun/' + slugs.get(g.id)}>{g.name}</a>
+            <button data-follow={g.id} data-name={g.name}>
+              ★
+            </button>
+          </div>
+        ))}
+        {suggestions.length > 0 && <h3>İlgini çekebilir</h3>}
+        {suggestions.map((g: any) => (
+          <a href={g.href}>
+            {g.title} · {g.platform}
+          </a>
+        ))}
+      </section>
+      <section id="bildirim">
+        <h2>Bildirimler</h2>
+        {notifications.length
+          ? notifications.map((n: any) => (
+              <p>
+                {n.seen ? '' : '● '}
+                {n.message}
+              </p>
+            ))
+          : 'Yeni bildirim yok.'}
+        {notifications.length > 0 && <button data-op="seen">Tümünü okundu işaretle</button>}
+      </section>
+      <form data-prefs id="tercihler">
+        <h2>Bildirim tercihleri</h2>
+        <label>
+          Platform{' '}
+          <select name="platform">
+            <option value="">Tümü</option>
+            {Object.values(platforms).map((p) => (
+              <option selected={prefs.platform === p}>{p}</option>
+            ))}
+          </select>
+        </label>
+        {Object.entries(events).map(([k, t]) => (
+          <label>
+            <input type="checkbox" name={k} checked={prefs.events.split(',').includes(k)} />
+            {t}
+          </label>
+        ))}
+        <label>
+          <input type="checkbox" name="email" checked={!!prefs.email} />
+          E-posta ile de bildir
+        </label>
+        <p>E-posta aboneliğinden çıkmak için işareti kaldırıp kaydet.</p>
+        <button>Kaydet</button>
+      </form>
+      <section>
+        <h2>Takvim aboneliği</h2>
+        <p>Apple Takvim veya Outlook için özel bağlantını paylaşma. Yenileme eski bağlantıyı iptal eder.</p>
+        {prefs.token && (
+          <>
+            <input
+              type="text"
+              readonly
+              aria-label="Abonelik adresi"
+              value={Astro.url.origin + '/api/takvim?abonelik=' + prefs.token}
+            />
+            <button data-op="revoke">Bağlantıyı iptal et</button>
+          </>
+        )}
+        <button data-op="token">{prefs.token ? 'Bağlantıyı yenile' : 'Özel bağlantı oluştur'}</button>
+      </section>
+    </div>
+  </NativePage>
+</Site>

@@ -1,0 +1,153 @@
+---
+import { db } from '../lib/db.mjs';
+import { root, config, label, today, day, shift, states } from '../lib/games/releases.mjs';
+import { releaseList, monday } from '../lib/games/calendar.mjs';
+import { google } from '../lib/games/follows.mjs';
+import ReleaseClient from './ReleaseClient.astro';
+import '../styles/calendar.css';
+interface Props {
+  id?: number;
+  home?: boolean;
+  compact?: boolean;
+}
+const { id, home, compact } = Astro.props;
+const now = today(),
+  enabled = config(db).visible;
+const rows =
+  enabled && home
+    ? releaseList(
+        db,
+        "AND r.period BETWEEN ? AND ? AND length(r.period)=10 AND r.kind NOT IN ('dlc','expansion')",
+        [monday(now), shift(monday(now), 6)],
+      )
+    : [];
+const games = [
+  ...new Map<number, any>(
+    rows
+      .sort(
+        (a, b) =>
+          b.pinned - a.pinned ||
+          b.followers - a.followers ||
+          b.articles - a.articles ||
+          Number(b.period >= now) - Number(a.period >= now),
+      )
+      .map((r) => [r.game_id, r]),
+  ).values(),
+].slice(0, 4);
+const dates =
+  enabled && id
+    ? db
+        .prepare(
+          'SELECT r.*,g.name title,(SELECT round(avg(score)*20) FROM game_expectations WHERE game_id=g.id) score FROM game_releases r JOIN games g ON r.game_id=g.id WHERE r.hidden=0 AND game_id=? ORDER BY r.period DESC',
+        )
+        .all(id)
+    : [];
+const future = dates
+  .filter(
+    (r: any) =>
+      !['released', 'canceled'].includes(r.state) && (!r.period || r.period >= now.slice(0, r.period.length)),
+  )
+  .reverse()
+  .sort((a: any, b: any) => b.period.length - a.period.length);
+const next = future[0] || dates[0];
+const history =
+  enabled && id && !compact
+    ? db
+        .prepare(
+          "SELECT h.* FROM game_release_history h JOIN game_releases r ON r.id=h.release_id WHERE r.hidden=0 AND r.game_id=? AND h.event NOT IN ('Yeni kayıt','Düzenleme') ORDER BY h.id DESC LIMIT 10",
+        )
+        .all(id)
+    : [];
+const launchPosts =
+  next?.state === 'released' && !compact
+    ? db
+        .prepare(
+          "SELECT p.title,p.slug FROM posts p JOIN post_games pg ON pg.post_id=p.id WHERE pg.game_id=? AND p.status='published' ORDER BY p.created_at DESC LIMIT 4",
+        )
+        .all(id)
+    : [];
+const remaining = next?.period.length === 10 ? (Date.parse(next.period) - Date.parse(now)) / day : 0;
+---
+
+{games.length > 0 && (
+  <section class="rc-widget" data-merge>
+    <h2>
+      Bu hafta çıkacak oyunlar <a href={root + '?donem=week'}>Tüm takvim →</a>
+    </h2>
+    <div class="rc-feature">
+      {games.map((r) => (
+        <a href={r.href}>
+          {r.image && <img src={r.image} alt="" loading="lazy" />}
+          {r.title}
+          <small>{label(r.period)}</small>
+          <small>{r.platform}</small>
+        </a>
+      ))}
+    </div>
+  </section>
+)}
+{enabled && id && (
+  <section class="rc-widget">
+    <div class="rc-title">
+      <div>
+        {next && (
+          <>
+            <strong>{label(next.period)}</strong>
+            <small>
+              {next.platform} · {remaining > 0 && future.length ? remaining + ' gün kaldı' : states[next.state]}
+            </small>
+          </>
+        )}
+        <a href={root}>Oyun çıkış takvimi →</a>
+      </div>
+      <button type="button" data-follow={id} data-name={next?.title || 'Oyun'} aria-label="Takip et">
+        ☆
+      </button>
+    </div>
+    {!compact && future.length > 0 && (
+      <label>
+        Beklentin {next.score ? '· %' + next.score : ''}{' '}
+        <select data-vote={id}>
+          <option value="" disabled selected>
+            Oy ver
+          </option>
+          {[1, 2, 3, 4, 5].map((n) => (
+            <option value={n}>{n} / 5</option>
+          ))}
+        </select>
+      </label>
+    )}
+    {launchPosts.length > 0 && (
+      <details open>
+        <summary>Çıkış gündemi ve rehberler</summary>
+        {launchPosts.map((p: any) => (
+          <a href={'/' + p.slug}>{p.title}</a>
+        ))}
+      </details>
+    )}
+    {!compact && dates.length > 0 && (
+      <details>
+        <summary>Platform tarihleri ve takvime ekleme</summary>
+        {dates.map((r: any) => (
+          <div>
+            {r.platform} · {label(r.period)} · {states[r.state]}
+            {r.period.length === 10 && r.state !== 'canceled' && (
+              <div class="rc-title">
+                <a href={google(r)} rel="noreferrer" target="_blank">
+                  Google Takvim
+                </a>
+                <a href={'/api/takvim?ics=' + r.id}>Apple / Outlook</a>
+              </div>
+            )}
+          </div>
+        ))}
+        {history.map((h: any) => (
+          <small>
+            {h.event} · {label(JSON.parse(h.before_data)?.period)} → {label(JSON.parse(h.after_data).period)}
+          </small>
+        ))}
+      </details>
+    )}
+  </section>
+)}
+{enabled && <ReleaseClient />}

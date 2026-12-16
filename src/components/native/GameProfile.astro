@@ -1,4 +1,6 @@
 ---
+import ReleaseWidget from '../ReleaseWidget.astro';
+import {hasRelease} from '../../lib/games/releases.mjs';
 import '../../styles/game-profile.css';
 import Icon from '../Icon.astro';
 import RelativeTime from '../RelativeTime.astro';
@@ -11,6 +13,7 @@ import {searchPath} from '../../lib/urls.mjs';
 import {profileFacts,releaseTimeline,money,youtubeThumb,igdbImage,type ProfileMetadata,type TimeToBeat} from '../../lib/game-profile-presentation';
 interface Props{game:any;timeToBeat?:TimeToBeat|null;profile:{summary:string;note:string;hero:string;storyline:string;translated:{summary:string;storyline:string}|null;price:{free:boolean;final?:number;initial?:number;discount:number;at?:number}|null};posts:any[];similar:any[];saved?:boolean}
 const {game,profile,posts,similar,timeToBeat,saved=false}=Astro.props;
+import {db} from '../../lib/db.mjs';
 const metadata:ProfileMetadata=game.metadata||{};
 const formatHours=(seconds:number)=>seconds<3600?Math.max(1,Math.round(seconds/60))+' dk':Math.round(seconds/3600)+' sa.';
 const durationRows=timeToBeat?([
@@ -20,7 +23,8 @@ const multiplayerRows=(metadata.multiplayerLimits||[]).map(mode=>{
  const limits=[[mode.online,'çevrimiçi'],[mode.onlineCoop,'çevrimiçi eşli'],[mode.localCoop,'yerel eşli']] as const;
  return {platform:localizedPlatform(mode.platform),text:limits.filter(([count])=>count>1).map(([count,label])=>count+' kişiye kadar '+label).join(' · ')};
 }).filter(row=>row.text);
-const details=gameDetails(metadata).filter(({label})=>label!=='Tür'&&label!=='Platform');
+const managedDates=hasRelease(db,game.id);
+const details=gameDetails(metadata).filter(({label})=>(!managedDates||label!=='İlk çıkış')&&label!=='Tür'&&label!=='Platform');
 if(multiplayerRows.length&&!details.some(({label})=>label==='Oyun modu'))
  details.push({label:'Oyun modu',value:''});
 const companies=gameCompanies(metadata);
@@ -73,7 +77,7 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
   {heroImage&&<img class="gp-hero-backdrop" src={heroImage} srcset={heroSrcset} alt="" width="960" height="360" decoding="async" draggable="false"/>}
   <div class="gp-cover" data-game-tilt={coverImage?'':undefined}>{coverImage?<div class="gp-cover-art"><img src={heroCover} alt={game.name+' kapak görseli'} width="264" height="352" decoding="async" fetchpriority="high" draggable="false"/></div>:<span aria-hidden="true">{game.name.slice(0,1)}</span>}</div>
   <div class="gp-heading">
-   <h1>{game.name}</h1>
+   <h1>{game.name}</h1><ReleaseWidget id={game.id}/>
    {bio&&<p class="gp-bio" lang={untranslatedBio?'en':undefined}>{bio}</p>}
    {metadata.identityNote&&<p>{metadata.identityNote}</p>}
    {metadata.catalogSource==='manual'&&<p><a href={game.url} target="_blank" rel="noopener noreferrer nofollow">Bilgi kaynağı</a></p>}
@@ -117,7 +121,7 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
      <dd>{durationRows.map(([label,seconds])=><span class="gp-duration-row"><span>{label}</span><strong>{formatHours(seconds)}</strong></span>)}<small class="gp-fact-note">IGDB · {timeToBeat?.count} süre bildirimi</small></dd>
     </div></div>}{ratings.length>0&&<div><Icon name="shield" size={20}/><div><dt>Yaş sınırı</dt><dd>{ratings.map((r:any)=>r.organization+' '+r.rating).join(' · ')}</dd></div></div>}{facts.map((f:any)=><div><Icon name={f.icon} size={20}/><div><dt>{f.label}</dt><dd>{f.label==='Seri'?(metadata.franchises||[]).map((item,index)=><Fragment>{index>0&&' · '}<a href={searchPath(item)}>{item}</a></Fragment>):f.value}</dd></div></div>)}{game.count>0&&<div><Icon name="news" size={20}/><div><dt>ArenaTurka'da</dt><dd><a href="#gp-news">{game.count} haber</a></dd></div></div>}</dl>
    </section>
-   {timeline.list.length>0&&<section class="gp-card"><h2>Çıkış tarihleri</h2><ul class="gp-dates">{timeline.list.map(d=>{
+   {!managedDates&&timeline.list.length>0&&<section class="gp-card"><h2>Çıkış tarihleri</h2><ul class="gp-dates">{timeline.list.map(d=>{
     const section=platformSection(d.platform);
     return <li>
      <span class="gp-release-icon">

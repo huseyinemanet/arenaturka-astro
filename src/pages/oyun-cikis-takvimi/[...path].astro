@@ -1,0 +1,21 @@
+---
+import Site from '../../layouts/Site.astro';
+import NativePage from '../../components/native/NativePage.astro';
+import Calendar from '../../components/Calendar.astro';
+import { db } from '../../lib/db.mjs';
+import { config } from '../../lib/games/releases.mjs';
+import { calendar } from '../../lib/games/calendar.mjs';
+const data = config(db).visible && calendar(db, Astro.url, Astro.params.path);
+if (!data) return new Response('Bulunamadı', { status: 404 });
+Astro.response.headers.set('Cache-Control', 'private, no-store');
+if (data.sorted.length < 3 || Astro.url.search) Astro.response.headers.set('X-Robots-Tag', 'noindex,follow');
+const summary =
+  data.title +
+  ' ile PC, konsol ve mobil oyunların çıkış tarihlerini, Türkçe dil seçeneklerini ve yeni sürümlerini keşfet.';
+---
+
+<Site title={data.title + ' · ArenaTurka'} description={summary}>
+  <NativePage page="about">
+    <Calendar data={data} />
+  </NativePage>
+</Site>

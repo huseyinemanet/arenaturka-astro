@@ -1,0 +1,104 @@
+<script>
+  const key = 'arena-follow';
+  async function setup() {
+    const guest = (): number[] => {
+      try {
+        return JSON.parse(localStorage.getItem(key) || '[]').filter(Number.isSafeInteger);
+      } catch {
+        return [];
+      }
+    };
+    const get = async () => {
+      const response = await fetch('/api/takvim');
+      if (!response.ok) throw Error();
+      return response.json();
+    };
+    const info = await get();
+    async function submit(data: Record<string, unknown>) {
+      const response = await fetch('/api/takvim', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...data, csrf: info.csrf }),
+      });
+      if (!response.ok) throw Error();
+    }
+    if (info.csrf && guest().length) {
+      const ids = guest();
+      while (ids.length) await submit({ op: 'merge', ids: ids.splice(0, 100) });
+      localStorage.removeItem(key);
+      info.ids = (await get()).ids;
+      if (location.pathname === '/hesabim/takvim') {
+        location.reload();
+        return;
+      }
+    }
+    const ids = new Set<number>(info.ids || guest());
+    function draw() {
+      document.querySelectorAll<HTMLButtonElement>('[data-follow]').forEach((b) => {
+        const on = ids.has(Number(b.dataset.follow));
+        b.textContent = on ? '★' : '☆';
+        b.setAttribute('aria-pressed', String(on));
+        b.title = on ? 'Takibi bırak' : 'Takip et';
+        b.setAttribute('aria-label', b.title + ' · ' + b.dataset.name);
+      });
+      document.querySelectorAll<HTMLSelectElement>('[data-vote]').forEach((s) => {
+        s.value = String(info.votes?.[s.dataset.vote!] || '');
+      });
+    }
+    draw();
+    document.addEventListener('click', async (e) => {
+      const b = (e.target as Element).closest<HTMLButtonElement>('[data-follow],[data-op]');
+      if (!b) return;
+      b.disabled = true;
+      try {
+        if (b.dataset.follow) {
+          const game = Number(b.dataset.follow),
+            on = !ids.has(game);
+          if (info.csrf) await submit({ op: 'follow', game, on });
+          if (on) ids.add(game);
+          else ids.delete(game);
+          if (!info.csrf) localStorage.setItem(key, JSON.stringify([...ids]));
+          draw();
+          if (location.pathname === '/hesabim/takvim') location.reload();
+        } else {
+          await submit({ op: b.dataset.op });
+          location.reload();
+        }
+      } catch {
+        alert('İşlem kaydedilemedi. Sayfayı yenileyip tekrar dene.');
+      } finally {
+        b.disabled = false;
+      }
+    });
+    document.querySelectorAll<HTMLSelectElement>('[data-vote]').forEach(
+      (s) =>
+        (s.onchange = async () => {
+          if (!info.csrf) {
+            location.assign('/giris?sonraki=' + encodeURIComponent(location.pathname));
+            return;
+          }
+          try {
+            await submit({ op: 'vote', game: Number(s.dataset.vote), score: Number(s.value) });
+            location.reload();
+          } catch {
+            alert('Oy kaydedilemedi.');
+          }
+        }),
+    );
+    const form = document.querySelector<HTMLFormElement>('[data-prefs]');
+    if (form)
+      form.onsubmit = async (e) => {
+        e.preventDefault();
+        try {
+          await submit({ ...Object.fromEntries(new FormData(form)), op: 'prefs' });
+          location.reload();
+        } catch {
+          alert('Tercihler kaydedilemedi.');
+        }
+      };
+  }
+  if (document.querySelector('[data-follow],[data-prefs],[data-merge]'))
+    setup().catch(() => {
+      document.querySelectorAll<HTMLButtonElement>('[data-follow]').forEach((b) => (b.disabled = true));
+    });
+</script>

@@ -76,6 +76,10 @@ export function createIGDB({clientId=process.env.IGDB_CLIENT_ID,clientSecret=pro
   popularGames(offset){
    return query('popularity_primitives',`fields game_id; where popularity_type = 4; sort value desc; limit 100; offset ${offset};`);
   },
+  calendarGames({ids,cursor},now){
+   const filter=ids?'id = ('+ids.join(',')+')':'id > '+cursor+' & (release_dates.date >= '+Math.floor(now/1000-86400)+' | release_dates.date_format = 7)';
+   return query('games',`fields ${IGDB_FIELDS},release_dates.date_format.format,game_status.status,themes.id,keywords.name; where ${filter} & version_parent = null & themes != (42); sort id asc; limit 20;`);
+  },
   catalogGames(after){
    return query('games',`fields ${IGDB_FIELDS},themes.id,keywords.name; where id > ${after} & themes != (42) & version_parent = null & first_release_date > 0; sort id asc; limit 25;`);
   },

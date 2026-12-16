@@ -23,5 +23,5 @@ export function sectionOf(pathname,categoryName=''){
   for(const [key,section] of Object.entries(SECTIONS))if(section.categories.includes(categoryName))return key;
   return 'oyun';
  }
- return /^\/(platform|oyun|oyunlar|hileler)(\/|$)/.test(pathname)?'oyun':'genel';
+ return /^\/(platform|oyun|oyunlar|oyun-cikis-takvimi|hileler)(\/|$)/.test(pathname)?'oyun':'genel';
 }

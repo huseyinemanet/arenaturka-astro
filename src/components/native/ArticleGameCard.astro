@@ -1,4 +1,6 @@
 ---
+import ReleaseWidget from '../ReleaseWidget.astro';
+import {hasRelease} from '../../lib/games/releases.mjs';
 import '../../styles/game-cards.css';
 import Control from '../controls/Control.astro';
 import Icon from '../Icon.astro';
@@ -13,7 +15,8 @@ const metadata=game?.metadata||{};
 const ratings=metadata.ratings||[];
 const primaryRatings=ratings.filter(r=>r.organization==='PEGI'||r.organization==='ESRB');
 const visibleRatings=primaryRatings.length?primaryRatings:ratings;
-const details=gameDetails(metadata);
+const managedDates=hasRelease(db,game?.id);
+const details=gameDetails(metadata).filter(d=>!managedDates||d.label!=='İlk çıkış');
 const stores=storeLinks(metadata.websites);
 const detailIcons: Record<string,string> = {'İlk çıkış':'calendar','Tür':'gamepad','Tema':'tag','Oyun modu':'users','Platform':'laptop','Türkçe desteği':'globe'};
 const platformLinks: Record<string,string> = {'PC':'/platform/pc','PC (Windows)':'/platform/pc','Xbox Series X|S':'/platform/xbox','PlayStation 5':'/platform/playstation','PlayStation 4':'/platform/playstation'};
@@ -32,5 +35,5 @@ const scores=[{label:'IGDB oyuncu',icon:'users',score:metadata.userScore},{label
  <dl class="article-game-details">{details.map(detail=><div><dt><Icon name={detailIcons[detail.label]} size={14}/>{detail.label}:</dt>{' '}<dd>{detail.label==='Platform'?detail.value.split(' · ').map((platform,index)=><Fragment>{index>0&&' · '}{platformLinks[platform]?<a class="article-game-inline-link" href={platformLinks[platform]}>{platform}</a>:platform}</Fragment>):detail.value}</dd></div>)}{visibleRatings.length>0&&<div><dt><Icon name="shield" size={14}/>Yaş sınırı:</dt>{' '}<dd>{visibleRatings.map(r=>r.organization+' '+r.rating).join(' · ')}</dd></div>}</dl>
  {stores.length>0&&<div class="article-game-stores"><p class="article-game-section-label"><Icon name="shop" size={14}/>Mağazalar</p><div>{stores.map(store=><Control tag="a" class="button" data-ui-variant="outline" data-ui-class="h-10" href={store.url} target="_blank" rel="nofollow external noopener noreferrer" aria-label={`${game.name}: ${store.name} (yeni sekme)`}>{storeLogos[store.name]&&<img src={'/tema/icons/stores/'+storeLogos[store.name]+'.svg'} width="16" height="16" alt=""/>}{store.name}</Control>)}</div></div>}
  {game.content?.count>0&&<div class="article-game-content"><p class="article-game-section-label"><Icon name="news" size={14}/>ArenaTurka’da {game.content.count} diğer içerik</p><ul>{game.content.latest.map(post=><li><a href={'/'+post.slug}>{post.title}</a></li>)}</ul></div>}
- <div class="article-game-footer"><span>Oyun bilgileri: <a href={game.url} target="_blank" rel="nofollow external noopener noreferrer" aria-label={`${game.name}: ${metadata.catalogSource==='manual'?'Kaynak':'IGDB'} (yeni sekme)`}>{metadata.catalogSource==='manual'?'Kaynak':'IGDB'}</a></span></div>
+ <ReleaseWidget id={game.id} compact/><div class="article-game-footer"><span>Oyun bilgileri: <a href={game.url} target="_blank" rel="nofollow external noopener noreferrer" aria-label={`${game.name}: ${metadata.catalogSource==='manual'?'Kaynak':'IGDB'} (yeni sekme)`}>{metadata.catalogSource==='manual'?'Kaynak':'IGDB'}</a></span></div>
 </aside>}
