@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {archivePath,categoryPath,pagePath,searchPath,tagDirectoryPath,navKey} from '../src/lib/urls.mjs';
+import {archivePath,categoryPath,pagePath,searchPath,tagDirectoryPath,navKey,subNavActive} from '../src/lib/urls.mjs';
 test('Public archives use descriptive paths without query strings',()=>{
  assert.equal(archivePath('hile'),'/hileler');assert.equal(archivePath('inceleme'),'/incelemeler');assert.equal(categoryPath({name:'Counter-Strike 2'}),'/kategori/counter-strike-2');assert.equal(archivePath('FPS düşüşü',{name:'Minecraft'}),'/kategori/minecraft/arama/FPS-d%C3%BC%C5%9F%C3%BC%C5%9F%C3%BC');assert.equal(pagePath('/haberler',2),'/haberler/sayfa/2');assert.equal(pagePath('/haberler',1),'/haberler');assert.equal(searchPath('a/b?c'),'/arama/a%2Fb%3Fc');assert.equal(tagDirectoryPath('minecraft'),'/konu-etiketleri/arama/minecraft');
 });
@@ -18,4 +18,12 @@ test('Posts and info pages use root URLs, with safe rebasing of stored links',as
  assert.equal(internalHref('/bilgi/hakkimizda'),'/hakkimizda');assert.equal(internalHref('/bilgi/site-haritasi'),'/sitemap.xml');
  assert.equal(internalHref('https://other.example/yazi/foo'),'https://other.example/yazi/foo');assert.equal(internalHref('//other.example/yazi/foo'),'//other.example/yazi/foo');
  assert.equal(navKey('/jason-duval'),'news');assert.equal(navKey('/hakkimizda'),'');
+});
+test('Calendar and archive routes highlight the games menu and calendar submenu together',()=>{
+ for(const path of ['/oyun-cikis-takvimi','/oyun-cikis-takvimi/2027/ocak','/oyun-cikis-takvimi/pc']){
+  assert.equal(navKey(path),'games');
+  assert.equal(subNavActive('sub-calendar',path),true);
+  assert.equal(subNavActive('sub-other',path),false);
+ }
+ for(const path of ['/oyunlar','/oyun-cikis-takvimi-haberi','/platform/pc'])assert.equal(subNavActive('sub-calendar',path),false);
 });

@@ -1,4 +1,5 @@
 ---
+import Icon from '../../components/Icon.astro';
 import Site from '../../layouts/Site.astro';
 import NativePage from '../../components/native/NativePage.astro';
 import Calendar from '../../components/Calendar.astro';
@@ -57,7 +58,7 @@ const suggestions = [
           <div class="rc-title">
             <a href={'/oyun/' + slugs.get(g.id)}>{g.name}</a>
             <button data-follow={g.id} data-name={g.name}>
-              ★
+              <Icon name="star" size={17}/>
             </button>
           </div>
         ))}
@@ -73,7 +74,7 @@ const suggestions = [
         {notifications.length
           ? notifications.map((n: any) => (
               <p>
-                {n.seen ? '' : '● '}
+                {!n.seen&&<Icon name="mail" size={14}/>}
                 {n.message}
               </p>
             ))

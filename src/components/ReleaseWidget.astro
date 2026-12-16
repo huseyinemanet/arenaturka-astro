@@ -1,4 +1,5 @@
 ---
+import Icon from './Icon.astro';
 import { db } from '../lib/db.mjs';
 import { root, config, label, today, day, shift, states } from '../lib/games/releases.mjs';
 import { releaseList, monday } from '../lib/games/calendar.mjs';
@@ -72,7 +73,7 @@ const remaining = next?.period.length === 10 ? (Date.parse(next.period) - Date.p
 {games.length > 0 && (
   <section class="rc-widget" data-merge>
     <h2>
-      Bu hafta çıkacak oyunlar <a href={root + '?donem=week'}>Tüm takvim →</a>
+      Bu hafta çıkacak oyunlar <a href={root + '?donem=week'}>Tüm takvim <Icon name="right" size={14}/></a>
     </h2>
     <div class="rc-feature">
       {games.map((r) => (
@@ -98,10 +99,10 @@ const remaining = next?.period.length === 10 ? (Date.parse(next.period) - Date.p
             </small>
           </>
         )}
-        <a href={root}>Oyun çıkış takvimi →</a>
+        <a href={root}>Oyun çıkış takvimi <Icon name="right" size={14}/></a>
       </div>
       <button type="button" data-follow={id} data-name={next?.title || 'Oyun'} aria-label="Takip et">
-        ☆
+        <Icon name="star" size={17}/>
       </button>
     </div>
     {!compact && future.length > 0 && (
@@ -143,7 +144,7 @@ const remaining = next?.period.length === 10 ? (Date.parse(next.period) - Date.p
         ))}
         {history.map((h: any) => (
           <small>
-            {h.event} · {label(JSON.parse(h.before_data)?.period)} → {label(JSON.parse(h.after_data).period)}
+            {h.event} · {label(JSON.parse(h.before_data)?.period)} <Icon name="right" size={14}/> {label(JSON.parse(h.after_data).period)}
           </small>
         ))}
       </details>

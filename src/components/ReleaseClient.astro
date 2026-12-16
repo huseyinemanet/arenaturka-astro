@@ -36,7 +36,6 @@
     function draw() {
       document.querySelectorAll<HTMLButtonElement>('[data-follow]').forEach((b) => {
         const on = ids.has(Number(b.dataset.follow));
-        b.textContent = on ? '★' : '☆';
         b.setAttribute('aria-pressed', String(on));
         b.title = on ? 'Takibi bırak' : 'Takip et';
         b.setAttribute('aria-label', b.title + ' · ' + b.dataset.name);

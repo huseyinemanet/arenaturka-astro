@@ -58,6 +58,6 @@ function sectionNavKey(path){
  return '';
 }
 // Sub menu items carry data-nav="sub-<slug>"; both /bolum/<section> and /kategori/<slug> paths activate theirs.
-export const subNavActive=(key,path)=>/^\/(?:bolum|kategori)\//.test(path)&&key==='sub-'+path.split('/')[2];
+export const subNavActive=(key,path)=>key==="sub-calendar"?/^\/oyun-cikis-takvimi(?:\/|$)/.test(path):/^\/(?:bolum|kategori)\//.test(path)&&key==='sub-'+path.split('/')[2];
 export function navKey(path){if(path==='/')return 'home';const section=sectionNavKey(path);if(section)return section;if(/^\/hileler(?:\/|$)/.test(path))return 'cheats';if(/^\/incelemeler(?:\/|$)/.test(path))return 'reviews';if(/^\/(?:oyunlar|oyun-cikis-takvimi|oyun|kategori)(?:\/|$)/.test(path))return 'games';if(/^\/platform\//.test(path))return 'platform';if(/^\/(?:haberler|yazi|arama)(?:\/|$)/.test(path))return 'news';if(articleRoute(path))return 'news';return '';}
 export const canonicalURL=path=>new URL(path,SITE).href;

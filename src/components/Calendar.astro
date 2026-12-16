@@ -1,4 +1,6 @@
 ---
+import Icon from './Icon.astro';
+import PublicImage from './native/PublicImage.astro';
 import { label, root, platforms, kinds, shift, day } from '../lib/games/releases.mjs';
 import { langs, monday, monthShift, monthPath, ranges } from '../lib/games/calendar.mjs';
 import { google } from '../lib/games/follows.mjs';
@@ -28,6 +30,8 @@ const move = (d: string, r = 'month') => link({ donem: r, tarih: d }, dest);
 const week = monday(anchor),
   first = anchor.slice(0, 7) + '-01',
   begin = monday(first);
+const monthDays = Math.round((Date.parse(monthShift(first,1))-Date.parse(begin))/day);
+const cellCount=Math.ceil(monthDays/7)*7;
 const weekDays = ['Pt', 'Sa', 'Ça', 'Pe', 'Cu', 'Ct', 'Pa'];
 const plus = (i: number) =>
   range === 'week'
@@ -87,7 +91,7 @@ const changes = db
   .all();
 const posts = db
   .prepare(
-    "SELECT DISTINCT p.slug,p.title FROM posts p JOIN post_games pg ON p.id=pg.post_id JOIN game_releases r ON r.game_id=pg.game_id WHERE p.status='published' AND r.hidden=0 AND r.period>=? ORDER BY p.created_at DESC LIMIT 4",
+    "SELECT p.slug,p.title,p.cover,g.cover_id FROM posts p JOIN post_games pg ON p.id=pg.post_id JOIN games g ON g.id=pg.game_id WHERE p.status='published' AND EXISTS (SELECT 1 FROM game_releases r WHERE r.game_id=g.id AND r.hidden=0 AND r.period>=?) ORDER BY p.created_at DESC LIMIT 4",
   )
   .all(now);
 const next = list.find((r: any) => r.period.length === 10 && r.period >= data.end);
@@ -131,12 +135,9 @@ const schema = {
 
 {!personal && <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />}
 <section class="rc" data-cal>
-  <nav class="rc-crumb">
-    <a href="/">Ana sayfa</a> / <a href="/oyunlar">Oyunlar</a> / <a href={root}>Çıkış takvimi</a>
-  </nav>
   <div class="rc-title">
     <h1>{personal ? 'Çıkış Takvimim' : title}</h1>
-    <a href={personal ? root : '/hesabim/takvim'}>{personal ? 'Tüm oyunlar' : '☆ Takvimim'}</a>
+    <a href={personal ? root : '/hesabim/takvim'}><Icon name={personal?'gamepad':'star'} size={16}/>{personal ? 'Tüm oyunlar' : 'Takvimim'}</a>
   </div>
   <p>
     {new Set(sorted.map((r: any) => r.game_id)).size} oyun · {sorted.filter((r: any) => r.tr.length).length} Türkçe
@@ -156,11 +157,11 @@ const schema = {
       </nav>
       <div class="rc-month">
         <a aria-label="Önceki dönem" href={plus(-1)}>
-          ‹
+          <Icon name="chevron-left" size={15}/>
         </a>
-        <button data-pick>{range === 'year' ? anchor.slice(0, 4) : label(first.slice(0, 7))} ▾</button>
+        <button data-pick>{range === 'year' ? anchor.slice(0, 4) : label(first.slice(0, 7))} <Icon name="chevron-down" size={12}/></button>
         <a aria-label="Sonraki dönem" href={plus(1)}>
-          ›
+          <Icon name="chevron" size={15}/>
         </a>
         <a class="rc-reset" href={move(now)}>
           Bugüne dön
@@ -168,7 +169,7 @@ const schema = {
       </div>
       <dialog id="rc-picker">
         <form method="dialog">
-          <button class="rc-x">Kapat ×</button>
+          <button class="rc-x">Kapat <Icon name="close" size={12}/></button>
         </form>
         <div class="rc-years">
           {[-1, 0, 1, 2, 3].map((i) => (
@@ -186,7 +187,7 @@ const schema = {
       </dialog>
       <div class="rc-strip">
         <a aria-label="Önceki hafta" href={move(shift(week, -7), 'week')}>
-          ‹
+          <Icon name="chevron-left" size={15}/>
         </a>
         {weekDays.map((w, i) => {
           const d = shift(week, i);
@@ -199,25 +200,25 @@ const schema = {
           );
         })}
         <a aria-label="Sonraki hafta" href={move(shift(week, 7), 'week')}>
-          ›
+          <Icon name="chevron" size={15}/>
         </a>
       </div>
       <div class="rc-tools">
-        <button data-filter="platform">Platform ▾</button>
-        <button data-filter="tur">Tür ▾</button>
-        <button data-filter="dil">Filtreler {Object.values(filters).flat().length || ''}</button>
+        <button data-filter="platform">Platform <Icon name="chevron-down" size={12}/></button>
+        <button data-filter="tur">Tür <Icon name="chevron-down" size={12}/></button>
+        <button data-filter="dil"><Icon name="settings" size={15}/>Filtreler {Object.values(filters).flat().length || ''}</button>
         <button data-mode="list" aria-label="Liste" aria-pressed="true">
-          ☰
+          <Icon name="menu" size={17}/>
         </button>
         <button data-mode="grid" aria-label="Kapaklar">
-          ▦
+          <Icon name="grid" size={17}/>
         </button>
       </div>
       <dialog id="rc-filters">
         <form action={section === 'ertelenenler' ? base : main}>
           <div class="rc-title">
             <h2>Filtreler</h2>
-            <button formmethod="dialog">Kapat ×</button>
+            <button formmethod="dialog">Kapat <Icon name="close" size={12}/></button>
           </div>
           <input type="hidden" name="tarih" value={anchor} />
           <input type="hidden" name="donem" value={range} />
@@ -248,7 +249,7 @@ const schema = {
             .flat()
             .map((v: any) => langs[v] || kinds[v] || v)
             .join(' · ')}{' '}
-          {q.has('ucretsiz') ? 'Ücretsiz' : ''} <a href={personal ? main + '?donem=month' : main}>Temizle ×</a>
+          {q.has('ucretsiz') ? 'Ücretsiz' : ''} <a href={personal ? main + '?donem=month' : main}>Temizle <Icon name="close" size={12}/></a>
         </p>
       )}
       {!sorted.length && (
@@ -260,7 +261,7 @@ const schema = {
       )}
       {offset > 0 && (
         <a class="rc-earlier" href={link({ sayfa: String(Math.max(0, offset - pageSize)) })}>
-          ↑ Önceki çıkışları göster
+          <Icon name="chevron-up" size={13}/> Önceki çıkışları göster
         </a>
       )}
       {dates.map((p) => (
@@ -285,7 +286,7 @@ const schema = {
                   <p>{r.genres.slice(0, 3).join(' · ')}</p>
                   <div class="rc-ports">
                     {r.ports.map((v: string) => (
-                      <span>{v}</span>
+                      <span><Icon name={['PC','macOS','Linux'].includes(v)?'laptop':['iOS','Android'].includes(v)?'mobile':'gamepad'} size={13}/>{v}</span>
                     ))}
                   </div>
                   <small>
@@ -302,19 +303,17 @@ const schema = {
                       .filter(Boolean)
                       .join(' · ')}
                   </small>
-                  {p.length === 10 && days(p) >= 0 && (
-                    <details>
-                      <summary>Takvime ekle</summary>
-                      <a href={google(r)} rel="noreferrer" target="_blank">
-                        Google
-                      </a>{' '}
-                      · <a href={'/api/takvim?ics=' + r.id}>Apple / Outlook</a>
-                    </details>
-                  )}
                 </div>
+                <div class="rc-actions">
+                {p.length===10&&days(p)>=0&&<details name="rc-export">
+                  <summary aria-label={'Takvime ekle · '+r.title}><Icon name="calendar" size={16}/><span>Takvime ekle</span><Icon name="chevron-down" size={11}/></summary>
+                  <div><a href={google(r)} rel="noreferrer" target="_blank"><Icon name="google" size={15}/>Google Takvim</a>
+                  <a href={'/api/takvim?ics='+r.id}><Icon name="download" size={15}/>Apple / Outlook</a></div>
+                </details>}
                 <button data-follow={r.game_id} data-name={r.title} aria-label={'Takip et ' + r.title}>
-                  ☆
+                  <Icon name="star" size={18}/>
                 </button>
+                </div>
               </article>
             ))}
           </div>
@@ -322,25 +321,30 @@ const schema = {
       ))}
       {offset + pageSize < sorted.length && (
         <a class="rc-earlier" href={link({ sayfa: String(offset + pageSize) })}>
-          Sonraki çıkışları göster ↓
+          Sonraki çıkışları göster <Icon name="chevron-down" size={13}/>
         </a>
       )}
     </div>
     <aside>
-      <h3>{label(first.slice(0, 7))}</h3>
+      <header class="rc-mini-head"><h3>{label(first.slice(0,7))}</h3>
+      <a href={move(monthShift(anchor,-1))} aria-label="Önceki ay"><Icon name="chevron-left" size={14}/></a>
+      <a href={move(monthShift(anchor,1))} aria-label="Sonraki ay"><Icon name="chevron" size={14}/></a>
+      </header>
       <div class="rc-mini">
         {weekDays.map((w) => (
           <b>{w}</b>
         ))}
-        {Array.from({ length: 42 }, (_, i) => {
+        {Array.from({ length: cellCount }, (_, i) => {
           const d = shift(begin, i),
             n = counts.get(d) || 0;
           return (
             <a
               href={move(d) + '#d' + d}
-              class:list={{ muted: d.slice(0, 7) !== first.slice(0, 7), chosen: d === anchor }}
+              class:list={{ muted: d.slice(0, 7) !== first.slice(0, 7), chosen: d === anchor, current:d===now }}
+              aria-current={d===anchor?'date':undefined}
+              aria-label={label(d)+' · '+n+' çıkış'}
               title={label(d) + ' · ' + n + ' çıkış'}
-              style={'--rc-count:' + Math.min(1, n / 10)}
+              style={'--rc-count:' + (n? Math.min(16,3+Math.round(Math.sqrt(n)*1.5)):0)+'px'}
             >
               {+d.slice(-2)}
             </a>
@@ -348,7 +352,7 @@ const schema = {
         })}
       </div>
       <a class="rc-more" href={root + '/ertelenenler'}>
-        Ertelenen oyunlar →
+        Ertelenen oyunlar <Icon name="right" size={15}/>
       </a>
       {[
         ['En çok beklenenler', popular],
@@ -386,11 +390,9 @@ const schema = {
       {posts.length > 0 && (
         <section>
           <h3>Oyun haberleri</h3>
-          {posts.map((r: any) => (
-            <a class="rc-side" href={'/' + r.slug}>
-              {r.title}
-            </a>
-          ))}
+          {posts.map((r:any,i:number)=><a class:list={['rc-story',{'rc-lead':i===0&&r.cover}]} href={'/'+r.slug}>
+            {r.cover?<PublicImage attributes={{src:r.cover,alt:'',width:i?'104':'420',height:i?'78':'236',loading:'lazy'}}/>:r.cover_id?<img src={'https://images.igdb.com/igdb/image/upload/t_cover_big/'+r.cover_id+'.jpg'} alt="" loading="lazy" width="78" height="104"/>:<Icon name="news" size={24}/>}
+            <strong>{r.title}</strong></a>)}
         </section>
       )}
     </aside>
@@ -424,7 +426,9 @@ const schema = {
           document.getElementById('filter-' + b.dataset.filter)?.scrollIntoView();
         }),
     );
-    const strip = cal.querySelector<HTMLElement>('.rc-strip')!;
+    document.addEventListener('click',e=>{if(!(e.target as Element).closest('.rc-actions details'))cal.querySelectorAll<HTMLDetailsElement>('.rc-actions details[open]').forEach(el=>el.open=false)});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape')cal.querySelectorAll<HTMLDetailsElement>('.rc-actions details[open]').forEach(el=>{el.open=false;el.querySelector('summary')?.focus()})});
+  const strip = cal.querySelector<HTMLElement>('.rc-strip')!;
     let startX = 0;
     strip.addEventListener(
       'touchstart',
