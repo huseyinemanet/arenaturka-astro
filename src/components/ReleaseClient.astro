@@ -42,6 +42,8 @@ import AdminToaster from './AdminToaster';
       document.querySelectorAll<HTMLButtonElement>('[data-follow]').forEach((b) => {
         const on = ids.has(Number(b.dataset.follow));
         b.setAttribute('aria-pressed', String(on));
+        const label = b.querySelector('[data-follow-label]');
+        if (label) label.textContent = on ? 'Takiptesin' : 'Takip et';
         b.title = on ? 'Takibi bırak' : 'Takip et';
         b.setAttribute('aria-label', b.title + ' · ' + b.dataset.name);
       });

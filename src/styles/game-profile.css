@@ -110,3 +110,43 @@
  .at-kArFr main:has(.game-profile)>.at-19y6ltp{bottom:0}
  .at-kArFr main:has(.game-profile)>:is(.at-a2sorh,.at-19y6ltp)>div{background-size:100% auto!important}
 }
+
+.gp-release {
+  grid-column: 1/-1;
+  margin-block: 12px 6px;
+  padding: 16px;
+  border: 1px solid var(--gp-rule);
+  border-radius: 12px;
+  background: rgb(255 255 255 / 88%);
+  font: 400 14px/1.45 Inter, Arial, sans-serif;
+}
+.gp-release-head, .gp-release-controls, .gp-release-links, .gp-release summary,
+.gp-release label, .gp-release-controls a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.gp-release-head { gap: 12px; }
+.gp-release-head > svg { color: var(--gp-accent); flex: none; }
+.gp-release-head strong { font: 400 18px/1.3 'OA Bold', Inter, sans-serif; }
+.gp-release small { display: block; font-size: 13px; color: var(--gp-muted); margin-top: 3px; }
+.gp-release-head button { margin-left: auto; }
+.gp-release-controls, .gp-release-links, .gp-release-row { flex-wrap: wrap; }
+.gp-release-controls { margin-top: 12px; justify-content: space-between; }
+.gp-release-controls a { color: var(--gp-accent); font-weight: 500; text-decoration: none; }
+.gp-release label { color: var(--gp-muted); }
+.gp-release details { margin-top: 12px; border-top: 1px solid var(--gp-rule); padding-top: 12px; }
+.gp-release summary { cursor: pointer; font-weight: 500; list-style: none; }
+.gp-release summary::-webkit-details-marker { display: none; }
+.gp-release summary svg:last-child { margin-left: auto; }
+.gp-release details[open] summary svg:last-child { transform: rotate(180deg); }
+.gp-release-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 12px; }
+.gp-release-row + .gp-release-row { padding-top: 12px; border-top: 1px solid var(--gp-rule); }
+.gp-release details > a { display: block; margin-top: 8px; color: var(--gp-accent); }
+@media (max-width: 600px) {
+  .gp-release { margin: 0; padding: 12px; }
+  .gp-release-head { gap: 8px; }
+  .gp-release-head strong { font-size: 16px; }
+  .gp-release-head > svg { display: none; }
+  .gp-release-links a { flex: 1; }
+}

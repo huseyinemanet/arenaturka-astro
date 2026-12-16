@@ -160,7 +160,7 @@
   pointer-events: none;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .rc-tabs[style]::after {
+  .rc-tabs[data-animate]::after {
     transition: transform 220ms ease-out, width 220ms ease-out;
   }
 }
@@ -255,8 +255,8 @@
 .rc-games article {
   display: flex;
   align-items: center;
-  gap: 28px;
-  padding: 24px 0;
+  gap: 16px;
+  padding: 16px 0;
   border-bottom: 1px solid var(--line);
   position: relative;
 }
@@ -572,9 +572,6 @@
 @media (min-width: 810px) and (max-width: 1080px) {
   .rc-actions summary span {
     display: none;
-  }
-  .rc-games article {
-    gap: 16px;
   }
 }
 @media (max-width: 600px) {

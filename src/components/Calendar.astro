@@ -361,42 +361,30 @@ const schema = {
       if (tab) tabs.style.setProperty('--tab-x', tab.offsetLeft + 'px');
       tabs.style.setProperty('--tab-width', (tab?.offsetWidth || 0) + 'px');
     };
+    // Initial layout, font loading and resizes must never slide in from the origin.
     const align = () => {
+      tabs.removeAttribute('data-animate');
       mark(active);
       if (active && (active.offsetLeft < tabs.scrollLeft ||
           active.offsetLeft + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth)) {
         tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
       }
     };
+    const slide = (tab: HTMLAnchorElement | null) => {
+      tabs.setAttribute('data-animate', '');
+      mark(tab);
+    };
     align();
     new ResizeObserver(align).observe(tabs);
     document.fonts.ready.then(align);
     for (const tab of links) {
-      tab.addEventListener('pointerenter', () => mark(tab));
-      tab.addEventListener('focus', () => mark(tab));
-      tab.addEventListener('click', event => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
-        mark(tab);
-        try { sessionStorage.setItem('rc-tabs', JSON.stringify([tab.href, links.indexOf(active!)])); } catch {}
-      });
+      tab.addEventListener('pointermove', () => slide(tab));
+      tab.addEventListener('focus', () => slide(tab));
+      tab.addEventListener('click', () => slide(tab));
     }
-    tabs.addEventListener('pointerleave', () => mark(active));
-    tabs.addEventListener('focusout', () => mark(active));
+    tabs.addEventListener('pointerleave', () => slide(active));
+    tabs.addEventListener('focusout', () => slide(active));
     window.addEventListener('pageshow', event => { if (event.persisted) align(); });
-    // Navigation replaces the document. Animate from the last active tab in the new layout.
-    try {
-      const saved = sessionStorage.getItem('rc-tabs');
-      sessionStorage.removeItem('rc-tabs');
-      if (saved && active && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        const [url, index] = JSON.parse(saved);
-        const previous = links[index];
-        if (url === location.href && previous && previous !== active && !tabs.matches(':hover')) {
-          mark(previous);
-          tabs.offsetWidth;
-          mark(active);
-        }
-      }
-    } catch {}
     const setMode = (mode: string) => {
       cal.classList.toggle('rc-grid', mode === 'grid');
       cal
