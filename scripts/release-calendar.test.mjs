@@ -80,6 +80,16 @@ test('disabled imports, idempotency, platform grouping and personal selection', 
   assert.equal(calendar(db, url, '', 2).sorted.length, 0);
   assert.equal(calendar(db, url, '2027/foo'), null);
 });
+test('Archive search combines a game name with the active period and platform selection', () => {
+  const url = new URL('https://arenaturka.com/oyun-cikis-takvimi?donem=soon&q=EXAM&platform=PC');
+  assert.deepEqual(calendar(db, url).sorted[0].ports, ['PC']);
+  url.searchParams.set('platform', 'PC|PS5');
+  assert.deepEqual(calendar(db, url).sorted[0].ports, ['PS5', 'PC']);
+  url.searchParams.set('platform', '');
+  assert.equal(calendar(db, url).sorted.length, 1);
+  url.searchParams.set('q', 'other');
+  assert.equal(calendar(db, url).sorted.length, 0);
+});
 test('merge, vote updates, subscription revocation, unauthorized writes', async () => {
   const game = first().game_id;
   action(db, 1, { op: 'merge', ids: [game, game] });

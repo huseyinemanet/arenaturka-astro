@@ -94,7 +94,11 @@ export function calendar(db, url, path = '', member = 0) {
       .filter((v) => v.length < 100 && !Object.hasOwn(Object.prototype, v))
       .slice(0, 50);
   const filters = {
-    platform: platform ? [platform] : selected('platform'),
+    platform: platform
+      ? [platform]
+      : selected('platform')
+          .flatMap((value) => value.split('|'))
+          .filter(Boolean),
     tur: selected('tur'),
     dil: section === 'turkce' ? ['tr'] : selected('dil'),
     mod: selected('mod'),
@@ -110,9 +114,11 @@ export function calendar(db, url, path = '', member = 0) {
       )
     : null;
   const all = releaseList(db);
+  const search = (q.get('q') || '').trim().slice(0, 100).toLocaleLowerCase('tr-TR').replaceAll('ı', 'i');
   const pool = all.filter(
     (r) =>
       (!follows || follows.has(r.game_id)) &&
+      (!search || r.title.toLocaleLowerCase('tr-TR').replaceAll('ı', 'i').includes(search)) &&
       matches('platform', [r.platform]) &&
       matches('tur', r.genres) &&
       matches('dil', r.tr.length ? [...r.tr, 'tr'] : []) &&

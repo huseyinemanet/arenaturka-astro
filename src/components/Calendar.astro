@@ -1,4 +1,6 @@
 ---
+import NativePage from './native/NativePage.astro';
+import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
 import PublicImage from './native/PublicImage.astro';
 import { label, root, platforms, kinds, shift, day } from '../lib/games/releases.mjs';
@@ -133,18 +135,28 @@ const schema = {
 };
 ---
 
-{!personal && <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />}
-<section class="rc" data-cal>
-  <div class="rc-title">
-    <h1>{personal ? 'Çıkış Takvimim' : title}</h1>
-    <a href={personal ? root : '/hesabim/takvim'}><Icon name={personal?'gamepad':'star'} size={16}/>{personal ? 'Tüm oyunlar' : 'Takvimim'}</a>
-  </div>
-  <p>
-    {new Set(sorted.map((r: any) => r.game_id)).size} oyun · {sorted.filter((r: any) => r.tr.length).length} Türkçe
-    destekli çıkış · {sorted.filter((r: any) => r.kind === 'early').length} erken erişim
-  </p>
-  <div class="rc-layout">
-    <div class="rc-main">
+<NativePage page="home" options={{title:personal?'Çıkış Takvimim':title}}>
+  <Fragment slot="rows">
+    {!personal && <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />}
+    <slot name="account"/>
+    <form class="native-archive-controls rc-search" action={section==='ertelenenler'?base:main} role="search">
+      <Control tag="input" parentClass="native-archive-controls" name="q" autocomplete="off" value={(q.get('q')||'').slice(0,100)} maxlength="100" placeholder="Oyun ara..." aria-label="Oyun adı"/>
+      <Control tag="select" name="platform" aria-label="Platform">
+        <option value="">Tüm platformlar</option>
+        {filters.platform.length>1&&<option selected value={filters.platform.join('|')}>{filters.platform.length} platform seçili</option>}
+        {Object.values(platforms).map(v=><option value={v} selected={filters.platform.length===1&&filters.platform.includes(v)}>{v}</option>)}
+      </Control>
+      {['tur','tip','mod','dil'].flatMap(key=>filters[key].map((v:string)=><input type="hidden" name={key} value={v}/>))}
+      {q.has('ucretsiz')&&<input type="hidden" name="ucretsiz" value="on"/>}
+      <input type="hidden" name="donem" value={range}/>
+      <input type="hidden" name="tarih" value={anchor}/>
+      <Control tag="button" parentClass="native-archive-controls">Ara</Control>
+    </form>
+    <div class="rc-summary">
+      <p class="native-result-count">{new Set(sorted.map((r:any)=>r.game_id)).size} oyun · {sorted.filter((r:any)=>r.tr.length).length} Türkçe destekli çıkış · {sorted.filter((r:any)=>r.kind==='early').length} erken erişim</p>
+      <a href={personal?root:'/hesabim/takvim'}><Icon name={personal?'gamepad':'star'} size={15}/>{personal?'Tüm oyunlar':'Takvimim'}</a>
+    </div>
+    <section class="rc rc-main" data-cal>
       <nav class="rc-tabs">
         {Object.entries(ranges).map(([key, name]) => (
           <a
@@ -204,9 +216,8 @@ const schema = {
         </a>
       </div>
       <div class="rc-tools">
-        <button data-filter="platform">Platform <Icon name="chevron-down" size={12}/></button>
         <button data-filter="tur">Tür <Icon name="chevron-down" size={12}/></button>
-        <button data-filter="dil"><Icon name="settings" size={15}/>Filtreler {Object.values(filters).flat().length || ''}</button>
+        <button data-filter="platform"><Icon name="settings" size={15}/>Filtreler {Object.values(filters).flat().length || ''}</button>
         <button data-mode="list" aria-label="Liste" aria-pressed="true">
           <Icon name="menu" size={17}/>
         </button>
@@ -220,6 +231,7 @@ const schema = {
             <h2>Filtreler</h2>
             <button formmethod="dialog">Kapat <Icon name="close" size={12}/></button>
           </div>
+          {q.get("q")&&<input type="hidden" name="q" value={q.get("q")}/>}
           <input type="hidden" name="tarih" value={anchor} />
           <input type="hidden" name="donem" value={range} />
           {fieldsets.map(([key, name, items]) => (
@@ -324,9 +336,12 @@ const schema = {
           Sonraki çıkışları göster <Icon name="chevron-down" size={13}/>
         </a>
       )}
-    </div>
-    <aside>
-      <header class="rc-mini-head"><h3>{label(first.slice(0,7))}</h3>
+    </section>
+    <slot/>
+  </Fragment>
+  <div slot="context" class="article-context-sidebar rc rc-context">
+      <div class="sidebar-eyebrow"><Icon name="calendar" size={12}/> Çıkış takvimi</div>
+      <header class="rc-mini-head"><h2>{label(first.slice(0,7))}</h2>
       <a href={move(monthShift(anchor,-1))} aria-label="Önceki ay"><Icon name="chevron-left" size={14}/></a>
       <a href={move(monthShift(anchor,1))} aria-label="Sonraki ay"><Icon name="chevron" size={14}/></a>
       </header>
@@ -361,7 +376,7 @@ const schema = {
         ([name, rows]: any) =>
           rows.length > 0 && (
             <section>
-              <h3>{name}</h3>
+              <h2>{name}</h2>
               {rows.map((r: any) => (
                 <a class="rc-side" href={r.href}>
                   {r.image && <img src={r.image} alt="" width="44" height="58" loading="lazy" />}
@@ -379,7 +394,7 @@ const schema = {
       )}
       {changes.length > 0 && (
         <section>
-          <h3>Tarihi değişenler</h3>
+          <h2>Tarihi değişenler</h2>
           {changes.map((r: any) => (
             <p>
               {r.name} · {r.event} · {label(r.period)}
@@ -389,15 +404,14 @@ const schema = {
       )}
       {posts.length > 0 && (
         <section>
-          <h3>Oyun haberleri</h3>
+          <div class="sidebar-eyebrow">ArenaTurka'da</div><h2>Oyun haberleri</h2>
           {posts.map((r:any,i:number)=><a class:list={['rc-story',{'rc-lead':i===0&&r.cover}]} href={'/'+r.slug}>
             {r.cover?<PublicImage attributes={{src:r.cover,alt:'',width:i?'104':'420',height:i?'78':'236',loading:'lazy'}}/>:r.cover_id?<img src={'https://images.igdb.com/igdb/image/upload/t_cover_big/'+r.cover_id+'.jpg'} alt="" loading="lazy" width="78" height="104"/>:<Icon name="news" size={24}/>}
             <strong>{r.title}</strong></a>)}
         </section>
       )}
-    </aside>
   </div>
-</section>
+</NativePage>
 <ReleaseClient />
 <script>
   const cal = document.querySelector<HTMLElement>('[data-cal]');

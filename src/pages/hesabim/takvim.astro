@@ -1,7 +1,6 @@
 ---
 import Icon from '../../components/Icon.astro';
 import Site from '../../layouts/Site.astro';
-import NativePage from '../../components/native/NativePage.astro';
 import Calendar from '../../components/Calendar.astro';
 import { db } from '../../lib/db.mjs';
 import { calendar } from '../../lib/games/calendar.mjs';
@@ -44,13 +43,13 @@ const suggestions = [
 ---
 
 <Site title="Çıkış Takvimim · ArenaTurka">
-  <NativePage page="about">
-    <nav class="rc rc-title">
+  <Calendar data={data} personal>
+    <nav class="rc rc-title" slot="account">
       <a href="#takip">Takip ettiklerim ({ids.length})</a>
       <a href="#bildirim">Bildirimler ({notifications.filter((n: any) => !n.seen).length})</a>
       <a href="#tercihler">Tercihler</a>
     </nav>
-    <Calendar data={data} personal />
+
     <div class="rc rc-account">
       <section id="takip">
         <h2>Takip ettiğim oyunlar</h2>
@@ -122,5 +121,5 @@ const suggestions = [
         <button data-op="token">{prefs.token ? 'Bağlantıyı yenile' : 'Özel bağlantı oluştur'}</button>
       </section>
     </div>
-  </NativePage>
+  </Calendar>
 </Site>

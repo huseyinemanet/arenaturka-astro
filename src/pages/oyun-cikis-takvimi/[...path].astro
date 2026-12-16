@@ -1,6 +1,5 @@
 ---
 import Site from '../../layouts/Site.astro';
-import NativePage from '../../components/native/NativePage.astro';
 import Calendar from '../../components/Calendar.astro';
 import { db } from '../../lib/db.mjs';
 import { config } from '../../lib/games/releases.mjs';
@@ -15,7 +14,5 @@ const summary =
 ---
 
 <Site title={data.title + ' · ArenaTurka'} description={summary}>
-  <NativePage page="about">
-    <Calendar data={data} />
-  </NativePage>
+  <Calendar data={data} />
 </Site>
