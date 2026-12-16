@@ -1,10 +1,11 @@
 ---
 import NativePage from './native/NativePage.astro';
+import CalendarDialog from './CalendarDialog';
 import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
 import PublicImage from './native/PublicImage.astro';
 import { label, root, platforms, kinds, shift, day } from '../lib/games/releases.mjs';
-import { langs, monday, monthShift, monthPath, ranges } from '../lib/games/calendar.mjs';
+import { langs, monday, monthShift, ranges } from '../lib/games/calendar.mjs';
 import { google } from '../lib/games/follows.mjs';
 import { db } from '../lib/db.mjs';
 import ReleaseClient from './ReleaseClient.astro';
@@ -171,7 +172,9 @@ const schema = {
         <a aria-label="Önceki dönem" href={plus(-1)}>
           <Icon name="chevron-left" size={15}/>
         </a>
-        <button data-pick>{range === 'year' ? anchor.slice(0, 4) : label(first.slice(0, 7))} <Icon name="chevron-down" size={12}/></button>
+        <CalendarDialog client:load kind="picker" anchor={anchor} now={now} range={range} destination={link({tarih:'',donem:''},dest)}>
+          {range === 'year' ? anchor.slice(0, 4) : label(first.slice(0, 7))} <Icon name="chevron-down" size={12}/>
+        </CalendarDialog>
         <a aria-label="Sonraki dönem" href={plus(1)}>
           <Icon name="chevron" size={15}/>
         </a>
@@ -179,24 +182,6 @@ const schema = {
           Bugüne dön
         </a>
       </div>
-      <dialog id="rc-picker">
-        <form method="dialog">
-          <button class="rc-x">Kapat <Icon name="close" size={12}/></button>
-        </form>
-        <div class="rc-years">
-          {[-1, 0, 1, 2, 3].map((i) => (
-            <a href={personal ? move(monthShift(now, 12 * i), 'year') : root + '/' + (+now.slice(0, 4) + i)}>
-              {+now.slice(0, 4) + i}
-            </a>
-          ))}
-        </div>
-        <div class="rc-months">
-          {Array.from({ length: 12 }, (_, i) => {
-            const d = monthShift(anchor.slice(0, 4) + '-01-01', i);
-            return <a href={personal ? move(d) : monthPath(d)}>{label(d.slice(0, 7)).split(' ')[0]}</a>;
-          })}
-        </div>
-      </dialog>
       <div class="rc-strip">
         <a aria-label="Önceki hafta" href={move(shift(week, -7), 'week')}>
           <Icon name="chevron-left" size={15}/>
@@ -216,8 +201,16 @@ const schema = {
         </a>
       </div>
       <div class="rc-tools">
-        <button data-filter="tur">Tür <Icon name="chevron-down" size={12}/></button>
-        <button data-filter="platform"><Icon name="settings" size={15}/>Filtreler {Object.values(filters).flat().length || ''}</button>
+        <Control tag="select" aria-label="Tür" data-genre>
+          <option value={link({tur:''})}>Tüm türler</option>
+          {filters.tur.length>1&&<option selected value={link({})}>{filters.tur.length} tür seçili</option>}
+          {fieldsets[1][2].map(([value,text])=><option value={link({tur:value})} selected={filters.tur.length===1&&filters.tur.includes(value)}>{text}</option>)}
+        </Control>
+        <CalendarDialog client:load kind="filters" fields={fieldsets} selected={filters} free={q.has('ucretsiz')}
+          action={section==='ertelenenler'?base:main} clear={personal ? main+'?donem=month' : main}
+          hidden={{tarih:anchor,donem:range,...(q.get('q')?{q:q.get('q')!}:{})}}>
+          <Icon name="settings" size={15}/>Filtreler {Object.values(filters).flat().length + Number(q.has('ucretsiz')) || ''}
+        </CalendarDialog>
         <button data-mode="list" aria-label="Liste" aria-pressed="true">
           <Icon name="menu" size={17}/>
         </button>
@@ -225,36 +218,6 @@ const schema = {
           <Icon name="grid" size={17}/>
         </button>
       </div>
-      <dialog id="rc-filters">
-        <form action={section === 'ertelenenler' ? base : main}>
-          <div class="rc-title">
-            <h2>Filtreler</h2>
-            <button formmethod="dialog">Kapat <Icon name="close" size={12}/></button>
-          </div>
-          {q.get("q")&&<input type="hidden" name="q" value={q.get("q")}/>}
-          <input type="hidden" name="tarih" value={anchor} />
-          <input type="hidden" name="donem" value={range} />
-          {fieldsets.map(([key, name, items]) => (
-            <fieldset id={'filter-' + key}>
-              <legend>{name}</legend>
-              {items.map(([v, t]) => (
-                <label>
-                  <input type="checkbox" name={key} value={v} checked={filters[key].includes(v)} />
-                  {t}
-                </label>
-              ))}
-            </fieldset>
-          ))}
-          <label>
-            <input type="checkbox" name="ucretsiz" checked={q.has('ucretsiz')} />
-            Ücretsiz oyunlar
-          </label>
-          <footer>
-            <a href={personal ? main + '?donem=month' : main}>Temizle</a>
-            <button type="submit">Uygula</button>
-          </footer>
-        </form>
-      </dialog>
       {(Object.values(filters).flat().length > 0 || q.has('ucretsiz')) && (
         <p>
           {Object.values(filters)
@@ -432,14 +395,8 @@ const schema = {
           localStorage.setItem('arena-calendar-view', b.dataset.mode!);
         }),
     );
-    cal.querySelector<HTMLButtonElement>('[data-pick]')!.onclick = () => cal.querySelector('dialog')!.showModal();
-    cal.querySelectorAll<HTMLButtonElement>('[data-filter]').forEach(
-      (b) =>
-        (b.onclick = () => {
-          cal.querySelector<HTMLDialogElement>('#rc-filters')!.showModal();
-          document.getElementById('filter-' + b.dataset.filter)?.scrollIntoView();
-        }),
-    );
+    const genre = cal.querySelector<HTMLSelectElement>('[data-genre]')!;
+    genre.addEventListener('change', () => location.assign(genre.value));
     document.addEventListener('click',e=>{if(!(e.target as Element).closest('.rc-actions details'))cal.querySelectorAll<HTMLDetailsElement>('.rc-actions details[open]').forEach(el=>el.open=false)});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')cal.querySelectorAll<HTMLDetailsElement>('.rc-actions details[open]').forEach(el=>{el.open=false;el.querySelector('summary')?.focus()})});
   const strip = cal.querySelector<HTMLElement>('.rc-strip')!;
