@@ -93,3 +93,8 @@
   with zero border. Step numbers replaced with five existing Nucleo icons.
   Advisor tab indicator overlaps the separator at bottom:-1px. Screenshot and
   computed styles verified; owned tab 19 closed, user tab preserved.
+
+- Step icons match choice icons at 16px. Tab underline and step pill share the
+  same CSS duration/easing variables (460ms, subtle overshoot), retaining reduced
+  motion support. Computed browser styles and tab switching verified; tab 20
+  closed. Isolated production build passed for this CSS-only adjustment.

@@ -1,6 +1,8 @@
 /* Advisor layout only. Typography, tabs, covers and controls use the calendar,
    game directory, sidebar and shared UI components. */
 .na {
+  --advisor-slide-duration: 460ms;
+  --advisor-slide-easing: cubic-bezier(0.22, 1.12, 0.36, 1);
   min-width: 0;
 }
 .na svg,
@@ -722,7 +724,7 @@
     0 0 0 1px color-mix(in srgb, var(--foreground) 8%, transparent),
     0 2px 4px rgb(0 0 0 / 5%);
   pointer-events: none;
-  transition: transform 460ms cubic-bezier(0.22, 1.12, 0.36, 1);
+  transition: transform var(--advisor-slide-duration) var(--advisor-slide-easing);
 }
 .rc.na .na-steps .chosen,
 .rc.na .na-steps .chosen:hover {
@@ -749,6 +751,12 @@
   overflow: visible;
 }
 .na .na-steps > a > svg {
-  width: 14px;
-  height: 14px;
+  width: 16px;
+  height: 16px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .na .na-tabs[data-animate]::after {
+    transition: transform var(--advisor-slide-duration) var(--advisor-slide-easing), width var(--advisor-slide-duration) var(--advisor-slide-easing);
+  }
 }
