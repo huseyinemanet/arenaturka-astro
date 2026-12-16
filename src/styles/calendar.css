@@ -536,12 +536,11 @@
   min-width: 0;
 }
 .rc-grid .rc-actions details > div {
-  right: auto;
   left: 0;
 }
-.rc-grid article:nth-child(even) details > div {
-  left: auto;
-  right: 0;
+.rc-grid .rc-actions details a {
+  gap: 6px;
+  padding-inline: 5px;
 }
 .rc-grid .rc-game-meta {
   margin-top: 4px;
@@ -745,6 +744,10 @@
 }
 
 @media (max-width: 370px) {
+  .rc-grid .rc-actions details a {
+    font-size: 12px;
+    padding-inline: 3px;
+  }
   .rc .rc-tools [data-slot="dialog-trigger"] svg,
   .rc-grid .rc-actions summary svg:first-child,
   .rc-actions summary svg:last-child {
