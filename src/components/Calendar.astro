@@ -153,10 +153,10 @@ const schema = {
       <input type="hidden" name="tarih" value={anchor}/>
       <Control tag="button" parentClass="native-archive-controls">Ara</Control>
     </form>
-    <div class="rc-summary">
+    {personal && <div class="rc-summary">
       <p class="native-result-count">{new Set(sorted.map((r:any)=>r.game_id)).size} oyun · {sorted.filter((r:any)=>r.tr.length).length} Türkçe destekli çıkış · {sorted.filter((r:any)=>r.kind==='early').length} erken erişim</p>
-      <a href={personal?root:'/hesabim/takvim'}><Icon name={personal?'gamepad':'star'} size={15}/>{personal?'Tüm oyunlar':'Takvimim'}</a>
-    </div>
+      <a href={root}><Icon name="gamepad" size={15}/>Tüm oyunlar</a>
+    </div>}
     <section class="rc rc-main" data-cal>
       <nav class="rc-tabs">
         {Object.entries(ranges).map(([key, name]) => (
