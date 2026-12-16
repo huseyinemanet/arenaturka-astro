@@ -42,7 +42,7 @@
     "nucleo-social-media": "1.0.3",
     "nucleo-ui-outline-12": "1.5.1",
     "pell": "1.0.6",
-    "radix-ui": "^1.8.4",
+    "radix-ui": "^1.9.0",
     "react": "^19.3.1",
     "react-day-picker": "10.0.3",
     "react-dom": "^19.3.1",
