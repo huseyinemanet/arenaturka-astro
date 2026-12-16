@@ -71,7 +71,7 @@
 /* Similar games */
 .gp-similar{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:24px 20px}.gp-similar a{display:grid;gap:3px;color:inherit;text-decoration:none}.gp-mini-cover{display:block;margin-bottom:5px;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#ececec;transition:transform .2s,box-shadow .2s}.gp-similar a:hover .gp-mini-cover{transform:translateY(-3px);box-shadow:0 10px 22px -6px rgba(0,0,0,.3)}.gp-mini-cover img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}.gp-similar strong{font:600 15px/1.25 Inter,Arial,sans-serif;overflow-wrap:anywhere}.gp-similar small{font:400 12px/1.3 Inter,Arial,sans-serif;color:var(--gp-soft)}.gp-similar a:hover strong{color:var(--gp-accent)}
 /* Künye */
-.gp-side>.gp-card+.gp-card{border-top:1px solid var(--gp-rule);padding-top:24px}
+.gp-side>.gp-card~.gp-card{border-top:1px solid var(--gp-rule);padding-top:24px}
 .gp-card dl{display:grid;gap:16px;margin:0}.gp-card dl>div{display:grid;grid-template-columns:20px minmax(0,1fr);column-gap:14px;align-items:start}.gp-card dl>div>svg{grid-column:1;margin-top:2px;color:var(--gp-accent)}.gp-card dl>div>div{display:grid;gap:1px;min-width:0}.gp-card dt{font:400 14px/1.3 Inter,Arial,sans-serif;color:var(--gp-soft)}.gp-card dd{margin:0;font:400 14px/21px Inter,Arial,sans-serif;overflow-wrap:anywhere}
 .gp-card dd .gp-fact-note{display:block;margin-top:4px;color:var(--gp-muted);font-size:12px;line-height:1.4}
 .gp-duration-row{display:flex;justify-content:space-between;gap:8px}
