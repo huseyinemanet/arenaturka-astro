@@ -98,3 +98,7 @@
   same CSS duration/easing variables (460ms, subtle overshoot), retaining reduced
   motion support. Computed browser styles and tab switching verified; tab 20
   closed. Isolated production build passed for this CSS-only adjustment.
+
+- Calendar tab underline now matches the advisor motion: 460ms with the same
+  subtle overshoot curve and reduced-motion guard. Browser focus transition
+  verified through computed styles; isolated production build passed.
