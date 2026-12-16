@@ -8,7 +8,7 @@ export const authorPath=author=>'/profil/'+encodeURIComponent(author.login);
 export const tagPath=t=>'/konu-etiketleri/'+encodeURIComponent(t.normalized);
 export const INFO_SLUGS=['hakkimizda','cerez-politikasi','kullanim-kosullari','gizlilik','yorum-kurallari','iletisim','reklam','dmca'];
 const INFO_ALIASES={'kullanim-sartlari':'kullanim-kosullari','gizlilik-politikasi':'gizlilik'};
-export const RESERVED_SLUGS=new Set([...INFO_SLUGS,'is-birligi','site-haritasi','haberler','oyunlar','oyun-cikis-takvimi','oyun','hileler','incelemeler','konu-etiketleri','kategori','yazar','profil','platform','arama','arsiv','admin','api','auth','giris','kayit','parolami-unuttum','parola-sifirla','eposta-dogrula','hesabim','tema','tema-servis','_theme','media','avatar','yazi','bilgi','yorum-gonder','yorum-bildir','sitemap.xml','sitemap-static.xml','sitemap-boards.xml','sitemap-topics.xml','sitemap-tags.xml','robots.txt','rss.xml','llms.txt','indexnow-key.txt','favicon.svg','404']);
+export const RESERVED_SLUGS=new Set([...INFO_SLUGS,'is-birligi','site-haritasi','haberler','oyunlar','ne-oynasam','oyun-cikis-takvimi','oyun','hileler','incelemeler','konu-etiketleri','kategori','yazar','profil','platform','arama','arsiv','admin','api','auth','giris','kayit','parolami-unuttum','parola-sifirla','eposta-dogrula','hesabim','tema','tema-servis','_theme','media','avatar','yazi','bilgi','yorum-gonder','yorum-bildir','sitemap.xml','sitemap-static.xml','sitemap-boards.xml','sitemap-topics.xml','sitemap-tags.xml','robots.txt','rss.xml','llms.txt','indexnow-key.txt','favicon.svg','404']);
 export const isPostSlug=slug=>!!slug&&!RESERVED_SLUGS.has(slug)&&!/[\\/?#]/.test(slug);
 export const postPath=p=>'/'+encodeURIComponent(p.slug);
 export const infoPath=slug=>slug==='site-haritasi'?'/sitemap.xml':'/'+slug;
@@ -58,6 +58,6 @@ function sectionNavKey(path){
  return '';
 }
 // Sub menu items carry data-nav="sub-<slug>"; both /bolum/<section> and /kategori/<slug> paths activate theirs.
-export const subNavActive=(key,path)=>key==="sub-calendar"?/^\/oyun-cikis-takvimi(?:\/|$)/.test(path):/^\/(?:bolum|kategori)\//.test(path)&&key==='sub-'+path.split('/')[2];
-export function navKey(path){if(path==='/')return 'home';const section=sectionNavKey(path);if(section)return section;if(/^\/hileler(?:\/|$)/.test(path))return 'cheats';if(/^\/incelemeler(?:\/|$)/.test(path))return 'reviews';if(/^\/(?:oyunlar|oyun-cikis-takvimi|oyun|kategori)(?:\/|$)/.test(path))return 'games';if(/^\/platform\//.test(path))return 'platform';if(/^\/(?:haberler|yazi|arama)(?:\/|$)/.test(path))return 'news';if(articleRoute(path))return 'news';return '';}
+export const subNavActive=(key,path)=>key==="sub-advisor"?path==="/ne-oynasam":key==="sub-calendar"?/^\/oyun-cikis-takvimi(?:\/|$)/.test(path):/^\/(?:bolum|kategori)\//.test(path)&&key==='sub-'+path.split('/')[2];
+export function navKey(path){if(path==='/')return 'home';const section=sectionNavKey(path);if(section)return section;if(/^\/hileler(?:\/|$)/.test(path))return 'cheats';if(/^\/incelemeler(?:\/|$)/.test(path))return 'reviews';if(/^\/(?:oyunlar|ne-oynasam|oyun-cikis-takvimi|oyun|kategori)(?:\/|$)/.test(path))return 'games';if(/^\/platform\//.test(path))return 'platform';if(/^\/(?:haberler|yazi|arama)(?:\/|$)/.test(path))return 'news';if(articleRoute(path))return 'news';return '';}
 export const canonicalURL=path=>new URL(path,SITE).href;

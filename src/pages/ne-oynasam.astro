@@ -1,0 +1,13 @@
+---
+import Site from '../layouts/Site.astro';
+import NativePage from '../components/native/NativePage.astro';
+import ArticleSidebar from '../components/native/ArticleSidebar.astro';
+import {all,cardSelect} from '../lib/db.mjs';
+import type {PostCard} from '../lib/db-types';
+const posts=all<PostCard>(cardSelect+" WHERE p.status='published' AND EXISTS(SELECT 1 FROM post_games pg WHERE pg.post_id=p.id) ORDER BY p.created_at DESC,p.id DESC LIMIT 4");
+import GameAdvisor from '../components/GameAdvisor';
+if(Astro.url.search)Astro.response.headers.set('X-Robots-Tag','noindex,follow');
+---
+<Site title="Ne Oynasam? · Sana uygun oyunu keşfet · ArenaTurka" description="Platformunu ve nasıl bir deneyim istediğini seç. Sana uygun oyunları keşfet, sevdiğin oyunların benzerlerini bul veya sürpriz bir oyun seç.">
+<NativePage page="home" options={{title:'Ne Oynasam?'}}><Fragment slot="rows"><GameAdvisor client:load/><noscript>Oyun danışmanını kullanmak için JavaScript'i etkinleştir. <a href="/oyunlar">Oyun kataloğunu incele</a>.</noscript></Fragment><ArticleSidebar slot="context" sidebar={{heading:"",related:[],latest:posts,latestHeading:"Oyun haberleri"}}><aside id="advisor-sidebar" aria-label="Oyun tercihlerin"></aside></ArticleSidebar></NativePage>
+</Site>

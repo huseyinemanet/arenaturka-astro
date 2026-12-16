@@ -29,6 +29,7 @@ export function submenuFor(pathname?:string,categoryName='',navigation?:ReturnTy
  }
  if(!section){
   const items=['PC','PlayStation','Xbox','Nintendo','Mobil'].map(p=>({key:'platform-'+p.toLowerCase(),label:p,href:SITE+'/platform/'+p.toLowerCase()}));
+  items.unshift({key:'sub-advisor',label:'Ne Oynasam?',href:SITE+'/ne-oynasam'});
   if(all<{visible:number}>('SELECT visible FROM game_release_sync')[0]?.visible)items.unshift({key:'sub-calendar',label:'Çıkış Takvimi',href:SITE+'/oyun-cikis-takvimi'});
   if(navigation?.category)items.unshift({key:'sub-'+slugify(navigation.category.name),label:navigation.category.name,href:SITE+navigation.category.path});
   return withClasses(items);

@@ -49,7 +49,8 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
     if(url.pathname!=='/api/security-report'&&Number(request.headers.get('content-length')||0)>16*1024*1024) return new Response('Dosya çok büyük',{status:413});
   }
   const publicLikes=/^\/api\/post-likes\/[1-9]\d*$/.test(url.pathname)&&['GET','POST'].includes(request.method);
-  const requiresAdmin=url.pathname!=='/api/takvim'&&!publicLikes&&(url.pathname.startsWith('/admin')||url.pathname.startsWith('/api/')) && !['/admin/giris','/admin/dogrula','/api/login','/api/security-report'].includes(url.pathname) && !/^\/api\/polls\/[1-9]\d*(?:\/vote)?\/?$/.test(url.pathname);
+  const publicAdvisor=url.pathname==='/api/ne-oynasam'&&request.method==='GET';
+  const requiresAdmin=!publicAdvisor&&url.pathname!=='/api/takvim'&&!publicLikes&&(url.pathname.startsWith('/admin')||url.pathname.startsWith('/api/')) && !['/admin/giris','/admin/dogrula','/api/login','/api/security-report'].includes(url.pathname) && !/^\/api\/polls\/[1-9]\d*(?:\/vote)?\/?$/.test(url.pathname);
   if(requiresAdmin&&!admin) {
     if(url.pathname.startsWith('/api/'))return adminUnauthorized();
     return context.redirect(isStaff(member?.role)?'/admin/dogrula':'/admin/giris',303);

@@ -19,6 +19,7 @@
   document.addEventListener('arena:load-more-click',event=>track('load_more_click',{page_number:event.detail.page,ui_location:'news_feed'}));
   document.addEventListener('arena:load-more-success',event=>track('load_more',{page_number:event.detail.page,ui_location:'news_feed'}));
   document.addEventListener('arena:comment-success',event=>track('comment_submit',{content_id:'post_'+Number(event.detail.postId),moderation_status:'pending'}));
+  document.addEventListener('arena:advisor',event=>{const d=event.detail||{};if(['start','results','open'].includes(d.event))track('advisor_'+d.event,{...(Number.isSafeInteger(d.count)?{result_count:d.count}:{}),...(Number.isSafeInteger(d.gameId)?{game_id:d.gameId}:{})});});
   if(context.type!=='post')return;
   // Reading is a proxy: 30 visible seconds and reaching 75% of the visible article body.
   // Responsive copies share one timer and one event per document.
