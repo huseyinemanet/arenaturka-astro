@@ -248,6 +248,7 @@
   margin-top: 10px;
 }
 .rc-group h2 small {
+  letter-spacing: normal;
   font: 14px var(--medium);
   color: var(--orange);
   white-space: nowrap;
@@ -257,8 +258,10 @@
   align-items: center;
   gap: 16px;
   padding: 16px 0;
-  border-bottom: 1px solid var(--line);
   position: relative;
+}
+.rc-games article:not(:last-child) {
+  border-bottom: 1px solid var(--line);
 }
 .rc-cover {
   flex: none;
