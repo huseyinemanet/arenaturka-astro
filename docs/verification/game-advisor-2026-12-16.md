@@ -51,3 +51,18 @@
 - Full gates passed: 790 application tests and 115 Python deployment tests.
   Final typography/icon adjustments additionally passed typecheck/build.
 - Owned tabs 9–11 closed, viewport restored, user tab 8 preserved. No deployment.
+
+## Compact choice follow-up
+
+- Removed redundant selected-choice ticks while preserving aria-pressed and border
+  state. Choice height verified at 64px, with 8px vertical padding.
+- Final question group uses equal 4px gaps. All five preference rows have leading
+  Nucleo icons aligned to titles with 12px gaps; reset uses the shared outline
+  Button and 12px top spacing. Removed device-storage sentence.
+- First step has no Back button; browser click through to step two confirmed Back
+  appears. Owned tab 12 closed, user tab 8 preserved.
+- Platform filter dialog uses two columns and the existing wider dialog size.
+  Desktop and 390px screenshots verified; mobile modal scroll/client widths both
+  358px, with no horizontal overflow. Owned tab 13 closed and viewport reset.
+- Full release gates passed (790 tests, typecheck, production build), plus 115
+  deployment tests. Latest modal/sidebar edits passed final typecheck/build.

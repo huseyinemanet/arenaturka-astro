@@ -357,7 +357,7 @@ export default function GameAdvisor() {
       type="button"
       variant="outline"
       size="wrap"
-      className="na-choice h-full min-h-20 w-full justify-start gap-3 p-4 text-left has-[>svg]:px-4 aria-pressed:border-primary aria-pressed:bg-background aria-pressed:text-primary max-sm:items-start max-sm:gap-2 max-sm:p-3 max-sm:has-[>svg]:px-3"
+      className="na-choice h-full min-h-16 w-full justify-start gap-3 px-4 py-2 text-left has-[>svg]:px-4 aria-pressed:border-primary aria-pressed:bg-background aria-pressed:text-primary max-sm:items-start max-sm:gap-2 max-sm:px-3 max-sm:py-2 max-sm:has-[>svg]:px-3"
       aria-pressed={on}
       onClick={click}
     >
@@ -366,7 +366,6 @@ export default function GameAdvisor() {
         <strong>{label}</strong>
         {description && <small>{description}</small>}
       </span>
-      {on && <IconCheckOutline12 {...iconProps} className="na-selected" />}
     </Button>
   );
   const platforms = (
@@ -525,12 +524,21 @@ export default function GameAdvisor() {
               <Button
                 variant="ghost"
                 size="wrap"
-                className="na-preference h-auto w-full justify-between rounded-none px-0 py-3 text-left font-normal has-[>svg]:px-0"
+                className="na-preference h-auto w-full items-start justify-between gap-3 rounded-none px-0 py-3 text-left font-normal has-[>svg]:px-0"
                 onClick={() => {
                   changeMode("recommend");
                   go(Number(n));
                 }}
               >
+                {
+                  [
+                    <LaptopIcon {...iconProps} />,
+                    <BoltIcon {...iconProps} />,
+                    <UserIcon {...iconProps} />,
+                    <ClockIcon {...iconProps} />,
+                    <SettingsIcon {...iconProps} />,
+                  ][Number(n)]
+                }
                 <span>
                   {l}
                   <small>{v || "Fark etmez"}</small>
@@ -541,8 +549,9 @@ export default function GameAdvisor() {
           ))}
         </ul>
         <Button
-          variant="ghost"
+          variant="outline"
           size="sm"
+          className="mt-3"
           onClick={() => {
             setP(empty);
             setSeed(null);
@@ -621,7 +630,6 @@ export default function GameAdvisor() {
             </section>
           ),
       )}
-      <small className="na-storage">Tercihlerin bu cihazda saklanır.</small>
       {hidden.length > 0 && (
         <Button
           variant="ghost"
@@ -642,7 +650,7 @@ export default function GameAdvisor() {
         <SettingsIcon {...iconProps} />
         Tercihler
       </DialogTrigger>
-      <DialogContent className="rc-popup">
+      <DialogContent className="rc-popup na-filter-popup sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Platform ve diğer tercihler</DialogTitle>
         </DialogHeader>
@@ -1091,15 +1099,20 @@ export default function GameAdvisor() {
             ) : (
               extras
             )}
-            <footer className="na-footer">
-              <Button
-                variant="outline"
-                disabled={step === 0 || busy}
-                onClick={() => go(step - 1)}
-              >
-                <LeftIcon {...iconProps} />
-                Geri
-              </Button>
+            <footer
+              className="na-footer"
+              data-first-step={step === 0 || undefined}
+            >
+              {step > 0 && (
+                <Button
+                  variant="outline"
+                  disabled={busy}
+                  onClick={() => go(step - 1)}
+                >
+                  <LeftIcon {...iconProps} />
+                  Geri
+                </Button>
+              )}
               <span>
                 {step === 4
                   ? "Oyununu keşfetmeye hazırsın."
