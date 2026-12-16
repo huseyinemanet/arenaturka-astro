@@ -947,7 +947,7 @@
   content: '';
   position: absolute;
   top: -1px;
-  left: 78px;
+  left: var(--sidebar-game-divider-inset, 78px);
   right: 0;
   height: 1px;
   background: #ededed;

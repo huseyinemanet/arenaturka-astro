@@ -760,3 +760,25 @@
     transition: transform var(--advisor-slide-duration) var(--advisor-slide-easing), width var(--advisor-slide-duration) var(--advisor-slide-easing);
   }
 }
+
+.na-side .sidebar-story-list {
+  --sidebar-game-divider-inset: 56px;
+}
+.na .na-upcoming .rc-games > article:not(:last-child) {
+  border-bottom-color: transparent;
+}
+.na .na-upcoming .rc-games > article:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 92px;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  .na .na-upcoming .rc-games > article:not(:last-child)::after {
+    left: 84px;
+  }
+}
