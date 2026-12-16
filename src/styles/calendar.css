@@ -938,3 +938,18 @@
   flex: 0 0 66px;
   aspect-ratio: 3 / 4;
 }
+
+.sidebar-story-list li + li:has(.rc-sidebar-cover) {
+  position: relative;
+  border-top-color: transparent;
+}
+.sidebar-story-list li + li:has(.rc-sidebar-cover)::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 78px;
+  right: 0;
+  height: 1px;
+  background: #ededed;
+  pointer-events: none;
+}
