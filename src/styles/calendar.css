@@ -604,14 +604,6 @@
 .rc-widget .rc-feature a {
   display: block;
 }
-.rc-empty {
-  padding: 30px 0;
-}
-.rc-empty a {
-  display: block;
-  margin-top: 16px;
-  color: var(--orange);
-}
 .rc-widget {
   margin: 16px 0;
 }

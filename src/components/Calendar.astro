@@ -1,5 +1,6 @@
 ---
 import NativePage from './native/NativePage.astro';
+import SharedEmpty from './SharedEmpty';
 import CalendarDialog from './CalendarDialog';
 import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
@@ -97,7 +98,10 @@ const posts = db
     "SELECT p.slug,p.title,p.cover,g.cover_id FROM posts p JOIN post_games pg ON p.id=pg.post_id JOIN games g ON g.id=pg.game_id WHERE p.status='published' AND EXISTS (SELECT 1 FROM game_releases r WHERE r.game_id=g.id AND r.hidden=0 AND r.period>=?) ORDER BY p.created_at DESC LIMIT 4",
   )
   .all(now);
-const next = list.find((r: any) => r.period.length === 10 && r.period >= data.end);
+const delayed = section === 'ertelenenler';
+const filtered = Boolean(q.get('q')?.trim() || q.has('ucretsiz') || Object.values(filters).flat().length);
+const next = !delayed && !sorted.length && list.find((r: any) => r.period.length === 10 && r.period >= data.end);
+const clearFilters = delayed ? base : personal ? main + '?donem=month' : main;
 const featured = list
   .filter((r: any) => r.period > now && r.period.length === 10)
   .sort((a: any, b: any) => b.pinned - a.pinned || b.articles - a.articles)
@@ -207,7 +211,7 @@ const schema = {
           {fieldsets[1][2].map(([value,text])=><option value={link({tur:value})} selected={filters.tur.length===1&&filters.tur.includes(value)}>{text}</option>)}
         </Control>
         <CalendarDialog client:load kind="filters" fields={fieldsets} selected={filters} free={q.has('ucretsiz')}
-          action={section==='ertelenenler'?base:main} clear={personal ? main+'?donem=month' : main}
+          action={section==='ertelenenler'?base:main} clear={clearFilters}
           hidden={{tarih:anchor,donem:range,...(q.get('q')?{q:q.get('q')!}:{})}}>
           <Icon name="settings" size={15}/>Filtreler {Object.values(filters).flat().length + Number(q.has('ucretsiz')) || ''}
         </CalendarDialog>
@@ -218,21 +222,30 @@ const schema = {
           <Icon name="grid" size={17}/>
         </button>
       </div>
-      {(Object.values(filters).flat().length > 0 || q.has('ucretsiz')) && (
+      {sorted.length > 0 && (Object.values(filters).flat().length > 0 || q.has('ucretsiz')) && (
         <p>
           {Object.values(filters)
             .flat()
             .map((v: any) => langs[v] || kinds[v] || v)
             .join(' · ')}{' '}
-          {q.has('ucretsiz') ? 'Ücretsiz' : ''} <a href={personal ? main + '?donem=month' : main}>Temizle <Icon name="close" size={12}/></a>
+          {q.has('ucretsiz') ? 'Ücretsiz' : ''} <a href={clearFilters}>Temizle <Icon name="close" size={12}/></a>
         </p>
       )}
       {!sorted.length && (
-        <section class="rc-empty">
-          <h2>Bu seçimde oyun bulunamadı</h2>
-          <a href={personal ? main + '?donem=month' : main}>Filtreleri temizle</a>
-          {next && <a href={move(next.period)}>Sonraki çıkış · {label(next.period)}</a>}
-        </section>
+        <SharedEmpty
+          icon={filtered ? 'search' : 'calendar'}
+          title={filtered ? 'Eşleşen oyun bulunamadı' : delayed ? 'Ertelenen oyun yok' : 'Bu dönemde çıkış yok'}
+          description={filtered
+            ? 'Başka bir oyun adı deneyebilir veya filtreleri temizleyebilirsin.'
+            : delayed
+              ? 'Çıkış tarihi ertelenen oyunlar burada listelenecek.'
+              : 'Diğer tarihlerde çıkacak oyunlara göz atabilirsin.'}
+          href={filtered ? clearFilters : next ? move(next.period) : root}
+          action={filtered ? 'Filtreleri temizle' : next ? 'Sonraki çıkış · ' + label(next.period) : 'Çıkış takvimine dön'}
+        />
+      )}
+      {filtered && next && (
+        <a class="rc-earlier" href={move(next.period)}>Sonraki çıkış · {label(next.period)} <Icon name="chevron" size={12}/></a>
       )}
       {offset > 0 && (
         <a class="rc-earlier" href={link({ sayfa: String(Math.max(0, offset - pageSize)) })}>
