@@ -263,6 +263,19 @@
 .rc-games article:not(:last-child) {
   border-bottom: 1px solid var(--line);
 }
+[data-cal]:not(.rc-grid) .rc-games article:not(:last-child) {
+  border-bottom-color: transparent;
+}
+[data-cal]:not(.rc-grid) .rc-games article:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  left: 112px;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
+}
 .rc-cover {
   flex: none;
   width: 96px;
@@ -673,6 +686,9 @@
     grid-template-columns: 78px minmax(0, 1fr);
     column-gap: 13px;
     row-gap: 7px;
+  }
+  [data-cal]:not(.rc-grid) .rc-games article:not(:last-child)::after {
+    left: 91px;
   }
   .rc:not(.rc-grid) .rc-cover {
     grid-row: 1/3;
