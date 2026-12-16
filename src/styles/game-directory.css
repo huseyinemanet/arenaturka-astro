@@ -1,0 +1,11 @@
+.gd-section{display:grid;gap:20px;margin:0 0 44px}
+.gd-title{margin:0;font:400 20px/24px "OA Bold","OA Bold Placeholder",sans-serif;letter-spacing:-.6px}
+.gd-grid,.rc-grid .rc-games{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 20px}
+.gd-grid a{display:grid;gap:3px;color:inherit;text-decoration:none}
+.gd-cover{margin-bottom:5px;display:grid;place-items:center;aspect-ratio:3/4;border-radius:8px;overflow:hidden;background:#ececec;transition:transform .2s,box-shadow .2s}
+.gd-grid a:hover .gd-cover,a.gd-cover:hover{transform:translateY(-3px);box-shadow:0 12px 24px -6px rgba(0,0,0,.3)}
+.gd-cover img{display:block;width:100%;height:100%;object-fit:cover;-webkit-user-drag:none}
+.gd-cover span{font:700 44px/1 "OA Extra Bold",sans-serif;color:#a8a8a8}
+.gd-grid strong,.rc.rc-grid .rc-name{font:600 16px/1.3 Inter,Arial,sans-serif}
+.gd-grid small,.rc.rc-grid .rc-info p{font:400 12px/1.3 Inter,Arial,sans-serif;color:#757575}
+.gd-grid a:hover strong,.rc.rc-grid .rc-name:hover{color:#c73c00}

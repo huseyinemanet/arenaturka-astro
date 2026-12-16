@@ -6,11 +6,13 @@ import Button from './controls/Button.astro';
 import { buttonVariants } from '../lib/control-variants';
 import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
-import PublicImage from './native/PublicImage.astro';
+import ArticleSidebar from './native/ArticleSidebar.astro';
+import type { PostCard } from '../lib/db-types';
+import '../styles/game-directory.css';
 import { label, root, platforms, kinds, shift, day } from '../lib/games/releases.mjs';
 import { langs, monday, monthShift, ranges } from '../lib/games/calendar.mjs';
 import { google } from '../lib/games/follows.mjs';
-import { db } from '../lib/db.mjs';
+import { db, all as query, cardSelect } from '../lib/db.mjs';
 import ReleaseClient from './ReleaseClient.astro';
 import '../styles/calendar.css';
 interface Props {
@@ -95,11 +97,11 @@ const changes = db
     "SELECT g.name,r.period,h.event FROM game_release_history h JOIN game_releases r ON r.id=h.release_id JOIN games g ON g.id=r.game_id WHERE r.hidden=0 AND h.event IN ('Tarih değişti','Tarih ileri alındı','Tarih öne çekildi','Ertelendi','İptal edildi') ORDER BY h.id DESC LIMIT 5",
   )
   .all();
-const posts = db
-  .prepare(
-    "SELECT p.slug,p.title,p.cover,g.cover_id FROM posts p JOIN post_games pg ON p.id=pg.post_id JOIN games g ON g.id=pg.game_id WHERE p.status='published' AND EXISTS (SELECT 1 FROM game_releases r WHERE r.game_id=g.id AND r.hidden=0 AND r.period>=?) ORDER BY p.created_at DESC LIMIT 4",
-  )
-  .all(now);
+const posts = query<PostCard>(cardSelect + `
+  WHERE p.status='published' AND EXISTS (
+    SELECT 1 FROM post_games pg JOIN game_releases r ON r.game_id=pg.game_id
+    WHERE pg.post_id=p.id AND r.hidden=0 AND r.period>=?
+  ) ORDER BY p.created_at DESC,p.id DESC LIMIT 4`, now);
 const delayed = section === 'ertelenenler';
 const filtered = Boolean(q.get('q')?.trim() || q.has('ucretsiz') || Object.values(filters).flat().length);
 const next = !delayed && !sorted.length && list.find((r: any) => r.period.length === 10 && r.period >= data.end);
@@ -146,19 +148,6 @@ const schema = {
   <Fragment slot="rows">
     {!personal && <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />}
     <slot name="account"/>
-    <form class="native-archive-controls rc-search" action={section==='ertelenenler'?base:main} role="search">
-      <Control tag="input" parentClass="native-archive-controls" name="q" autocomplete="off" value={(q.get('q')||'').slice(0,100)} maxlength="100" placeholder="Oyun ara..." aria-label="Oyun adı"/>
-      <Control tag="select" name="platform" aria-label="Platform">
-        <option value="">Tüm platformlar</option>
-        {filters.platform.length>1&&<option selected value={filters.platform.join('|')}>{filters.platform.length} platform seçili</option>}
-        {Object.values(platforms).map(v=><option value={v} selected={filters.platform.length===1&&filters.platform.includes(v)}>{v}</option>)}
-      </Control>
-      {['tur','tip','mod','dil'].flatMap(key=>filters[key].map((v:string)=><input type="hidden" name={key} value={v}/>))}
-      {q.has('ucretsiz')&&<input type="hidden" name="ucretsiz" value="on"/>}
-      <input type="hidden" name="donem" value={range}/>
-      <input type="hidden" name="tarih" value={anchor}/>
-      <Control tag="button" parentClass="native-archive-controls">Ara</Control>
-    </form>
     {personal && <div class="rc-summary">
       <p class="native-result-count">{new Set(sorted.map((r:any)=>r.game_id)).size} oyun · {sorted.filter((r:any)=>r.tr.length).length} Türkçe destekli çıkış · {sorted.filter((r:any)=>r.kind==='early').length} erken erişim</p>
       <a href={root}><Icon name="gamepad" size={15}/>Tüm oyunlar</a>
@@ -183,9 +172,6 @@ const schema = {
         </CalendarDialog>
         <a aria-label="Sonraki dönem" href={plus(1)}>
           <Icon name="chevron" size={15}/>
-        </a>
-        <a class="rc-reset" href={move(now)}>
-          Bugüne dön
         </a>
       </div>
       <div class="rc-strip">
@@ -238,7 +224,7 @@ const schema = {
           icon={filtered ? 'search' : 'calendar'}
           title={filtered ? 'Eşleşen oyun bulunamadı' : delayed ? 'Ertelenen oyun yok' : 'Bu dönemde çıkış yok'}
           description={filtered
-            ? 'Başka bir oyun adı deneyebilir veya filtreleri temizleyebilirsin.'
+            ? 'Farklı filtreler deneyebilir veya seçimlerini temizleyebilirsin.'
             : delayed
               ? 'Çıkış tarihi ertelenen oyunlar burada listelenecek.'
               : 'Diğer tarihlerde çıkacak oyunlara göz atabilirsin.'}
@@ -248,11 +234,6 @@ const schema = {
       )}
       {filtered && next && (
         <a class="rc-earlier" href={move(next.period)}>Sonraki çıkış · {label(next.period)} <Icon name="chevron" size={12}/></a>
-      )}
-      {offset > 0 && (
-        <a class="rc-earlier" href={link({ sayfa: String(Math.max(0, offset - pageSize)) })}>
-          <Icon name="chevron-up" size={13}/> Önceki çıkışları göster
-        </a>
       )}
       {dates.map((p) => (
         <section class="rc-group" id={'d' + p} data-active={p === active ? 'yes' : undefined}>
@@ -266,8 +247,8 @@ const schema = {
           <div class="rc-games">
             {byDate.get(p)!.map((r) => (
               <article>
-                <a class="rc-cover" href={r.href} tabindex="-1" aria-hidden="true">
-                  {r.image ? <img src={r.image} alt="" width="90" height="120" loading="lazy" /> : r.title[0]}
+                <a class="rc-cover gd-cover" href={r.href} tabindex="-1" aria-hidden="true">
+                  {r.image ? <img src={r.image} alt="" width="264" height="352" loading="lazy" decoding="async" draggable="false"/> : <span>{r.title[0]}</span>}
                 </a>
                 <div class="rc-info">
                   <a class="rc-name" href={r.href}>
@@ -317,8 +298,9 @@ const schema = {
     </section>
     <slot/>
   </Fragment>
-  <div slot="context" class="article-context-sidebar rc rc-context">
-      <div class="sidebar-eyebrow"><Icon name="calendar" size={12}/> Çıkış takvimi</div>
+  <ArticleSidebar slot="context" sidebar={{heading:'',related:[],latest:posts,latestHeading:'Oyun haberleri'}}>
+    <section class="sidebar-topics rc">
+      <span class="sidebar-eyebrow"><Icon name="calendar" size={14}/> ÇIKIŞ TAKVİMİ</span>
       <header class="rc-mini-head"><h2>{label(first.slice(0,7))}</h2>
       <a href={move(monthShift(anchor,-1))} aria-label="Önceki ay"><Icon name="chevron-left" size={14}/></a>
       <a href={move(monthShift(anchor,1))} aria-label="Sonraki ay"><Icon name="chevron" size={14}/></a>
@@ -343,56 +325,80 @@ const schema = {
           );
         })}
       </div>
-      <a class="rc-more" href={root + '/ertelenenler'}>
-        Ertelenen oyunlar <Icon name="right" size={15}/>
-      </a>
-      {[
-        ['En çok beklenenler', popular],
-        ['Yaklaşan oyunlar', featured],
-      ].map(
-        ([name, rows]: any) =>
-          rows.length > 0 && (
-            <section>
-              <h2>{name}</h2>
-              {rows.map((r: any) => (
-                <a class="rc-side" href={r.href}>
-                  {r.image && <img src={r.image} alt="" width="44" height="58" loading="lazy" />}
-                  <span>
-                    {r.title}
-                    <small>
-                      {label(r.period)}
-                      {r.followers ? ' · ' + r.followers + ' takip' : ''}
-                    </small>
-                  </span>
-                </a>
-              ))}
-            </section>
-          ),
-      )}
-      {changes.length > 0 && (
-        <section>
-          <h2>Tarihi değişenler</h2>
-          {changes.map((r: any) => (
-            <p>
-              {r.name} · {r.event} · {label(r.period)}
-            </p>
-          ))}
+      <ul><li><a href={root + '/ertelenenler'}><span>Ertelenen oyunlar</span><Icon name="chevron" size={12}/></a></li></ul>
+    </section>
+    {[['En çok beklenenler', popular], ['Yaklaşan oyunlar', featured]].map(([name, rows]: any) =>
+      rows.length > 0 && (
+        <section class="sidebar-section sidebar-latest">
+          <header><h2>{name}</h2></header>
+          <ol class="sidebar-story-list">
+            {rows.map((r: any) => (
+              <li><a href={r.href}>
+                {r.image && <img src={r.image} alt="" width="88" height="88" loading="lazy" />}
+                <span><h3>{r.title}</h3><time datetime={r.period}>{label(r.period)}{r.followers ? ' · ' + r.followers + ' takip' : ''}</time></span>
+              </a></li>
+            ))}
+          </ol>
         </section>
-      )}
-      {posts.length > 0 && (
-        <section>
-          <div class="sidebar-eyebrow">ArenaTurka'da</div><h2>Oyun haberleri</h2>
-          {posts.map((r:any,i:number)=><a class:list={['rc-story',{'rc-lead':i===0&&r.cover}]} href={'/'+r.slug}>
-            {r.cover?<PublicImage attributes={{src:r.cover,alt:'',width:i?'104':'420',height:i?'78':'236',loading:'lazy'}}/>:r.cover_id?<img src={'https://images.igdb.com/igdb/image/upload/t_cover_big/'+r.cover_id+'.jpg'} alt="" loading="lazy" width="78" height="104"/>:<Icon name="news" size={24}/>}
-            <strong>{r.title}</strong></a>)}
-        </section>
-      )}
-  </div>
+      )
+    )}
+    {changes.length > 0 && (
+      <section class="sidebar-section sidebar-latest">
+        <header><h2>Tarihi değişenler</h2></header>
+        <ol class="sidebar-story-list">{changes.map((r: any) => (
+          <li><h3>{r.name}</h3><time datetime={r.period}>{r.event} · {label(r.period)}</time></li>
+        ))}</ol>
+      </section>
+    )}
+  </ArticleSidebar>
 </NativePage>
 <ReleaseClient />
 <script>
   const cal = document.querySelector<HTMLElement>('[data-cal]');
   if (cal) {
+    const tabs = cal.querySelector<HTMLElement>('.rc-tabs')!;
+    const active = tabs.querySelector<HTMLAnchorElement>('[aria-current]');
+    const links = Array.from(tabs.querySelectorAll('a'));
+    const mark = (tab: HTMLAnchorElement | null) => {
+      if (tab) tabs.style.setProperty('--tab-x', tab.offsetLeft + 'px');
+      tabs.style.setProperty('--tab-width', (tab?.offsetWidth || 0) + 'px');
+    };
+    const align = () => {
+      mark(active);
+      if (active && (active.offsetLeft < tabs.scrollLeft ||
+          active.offsetLeft + active.offsetWidth > tabs.scrollLeft + tabs.clientWidth)) {
+        tabs.scrollLeft = active.offsetLeft - (tabs.clientWidth - active.offsetWidth) / 2;
+      }
+    };
+    align();
+    new ResizeObserver(align).observe(tabs);
+    document.fonts.ready.then(align);
+    for (const tab of links) {
+      tab.addEventListener('pointerenter', () => mark(tab));
+      tab.addEventListener('focus', () => mark(tab));
+      tab.addEventListener('click', event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.defaultPrevented) return;
+        mark(tab);
+        try { sessionStorage.setItem('rc-tabs', JSON.stringify([tab.href, links.indexOf(active!)])); } catch {}
+      });
+    }
+    tabs.addEventListener('pointerleave', () => mark(active));
+    tabs.addEventListener('focusout', () => mark(active));
+    window.addEventListener('pageshow', event => { if (event.persisted) align(); });
+    // Navigation replaces the document. Animate from the last active tab in the new layout.
+    try {
+      const saved = sessionStorage.getItem('rc-tabs');
+      sessionStorage.removeItem('rc-tabs');
+      if (saved && active && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        const [url, index] = JSON.parse(saved);
+        const previous = links[index];
+        if (url === location.href && previous && previous !== active && !tabs.matches(':hover')) {
+          mark(previous);
+          tabs.offsetWidth;
+          mark(active);
+        }
+      }
+    } catch {}
     const setMode = (mode: string) => {
       cal.classList.toggle('rc-grid', mode === 'grid');
       cal

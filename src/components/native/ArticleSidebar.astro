@@ -7,6 +7,7 @@ interface Props {sidebar:ArticleSidebar}
 const {sidebar}=Astro.props;
 ---
 <div class="article-context-sidebar">
+ <slot/>
  {sidebar.topic&&<a class={'sidebar-topic'+(sidebar.topic.cover?' has-cover':'')} href={sidebar.topic.url}>
   {sidebar.topic.cover&&<img class="sidebar-topic-cover" src={sidebar.topic.cover.src} alt={sidebar.topic.cover.alt} width="56" height="75" loading="lazy" decoding="async"/>}
   <span class="sidebar-topic-text">
