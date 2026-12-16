@@ -336,7 +336,7 @@ const schema = {
           <ol class="sidebar-story-list">
             {rows.map((r: any) => (
               <li><a href={r.href}>
-                {r.image && <img src={r.image} alt="" width="88" height="88" loading="lazy" />}
+                {r.image && <img class="rc-sidebar-cover" src={r.image} alt="" width="66" height="88" loading="lazy" />}
                 <span><h3>{r.title}</h3><time datetime={r.period}>{label(r.period)}{r.followers ? ' · ' + r.followers + ' takip' : ''}</time></span>
               </a></li>
             ))}

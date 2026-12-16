@@ -902,3 +902,10 @@
 .rc-grid .rc-actions summary svg:last-child {
   display: none;
 }
+
+.sidebar-story-list .rc-sidebar-cover {
+  width: 66px;
+  height: auto;
+  flex: 0 0 66px;
+  aspect-ratio: 3 / 4;
+}
