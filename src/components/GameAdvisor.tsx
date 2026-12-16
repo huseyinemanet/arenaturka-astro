@@ -48,6 +48,8 @@ import { IconChevronRightOutline12 as ChevronIcon } from "nucleo-ui-outline-12/c
 import { IconRefreshClockwiseOutline12 as RefreshIcon } from "nucleo-ui-outline-12/components/IconRefreshClockwiseOutline12";
 import { IconCalendarOutline12 as CalendarIcon } from "nucleo-ui-outline-12/components/IconCalendarOutline12";
 import { IconDotsOutline12 as DotsIcon } from "nucleo-ui-outline-12/components/IconDotsOutline12";
+import { Progress } from "./ui/progress";
+import { IconXmarkOutline12 as ClearIcon } from "nucleo-ui-outline-12/components/IconXmarkOutline12";
 import "../styles/game-advisor.css";
 const iconProps = {
   "aria-hidden": true as const,
@@ -145,7 +147,8 @@ export default function GameAdvisor() {
     [sidebar, setSidebar] = useState<HTMLElement | null>(null);
   const request = useRef(0),
     heading = useRef<HTMLHeadingElement>(null),
-    tabs = useRef<HTMLDivElement>(null);
+    tabs = useRef<HTMLDivElement>(null),
+    searchInput = useRef<HTMLInputElement>(null);
   useEffect(() => {
     setSidebar(document.getElementById("advisor-sidebar"));
     try {
@@ -987,7 +990,12 @@ export default function GameAdvisor() {
               ))}
             </nav>
             <header className="na-question">
-              <span className="sidebar-eyebrow">ADIM {step + 1} / 5</span>
+              <Progress
+                className="na-progress w-24"
+                value={(step + 1) * 20}
+                aria-label="Öneri adımları"
+                aria-valuetext={`${step + 1}. adım, toplam 5 adım`}
+              />
               <h2 tabIndex={-1} ref={heading}>
                 {
                   [
@@ -1143,17 +1151,35 @@ export default function GameAdvisor() {
               </p>
             </header>
             <div className="na-search-row">
-              <label className="na-search">
+              <div className="na-search">
                 <SearchIcon {...iconProps} />
                 <Input
                   aria-label="Oyun ara"
-                  className="pl-9"
+                  className="pl-9 pr-9"
+                  ref={searchInput}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Oyun ara… Örneğin GTA, Elden Ring"
                   autoComplete="off"
                 />
-              </label>
+                {query && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon-xs"
+                    className="absolute right-1.5 top-1.5"
+                    aria-label="Aramayı temizle"
+                    onClick={() => {
+                      setQuery("");
+                      setMatches([]);
+                      setError("");
+                      searchInput.current?.focus();
+                    }}
+                  >
+                    <ClearIcon {...iconProps} />
+                  </Button>
+                )}
+              </div>
               {filters}
             </div>
             <ul className="na-search-results">
@@ -1162,12 +1188,25 @@ export default function GameAdvisor() {
                   <Button
                     variant="ghost"
                     size="wrap"
+                    className="justify-start gap-3 rounded-none px-0 py-3 has-[>svg]:px-0"
                     onClick={() => selectGame(g)}
                   >
-                    {g.image && (
-                      <img src={g.image} width="36" height="48" alt="" />
-                    )}
-                    <span>{g.name}</span>
+                    <span className="na-search-cover">
+                      {g.image ? (
+                        <img src={g.image} width="42" height="56" alt="" />
+                      ) : (
+                        <GamepadIcon {...iconProps} />
+                      )}
+                    </span>
+                    <span className="na-search-copy">
+                      <strong>{g.name}</strong>
+                      <small>
+                        {(g.genres || g.traits?.filter((v) => genres[v]) || [])
+                          .slice(0, 2)
+                          .map((v) => genres[v] || v)
+                          .join(" · ")}
+                      </small>
+                    </span>
                     <ChevronIcon {...iconProps} />
                   </Button>
                 </li>

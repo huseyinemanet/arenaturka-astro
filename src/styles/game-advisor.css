@@ -324,7 +324,14 @@
   margin: 12px 0 0;
 }
 .na-search-results li + li {
+  position: relative;
+}
+.na-search-results li + li::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 54px;
   border-top: 1px solid var(--line);
+  pointer-events: none;
 }
 .na-search-results [data-slot="button"] {
   width: 100%;
@@ -337,7 +344,7 @@
 }
 .na-search-results img {
   object-fit: cover;
-  border-radius: var(--radius);
+  border-radius: 3px;
 }
 .na .na-seed {
   margin-top: 24px;
@@ -636,4 +643,57 @@
   inset: 0 0 auto 28px;
   border-top: 1px solid var(--border);
   pointer-events: none;
+}
+
+.na-search-results [data-slot="button"] > .na-search-cover {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 56px;
+  flex: 0 0 42px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: var(--muted);
+}
+.na-search-results .na-search-cover img {
+  width: 100%;
+  height: 100%;
+}
+.na-search-results .na-search-copy {
+  min-width: 0;
+}
+.na-search-copy strong {
+  display: block;
+  font-weight: 500;
+}
+.na-search-copy small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.na-search-results button > svg {
+  color: var(--muted-foreground);
+}
+.na-fields.rc-filter-body legend {
+  margin-bottom: 2px;
+}
+.na-fields.rc-filter-body label {
+  min-height: 28px;
+}
+.na-fields .na-select-label {
+  gap: 4px;
+}
+.na .na-question > .na-progress {
+  margin-bottom: 8px;
+}
+.rc.na .na-steps .chosen,
+.rc.na .na-steps .chosen:hover {
+  background: var(--background);
+  box-shadow: inset 0 0 0 1px var(--border);
+  color: var(--primary);
+}
+.rc.na .na-steps .chosen :is(span, small) {
+  background: transparent;
+  color: var(--primary);
 }

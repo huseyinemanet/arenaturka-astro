@@ -69,3 +69,15 @@
 
 - Preference dividers now start at the text column. Browser measurement confirmed
   all four dividers and labels have the same 28px inset. Owned tab 14 closed.
+
+## Similar-search and progress refinements
+
+- Search rows use 42×56 covers with 3px corners, genre metadata, and dividers
+  inset to the text column. Desktop and 390px screenshots verified.
+- Clear search removes text/results and returns keyboard focus to the input.
+- Shared Progress replaces the step caption; forward/back verified 20→40→20.
+  Existing reduced-motion-aware transition is retained. Active step now has
+  a white surface, subtle border and orange text.
+- Filter legend gap reduced to 2px and select-label gap to 4px.
+- Full release gates passed. Owned tabs 15–16 closed, viewport reset, user tab
+  preserved. No production deployment.
