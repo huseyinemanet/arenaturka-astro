@@ -362,8 +362,8 @@
 .rc-widget [aria-pressed='true'] {
   color: var(--orange);
 }
-.rc-grid .rc-games {
-  padding-top: 20px;
+.rc.rc-grid .rc-games {
+  padding-top: 16px;
 }
 .rc-grid .rc-games article {
   display: flex;
