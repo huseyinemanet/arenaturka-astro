@@ -551,7 +551,7 @@ export default function GameAdvisor() {
             </li>
           ))}
         </ul>
-        <Button
+        {Object.values(p).some((value) => Array.isArray(value) ? value.length > 0 : Boolean(value)) && <Button
           variant="outline"
           size="sm"
           className="mt-3"
@@ -563,7 +563,7 @@ export default function GameAdvisor() {
         >
           <RefreshIcon {...iconProps} />
           Tercihleri sıfırla
-        </Button>
+        </Button>}
       </section>
       <Separator className="my-6 h-px w-full" />
       <section className="sidebar-topics">
@@ -606,6 +606,7 @@ export default function GameAdvisor() {
         ([items, title]) =>
           (items as Game[]).length > 0 && (
             <section className="sidebar-section" key={title as string}>
+              <Separator className="my-6 h-px w-full" />
               <header>
                 <h2>{title as string}</h2>
               </header>
