@@ -1,9 +1,9 @@
 ---
 import Button from './controls/Button.astro';
-import Control from './controls/Control.astro';
+import { buttonVariants } from '../lib/control-variants';
 import Icon from './Icon.astro';
 import { db } from '../lib/db.mjs';
-import { root, config, label, today, day, shift, states } from '../lib/games/releases.mjs';
+import { root, config, label, today, day, shift, states, kinds } from '../lib/games/releases.mjs';
 import { releaseList, monday } from '../lib/games/calendar.mjs';
 import { google } from '../lib/games/follows.mjs';
 import ReleaseClient from './ReleaseClient.astro';
@@ -72,8 +72,19 @@ const launchPosts =
         )
         .all(id)
     : [];
-const hasExport = exportRows.some((r: {period: string}) => r.period.length === 10);
-const showDetails = dates.length > 1 || hasExport || history.length > 0;
+type Release = {id:number; period:string; state:string; kind:string; platform:string};
+const groups = new Map<string, Release[]>();
+if (!compact && id) {
+  // Lead with upcoming dates, then keep the historical dates newest first.
+  for (const r of [...future, ...dates.filter((row: Release) => !future.includes(row))]) {
+    const key = [r.period, r.state, r.kind].join('/');
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key)!.push(r);
+  }
+}
+const shortDate = (period: string) => period.length === 10
+  ? new Date(period).toLocaleDateString('tr-TR', {day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
+  : label(period);
 const remaining = next?.period.length === 10 ? (Date.parse(next.period) - Date.parse(now)) / day : 0;
 ---
 
@@ -94,79 +105,86 @@ const remaining = next?.period.length === 10 ? (Date.parse(next.period) - Date.p
     </div>
   </section>
 )}
-{enabled && id && (
-  <section class={compact ? 'rc-widget' : 'gp-release'} aria-label="Çıkış bilgileri">
-    <div class={compact ? 'rc-title' : 'gp-release-head'}>
-      {!compact && <Icon name="calendar" size={22}/>}
+{enabled && id && compact && (
+  <section class="rc-widget" aria-label="Çıkış bilgileri">
+    <div class="rc-title">
       <div>
-        {next && (
-          <>
-            <strong>{label(next.period)}</strong>
-            <small>
-              {next.platform} · {remaining > 0 && future.length ? remaining + ' gün kaldı' : next.period === now && next.state === 'planned' ? 'Bugün çıkıyor' : states[next.state]}
-            </small>
-          </>
-        )}
-        {(compact || !next) && <a href={root}>Oyun çıkış takvimi <Icon name="right" size={14}/></a>}
+        {next && <>
+          <strong>{label(next.period)}</strong>
+          <small>{next.platform} · {remaining > 0 && future.length ? remaining + ' gün kaldı' : next.period === now && next.state === 'planned' ? 'Bugün çıkıyor' : states[next.state]}</small>
+        </>}
+        <a href={root}>Oyun çıkış takvimi <Icon name="right" size={14}/></a>
       </div>
-      <Button type="button" variant="outline" size={compact ? 'icon' : 'sm'} data-follow={id} data-name={gameName || next?.title || 'Oyun'} aria-label="Takip et">
+      <Button type="button" variant="outline" size="icon" data-follow={id} data-name={next?.title || 'Oyun'} aria-label="Takip et">
         <Icon name="star" size={16}/>
-        {!compact && <span data-follow-label>Takip et</span>}
       </Button>
     </div>
-    {!compact && next && (
-      <div class="gp-release-controls">
-        <a href={root}>Çıkış takvimi<Icon name="right" size={13}/></a>
-        {future.length > 0 && (
-          <label>
-            Beklentin {next.score ? '· %' + next.score : ''}
-            <Control tag="select" data-vote={id} aria-label="Beklenti puanın">
-              <option value="" disabled selected>Oy ver</option>
-              {[1, 2, 3, 4, 5].map(n => <option value={n}>{n} / 5</option>)}
-            </Control>
-          </label>
-        )}
-      </div>
-    )}
-    {launchPosts.length > 0 && (
-      <details open>
-        <summary>Çıkış gündemi ve rehberler</summary>
-        {launchPosts.map((p: any) => (
-          <a href={'/' + p.slug}>{p.title}</a>
-        ))}
-      </details>
-    )}
-    {!compact && showDetails && (
-      <details class="gp-release-dates">
-        <summary>
-          <Icon name="calendar" size={16}/>
-          {dates.length > 1 ? 'Platform tarihleri' : hasExport ? 'Takvime ekle' : 'Tarih değişiklikleri'}
-          <Icon name="chevron-down" size={12}/>
-        </summary>
-        {(dates.length > 1 || hasExport) && dates.map((r: any) => (
-          <div class="gp-release-row">
-            {(dates.length > 1 || r.period.length !== 10 || r.state === 'canceled') && (
-              <span>{r.platform} · {label(r.period)} · {states[r.state]}</span>
-            )}
-            {r.period.length === 10 && r.state !== 'canceled' && (
-              <div class="gp-release-links">
-                <Button as="a" variant="outline" size="sm" href={google(exportRows.find((item: {id: number}) => item.id === r.id) || r)} rel="noreferrer" target="_blank">
-                  <Icon name="google" size={15}/>Google Takvim
+  </section>
+)}
+{enabled && id && !compact && (
+  <section class="gp-card gp-release" aria-labelledby="gp-release-title">
+    <header>
+      <h2 id="gp-release-title">Çıkış takvimi</h2>
+      <a href={root} aria-label="Tüm çıkış takvimi">Tümü <Icon name="right" size={14}/></a>
+    </header>
+    {groups.size > 0 && <ul class="gp-release-list">
+      {[...groups.values()].map(([first, ...others]) => {
+        const status = first.state !== 'planned' ? states[first.state] :
+          first.period === now ? 'Bugün' : first.period === shift(now,1) ? 'Yarın' : '';
+        const ports = [...new Set([first, ...others].map(r => r.platform))].join(' · ');
+        return <li>
+          <div class="gp-release-date">
+            <strong>{shortDate(first.period)}</strong>
+            {status && <span>{status}</span>}
+          </div>
+          <small>{[!['main','port'].includes(first.kind) && kinds[first.kind], ports].filter(Boolean).join(' · ')}</small>
+        </li>;
+      })}
+    </ul>}
+    <div class="gp-release-actions">
+      <Button type="button" variant="outline" data-follow={id} data-name={gameName || next?.title || 'Oyun'} aria-label="Takip et">
+        <Icon name="star" size={16}/><span data-follow-label>Takip et</span>
+      </Button>
+      {exportRows.some((r: Release) => r.period.length === 10) && (
+        <details>
+          <summary class={buttonVariants({variant:'outline'})} data-slot="button" data-variant="outline">
+            <Icon name="calendar" size={16}/>Takvime ekle
+          </summary>
+          <div class="gp-release-links">
+            {[...groups.values()].flat().filter(r=>r.period.length === 10 && r.state !== 'canceled').map(r => (
+              <div>
+                {dates.length > 1 && <strong>{r.platform} · {shortDate(r.period)}</strong>}
+                <Button as="a" variant="outline" size="sm" aria-label={r.platform + " · Google Takvim"} href={google(exportRows.find((item: Release) => item.id === r.id) || r)} rel="noreferrer" target="_blank">
+                  <Icon name="google" size={14}/>Google
                 </Button>
                 <Button as="a" variant="outline" size="sm" href={'/api/takvim?ics=' + r.id}>
-                  <Icon name="download" size={15}/>Apple / Outlook
+                  <Icon name="download" size={14}/>Apple / Outlook
                 </Button>
               </div>
-            )}
+            ))}
           </div>
+        </details>
+      )}
+    </div>
+    {future.length > 0 && <div class="gp-expectation">
+      <span>Beklentin {next.score ? '· %' + next.score : ''}</span>
+      <div class="gp-rating" role="radiogroup" aria-label="Beklenti puanın">
+        {[1,2,3,4,5].map(n => (
+          <label title={n + ' / 5'}>
+            <input type="radio" name="expectation" value={n} data-vote={id} aria-label={n + ' / 5'}/>
+            <Icon name="star" size={18}/>
+          </label>
         ))}
-        {history.map((h: any) => (
-          <small>
-            {h.event} · {label(JSON.parse(h.before_data)?.period)} <Icon name="right" size={14}/> {label(JSON.parse(h.after_data).period)}
-          </small>
-        ))}
-      </details>
-    )}
+      </div>
+    </div>}
+    {history.length > 0 && <details>
+      <summary>Tarih değişiklikleri</summary>
+      {history.map((h: any) => <p>{h.event} · {label(JSON.parse(h.before_data)?.period)} <Icon name="right" size={14}/> {label(JSON.parse(h.after_data).period)}</p>)}
+    </details>}
+    {launchPosts.length > 0 && <details>
+      <summary>Çıkış gündemi ve rehberler</summary>
+      {launchPosts.map((p: any) => <a href={'/' + p.slug}>{p.title}</a>)}
+    </details>}
   </section>
 )}
 {enabled && <ReleaseClient />}

@@ -47,8 +47,8 @@ import AdminToaster from './AdminToaster';
         b.title = on ? 'Takibi bırak' : 'Takip et';
         b.setAttribute('aria-label', b.title + ' · ' + b.dataset.name);
       });
-      document.querySelectorAll<HTMLSelectElement>('[data-vote]').forEach((s) => {
-        s.value = String(info.votes?.[s.dataset.vote!] || '');
+      document.querySelectorAll<HTMLInputElement>('[data-vote]').forEach((s) => {
+        s.checked = Number(info.votes?.[s.dataset.vote!]) === Number(s.value);
       });
     }
     draw();
@@ -81,7 +81,7 @@ import AdminToaster from './AdminToaster';
         b.disabled = false;
       }
     });
-    document.querySelectorAll<HTMLSelectElement>('[data-vote]').forEach(
+    document.querySelectorAll<HTMLInputElement>('[data-vote]').forEach(
       (s) =>
         (s.onchange = async () => {
           if (!info.csrf) {
@@ -92,7 +92,8 @@ import AdminToaster from './AdminToaster';
             await submit({ op: 'vote', game: Number(s.dataset.vote), score: Number(s.value) });
             location.reload();
           } catch {
-            alert('Oy kaydedilemedi.');
+            draw();
+            notifyAdmin('Oy kaydedilemedi.', 'error');
           }
         }),
     );

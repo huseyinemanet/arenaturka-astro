@@ -77,7 +77,7 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
   {heroImage&&<img class="gp-hero-backdrop" src={heroImage} srcset={heroSrcset} alt="" width="960" height="360" decoding="async" draggable="false"/>}
   <div class="gp-cover" data-game-tilt={coverImage?'':undefined}>{coverImage?<div class="gp-cover-art"><img src={heroCover} alt={game.name+' kapak görseli'} width="264" height="352" decoding="async" fetchpriority="high" draggable="false"/></div>:<span aria-hidden="true">{game.name.slice(0,1)}</span>}</div>
   <div class="gp-heading">
-   <h1>{game.name}</h1><ReleaseWidget id={game.id} gameName={game.name}/>
+   <h1>{game.name}</h1>
    {bio&&<p class="gp-bio" lang={untranslatedBio?'en':undefined}>{bio}</p>}
    {metadata.identityNote&&<p>{metadata.identityNote}</p>}
    {metadata.catalogSource==='manual'&&<p><a href={game.url} target="_blank" rel="noopener noreferrer nofollow">Bilgi kaynağı</a></p>}
@@ -116,6 +116,7 @@ const date=(seconds:number)=>new Intl.DateTimeFormat('tr-TR',{day:'numeric',mont
    {similar.length>0&&<section class="gp-section" aria-labelledby="gp-similar"><h2 id="gp-similar">Benzer oyunlar</h2><ul class="gp-similar">{similar.map((other:any)=><li><a href={'/oyun/'+other.slug}><span class="gp-mini-cover">{other.cover||other.cover_id?<img src={other.cover||cover(other.cover_id)} alt="" width="264" height="352" loading="lazy" decoding="async" draggable="false"/>:null}</span><strong>{other.name}</strong><small>{other.count ? other.count+' haber' : 'Henüz haber yok'}</small></a></li>)}</ul></section>}
   </div>
   <aside class="gp-side" aria-label="Oyun künyesi">
+   <ReleaseWidget id={game.id} gameName={game.name}/>
    <section class="gp-card"><h2>Künye</h2>
     <dl>{details.map(d=><div><Icon name={detailIcons[d.label]||'tag'} size={20}/><div><dt>{d.label}</dt><dd>{d.value}{d.label==='Oyun modu'&&multiplayerRows.map(row=><small class="gp-fact-note">{row.platform}: {row.text}</small>)}{d.label==='İlk çıkış'&&timeline.upcoming&&<span class="gp-soon">Yakında</span>}</dd></div></div>)}{durationRows.length>0&&<div><Icon name="clock" size={20}/><div><dt>Ortalama bitirme süresi</dt>
      <dd>{durationRows.map(([label,seconds])=><span class="gp-duration-row"><span>{label}</span><strong>{formatHours(seconds)}</strong></span>)}<small class="gp-fact-note">IGDB · {timeToBeat?.count} süre bildirimi</small></dd>
