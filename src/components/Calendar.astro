@@ -2,6 +2,8 @@
 import NativePage from './native/NativePage.astro';
 import SharedEmpty from './SharedEmpty';
 import CalendarDialog from './CalendarDialog';
+import Button from './controls/Button.astro';
+import { buttonVariants } from '../lib/control-variants';
 import Control from './controls/Control.astro';
 import Icon from './Icon.astro';
 import PublicImage from './native/PublicImage.astro';
@@ -294,13 +296,13 @@ const schema = {
                 </div>
                 <div class="rc-actions">
                 {p.length===10&&days(p)>=0&&<details name="rc-export">
-                  <summary aria-label={'Takvime ekle · '+r.title}><Icon name="calendar" size={16}/><span>Takvime ekle</span><Icon name="chevron-down" size={11}/></summary>
+                  <summary data-slot="button" data-variant="outline" data-size="default" class={buttonVariants({variant:'outline'})} aria-label={'Takvime ekle · '+r.title}><Icon name="calendar" size={16}/><span>Takvime ekle</span><Icon name="chevron-down" size={11}/></summary>
                   <div><a href={google(r)} rel="noreferrer" target="_blank"><Icon name="google" size={15}/>Google Takvim</a>
                   <a href={'/api/takvim?ics='+r.id}><Icon name="download" size={15}/>Apple / Outlook</a></div>
                 </details>}
-                <button data-follow={r.game_id} data-name={r.title} aria-label={'Takip et ' + r.title}>
+                <Button type="button" variant="outline" size="icon" data-follow={r.game_id} data-name={r.title} aria-label={'Takip et ' + r.title}>
                   <Icon name="star" size={18}/>
-                </button>
+                </Button>
                 </div>
               </article>
             ))}

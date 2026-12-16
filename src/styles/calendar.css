@@ -39,7 +39,7 @@
   padding: 0;
 }
 .rc a:hover,
-.rc button:hover,
+.rc button:not([data-slot='button']):hover,
 .rc-widget a:hover,
 .rc-widget button:hover {
   color: var(--orange);
@@ -307,7 +307,7 @@
   cursor: pointer;
   color: #555;
 }
-.rc [data-follow],
+.rc [data-follow]:not([data-slot='button']),
 .rc-widget [data-follow] {
   margin-left: auto;
   flex: none;
@@ -319,7 +319,7 @@
   width: 40px;
   color: #626262;
 }
-.rc [aria-pressed='true'][data-follow],
+.rc [aria-pressed='true'][data-follow]:not([data-slot='button']),
 .rc-widget [aria-pressed='true'] {
   color: var(--orange);
 }
@@ -343,8 +343,6 @@
   position: absolute;
   right: 6px;
   top: 24px;
-  background: white;
-  border-radius: 50%;
 }
 .rc-context section h2 {
   margin: 2px 0 12px;
@@ -505,32 +503,17 @@
   margin-left: auto;
   flex: none;
 }
+.rc-actions [data-follow] {
+  margin-left: auto;
+}
 .rc-actions details {
   position: relative;
 }
 .rc-actions summary {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   list-style: none;
-  white-space: nowrap;
-  border-radius: 22px;
-  padding: 0 15px;
-  height: 40px;
-  background: #f4f5f6;
-  color: #303132;
-  font: 14px var(--medium);
 }
 .rc-actions summary::-webkit-details-marker {
   display: none;
-}
-.rc-actions details[open] summary,
-.rc-actions summary:hover,
-.rc button[data-follow]:hover,
-.rc button[data-follow][aria-pressed='true'] {
-  background: #fff1e9;
-  color: var(--orange);
-  border-color: #f5ceba;
 }
 [data-follow][aria-pressed='true'] [data-nucleo='star'] path {
   fill: currentColor;
@@ -561,11 +544,6 @@
 }
 .rc-grid .rc-actions {
   margin: 9px 0 0;
-}
-.rc-grid .rc-actions summary {
-  padding: 0 10px;
-  font-size: 13px;
-  gap: 5px;
 }
 .rc-grid .rc-actions details > div {
   right: auto;
@@ -652,7 +630,7 @@
   width: fit-content;
   color: var(--orange);
 }
-@media (max-width: 1150px) {
+@media (max-width: 1240px) {
   .rc-grid .rc-games {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -730,23 +708,6 @@
     right: auto;
     left: 0;
   }
-  .rc-actions summary,
-  .rc-grid .rc-actions summary {
-    height: 34px;
-    font-size: 12px;
-    padding: 0 9px;
-    gap: 5px;
-  }
-  .rc-actions summary svg:first-child {
-    width: 14px;
-  }
-  .rc .rc-actions [data-follow] {
-    width: 34px;
-    height: 34px;
-  }
-  .rc .rc-actions [data-follow] svg {
-    width: 16px;
-  }
   .rc-ports {
     margin: 8px 0 0;
   }
@@ -788,7 +749,7 @@
   .rc-info small {
     font-size: 13px;
   }
-  .rc [data-follow] {
+  .rc [data-follow]:not([data-slot='button']) {
     width: 32px;
     font-size: 25px;
   }
@@ -804,6 +765,7 @@
 
 @media (max-width: 370px) {
   .rc .rc-tools [data-slot="dialog-trigger"] svg,
+  .rc-grid .rc-actions summary svg:first-child,
   .rc-actions summary svg:last-child {
     display: none;
   }
@@ -862,9 +824,7 @@
     sans-serif;
   color: #525252;
 }
-.rc .rc-tools button,
-.rc .rc-actions summary,
-.rc .rc-actions [data-follow] {
+.rc .rc-tools button {
   border-radius: 8px;
   box-shadow: 0 1px 2px #0000000d;
   border: 1px solid var(--input, #ddd);
@@ -872,16 +832,6 @@
   font:
     500 14px Inter,
     sans-serif;
-}
-.rc .rc-actions summary {
-  background: white;
-}
-.rc .rc-actions [data-follow] {
-  width: 36px;
-}
-.rc .rc-actions details[open] summary,
-.rc .rc-actions summary:hover {
-  background: #fff1e9;
 }
 .rc .rc-tools button[aria-pressed='true'] {
   border-color: var(--primary, #c73c00);
@@ -893,10 +843,6 @@
 .rc .rc-tools button[data-mode] {
   padding: 0;
   width: 36px;
-}
-.rc-grid .rc-actions summary {
-  font-size: 13px;
-  padding: 0 8px;
 }
 .rc-group h2 {
   border-bottom: 1px solid var(--line);
@@ -915,12 +861,8 @@
   .rc .rc-tools button[data-mode] {
     width: 32px;
   }
-  .rc .rc-actions summary,
   .rc .rc-info p {
     font-size: 13px;
-  }
-  .rc .rc-actions summary {
-    padding: 0 8px;
   }
   .rc-grid .rc-actions summary svg:last-child {
     display: none;
