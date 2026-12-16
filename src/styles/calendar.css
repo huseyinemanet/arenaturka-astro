@@ -530,6 +530,11 @@
   padding-top: 10px;
   margin: auto 0 0;
 }
+.rc-grid .rc-actions details,
+.rc-grid .rc-actions summary {
+  width: 100%;
+  min-width: 0;
+}
 .rc-grid .rc-actions details > div {
   right: auto;
   left: 0;
@@ -616,7 +621,7 @@
   color: var(--orange);
 }
 @media (min-width: 810px) and (max-width: 1080px) {
-  .rc-actions summary span {
+  .rc:not(.rc-grid) .rc-actions summary span {
     display: none;
   }
 }
