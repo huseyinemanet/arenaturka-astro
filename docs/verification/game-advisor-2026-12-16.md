@@ -66,3 +66,6 @@
   358px, with no horizontal overflow. Owned tab 13 closed and viewport reset.
 - Full release gates passed (790 tests, typecheck, production build), plus 115
   deployment tests. Latest modal/sidebar edits passed final typecheck/build.
+
+- Preference dividers now start at the text column. Browser measurement confirmed
+  all four dividers and labels have the same 28px inset. Owned tab 14 closed.

@@ -625,3 +625,15 @@
 .na-filter-popup .na-choice strong {
   overflow-wrap: anywhere;
 }
+
+.na-side .sidebar-topics li + li:has(> .na-preference) {
+  position: relative;
+  border-top: 0;
+}
+.na-side .sidebar-topics li + li:has(> .na-preference)::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 28px;
+  border-top: 1px solid var(--border);
+  pointer-events: none;
+}
