@@ -30,7 +30,7 @@
   margin: 24px 0;
 }
 .na .na-question h2 {
-  margin: 6px 0 8px;
+  margin: 0;
 }
 .na .na-question p {
   line-height: 1.6;
@@ -62,7 +62,7 @@
 }
 .na-choice small {
   display: block;
-  margin-top: 5px;
+  margin-top: 0;
   font:
     400 12px/1.5 Inter,
     sans-serif;
@@ -70,7 +70,7 @@
 }
 .na-choice[aria-pressed="true"] {
   border-color: var(--primary);
-  background: var(--accent);
+  background: var(--background);
   color: var(--primary);
 }
 .na-choice .na-selected {
@@ -481,4 +481,119 @@
 .rc .na-steps .chosen,
 .rc .na-steps .chosen span {
   color: var(--primary-foreground);
+}
+
+/* Keep text groups tight and focus rings outside the scrolling filter body. */
+.na .na-question {
+  display: grid;
+  gap: 0;
+}
+.na .na-question > * {
+  margin-block: 0;
+}
+.na .na-fields {
+  overflow: visible;
+}
+.na .na-best {
+  grid-template-columns: 200px minmax(0, 1fr);
+  gap: 28px;
+  padding-block: 8px 32px;
+}
+.na .na-best .rc-info {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.na .na-best .rc-info > * {
+  margin: 0;
+}
+.na .na-best .rc-name {
+  font: 26px/1.2 var(--heavy);
+}
+.na .na-best .na-reasons {
+  width: 100%;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.na .na-best .na-actions {
+  margin-top: 8px;
+}
+.na .rc-grid .rc-games article.na-card {
+  gap: 0;
+  display: flex;
+  flex-direction: column;
+}
+.na .na-card .rc-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+.na .na-card .na-genres {
+  margin: 0 0 8px;
+}
+.na .na-card .na-actions {
+  margin-top: auto;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.na .na-upcoming .rc-games > article {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.na .na-upcoming .rc-info {
+  flex: 1;
+  min-width: 0;
+}
+.na .na-upcoming .rc-language {
+  margin-top: 8px;
+}
+.na .na-upcoming .rc-cover {
+  width: 72px;
+  flex: 0 0 72px;
+}
+@media (max-width: 640px) {
+  .na .na-best {
+    display: grid;
+    grid-template-columns: 90px minmax(0, 1fr);
+    gap: 16px;
+  }
+  .na .na-best > .gd-cover {
+    float: none;
+    width: 90px;
+    margin: 0;
+  }
+  .na .na-best .rc-info {
+    display: contents;
+  }
+  .na .na-best .rc-info > * {
+    grid-column: 1 / -1;
+  }
+  .na .na-best .na-match {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+  .na .na-best .rc-info > h3 {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: center;
+    padding-top: 20px;
+  }
+  .na .na-best .rc-name {
+    font-size: 22px;
+  }
+  .na .na-card .na-actions {
+    flex-wrap: wrap;
+  }
+  .na .na-upcoming .rc-games > article {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .na .na-upcoming-action {
+    margin-left: 84px;
+  }
 }

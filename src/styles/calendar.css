@@ -25,13 +25,13 @@
 .rc-widget p {
   margin: 0;
 }
-.rc :is(a, button):where(:not([data-slot])),
+.rc :is(a, button):where(:not([data-variant])),
 .rc-widget :is(a, button) {
   color: inherit;
   text-decoration: none;
   cursor: pointer;
 }
-.rc :is(button, select):where(:not([data-slot])),
+.rc :is(button, select):where(:not([data-variant])),
 .rc-widget :is(button, select) {
   font: inherit;
   background: transparent;
@@ -874,6 +874,8 @@
   min-height: 0;
 }
 .rc-filter-body {
+  padding: 4px;
+  margin-inline: -4px;
   overflow-y: auto;
   overscroll-behavior: contain;
   min-height: 0;

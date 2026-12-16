@@ -47,6 +47,7 @@ import { IconArrowRightOutline12 as RightIcon } from "nucleo-ui-outline-12/compo
 import { IconChevronRightOutline12 as ChevronIcon } from "nucleo-ui-outline-12/components/IconChevronRightOutline12";
 import { IconRefreshClockwiseOutline12 as RefreshIcon } from "nucleo-ui-outline-12/components/IconRefreshClockwiseOutline12";
 import { IconCalendarOutline12 as CalendarIcon } from "nucleo-ui-outline-12/components/IconCalendarOutline12";
+import { IconDotsOutline12 as DotsIcon } from "nucleo-ui-outline-12/components/IconDotsOutline12";
 import "../styles/game-advisor.css";
 const iconProps = {
   "aria-hidden": true as const,
@@ -356,7 +357,7 @@ export default function GameAdvisor() {
       type="button"
       variant="outline"
       size="wrap"
-      className="na-choice h-full min-h-20 w-full justify-start gap-3 p-4 text-left has-[>svg]:px-4 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary max-sm:items-start max-sm:gap-2 max-sm:p-3 max-sm:has-[>svg]:px-3"
+      className="na-choice h-full min-h-20 w-full justify-start gap-3 p-4 text-left has-[>svg]:px-4 aria-pressed:border-primary aria-pressed:bg-background aria-pressed:text-primary max-sm:items-start max-sm:gap-2 max-sm:p-3 max-sm:has-[>svg]:px-3"
       aria-pressed={on}
       onClick={click}
     >
@@ -680,7 +681,12 @@ export default function GameAdvisor() {
               {g.name}
             </a>
           </h3>
-          <p>{g.genres.map((x) => genres[x] || x).join(" · ")}</p>
+          <p className="na-genres">
+            {g.genres
+              .slice(0, main ? 3 : 2)
+              .map((x) => genres[x] || x)
+              .join(" · ")}
+          </p>
           {main && (
             <>
               <div className="rc-game-meta">
@@ -726,7 +732,7 @@ export default function GameAdvisor() {
               size={main ? "default" : "sm"}
             >
               <a href={g.href} onClick={() => open(g)}>
-                Oyunu incele
+                {main ? "Oyunu incele" : "İncele"}
                 <RightIcon {...iconProps} />
               </a>
             </Button>
@@ -746,55 +752,33 @@ export default function GameAdvisor() {
               {main &&
                 (saved.some((x) => x.id === g.id) ? "Kaydedildi" : "Kaydet")}
             </Button>
-          </div>
-          {main ? (
-            <div className="na-feedback">
-              <Button variant="ghost" size="xs" onClick={() => dismiss(g)}>
-                Oynadım
-              </Button>
-              <Button variant="ghost" size="xs" onClick={() => dismiss(g)}>
-                İlgimi çekmedi
-              </Button>
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={() => {
-                  selectGame(g);
-                  changeMode("similar");
-                }}
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                aria-label={"Diğer işlemler: " + g.name}
+                render={
+                  <Button variant="outline" size={main ? "icon" : "icon-sm"} />
+                }
               >
-                Bunun gibi öner
-              </Button>
-            </div>
-          ) : (
-            <div className="na-feedback">
-              <DropdownMenu>
-                <DropdownMenuTrigger
-                  aria-label={"Diğer işlemler: " + g.name}
-                  render={<Button variant="ghost" size="xs" />}
+                <DotsIcon {...iconProps} />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="min-w-44">
+                <DropdownMenuItem onClick={() => dismiss(g)}>
+                  Oynadım
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => dismiss(g)}>
+                  İlgimi çekmedi
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={() => {
+                    selectGame(g);
+                    changeMode("similar");
+                  }}
                 >
-                  Diğer işlemler
-                  <ChevronIcon {...iconProps} />
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" className="min-w-44">
-                  <DropdownMenuItem onClick={() => dismiss(g)}>
-                    Oynadım
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => dismiss(g)}>
-                    İlgimi çekmedi
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    onClick={() => {
-                      selectGame(g);
-                      changeMode("similar");
-                    }}
-                  >
-                    Bunun gibi öner
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          )}
+                  Bunun gibi öner
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </div>
         </div>
       </article>
     );
@@ -948,11 +932,20 @@ export default function GameAdvisor() {
                         <a className="rc-name" href={g.href}>
                           {g.name}
                         </a>
-                        <p>{new Date(g.release).toLocaleDateString("tr-TR")}</p>
+                        <p className="rc-language">
+                          <CalendarIcon {...iconProps} />
+                          {new Date(g.release).toLocaleDateString("tr-TR", {
+                            day: "numeric",
+                            month: "long",
+                            year: "numeric",
+                          })}
+                        </p>
+                      </div>
+                      <div className="na-upcoming-action">
                         <Button asChild variant="outline" size="sm">
                           <a href={g.href + "#gp-release-title"}>
                             <CalendarIcon {...iconProps} />
-                            Takip et ve takvime ekle
+                            Takvimde incele
                           </a>
                         </Button>
                       </div>

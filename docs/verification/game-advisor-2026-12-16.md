@@ -32,3 +32,22 @@
 - All owned browser tabs closed, viewport restored, final inventory empty.
   Temporary build/log outputs removed; local preview and unrelated work preserved.
 - Committed source only; no production deployment.
+
+## Annotated UI corrections
+
+- Calendar reset excludes styled controls by data-variant, allowing plain dialog
+  triggers to retain calendar typography/background. Month and filter controls
+  visually verified in the local calendar. Shared ghost buttons are transparent.
+- Selected advisor choices stay white; choice captions and question headings have
+  zero extra vertical margin. Computed values confirmed in browser.
+- Filter scroll containers include focus-ring breathing room; inline advisor
+  filters no longer clip overflow.
+- Main recommendation uses a separated reasons section and one action row.
+  Alternatives use compact metadata, aligned actions and the shared Nucleo menu.
+  Upcoming rows separate cover, localized date and action.
+- Desktop screenshots checked all three result sections. At 390px, fixed an
+  inherited calendar mobile-list grid overriding cover cards; verified stacked
+  cards and document width equal to viewport width.
+- Full gates passed: 790 application tests and 115 Python deployment tests.
+  Final typography/icon adjustments additionally passed typecheck/build.
+- Owned tabs 9–11 closed, viewport restored, user tab 8 preserved. No deployment.
