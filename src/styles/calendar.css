@@ -353,6 +353,8 @@
 .rc .rc-more {
   display: block;
   margin-top: 24px;
+}
+.rc-context section {
   border-top: 1px solid var(--line);
   padding-top: 14px;
 }
@@ -415,22 +417,12 @@
 .rc-mini a {
   display: grid;
   place-items: center;
-  position: relative;
   width: 100%;
   max-width: 38px;
   aspect-ratio: 1;
   padding: 0;
   border-radius: 50%;
   font: 15px var(--medium);
-}
-.rc-mini a:not(.muted):not(.chosen)::after {
-  content: '';
-  position: absolute;
-  bottom: 2px;
-  width: var(--rc-count);
-  height: 2px;
-  border-radius: 3px;
-  background: #ee875b;
 }
 .rc-mini .muted {
   color: #aaa;
