@@ -168,6 +168,8 @@
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 16px), #0006);
+  mask-image: linear-gradient(to right, #000 calc(100% - 16px), #0006);
   margin-top: 4px;
   font-size: 13px;
   color: var(--muted-foreground);
