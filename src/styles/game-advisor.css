@@ -782,3 +782,15 @@
     left: 84px;
   }
 }
+
+.na-side {
+  display: flex;
+  flex-direction: column;
+}
+.na-side > section {
+  margin: 0;
+}
+#advisor-sidebar + .sidebar-latest {
+  margin-top: 24px;
+  padding-top: 24px;
+}

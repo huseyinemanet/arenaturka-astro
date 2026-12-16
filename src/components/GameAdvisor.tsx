@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./ui/button";
 import { NativeSelect } from "./ui/native-select";
@@ -584,7 +584,7 @@ export default function GameAdvisor() {
               <Button
                 variant="ghost"
                 size="wrap"
-                className="na-shortcut h-auto w-full justify-between rounded-none px-0 py-3 text-left font-normal has-[>svg]:px-0"
+                className="na-shortcut h-auto w-full justify-between rounded-md px-0 py-3 text-left font-normal has-[>svg]:px-0"
                 onClick={() => {
                   const next = { ...empty, ...(values as object) };
                   setP(next);
@@ -605,8 +605,9 @@ export default function GameAdvisor() {
       ].map(
         ([items, title]) =>
           (items as Game[]).length > 0 && (
-            <section className="sidebar-section" key={title as string}>
+            <Fragment key={title as string}>
               <Separator className="my-6 h-px w-full" />
+              <section className="sidebar-section">
               <header>
                 <h2>{title as string}</h2>
               </header>
@@ -631,7 +632,8 @@ export default function GameAdvisor() {
                   </li>
                 ))}
               </ul>
-            </section>
+              </section>
+            </Fragment>
           ),
       )}
       {hidden.length > 0 && (
