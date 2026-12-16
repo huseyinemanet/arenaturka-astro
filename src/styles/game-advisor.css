@@ -165,6 +165,9 @@
 }
 .na-side .na-preference small {
   display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
   margin-top: 4px;
   font-size: 13px;
   color: var(--muted-foreground);

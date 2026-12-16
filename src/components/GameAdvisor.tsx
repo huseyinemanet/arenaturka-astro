@@ -544,7 +544,7 @@ export default function GameAdvisor() {
                 }
                 <span>
                   {l}
-                  <small>{v || "Fark etmez"}</small>
+                  <small title={String(v || "Fark etmez")}>{v || "Fark etmez"}</small>
                 </span>
                 <ChevronIcon {...iconProps} />
               </Button>
