@@ -81,3 +81,10 @@
 - Filter legend gap reduced to 2px and select-label gap to 4px.
 - Full release gates passed. Owned tabs 15–16 closed, viewport reset, user tab
   preserved. No production deployment.
+
+- Step highlight now slides as one persistent pill with a 460ms subtle overshoot
+  curve; reduced-motion disables the transition. Desktop and 390px final-step
+  geometry verified: pill position and width equal the active step.
+- Preference and search-result buttons use the shared rounded-md radius (8px
+  computed). Text-aligned separators and small cover corners are preserved.
+- Full release gates passed. Owned tabs 17–18 closed; viewport reset.

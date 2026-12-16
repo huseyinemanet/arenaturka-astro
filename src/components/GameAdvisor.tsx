@@ -527,7 +527,7 @@ export default function GameAdvisor() {
               <Button
                 variant="ghost"
                 size="wrap"
-                className="na-preference h-auto w-full items-start justify-between gap-3 rounded-none px-0 py-3 text-left font-normal has-[>svg]:px-0"
+                className="na-preference h-auto w-full items-start justify-between gap-3 rounded-md px-0 py-3 text-left font-normal has-[>svg]:px-0"
                 onClick={() => {
                   changeMode("recommend");
                   go(Number(n));
@@ -973,6 +973,13 @@ export default function GameAdvisor() {
         ) : mode === "recommend" ? (
           <>
             <nav className="rc-strip na-steps" aria-label="Öneri adımları">
+              <span
+                className="na-step-pill"
+                aria-hidden="true"
+                style={{
+                  transform: `translateX(calc(${step * 100}% + ${step * 4}px))`,
+                }}
+              />
               {steps.map((label, i) => (
                 <a
                   href="#advisor-panel"
@@ -1188,7 +1195,7 @@ export default function GameAdvisor() {
                   <Button
                     variant="ghost"
                     size="wrap"
-                    className="justify-start gap-3 rounded-none px-0 py-3 has-[>svg]:px-0"
+                    className="justify-start gap-3 rounded-md px-0 py-3 has-[>svg]:px-0"
                     onClick={() => selectGame(g)}
                   >
                     <span className="na-search-cover">
