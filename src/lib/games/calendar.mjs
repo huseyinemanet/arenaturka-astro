@@ -1,7 +1,7 @@
 import { gameSlugs } from './profiles.mjs';
 import { genres, modes } from './taxonomy.mjs';
 import { iso, shift, today, label, platforms, months, root, config, validPeriod } from './releases.mjs';
-export const langs = { Interface: 'Türkçe arayüz', Subtitles: 'Türkçe altyazı', Audio: 'Türkçe seslendirme' };
+export { langs } from './releases.mjs';
 export const ranges = {
   today: 'Bugün',
   week: 'Bu hafta',

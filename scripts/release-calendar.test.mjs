@@ -16,7 +16,7 @@ import {
 } from '../src/lib/games/releases.mjs';
 import { notices, deliverNotice } from '../src/lib/games/notices.mjs';
 import { editRelease } from '../src/lib/games/release-admin.mjs';
-import { action, personal, ics } from '../src/lib/games/follows.mjs';
+import { action, personal, ics, google } from '../src/lib/games/follows.mjs';
 const dir = mkdtempSync(join(tmpdir(), 'at-release-cal-'));
 process.env.DATA_DIR = dir;
 const { db } = await import('../src/lib/db.mjs');
@@ -154,4 +154,24 @@ test('locked dates, editor conflict and cancellation', () => {
   record(db, next.game_id, { ...next, state: 'canceled' }, 'editor', now, next);
   assert.match(ics([{ ...first(), title: 'X' }]), /STATUS:CANCELLED/);
   assert.equal(calendar(db, new URL('https://arenaturka.com/?donem=soon&platform=PS5')).sorted.length, 0);
+});
+
+test('Calendar exports share localized details, profile link and an exclusive all-day end date', () => {
+  const row = {
+    id: 17, title: 'Yıldız, Dünya', period: '2026-12-31', updated: '2026-12-01T12:00:00Z',
+    revision: 3, platform: 'PC', href: '/oyun/yildiz', genres: ['Macera'], kind: 'early',
+    tr: ['Subtitles'], free: true,
+  };
+  const params = new URL(google(row)).searchParams;
+  assert.equal(params.get('dates'), '20261231/20270101');
+  assert.match(params.get('text'), /Erken erişim/);
+  const file = ics([row]);
+  for (const line of file.split('\r\n')) assert(Buffer.byteLength(line) <= 75);
+  const unfolded = file.replaceAll('\r\n ', '');
+  for (const text of ['31 Aralık 2026', 'PC', 'Macera', 'Türkçe altyazı', 'https://arenaturka.com/oyun/yildiz']) {
+    assert(params.get('details').includes(text));
+    assert(unfolded.includes(text));
+  }
+  assert(unfolded.includes('DTEND;VALUE=DATE:20270101'));
+  assert(unfolded.includes('SUMMARY:Yıldız\\, Dünya'));
 });

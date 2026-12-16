@@ -43,6 +43,8 @@ const dates =
         )
         .all(id)
     : [];
+const exportRows = id && enabled && !compact && dates.length
+  ? releaseList(db, 'AND r.game_id=?', [id]) : [];
 const future = dates
   .filter(
     (r: any) =>
@@ -134,7 +136,7 @@ const remaining = next?.period.length === 10 ? (Date.parse(next.period) - Date.p
             {r.platform} · {label(r.period)} · {states[r.state]}
             {r.period.length === 10 && r.state !== 'canceled' && (
               <div class="rc-title">
-                <a href={google(r)} rel="noreferrer" target="_blank">
+                <a href={google(exportRows.find((item: {id: number}) => item.id === r.id) || r)} rel="noreferrer" target="_blank">
                   Google Takvim
                 </a>
                 <a href={'/api/takvim?ics=' + r.id}>Apple / Outlook</a>

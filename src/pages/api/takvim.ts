@@ -3,6 +3,7 @@ import { db } from '../../lib/db.mjs';
 import { writeDatabase } from '../../lib/db-write.mjs';
 import { readMemberSession } from '../../lib/member-auth.mjs';
 import { action, personal, ics } from '../../lib/games/follows.mjs';
+import { releaseList } from '../../lib/games/calendar.mjs';
 import { config } from '../../lib/games/releases.mjs';
 const headers = {
   'Cache-Control': 'private, no-store',
@@ -30,6 +31,15 @@ export const GET: APIRoute = ({ locals, url }) => {
       )
       .all(...(user ? [user.member_id, user.platform, user.platform] : [id]));
     if (!user && !rows.length) return error(404);
+    // Keep the feed's original revisions and cancellation records.
+    const releases = new Map<number, { title: string; href: string; genres: string[]; tr: string[]; free: boolean }>();
+    for (const release of releaseList(db)) releases.set(release.id, release);
+    for (const row of rows) {
+      const release = releases.get(row.id);
+      if (!release) continue;
+      const { title, href, genres, tr, free } = release;
+      Object.assign(row, { title, href, genres, tr, free });
+    }
     return new Response(ics(rows), {
       headers: {
         ...headers,

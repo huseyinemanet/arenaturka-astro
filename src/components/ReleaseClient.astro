@@ -1,4 +1,9 @@
+---
+import AdminToaster from './AdminToaster';
+---
+{!Astro.locals.publicPolls?.length && <AdminToaster client:load/>}
 <script>
+  import { notifyAdmin, rememberAdminNotice } from '../lib/admin-toast';
   const key = 'arena-follow';
   async function setup() {
     const guest = (): number[] => {
@@ -45,6 +50,7 @@
       });
     }
     draw();
+    document.addEventListener('arena:releases-added', draw);
     document.addEventListener('click', async (e) => {
       const b = (e.target as Element).closest<HTMLButtonElement>('[data-follow],[data-op]');
       if (!b) return;
@@ -54,17 +60,21 @@
           const game = Number(b.dataset.follow),
             on = !ids.has(game);
           if (info.csrf) await submit({ op: 'follow', game, on });
+          if (!info.csrf) localStorage.setItem(key, JSON.stringify(on ? [...ids, game] : [...ids].filter(id => id !== game)));
           if (on) ids.add(game);
           else ids.delete(game);
-          if (!info.csrf) localStorage.setItem(key, JSON.stringify([...ids]));
           draw();
-          if (location.pathname === '/hesabim/takvim') location.reload();
+          const message = b.dataset.name + (on ? ' takip listene eklendi.' : ' takip listenden çıkarıldı.');
+          if (location.pathname === '/hesabim/takvim') {
+            rememberAdminNotice({message, tone: 'success'}, location.pathname);
+            location.reload();
+          } else notifyAdmin(message);
         } else {
           await submit({ op: b.dataset.op });
           location.reload();
         }
       } catch {
-        alert('İşlem kaydedilemedi. Sayfayı yenileyip tekrar dene.');
+        notifyAdmin('İşlem kaydedilemedi. Sayfayı yenileyip tekrar dene.', 'error');
       } finally {
         b.disabled = false;
       }

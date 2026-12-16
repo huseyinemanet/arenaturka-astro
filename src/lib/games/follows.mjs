@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { platforms, shift, today } from './releases.mjs';
+import { langs, platforms, shift, today, kinds, label, root } from './releases.mjs';
 export const events = {
   change: 'Tarih duyuruları ve değişiklikler',
   week: '7 gün önce',
@@ -101,10 +101,29 @@ function fold(line) {
   }
   return out;
 }
+function reminder(r) {
+  const platforms = r.ports?.length ? r.ports.join(', ') : r.platform;
+  const url = 'https://arenaturka.com' + (r.href || root + '?tarih=' + r.period);
+  const support = r.tr?.map(key => langs[key]).filter(Boolean);
+  const details = [
+    r.title + ' · ' + (kinds[r.kind] || 'Oyun çıkışı'),
+    'Çıkış tarihi: ' + label(r.period),
+    'Platform: ' + platforms,
+    r.genres?.length && 'Tür: ' + r.genres.join(', '),
+    support?.length && support.join(' · '),
+    r.free && 'Ücretsiz oynanabilir',
+    '',
+    'Güncel bilgiler ve tarih değişiklikleri için ArenaTurka:',
+    url,
+  ].filter(line => typeof line === 'string').join('\n');
+  return { title: r.title + ' · ' + (kinds[r.kind] || 'Çıkış') + ' (' + platforms + ')', details, url };
+}
+
 export function ics(rows) {
   const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//ArenaTurka//Oyun Takvimi//TR', 'CALSCALE:GREGORIAN'];
   for (const r of rows)
     if (r.period.length === 10) {
+      const event = reminder(r);
       lines.push(
         'BEGIN:VEVENT',
         'UID:release-' + r.id + '@arenaturka.com',
@@ -112,7 +131,10 @@ export function ics(rows) {
         'DTSTAMP:' + new Date(r.updated).toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z',
         'DTSTART;VALUE=DATE:' + compact(r.period),
         'DTEND;VALUE=DATE:' + compact(shift(r.period, 1)),
-        'SUMMARY:' + escape(r.title + ' (' + r.platform + ')'),
+        'SUMMARY:' + escape(event.title),
+        'DESCRIPTION:' + escape(event.details),
+        'URL:' + event.url,
+        'TRANSP:TRANSPARENT',
         'STATUS:' + (r.state === 'canceled' ? 'CANCELLED' : 'CONFIRMED'),
         'END:VEVENT',
       );
@@ -120,11 +142,13 @@ export function ics(rows) {
   return [...lines, 'END:VCALENDAR', ''].map(fold).join('\r\n');
 }
 export function google(r) {
+  const event = reminder(r);
   return (
     'https://calendar.google.com/calendar/render?' +
     new URLSearchParams({
       action: 'TEMPLATE',
-      text: r.title + ' (' + r.platform + ')',
+      text: event.title,
+      details: event.details,
       dates: compact(r.period) + '/' + compact(shift(r.period, 1)),
     })
   );

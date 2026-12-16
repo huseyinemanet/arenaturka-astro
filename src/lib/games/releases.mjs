@@ -15,6 +15,7 @@ export const platforms = {
   ios: 'iOS',
   android: 'Android',
 };
+export const langs = { Interface: 'Türkçe arayüz', Subtitles: 'Türkçe altyazı', Audio: 'Türkçe seslendirme' };
 export const kinds = {
   main: 'Tam sürüm',
   early: 'Erken erişim',

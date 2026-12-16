@@ -1,4 +1,5 @@
 ---
+import LoadMore from './native/LoadMore.astro';
 import NativePage from './native/NativePage.astro';
 import SharedEmpty from './SharedEmpty';
 import CalendarDialog from './CalendarDialog';
@@ -238,9 +239,9 @@ const schema = {
       {dates.map((p) => (
         <section class="rc-group" id={'d' + p} data-active={p === active ? 'yes' : undefined}>
           <h2>
-            {label(p)}{' '}
+            {p === now ? 'Bugün' : label(p)}{' '}
             <small>
-              {p === now ? 'Bugün · ' : days(p) === 1 ? 'Yarın · ' : ''}
+              {days(p) === 1 ? 'Yarın · ' : ''}
               {counts.get(p)} çıkış
             </small>
           </h2>
@@ -290,12 +291,8 @@ const schema = {
           </div>
         </section>
       ))}
-      {offset + pageSize < sorted.length && (
-        <a class="rc-earlier" href={link({ sayfa: String(offset + pageSize) })}>
-          Sonraki çıkışları göster <Icon name="chevron-down" size={13}/>
-        </a>
-      )}
     </section>
+    {offset + pageSize < sorted.length && <LoadMore calendarNext={link({sayfa:String(offset + pageSize)})}/>}
     <slot/>
   </Fragment>
   <ArticleSidebar slot="context" sidebar={{heading:'',related:[],latest:posts,latestHeading:'Oyun haberleri'}}>
@@ -354,6 +351,7 @@ const schema = {
 </NativePage>
 <ReleaseClient />
 <script>
+  import { notifyAdmin } from '../lib/admin-toast';
   const cal = document.querySelector<HTMLElement>('[data-cal]');
   if (cal) {
     const tabs = cal.querySelector<HTMLElement>('.rc-tabs')!;
@@ -415,6 +413,42 @@ const schema = {
           localStorage.setItem('arena-calendar-view', b.dataset.mode!);
         }),
     );
+    const more = document.querySelector<HTMLButtonElement>('[data-calendar-more]');
+    const pagination = cal.parentElement?.querySelector<HTMLElement>('.home-news-pagination');
+    const next = pagination?.querySelector<HTMLAnchorElement>('a[rel="next"]');
+    if (more && pagination && next) {
+      more.addEventListener('click', async () => {
+        if (more.disabled) return;
+        more.disabled = true;
+        more.setAttribute('aria-busy', 'true');
+        try {
+          const response = await fetch(next.href);
+          if (!response.ok || response.redirected) throw Error();
+          const page = new DOMParser().parseFromString(await response.text(), 'text/html');
+          const groups = page.querySelectorAll<HTMLElement>('[data-cal] > .rc-group');
+          if (!groups.length) throw Error();
+          const first = groups[0].querySelector<HTMLElement>('.rc-name');
+          for (const group of groups) {
+            const existing = cal.querySelector('#' + CSS.escape(group.id));
+            if (existing) existing.querySelector('.rc-games')!.append(...group.querySelectorAll('article'));
+            else cal.append(group);
+          }
+          document.dispatchEvent(new Event('arena:releases-added'));
+          const following = page.querySelector('.home-news-pagination a[rel="next"]')?.getAttribute('href');
+          if (following) next.href = following;
+          else {
+            more.closest('.at-15s7b5z-container')?.remove();
+            pagination.remove();
+          }
+          first?.focus({ preventScroll: true });
+        } catch {
+          notifyAdmin('Oyunlar yüklenemedi. Sonraki oyunlar bağlantısını kullanabilirsin.', 'error');
+        } finally {
+          more.disabled = false;
+          more.removeAttribute('aria-busy');
+        }
+      });
+    }
     const genre = cal.querySelector<HTMLSelectElement>('[data-genre]')!;
     genre.addEventListener('change', () => location.assign(genre.value));
     document.addEventListener('click',e=>{if(!(e.target as Element).closest('.rc-actions details'))cal.querySelectorAll<HTMLDetailsElement>('.rc-actions details[open]').forEach(el=>el.open=false)});

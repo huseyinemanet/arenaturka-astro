@@ -39,7 +39,7 @@
   padding: 0;
 }
 .rc a:hover,
-.rc button:not([data-slot='button']):hover,
+.rc button:not([data-slot='button'], [data-mode]):hover,
 .rc-widget a:hover,
 .rc-widget button:hover {
   color: var(--orange);
@@ -230,10 +230,6 @@
 }
 .rc-tools [data-mode='list'] {
   margin-left: auto;
-}
-.rc-tools [aria-pressed='true'] {
-  background: #1b1c1d;
-  color: white;
 }
 .rc .rc-earlier {
   text-align: center;
@@ -431,9 +427,6 @@
 }
 .rc-tools button {
   min-height: 36px;
-}
-.rc .rc-tools button[aria-pressed='true']:hover {
-  color: #fff;
 }
 .rc .rc-strip > a {
   align-content: center;
@@ -762,6 +755,7 @@
     sans-serif;
 }
 .rc .rc-tools button[aria-pressed='true'] {
+  color: white;
   border-color: var(--primary, #c73c00);
   background: var(--primary, #c73c00);
 }

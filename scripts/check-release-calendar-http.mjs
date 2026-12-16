@@ -120,6 +120,11 @@ try {
     assert.equal(res.status, 200, p);
     assert.match(await res.text(), /oyun-cikis-takvimi/);
   }
+  const download = await call('/api/takvim?ics=1');
+  assert.equal(download.status, 200);
+  const event = (await download.text()).replaceAll('\r\n ', '');
+  assert.match(event, /DESCRIPTION:Example · Tam sürüm/);
+  assert.match(event, /URL:https:\/\/arenaturka\.com\/oyun\/example/);
   const post = (body, headers = {}) =>
     call('/api/takvim', { method: 'POST', cookies, data: JSON.stringify(body), headers });
   const { csrf } = await (await call('/api/takvim', { cookies })).json();
