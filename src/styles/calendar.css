@@ -25,13 +25,13 @@
 .rc-widget p {
   margin: 0;
 }
-.rc :is(a, button),
+.rc :is(a, button):where(:not([data-slot])),
 .rc-widget :is(a, button) {
   color: inherit;
   text-decoration: none;
   cursor: pointer;
 }
-.rc :is(button, select),
+.rc :is(button, select):where(:not([data-slot])),
 .rc-widget :is(button, select) {
   font: inherit;
   background: transparent;
@@ -138,13 +138,13 @@
   border-bottom: 1px solid var(--line);
   font: 15px var(--medium);
 }
-.rc-tabs a {
+.rc .rc-tabs :is(a, [role="tab"]) {
   padding: 0 0 12px;
 }
-.rc-tabs a[aria-current] {
+.rc-tabs :is(a[aria-current], [role="tab"][aria-selected="true"]) {
   color: var(--orange);
 }
-.rc-tabs:not([style]) a[aria-current] {
+.rc-tabs:not([style]) :is(a[aria-current], [role="tab"][aria-selected="true"]) {
   box-shadow: inset 0 -3px;
 }
 .rc-tabs::after {

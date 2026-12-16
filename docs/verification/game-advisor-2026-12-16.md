@@ -17,3 +17,18 @@
   reset. No browser processes were started or terminated by shell commands.
 - No production deployment performed. Account sync and absent-data filters remain
   out of phase 1; see GAME_ADVISOR.md for limits.
+
+## Calendar-aligned redesign
+
+- Reused calendar tabs, step strip, headings, cover grids, sidebar sections and
+  shared Button/Input/Select/Dialog/DropdownMenu components with Nucleo icons.
+- Checked desktop platform/experience/results screens and 390×844 mobile choices,
+  two-column results and filter dialog; no horizontal overflow.
+- Verified alternative-card menu opens and “Bunun gibi öner” selects the correct
+  game in the similar flow. Calendar selected-day contrast and tab spacing retained.
+- Full release verification: 790 tests passed, zero type errors, production build
+  passed. Python deployment tests: 115 passed. Final UI changes rechecked with
+  typecheck and production build.
+- All owned browser tabs closed, viewport restored, final inventory empty.
+  Temporary build/log outputs removed; local preview and unrelated work preserved.
+- Committed source only; no production deployment.

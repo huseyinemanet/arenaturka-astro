@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "./ui/button";
 import { NativeSelect } from "./ui/native-select";
@@ -10,7 +10,64 @@ import {
   cleanPreferences,
 } from "../lib/games/recommendations.mjs";
 import { genres, themes } from "../lib/games/taxonomy.mjs";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuItem,
+} from "./ui/dropdown-menu";
+import { Input } from "./ui/input";
+import { Separator } from "./ui/separator";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "./ui/dialog";
+import { NUCLEO_STROKE_WIDTH } from "../lib/nucleo-manifest.mjs";
+import "../styles/calendar.css";
+import "../styles/game-directory.css";
+import { IconLaptopOutline12 as LaptopIcon } from "nucleo-ui-outline-12/components/IconLaptopOutline12";
+import { IconGamepadOutline12 as GamepadIcon } from "nucleo-ui-outline-12/components/IconGamepadOutline12";
+import { IconMobileOutline12 as MobileIcon } from "nucleo-ui-outline-12/components/IconMobileOutline12";
+import { IconBoltLightningOutline12 as BoltIcon } from "nucleo-ui-outline-12/components/IconBoltLightningOutline12";
+import { IconGlobe2Outline12 as GlobeIcon } from "nucleo-ui-outline-12/components/IconGlobe2Outline12";
+import { IconFileOutline12 as FileIcon } from "nucleo-ui-outline-12/components/IconFileOutline12";
+import { IconBoxOutline12 as BoxIcon } from "nucleo-ui-outline-12/components/IconBoxOutline12";
+import { IconEyeOutline12 as EyeIcon } from "nucleo-ui-outline-12/components/IconEyeOutline12";
+import { IconCalculator3Outline12 as ThinkIcon } from "nucleo-ui-outline-12/components/IconCalculator3Outline12";
+import { IconUserOutline12 as UserIcon } from "nucleo-ui-outline-12/components/IconUserOutline12";
+import { IconClockOutline12 as ClockIcon } from "nucleo-ui-outline-12/components/IconClockOutline12";
+import { IconGearOutline12 as SettingsIcon } from "nucleo-ui-outline-12/components/IconGearOutline12";
+import { IconMagnifierOutline12 as SearchIcon } from "nucleo-ui-outline-12/components/IconMagnifierOutline12";
+import { IconStarOutline12 as StarIcon } from "nucleo-ui-outline-12/components/IconStarOutline12";
+import { IconArrowLeftOutline12 as LeftIcon } from "nucleo-ui-outline-12/components/IconArrowLeftOutline12";
+import { IconArrowRightOutline12 as RightIcon } from "nucleo-ui-outline-12/components/IconArrowRightOutline12";
+import { IconChevronRightOutline12 as ChevronIcon } from "nucleo-ui-outline-12/components/IconChevronRightOutline12";
+import { IconRefreshClockwiseOutline12 as RefreshIcon } from "nucleo-ui-outline-12/components/IconRefreshClockwiseOutline12";
+import { IconCalendarOutline12 as CalendarIcon } from "nucleo-ui-outline-12/components/IconCalendarOutline12";
 import "../styles/game-advisor.css";
+const iconProps = {
+  "aria-hidden": true as const,
+  strokeWidth: NUCLEO_STROKE_WIDTH,
+};
+const steps = ["Platform", "Deneyim", "Oyun modu", "Süre", "Tercihler"];
+const moodIcons: Record<string, ReactNode> = {
+  action: <BoltIcon {...iconProps} />,
+  story: <FileIcon {...iconProps} />,
+  explore: <GlobeIcon {...iconProps} />,
+  build: <BoxIcon {...iconProps} />,
+  horror: <EyeIcon {...iconProps} />,
+  think: <ThinkIcon {...iconProps} />,
+};
+const platformIcons: Record<string, ReactNode> = {
+  PC: <LaptopIcon {...iconProps} />,
+  PlayStation: <GamepadIcon {...iconProps} />,
+  Xbox: <GamepadIcon {...iconProps} />,
+  Nintendo: <GamepadIcon {...iconProps} />,
+  Mobil: <MobileIcon {...iconProps} />,
+};
 type Game = {
   id: number;
   name: string;
@@ -67,6 +124,7 @@ const duration: Record<string, string> = {
 };
 const key = "arena-advisor-v1";
 export default function GameAdvisor() {
+  const [mobileSummary, setMobileSummary] = useState(false);
   const [p, setP] = useState<Prefs>(empty),
     [step, setStep] = useState(0),
     [mode, setMode] = useState("recommend"),
@@ -183,6 +241,7 @@ export default function GameAdvisor() {
     );
   const focus = () => setTimeout(() => heading.current?.focus(), 0);
   const go = (n: number) => {
+    setMobileSummary(false);
     if (n === 1)
       document.dispatchEvent(
         new CustomEvent("arena:advisor", { detail: { event: "start" } }),
@@ -192,6 +251,7 @@ export default function GameAdvisor() {
     focus();
   };
   async function suggest(preferences = p, excluded = hidden, method = mode) {
+    setMobileSummary(false);
     const token = ++request.current;
     setBusy(true);
     setError("");
@@ -290,52 +350,106 @@ export default function GameAdvisor() {
     on: boolean,
     click: () => void,
     description?: string,
+    icon?: ReactNode,
   ) => (
-    <button
+    <Button
       type="button"
-      className="na-choice"
+      variant="outline"
+      size="wrap"
+      className="na-choice h-full min-h-20 w-full justify-start gap-3 p-4 text-left has-[>svg]:px-4 aria-pressed:border-primary aria-pressed:bg-accent aria-pressed:text-primary max-sm:items-start max-sm:gap-2 max-sm:p-3 max-sm:has-[>svg]:px-3"
       aria-pressed={on}
       onClick={click}
     >
+      {icon}
       <span>
-        {on && <IconCheckOutline12 aria-hidden="true" />}
-        {label}
+        <strong>{label}</strong>
+        {description && <small>{description}</small>}
       </span>
-      {description && <small>{description}</small>}
-    </button>
+      {on && <IconCheckOutline12 {...iconProps} className="na-selected" />}
+    </Button>
   );
   const platforms = (
     <div className="na-platforms">
-      {Object.entries(platformGroups).map(([group, values]) => (
-        <fieldset key={group}>
-          <legend>{group}</legend>
-          <div className="na-choices">
-            {values.map((value) => (
-              <span key={value}>
-                {choice(value, p.platforms.includes(value), () =>
-                  toggle("platforms", value),
-                )}
-              </span>
-            ))}
-          </div>
-        </fieldset>
-      ))}
-      {choice("Fark etmez", !p.platforms.length, () => update("platforms", []))}
+      <div className="na-choices na-platform-grid">
+        {Object.entries(platformGroups).map(([group, values]) => {
+          const selected = values.filter((v) => p.platforms.includes(v));
+          return (
+            <span key={group}>
+              {choice(
+                group,
+                !!selected.length,
+                () =>
+                  update(
+                    "platforms",
+                    selected.length
+                      ? p.platforms.filter((v) => !values.includes(v))
+                      : [...p.platforms, ...values],
+                  ),
+                group === "PC"
+                  ? "Windows, macOS, Linux"
+                  : group === "PlayStation"
+                    ? "PS5 ve PS4"
+                    : group === "Xbox"
+                      ? "Series X|S ve One"
+                      : group === "Nintendo"
+                        ? "Switch ve Switch 2"
+                        : "iOS ve Android",
+                platformIcons[group],
+              )}
+            </span>
+          );
+        })}
+        {choice(
+          "Fark etmez",
+          !p.platforms.length,
+          () => update("platforms", []),
+          "Tüm platformları keşfet",
+          <GlobeIcon {...iconProps} />,
+        )}
+      </div>
+      {Object.entries(platformGroups)
+        .filter(([, values]) => values.some((v) => p.platforms.includes(v)))
+        .map(([group, values]) => (
+          <fieldset className="na-device-row" key={group}>
+            <legend>{group}</legend>
+            <div>
+              {values.map((v) => (
+                <Button
+                  key={v}
+                  size="sm"
+                  variant={p.platforms.includes(v) ? "secondary" : "outline"}
+                  aria-pressed={p.platforms.includes(v)}
+                  onClick={() => toggle("platforms", v)}
+                >
+                  {p.platforms.includes(v) && (
+                    <IconCheckOutline12 {...iconProps} />
+                  )}{" "}
+                  {v === "PC" ? "Windows" : v}
+                </Button>
+              ))}
+            </div>
+          </fieldset>
+        ))}
     </div>
   );
   const extras = (
-    <div className="na-fields">
+    <div className="rc-filter-body na-fields">
       <fieldset>
         <legend>Türkçe desteği</legend>
-        <div className="na-choices">
+        <div>
           {Object.entries(lang).map(([v, l]) => (
-            <span key={v}>
-              {choice(l, p.languages.includes(v), () => toggle("languages", v))}
-            </span>
+            <label key={v}>
+              <input
+                type="checkbox"
+                checked={p.languages.includes(v)}
+                onChange={() => toggle("languages", v)}
+              />
+              {l}
+            </label>
           ))}
         </div>
       </fieldset>
-      <label>
+      <label className="na-select-label">
         Oyun türü
         <NativeSelect
           value={p.genre}
@@ -349,20 +463,33 @@ export default function GameAdvisor() {
           ))}
         </NativeSelect>
       </label>
-      {choice("Yalnızca ücretsiz oyunlar", p.free, () =>
-        update("free", !p.free),
-      )}
+      <fieldset>
+        <legend>Bütçe</legend>
+        <label>
+          <input
+            type="checkbox"
+            checked={p.free}
+            onChange={() => update("free", !p.free)}
+          />
+          Yalnızca ücretsiz oyunlar
+        </label>
+      </fieldset>
       <fieldset>
         <legend>İstemediklerim</legend>
-        <div className="na-choices">
+        <div>
           {[
             ["Horror", "Korku"],
             ["Multiplayer", "Çok oyunculu"],
             ["early", "Erken erişim"],
           ].map(([v, l]) => (
-            <span key={v}>
-              {choice(l, p.exclude.includes(v), () => toggle("exclude", v))}
-            </span>
+            <label key={v}>
+              <input
+                type="checkbox"
+                checked={p.exclude.includes(v)}
+                onChange={() => toggle("exclude", v)}
+              />
+              {l}
+            </label>
           ))}
         </div>
       </fieldset>
@@ -370,94 +497,134 @@ export default function GameAdvisor() {
   );
   const summary = (
     <div className="na-side">
-      <h2>Tercihlerin</h2>
-      {[
-        [0, "Platform", p.platforms.join(", ")],
-        [1, "Deneyim", p.moods.map((m) => experiences[m]?.[1]).join(", ")],
-        [2, "Oyun modu", modes[p.mode]],
-        [3, "Süre", duration[p.duration]],
-        [
-          4,
-          "Diğer",
-          [
-            ...p.languages.map((l) => lang[l]),
-            p.free ? "Ücretsiz" : "",
-            genres[p.genre],
-          ]
-            .filter(Boolean)
-            .join(", "),
-        ],
-      ].map(([n, l, v]) => (
-        <button
-          key={String(l)}
+      <section className="sidebar-topics">
+        <span className="sidebar-eyebrow">
+          <SettingsIcon {...iconProps} /> SANA ÖZEL
+        </span>
+        <h2>Tercihlerin</h2>
+        <ul>
+          {[
+            [0, "Platform", p.platforms.join(", ")],
+            [1, "Deneyim", p.moods.map((m) => experiences[m]?.[1]).join(", ")],
+            [2, "Oyun modu", modes[p.mode]],
+            [3, "Süre", duration[p.duration]],
+            [
+              4,
+              "Diğer",
+              [
+                ...p.languages.map((l) => lang[l]),
+                p.free ? "Ücretsiz" : "",
+                genres[p.genre],
+              ]
+                .filter(Boolean)
+                .join(", "),
+            ],
+          ].map(([n, l, v]) => (
+            <li key={String(l)}>
+              <Button
+                variant="ghost"
+                size="wrap"
+                className="na-preference h-auto w-full justify-between rounded-none px-0 py-3 text-left font-normal has-[>svg]:px-0"
+                onClick={() => {
+                  changeMode("recommend");
+                  go(Number(n));
+                }}
+              >
+                <span>
+                  {l}
+                  <small>{v || "Fark etmez"}</small>
+                </span>
+                <ChevronIcon {...iconProps} />
+              </Button>
+            </li>
+          ))}
+        </ul>
+        <Button
+          variant="ghost"
+          size="sm"
           onClick={() => {
-            changeMode("recommend");
-            go(Number(n));
+            setP(empty);
+            setSeed(null);
+            go(0);
           }}
         >
-          <span>{l}</span>
-          <strong>{v || "Fark etmez"}</strong>
-        </button>
-      ))}
-      <Button
-        variant="ghost"
-        onClick={() => {
-          setP(empty);
-          setSeed(null);
-          go(0);
-        }}
-      >
-        Tercihleri sıfırla
-      </Button>
-      <hr />
-      <h2>Hızlı öneriler</h2>
+          <RefreshIcon {...iconProps} />
+          Tercihleri sıfırla
+        </Button>
+      </section>
+      <Separator className="my-6 h-px w-full" />
+      <section className="sidebar-topics">
+        <span className="sidebar-eyebrow">
+          <BoltIcon {...iconProps} /> HEMEN KEŞFET
+        </span>
+        <h2>Hızlı öneriler</h2>
+        <ul>
+          {[
+            ["Ücretsiz PC oyunları", { platforms: ["PC"], free: true }],
+            ["Türkçe destekli oyunlar", { languages: ["Interface"] }],
+            ["Birlikte oynanacak oyunlar", { mode: "Co-operative" }],
+            ["Hikaye odaklı oyunlar", { moods: ["story"] }],
+            ["Korku oyunları", { moods: ["horror"] }],
+            ["Hafta sonu bitirilecek oyunlar", { duration: "weekend" }],
+          ].map(([label, values]) => (
+            <li key={String(label)}>
+              <Button
+                variant="ghost"
+                size="wrap"
+                className="na-shortcut h-auto w-full justify-between rounded-none px-0 py-3 text-left font-normal has-[>svg]:px-0"
+                onClick={() => {
+                  const next = { ...empty, ...(values as object) };
+                  setP(next);
+                  changeMode("recommend");
+                  void suggest(next, hidden, "recommend");
+                }}
+              >
+                <span>{String(label)}</span>
+                <ChevronIcon {...iconProps} />
+              </Button>
+            </li>
+          ))}
+        </ul>
+      </section>
       {[
-        ["Ücretsiz PC oyunları", { platforms: ["PC"], free: true }],
-        ["Türkçe destekli oyunlar", { languages: ["Interface"] }],
-        ["Birlikte oynanacak oyunlar", { mode: "Co-operative" }],
-        ["Hikaye odaklı oyunlar", { moods: ["story"] }],
-        ["Korku oyunları", { moods: ["horror"] }],
-        ["Hafta sonu bitirilecek oyunlar", { duration: "weekend" }],
-      ].map(([label, values]) => (
-        <button
-          key={String(label)}
-          onClick={() => {
-            const next = { ...empty, ...(values as object) };
-            setP(next);
-            changeMode("recommend");
-            void suggest(next, hidden, "recommend");
-          }}
-        >
-          {String(label)}
-          <span aria-hidden="true">›</span>
-        </button>
-      ))}
-      {recent.length > 0 && (
-        <>
-          <hr />
-          <h2>Son keşfettiklerin</h2>
-          {recent.map((g) => (
-            <a key={g.id} href={g.href}>
-              {g.name}
-            </a>
-          ))}
-        </>
+        [recent, "Son keşfettiklerin"],
+        [saved, "Kaydettiklerin"],
+      ].map(
+        ([items, title]) =>
+          (items as Game[]).length > 0 && (
+            <section className="sidebar-section" key={title as string}>
+              <header>
+                <h2>{title as string}</h2>
+              </header>
+              <ul className="sidebar-story-list">
+                {(items as Game[]).map((g) => (
+                  <li key={g.id}>
+                    <a href={g.href}>
+                      {g.image && (
+                        <img
+                          className="rc-sidebar-cover"
+                          src={g.image}
+                          alt=""
+                          width="66"
+                          height="88"
+                          loading="lazy"
+                        />
+                      )}
+                      <span>
+                        <h3>{g.name}</h3>
+                      </span>
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ),
       )}
-      {saved.length > 0 && (
-        <>
-          <hr />
-          <h2>Kaydettiklerin</h2>
-          {saved.map((g) => (
-            <a key={g.id} href={g.href}>
-              {g.name}
-            </a>
-          ))}
-        </>
-      )}
-      <small>Tercihlerin ve listelerin bu tarayıcıda saklanır.</small>
+      <small className="na-storage">Tercihlerin bu cihazda saklanır.</small>
       {hidden.length > 0 && (
         <Button
           variant="ghost"
+          size="wrap"
           onClick={() => {
             setHidden([]);
             toast.add({ title: "Gizlediğin oyunlar yeniden önerilebilir." });
@@ -468,10 +635,27 @@ export default function GameAdvisor() {
       )}
     </div>
   );
+  const filters = (
+    <Dialog>
+      <DialogTrigger render={<Button variant="outline" />}>
+        <SettingsIcon {...iconProps} />
+        Tercihler
+      </DialogTrigger>
+      <DialogContent className="rc-popup">
+        <DialogHeader>
+          <DialogTitle>Platform ve diğer tercihler</DialogTitle>
+        </DialogHeader>
+        <div className="na">
+          {platforms}
+          {extras}
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
   function card(g: Game, main = false) {
     return (
       <article className={main ? "na-best" : "na-card"} key={g.id}>
-        <a href={g.href} onClick={() => open(g)} className="na-cover">
+        <a href={g.href} onClick={() => open(g)} className="gd-cover">
           {g.image ? (
             <img
               src={g.image}
@@ -481,82 +665,149 @@ export default function GameAdvisor() {
               loading="lazy"
             />
           ) : (
-            <span>{g.name}</span>
+            <span>{g.name.slice(0, 1)}</span>
           )}
         </a>
-        <div>
+        <div className="rc-info">
           {main && (
-            <small className="na-eyebrow">
+            <span className="sidebar-eyebrow na-match">
+              <StarIcon {...iconProps} />
               {mode === "surprise" ? "SÜRPRİZ ÖNERİ" : "EN İYİ EŞLEŞME"}
-            </small>
+            </span>
           )}
           <h3>
-            <a href={g.href} onClick={() => open(g)}>
+            <a className="rc-name" href={g.href} onClick={() => open(g)}>
               {g.name}
             </a>
           </h3>
           <p>{g.genres.map((x) => genres[x] || x).join(" · ")}</p>
           {main && (
             <>
-              <p>
-                {[...new Set(g.releases.map((r) => r.platform))].join(" · ")}
-              </p>
-              {g.hours > 0 && (
-                <p>Ana hikaye: yaklaşık {Math.round(g.hours)} saat</p>
-              )}
+              <div className="rc-game-meta">
+                <div className="rc-ports">
+                  {[...new Set(g.releases.map((r) => r.platform))].map((v) => (
+                    <span key={v}>
+                      <GamepadIcon {...iconProps} />
+                      {v}
+                    </span>
+                  ))}
+                </div>
+                {g.hours > 0 && (
+                  <span className="rc-language">
+                    <ClockIcon {...iconProps} />
+                    Yaklaşık {Math.round(g.hours)} saat
+                  </span>
+                )}
+              </div>
               {g.languages.length > 0 && (
-                <p>{g.languages.map((l) => lang[l] || l).join(" · ")}</p>
+                <p className="rc-language">
+                  <GlobeIcon {...iconProps} />
+                  {g.languages.map((l) => lang[l] || l).join(" · ")}
+                </p>
               )}
-              {g.summary && <p>{g.summary}</p>}
-              <h4>Neden önerdik?</h4>
-              <ul>
-                {g.reasons.map((r) => (
-                  <li key={r}>
-                    <IconCheckOutline12 aria-hidden="true" />
-                    {r}
-                  </li>
-                ))}
-              </ul>
+              {g.summary && <p className="na-description">{g.summary}</p>}
+              <div className="na-reasons">
+                <h4>Neden önerdik?</h4>
+                <ul>
+                  {g.reasons.map((r) => (
+                    <li key={r}>
+                      <IconCheckOutline12 {...iconProps} />
+                      <span>{r}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
             </>
           )}
           <div className="na-actions">
-            <Button asChild>
+            <Button
+              asChild
+              variant={main ? "default" : "outline"}
+              size={main ? "default" : "sm"}
+            >
               <a href={g.href} onClick={() => open(g)}>
                 Oyunu incele
+                <RightIcon {...iconProps} />
               </a>
             </Button>
             <Button
               variant="outline"
+              size={main ? "default" : "icon-sm"}
+              title={saved.some((x) => x.id === g.id) ? "Kaydedildi" : "Kaydet"}
+              aria-label={
+                (saved.some((x) => x.id === g.id)
+                  ? "Kaydedildi: "
+                  : "Kaydet: ") + g.name
+              }
               aria-pressed={saved.some((x) => x.id === g.id)}
               onClick={() => save(g)}
             >
-              {saved.some((x) => x.id === g.id) ? "Kaydedildi" : "Kaydet"}
+              <StarIcon {...iconProps} />
+              {main &&
+                (saved.some((x) => x.id === g.id) ? "Kaydedildi" : "Kaydet")}
             </Button>
           </div>
-          <div className="na-feedback">
-            <button onClick={() => dismiss(g)}>Oynadım</button>
-            <button onClick={() => dismiss(g)}>İlgimi çekmedi</button>
-            <button
-              onClick={() => {
-                selectGame(g);
-                changeMode("similar");
-              }}
-            >
-              Bunun gibi öner
-            </button>
-          </div>
+          {main ? (
+            <div className="na-feedback">
+              <Button variant="ghost" size="xs" onClick={() => dismiss(g)}>
+                Oynadım
+              </Button>
+              <Button variant="ghost" size="xs" onClick={() => dismiss(g)}>
+                İlgimi çekmedi
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
+                onClick={() => {
+                  selectGame(g);
+                  changeMode("similar");
+                }}
+              >
+                Bunun gibi öner
+              </Button>
+            </div>
+          ) : (
+            <div className="na-feedback">
+              <DropdownMenu>
+                <DropdownMenuTrigger
+                  aria-label={"Diğer işlemler: " + g.name}
+                  render={<Button variant="ghost" size="xs" />}
+                >
+                  Diğer işlemler
+                  <ChevronIcon {...iconProps} />
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="min-w-44">
+                  <DropdownMenuItem onClick={() => dismiss(g)}>
+                    Oynadım
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => dismiss(g)}>
+                    İlgimi çekmedi
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => {
+                      selectGame(g);
+                      changeMode("similar");
+                    }}
+                  >
+                    Bunun gibi öner
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          )}
         </div>
       </article>
     );
   }
   return (
-    <div className="na">
+    <div className="rc na">
       <Toaster />
       <div
-        className="na-tabs"
+        className="rc-tabs na-tabs"
         ref={tabs}
         role="tablist"
         aria-label="Keşif yöntemi"
+        data-animate=""
       >
         {[
           ["recommend", "Bana oyun öner"],
@@ -580,9 +831,9 @@ export default function GameAdvisor() {
                     : e.key === "End"
                       ? 2
                       : (i + (e.key === "ArrowRight" ? 1 : 2)) % 3;
-                const v = ["recommend", "similar", "surprise"][n];
-                changeMode(v);
-                document.getElementById("tab-" + v)?.focus();
+                const value = ["recommend", "similar", "surprise"][n];
+                changeMode(value);
+                document.getElementById("tab-" + value)?.focus();
               }
             }}
           >
@@ -590,10 +841,20 @@ export default function GameAdvisor() {
           </button>
         ))}
       </div>
-      <details className="na-mobile-summary">
-        <summary>Tercihlerin ve hızlı öneriler</summary>
-        {summary}
-      </details>
+      <div className="na-mobile-summary">
+        <Dialog open={mobileSummary} onOpenChange={setMobileSummary}>
+          <DialogTrigger render={<Button variant="outline" size="sm" />}>
+            <SettingsIcon {...iconProps} />
+            Tercihlerin ve hızlı öneriler
+          </DialogTrigger>
+          <DialogContent className="rc-popup">
+            <DialogHeader>
+              <DialogTitle>Tercihlerin ve keşifler</DialogTitle>
+            </DialogHeader>
+            {summary}
+          </DialogContent>
+        </Dialog>
+      </div>
       {sidebar && createPortal(summary, sidebar)}
       <section
         id="advisor-panel"
@@ -608,132 +869,203 @@ export default function GameAdvisor() {
         )}
         {result ? (
           <>
-            <div className="na-result-heading">
+            <header className="rc-title na-heading">
               <h2 tabIndex={-1} ref={heading}>
                 Sana uygun oyunlar
               </h2>
-              <Button variant="outline" onClick={() => go(0)}>
+              <Button variant="outline" size="sm" onClick={() => go(0)}>
+                <SettingsIcon {...iconProps} />
                 Tercihleri düzenle
               </Button>
-            </div>
+            </header>
             {games.length ? (
               <>
                 {card(games[0], true)}
                 {games.length > 1 && (
-                  <>
-                    <h2>Bunları da sevebilirsin</h2>
-                    <div className="na-grid">
+                  <section className="rc rc-group rc-grid">
+                    <h2>
+                      Bunları da sevebilirsin
+                      <small>{games.length - 1} oyun</small>
+                    </h2>
+                    <div className="rc-games">
                       {games.slice(1).map((g) => card(g))}
                     </div>
-                  </>
+                  </section>
                 )}
               </>
             ) : (
               <div className="na-empty">
-                <h3>Bu koşullarla yeni bir oyun bulamadık.</h3>
+                <SearchIcon {...iconProps} />
+                <h3>Bu tercihlerle bir oyun bulamadık.</h3>
                 <p>
-                  Zorunlu tercihlerini değiştirmedik. Platform, dil veya süre
-                  seçimini genişletebilirsin.
+                  Platform, dil veya süre seçimini genişleterek yeniden
+                  deneyebilirsin.
                 </p>
-                <Button onClick={() => go(0)}>Tercihleri düzenle</Button>
+                <Button variant="outline" onClick={() => go(0)}>
+                  Tercihleri düzenle
+                </Button>
               </div>
             )}
-            <Button disabled={busy} onClick={() => suggest()}>
-              {busy
-                ? "Oyunlar seçiliyor…"
-                : mode === "surprise"
-                  ? "Başka bir oyun seç"
-                  : "Daha fazla öner"}
-            </Button>
+            <div className="na-more">
+              <Button
+                variant="outline"
+                disabled={busy}
+                onClick={() => suggest()}
+              >
+                <RefreshIcon {...iconProps} />
+                {busy
+                  ? "Oyunlar seçiliyor…"
+                  : mode === "surprise"
+                    ? "Başka bir oyun seç"
+                    : "Daha fazla öner"}
+              </Button>
+            </div>
             {upcoming.length > 0 && (
-              <section className="na-upcoming">
-                <h2>Yakında çıkacak ve sevebileceğin oyunlar</h2>
-                <p>
-                  Bu oyunlar seçtiğin platformlarda henüz oynanabilir değil.
-                </p>
-                {upcoming.map((g) => (
-                  <article key={g.id}>
-                    <a href={g.href} onClick={() => open(g)}>
-                      {g.name}
-                    </a>
-                    <span>
-                      {new Date(g.release).toLocaleDateString("tr-TR")}
-                    </span>
-                    <a href={g.href + "#gp-release-title"}>
-                      Takip et ve takvime ekle
-                    </a>
-                  </article>
-                ))}
-                <a href="/oyun-cikis-takvimi">Çıkış takvimine git</a>
+              <section className="rc-group na-upcoming">
+                <h2>
+                  Yakında sevebileceğin oyunlar
+                  <CalendarIcon {...iconProps} />
+                </h2>
+                <div className="rc-games">
+                  {upcoming.map((g) => (
+                    <article key={g.id}>
+                      <a
+                        className="gd-cover rc-cover"
+                        href={g.href}
+                        onClick={() => open(g)}
+                      >
+                        {g.image && (
+                          <img
+                            src={g.image}
+                            alt={g.name}
+                            width="96"
+                            height="128"
+                            loading="lazy"
+                          />
+                        )}
+                      </a>
+                      <div className="rc-info">
+                        <a className="rc-name" href={g.href}>
+                          {g.name}
+                        </a>
+                        <p>{new Date(g.release).toLocaleDateString("tr-TR")}</p>
+                        <Button asChild variant="outline" size="sm">
+                          <a href={g.href + "#gp-release-title"}>
+                            <CalendarIcon {...iconProps} />
+                            Takip et ve takvime ekle
+                          </a>
+                        </Button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+                <a className="rc-earlier" href="/oyun-cikis-takvimi">
+                  Çıkış takvimine git
+                  <RightIcon {...iconProps} />
+                </a>
               </section>
             )}
           </>
         ) : mode === "recommend" ? (
           <>
-            <div className="na-progress">
-              <span>Adım {step + 1} / 5</span>
-              <progress max="5" value={step + 1} />
-            </div>
-            <h2 tabIndex={-1} ref={heading}>
-              {
-                [
-                  "Nerede oynayacaksın?",
-                  "Nasıl bir oyun havasındasın?",
-                  "Kiminle oynayacaksın?",
-                  "Ne kadar zaman ayırmak istiyorsun?",
-                  "Özellikle istediğin bir şey var mı?",
-                ][step]
-              }
-            </h2>
+            <nav className="rc-strip na-steps" aria-label="Öneri adımları">
+              {steps.map((label, i) => (
+                <a
+                  href="#advisor-panel"
+                  key={label}
+                  className={step === i ? "chosen" : undefined}
+                  aria-current={step === i ? "step" : undefined}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    go(i);
+                  }}
+                >
+                  <small>{String(i + 1).padStart(2, "0")}</small>
+                  <span>{label}</span>
+                </a>
+              ))}
+            </nav>
+            <header className="na-question">
+              <span className="sidebar-eyebrow">ADIM {step + 1} / 5</span>
+              <h2 tabIndex={-1} ref={heading}>
+                {
+                  [
+                    "Nerede oynayacaksın?",
+                    "Nasıl bir oyun havasındasın?",
+                    "Kiminle oynayacaksın?",
+                    "Ne kadar zamanın var?",
+                    "Olmazsa olmazların neler?",
+                  ][step]
+                }
+              </h2>
+              <p>
+                {
+                  [
+                    "Oynadığın platformları seç. Birden fazla seçebilirsin.",
+                    "Bugün nasıl hissettiğine göre bir veya birkaç deneyim seç.",
+                    "Tek başına bir macera mı, birlikte güzel bir oyun mu?",
+                    "Ortalama ana hikaye süresine göre oyunları daralt.",
+                    "Bu adım isteğe bağlı. Dilersen doğrudan önerilere geç.",
+                  ][step]
+                }
+              </p>
+            </header>
             {step === 0 ? (
-              <>
-                <p>Birden fazla platform seçebilirsin.</p>
-                {platforms}
-              </>
+              platforms
             ) : step === 1 ? (
-              <>
-                <p>
-                  Birden fazla deneyim seçebilirsin. Eşleştirmeler oyunların tür
-                  ve tema bilgilerine dayanır.
-                </p>
-                <div className="na-choices">
-                  {Object.entries(experiences).map(([v, [l, d]]) => (
-                    <span key={v}>
-                      {choice(
-                        l,
-                        p.moods.includes(v),
-                        () => toggle("moods", v),
-                        d,
-                      )}
-                    </span>
-                  ))}
-                  {choice("Fark etmez", !p.moods.length, () =>
-                    update("moods", []),
-                  )}
-                </div>
-              </>
+              <div className="na-choices">
+                {Object.entries(experiences).map(([v, [l, d]]) => (
+                  <span key={v}>
+                    {choice(
+                      l,
+                      p.moods.includes(v),
+                      () => toggle("moods", v),
+                      d,
+                      moodIcons[v],
+                    )}
+                  </span>
+                ))}
+                {choice(
+                  "Fark etmez",
+                  !p.moods.length,
+                  () => update("moods", []),
+                  undefined,
+                  <GlobeIcon {...iconProps} />,
+                )}
+              </div>
             ) : step === 2 ? (
               <>
                 <div className="na-choices">
                   {Object.entries(modes).map(([v, l]) => (
                     <span key={v}>
-                      {choice(l, p.mode === v, () => update("mode", v))}
+                      {choice(
+                        l,
+                        p.mode === v,
+                        () => update("mode", v),
+                        undefined,
+                        v === "Single player" ? (
+                          <UserIcon {...iconProps} />
+                        ) : (
+                          <GamepadIcon {...iconProps} />
+                        ),
+                      )}
                     </span>
                   ))}
-                  {choice("Fark etmez", !p.mode, () => update("mode", ""))}
+                  {choice(
+                    "Fark etmez",
+                    !p.mode,
+                    () => update("mode", ""),
+                    undefined,
+                    <GlobeIcon {...iconProps} />,
+                  )}
                 </div>
                 <p className="na-note">
-                  İş birlikli modun yerel/çevrimiçi ayrımı ve kişi sayısı her
-                  oyunda doğrulanmış değil. Satın almadan önce oyun profilindeki
-                  bilgileri kontrol et.
+                  Yerel/çevrimiçi destek ve oyuncu sayısı için oyun profilindeki
+                  ayrıntıları kontrol et.
                 </p>
               </>
             ) : step === 3 ? (
               <>
-                <p>
-                  Oyunun tamamı için, kayıtlı ortalama ana hikaye süresini
-                  kullanıyoruz.
-                </p>
                 <div className="na-choices">
                   {Object.entries(duration).map(([v, l]) => (
                     <span key={v}>
@@ -746,29 +1078,40 @@ export default function GameAdvisor() {
                           : v === "weekend"
                             ? "15 saate kadar"
                             : "30 saat ve üzeri",
+                        <ClockIcon {...iconProps} />,
                       )}
                     </span>
                   ))}
-                  {choice("Fark etmez", !p.duration, () =>
-                    update("duration", ""),
+                  {choice(
+                    "Fark etmez",
+                    !p.duration,
+                    () => update("duration", ""),
+                    "Süre benim için önemli değil",
+                    <GlobeIcon {...iconProps} />,
                   )}
                 </div>
                 <p className="na-note">
-                  Tek oturum süresi, toplam bitirme süresinden farklıdır. Oturum
-                  verileri henüz yeterli olmadığı için bu filtreyi sunmuyoruz.
+                  Bu süreler tek oturum için değil, ana hikayenin tamamı
+                  içindir.
                 </p>
               </>
             ) : (
               extras
             )}
-            <div className="na-footer">
+            <footer className="na-footer">
               <Button
                 variant="outline"
                 disabled={step === 0 || busy}
                 onClick={() => go(step - 1)}
               >
+                <LeftIcon {...iconProps} />
                 Geri
               </Button>
+              <span>
+                {step === 4
+                  ? "Oyununu keşfetmeye hazırsın."
+                  : "Seçimlerini daha sonra değiştirebilirsin."}
+              </span>
               <Button
                 disabled={!ready || busy}
                 onClick={() => (step === 4 ? suggest() : go(step + 1))}
@@ -778,83 +1121,133 @@ export default function GameAdvisor() {
                   : step === 4
                     ? "Oyunları öner"
                     : "Devam"}
+                <RightIcon {...iconProps} />
               </Button>
-            </div>
+            </footer>
           </>
         ) : mode === "similar" ? (
           <>
-            <h2 tabIndex={-1} ref={heading}>
-              Benzerini bul
-            </h2>
-            <p>Sevdiğin bir oyunu yaz, benzer tür ve temaları keşfet.</p>
-            <label className="na-search">
-              Oyun ara
-              <input
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-                placeholder="Örneğin: GTA"
-                autoComplete="off"
-              />
-            </label>
+            <header className="na-question">
+              <h2 tabIndex={-1} ref={heading}>
+                Sevdiğin oyundan yola çık.
+              </h2>
+              <p>
+                Bir oyun seç, onda en çok sevdiğin özelliklere göre yenilerini
+                bul.
+              </p>
+            </header>
+            <div className="na-search-row">
+              <label className="na-search">
+                <SearchIcon {...iconProps} />
+                <Input
+                  aria-label="Oyun ara"
+                  className="pl-9"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                  placeholder="Oyun ara… Örneğin GTA, Elden Ring"
+                  autoComplete="off"
+                />
+              </label>
+              {filters}
+            </div>
             <ul className="na-search-results">
               {matches.map((g) => (
                 <li key={g.id}>
-                  <button onClick={() => selectGame(g)}>
+                  <Button
+                    variant="ghost"
+                    size="wrap"
+                    onClick={() => selectGame(g)}
+                  >
                     {g.image && (
                       <img src={g.image} width="36" height="48" alt="" />
                     )}
-                    {g.name}
-                  </button>
+                    <span>{g.name}</span>
+                    <ChevronIcon {...iconProps} />
+                  </Button>
                 </li>
               ))}
             </ul>
             {p.seed > 0 && (
-              <>
-                <h3>{seed?.name || "Oyun profilinden seçtiğin oyun"}</h3>
-                <p>Bu oyunda en çok neyi sevdin?</p>
-                <div className="na-choices">
-                  {seed?.traits.map((t) => (
-                    <span key={t}>
-                      {choice(
-                        genres[t] || themes[t] || t,
-                        p.traits.includes(t),
-                        () => toggle("traits", t),
-                      )}
-                    </span>
-                  ))}
-                  {choice("Genel olarak her şeyini", !p.traits.length, () =>
-                    update("traits", []),
-                  )}
+              <section className="na-seed">
+                <div className="rc-games">
+                  <article>
+                    {seed?.image && (
+                      <span className="gd-cover rc-cover">
+                        <img src={seed.image} alt="" width="96" height="128" />
+                      </span>
+                    )}
+                    <div className="rc-info">
+                      <span className="sidebar-eyebrow">SEÇTİĞİN OYUN</span>
+                      <h3>{seed?.name || "Oyun profilinden seçtiğin oyun"}</h3>
+                      <p>Bu oyunda en çok neyi sevdin?</p>
+                    </div>
+                  </article>
                 </div>
-                <Button disabled={busy} onClick={() => suggest()}>
-                  Benzer oyunları bul
-                </Button>
-              </>
+                <div className="na-traits">
+                  {seed?.traits.map((t) => (
+                    <Button
+                      key={t}
+                      variant={p.traits.includes(t) ? "secondary" : "outline"}
+                      aria-pressed={p.traits.includes(t)}
+                      onClick={() => toggle("traits", t)}
+                    >
+                      {p.traits.includes(t) && (
+                        <IconCheckOutline12 {...iconProps} />
+                      )}{" "}
+                      {genres[t] || themes[t] || t}
+                    </Button>
+                  ))}
+                  <Button
+                    variant={!p.traits.length ? "secondary" : "outline"}
+                    aria-pressed={!p.traits.length}
+                    onClick={() => update("traits", [])}
+                  >
+                    Genel olarak her şeyini
+                  </Button>
+                </div>
+                <div className="na-footer">
+                  <Button disabled={busy} onClick={() => suggest()}>
+                    Benzer oyunları bul
+                    <RightIcon {...iconProps} />
+                  </Button>
+                </div>
+              </section>
             )}
-            <details>
-              <summary>Platform ve diğer tercihler</summary>
-              {platforms}
-              {extras}
-            </details>
           </>
         ) : (
           <>
-            <h2 tabIndex={-1} ref={heading}>
-              Beni şaşırt
-            </h2>
-            <p>Bugün farklı bir oyun keşfetmeye ne dersin?</p>
+            <header className="na-question">
+              <h2 tabIndex={-1} ref={heading}>
+                Sıradaki oyununu şansa bırak.
+              </h2>
+              <p>Platformunu seç, sana farklı bir oyun bulalım.</p>
+            </header>
             {platforms}
-            <div className="na-choices">
-              {choice("Yalnızca ücretsiz oyunlar", p.free, () =>
-                update("free", !p.free),
-              )}
-              {choice("Türkçe arayüz", p.languages.includes("Interface"), () =>
-                toggle("languages", "Interface"),
-              )}
+            <div className="rc-filter-body na-surprise-filters">
+              <label>
+                <input
+                  type="checkbox"
+                  checked={p.free}
+                  onChange={() => update("free", !p.free)}
+                />
+                Yalnızca ücretsiz oyunlar
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={p.languages.includes("Interface")}
+                  onChange={() => toggle("languages", "Interface")}
+                />
+                Türkçe arayüz
+              </label>
             </div>
-            <Button disabled={!ready || busy} onClick={() => suggest()}>
-              {busy ? "Oyun seçiliyor…" : "Bir oyun seç"}
-            </Button>
+            <footer className="na-footer">
+              {filters}
+              <Button disabled={!ready || busy} onClick={() => suggest()}>
+                <BoltIcon {...iconProps} />
+                {busy ? "Oyun seçiliyor…" : "Bir oyun seç"}
+              </Button>
+            </footer>
           </>
         )}
       </section>
