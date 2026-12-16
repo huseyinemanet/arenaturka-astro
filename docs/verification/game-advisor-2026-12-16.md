@@ -88,3 +88,8 @@
 - Preference and search-result buttons use the shared rounded-md radius (8px
   computed). Text-aligned separators and small cover corners are preserved.
 - Full release gates passed. Owned tabs 17–18 closed; viewport reset.
+
+- Pill uses two subtle non-inset shadow layers (0 0 0 1px plus 0 2px 4px),
+  with zero border. Step numbers replaced with five existing Nucleo icons.
+  Advisor tab indicator overlaps the separator at bottom:-1px. Screenshot and
+  computed styles verified; owned tab 19 closed, user tab preserved.

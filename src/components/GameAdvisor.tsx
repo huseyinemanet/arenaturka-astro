@@ -991,7 +991,15 @@ export default function GameAdvisor() {
                     go(i);
                   }}
                 >
-                  <small>{String(i + 1).padStart(2, "0")}</small>
+                  {
+                    [
+                      <LaptopIcon {...iconProps} />,
+                      <BoltIcon {...iconProps} />,
+                      <UserIcon {...iconProps} />,
+                      <ClockIcon {...iconProps} />,
+                      <SettingsIcon {...iconProps} />,
+                    ][i]
+                  }
                   <span>{label}</span>
                 </a>
               ))}
