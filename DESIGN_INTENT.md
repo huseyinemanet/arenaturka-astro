@@ -80,3 +80,5 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 - Bilinen eski etiket yazımları ortak görünüm yardımcısıyla düzeltilir. Kayıtlı adlar, kimlikler ve bağlantı adresleri korunur; marka adlarına genel büyük harf veya sözcük bölme kuralı uygulanmaz.
 - Menüdeki çatlak dokusu dekoratiftir ve boş alternatif metin taşır.
 - Kullanıcının bu çalışma için açık kapsam kararı: öne çıkan haber kartlarının mevcut başlık kısaltması değiştirilmez. Bu, belgedeki okunabilirlik hedefinin genel olarak kaldırılması anlamına gelmez.
+
+- Ana sayfadaki haftalık çıkış özeti küçük kapak, kısa tarih, oyun adı ve platform hiyerarşisini kullanır. Masaüstünde iki sütun, mobilde tek sütunla haber akışına yer bırakır; oyun adları kesilmez.

@@ -89,17 +89,21 @@ const remaining = next?.period.length === 10 ? (Date.parse(next.period) - Date.p
 ---
 
 {games.length > 0 && (
-  <section class="rc-widget" data-merge>
+  <section class="rc-widget rc-weekly" data-merge aria-label="Bu hafta çıkacak oyunlar">
     <h2>
       Bu hafta çıkacak oyunlar <a href={root + '?donem=week'}>Tüm takvim <Icon name="right" size={14}/></a>
     </h2>
     <div class="rc-feature">
       {games.map((r) => (
         <a href={r.href}>
-          {r.image && <img src={r.image} alt="" loading="lazy" />}
-          {r.title}
-          <small>{label(r.period)}</small>
-          <small>{r.platform}</small>
+          <span class="rc-feature-cover">
+            {r.image ? <img src={r.image} alt="" loading="lazy" width="90" height="120" /> : <Icon name="gamepad" size={28}/>}
+          </span>
+          <span class="rc-feature-info">
+            <time datetime={r.period}>{new Date(r.period).toLocaleDateString('tr-TR', {day:'numeric',month:'long',timeZone:'UTC'})}</time>
+            <strong>{r.title}</strong>
+            <small>{r.platform}</small>
+          </span>
         </a>
       ))}
     </div>
