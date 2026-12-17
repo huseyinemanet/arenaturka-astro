@@ -113,7 +113,6 @@ const fieldProps=(name:keyof typeof structured)=>{
 };
 ---
 <Admin title={selected?'Oyunu düzenle':importing?'Yeni oyun':bulk?'Toplu oyun ekle':'Oyunlar'} active="games">
- <a class="button secondary" href="/admin/cikis-takvimi">Çıkış takvimi</a>
  {selected?<>
   <header class="page-heading game-edit-heading">
    <div>
@@ -233,6 +232,7 @@ const fieldProps=(name:keyof typeof structured)=>{
       Tüm oyunlar <span class="admin-badge admin-count">{catalogCount.toLocaleString('tr-TR')}</span>
      </Control>
      <Control tag="a" parentClass="tabs" href={path+'?sekme=eslesmeler'} class:list={['tab',{selected:matching}]} aria-current={matching?'page':undefined}>Haber eşleşmeleri</Control>
+     <Control tag="a" parentClass="tabs" href="/admin/cikis-takvimi" class="tab">Çıkış takvimi</Control>
     </nav>
    </div>
    {matching?<div class="game-matches-content"><AdminGameMatches/></div>:<>

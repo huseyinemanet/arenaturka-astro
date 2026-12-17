@@ -92,3 +92,5 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 - Yönetim çıkış takvimi; ortak başlık, sekme, istatistik, tablo, durum rozeti ve Control bileşenlerini kullanır. Düzenleme alanları masaüstünde iki, mobilde tek sütundur; otomasyon ayrı sekmede kalır. Sayfaya özel kontrol renkleri ve boyutları tanımlanmaz.
 
 - Kullanıcının görsel referansıyla çıkış takvimi, Haberler listesinin sayfa yapısını izler: sekmeler ve sayaçlar panelin table-toolbar satırında, arama/platform/durum filtreleri hemen altında, kapaklı oyun satırları ve Düzenle eylemi aynı tabloda yer alır. Üstteki ayrı istatistik kartları kaldırılır; sayfalama ortak AdminPagination bileşenidir.
+
+- Oyun yönetiminden çıkış takvimine erişim, başlık üstünde bağımsız bağlantı yerine Tüm oyunlar ve Haber eşleşmeleri ile aynı gezinme satırında sunulur. Düzenleme/ekleme formlarının üstünde bu bağlantı tekrarlanmaz.
