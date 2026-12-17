@@ -1,5 +1,7 @@
 # ArenaTurka Astro operations
 
+- Before starting any new feature, change or fix, read [DESIGN_INTENT.md](DESIGN_INTENT.md). Follow its design intent, reuse existing components and document intentional design decisions or exceptions in the same change. For non-UI work, consider user-visible states and behavior; do not claim visual verification from build/test results.
+
 - Production is https://arenaturka.com. The old forum and astro subdomain are retired.
 - Read OPERATIONS.md before deployments, backup changes or server cleanup.
 - For Drive backup diagnosis or recovery, read docs/ARENA_YEDEK_KURTARMA.md and docs/DRIVE_BACKUPS.md. Restore into isolation and verify before replacing live data; never print recovery keys.

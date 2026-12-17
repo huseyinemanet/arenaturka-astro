@@ -1,0 +1,73 @@
+# ArenaTurka Design Intent
+
+Bu belge, ArenaTurka'da yeni bir özellik, ekran, bileşen veya mevcut davranış değişikliği yapılırken okunması gereken tasarım niyeti kaynağıdır. Amaç, okuyucunun içeriğe ulaşmasını ve editörün işini güvenle tamamlamasını kolaylaştırırken sitenin mevcut kimliğini korumaktır.
+
+## Kapsam ve kararların durumu
+
+Belge; halka açık siteyi, arama ve keşif akışlarını, üye alanlarını ve yönetim panelini kapsar. Görünür arayüzü olmayan işlerde de kullanıcıya yansıyan durum, hata, bekleme ve veri kaybı etkileri değerlendirilir.
+
+Aşağıdaki ilkeler sonraki çalışmalar için çalışma kurallarıdır. Kaynak haritası mevcut koddan gözlenen başlangıç noktasını gösterir; bütün ekranların bu kurallara uyduğunu veya görsel denetimden geçtiğini iddia etmez. Belgenin eklenmesi uygulamanın görünümünü değiştirmez.
+
+Kullanıcının güncel açık talebi önceliklidir. Bu belge AGENTS.md içindeki güvenlik, veri koruma ve yayın kurallarının yerine geçmez. Bir tasarım kararı değişirse gerekçesiyle birlikte bu belgeyi aynı değişiklikte güncelleyin. Tek bir ekrandaki geçici çözümü genel tasarım kuralına dönüştürmeyin.
+
+## Ürün ve bilgi hiyerarşisi
+
+- ArenaTurka bir içerik ve keşif sitesidir. Haber, rehber ve ilgili içerik ekranın ana unsurudur; gezinme ve yardımcı araçlar bunlara hizmet eder.
+- Her ekranda kullanıcının nerede olduğu, ne gördüğü ve sonraki anlamlı eylemi anlaşılır olmalıdır. Başlık, kategori, breadcrumb ve aktif gezinme birbiriyle tutarlı olmalıdır.
+- Haber başlığı ve temel içerik dekorasyon uğruna gizlenmemelidir. Uzun Türkçe başlıklar, eksik görseller ve gerçek içerik yoğunluğu tasarımın parçasıdır.
+- Yönetim ekranlarında içerik, durum ve yapılabilecek işlem birlikte anlaşılmalıdır. Kaydetmek, taslak oluşturmak ve yayımlamak birbirinden açıkça ayrılmalıdır.
+- Yetki, üyelik durumu ve görünür unvan aynı kavram değildir. Arayüz gerçek izinleri doğru yansıtmalıdır.
+
+## Görsel kimlik ve ortak bileşenler
+
+Mevcut halka açık sayfa çerçevesini ve yönetim yüzeylerini kendi bağlamlarında koruyun. Ortak bileşenleri paylaşmak, bu iki yüzeyin bütün yerleşimlerini birbirine benzetmek anlamına gelmez.
+
+- Yeni bir kontrol yazmadan önce mevcut Astro ve React bileşenlerini, ortak varyantları ve benzer ekranı inceleyin. Aynı görevi yapan kontroller aynı boyut, durum ve davranış sistemini kullanmalıdır.
+- Renk, kenarlık, köşe ve kontrol ölçüleri için ortak değişkenleri kullanın. Tek bir ekran için yeni bir temel renk veya bağımsız buton sistemi oluşturmayın. Gerekli yeni varyantı ortak sistem içinde tanımlayın.
+- Mevcut metin stillerini ve yazı karakteri özelliklerini koruyun. Tüm başlıkları, yazı gövdesini veya sayısal alanları tek tip fonta zorlayan genel kurallar eklemeyin.
+- Vurguyu öncelikli eylem, seçili durum ve anlamlı geri bildirim için kullanın. Hata ve tehlike rengi dekoratif vurgu olarak kullanılmamalıdır.
+- Bölümleri boşluk, hizalama ve gerektiğinde ayırıcılarla düzenleyin. Kart ve kutuları yalnızca gerçek bir içerik ya da işlem grubunu ayırdığında kullanın.
+- Mevcut ikon sistemini kullanın. Yalnız ikon içeren eylemlerin erişilebilir adı olmalıdır; anlam yalnızca renge veya hover durumuna bağlı kalmamalıdır.
+
+## Etkileşim ve güven
+
+- Her akışın normal, boş, yükleniyor, başarılı ve hata durumlarını ihtiyaca göre tasarlayın. Yetkisiz erişim ve eşzamanlı düzenleme çatışması da ilgili akışın parçasıdır.
+- Boş durum, henüz veri bulunmaması ile aramanın sonuç vermemesini ayırmalıdır. Hata mesajı işlemin sonucunu ve kullanıcının atabileceği adımı açıklamalıdır.
+- Sunucu işlemi tamamlanmadan kalıcı başarı göstermeyin. Uzun işlerde kuyrukta, çalışıyor ve tamamlandı durumlarını ayırın; mevcut arka plan iş sistemini kullanın.
+- Başarısız kayıtta girilen bilgileri mümkün olduğunca koruyun. Eski bir düzenlemeyi sessizce güncel verinin üzerine yazmayın; sürüm çatışmasını görünür ve anlaşılır kılın.
+- Silme, geri yükleme ve yayımlama gibi sonuç doğuran işlemlerin kapsamını açıkça belirtin. Mevcut onay ve yetkilendirme korumalarını tasarım uğruna kaldırmayın.
+- Animasyon geri bildirimi desteklemeli, okumayı veya işlemi geciktirmemelidir. Azaltılmış hareket tercihini koruyun.
+
+## Mobil kullanım ve erişilebilirlik
+
+- Yeni ekranları mevcut duyarlı yerleşimin içinde kurun; sayfaya özel rastgele kırılma noktaları eklemeden önce aynı yüzeyin mevcut davranışını inceleyin.
+- Dar ekranda içerik ve temel işlemler erişilebilir kalmalıdır. Uzun metinler, menüler ve diyaloglar ekran dışına taşmamalı; veri tablolarında gerekiyorsa kaydırma tablo alanıyla sınırlı olmalıdır.
+- Klavye kullanımı, görünür odak, form etiketleri, hata ilişkileri ve anlamlı HTML korunmalıdır. Link gezinme, buton işlem için kullanılmalıdır.
+- Diyalog ve menülerde mevcut odak yönetimini, kapatma davranışını ve erişilebilir bileşenleri kullanın. Yeni bir özel etkileşim yazmadan önce ortak çözümü kontrol edin.
+- Görsellere amacına uygun alternatif metin verin; dekoratif görselleri yardımcı teknolojilere gereksiz içerik olarak sunmayın. İçerik görsellerinin kaynak ve açıklamalarını koruyun.
+
+## Metin dili
+
+Arayüz sade ve doğal Türkçe kullanır. Eylem adları sonucu anlatır; kullanıcıya yararı olmayan teknik uygulama ayrıntıları ürün akışına taşınmaz. [Yazım kuralları](docs/WRITING_STYLE.md) tüm yeni metinler için geçerlidir. Şapkalı Latin harfleri kullanılmaz; diğer Türkçe harfler korunur.
+
+## Mevcut uygulama kaynak haritası
+
+Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerler için bağlantılı kodu okuyun; bu tabloyu ikinci bir stil tanımı olarak kullanmayın.
+
+| Alan | Kaynak ve kullanım |
+| --- | --- |
+| Ortak sayfa çatısı | [BaseLayout.astro](src/layouts/BaseLayout.astro): halka açık ve yönetim sayfalarının belge, üye erişimi ve ortak çalışma zamanı |
+| Kontroller | [controls](src/components/controls), [control-variants.ts](src/lib/control-variants.ts): ortak Astro kontrolleri ve varyantları |
+| Renk ve ölçüler | [ui.css](src/styles/ui.css): semantik renkler, açık/koyu değişkenler, kontrol boyutları ve durumları; mevcut primary rengi `#c73c00` |
+| Tipografi | [typography.css](src/styles/typography.css): ortak yazı karakteri özellikleri ve içerik istisnaları; kontrol fontu ui.css içinde tanımlanır |
+| Halka açık sayfa görünümü | [layout.css](public/tema/layout.css), [site.css](public/tema/site.css): mevcut sayfa çerçevesi, gezinme ve duyarlı görünüm; buradaki bağlamsal vurguları tek bir renge indirgemeyin |
+| Yönetim yüzeyleri | [admin.css](src/styles/admin.css): yönetim alanına kapsamlanmış yerleşim ve stiller |
+| Tarayıcı doğrulaması | [BROWSER_RESOURCES.md](automation/BROWSER_RESOURCES.md): oturum, sekme ve kaynak kullanım kuralları |
+
+## Her yeni çalışmada uygulanacak akış
+
+1. Bu belgeyi ve AGENTS.md'yi okuyun; ilgili ekranın mevcut kaynaklarını ve benzer bileşenleri inceleyin.
+2. Kullanıcının amacı, ana eylemi, gereken durumlar ve mobil etkisini belirleyin. Kapsam dışındaki ekranları yeniden tasarlamayın.
+3. Ortak bileşen ve stilleri kullanarak değişikliği yapın. Yeni genel karar veya bilinçli istisna varsa gerekçesi ve kapsamıyla bu belgeye ekleyin.
+4. Görünür değişiklikleri masaüstü ve dar ekranda, uzun/boş içerikle ve ilgili etkileşim durumlarıyla kontrol edin. Klavye ve odak davranışını doğrulayın. Ortak bileşen değiştiyse onu kullanan ilgili yüzeyleri de kontrol edin.
+5. Sonuçta neyin değiştiğini, neyin doğrulandığını ve doğrulanamayan noktaları belirtin. Derleme/test başarısını görsel doğrulama yerine kullanmayın. Yalnız belge değişikliğinde bağlantı ve metin kontrolü yapın; projenin zorunlu Git kontrollerini ayrıca uygulayın.
