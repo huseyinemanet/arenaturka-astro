@@ -198,6 +198,14 @@ with a 60-second maximum lifetime. Member filtering remains outside public data
 projections; ICS enrichment selects only the requested releases. See
 docs/verification/downtime-2026-12-17.md for CPU sampling and reproduction evidence.
 
+If an ongoing catalog CPU incident prevents the existing release preflight,
+`sudo python3 deploy/catalog-load-guard.py --enable` temporarily admits only one
+concurrent anonymous `/oyun/` or `/oyun-cikis-takvimi` request at Nginx. Excess
+requests receive 429; member/admin-cookie requests and other paths are exempt.
+This is load containment, not authentication or a release-gate exception. It
+validates configuration and reloads without restarting. Remove it with `--disable`
+after the corrected runtime is healthy, then verify unguarded public traffic.
+
 The runtime stage upgrades libpam, libzstd1, zlib1g, glibc (libc6/libc-bin) and util-linux packages with apt (official Node base, unchanged FROM) because the base had not yet rebuilt with those Debian security fixes and the OS scan gate blocks fixable high issues. Remove packages from that RUN line once the pinned base already carries them.
 
 ## Member roles
