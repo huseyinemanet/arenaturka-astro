@@ -2,12 +2,37 @@
 import Site from '../layouts/Site.astro';
 import NativePage from '../components/native/NativePage.astro';
 import ArticleSidebar from '../components/native/ArticleSidebar.astro';
-import {all,cardSelect} from '../lib/db.mjs';
+import {all,cardSelect,db} from '../lib/db.mjs';
+import {publicGames} from '../lib/games/profiles.mjs';
+const covers=publicGames(db).filter(game=>game.cover || game.cover_id).slice(0,3);
 import type {PostCard} from '../lib/db-types';
 const posts=all<PostCard>(cardSelect+" WHERE p.status='published' AND EXISTS(SELECT 1 FROM post_games pg WHERE pg.post_id=p.id) ORDER BY p.created_at DESC,p.id DESC LIMIT 4");
 import GameAdvisor from '../components/GameAdvisor';
 if(Astro.url.search)Astro.response.headers.set('X-Robots-Tag','noindex,follow');
 ---
 <Site title="Ne Oynasam? · Sana uygun oyunu keşfet · ArenaTurka" description="Platformunu ve nasıl bir deneyim istediğini seç. Sana uygun oyunları keşfet, sevdiğin oyunların benzerlerini bul veya sürpriz bir oyun seç.">
-<NativePage page="home" options={{title:'Ne Oynasam?'}}><Fragment slot="rows"><GameAdvisor client:load/><noscript>Oyun danışmanını kullanmak için JavaScript'i etkinleştir. <a href="/oyunlar">Oyun kataloğunu incele</a>.</noscript></Fragment><ArticleSidebar slot="context" sidebar={{heading:"",related:[],latest:posts,latestHeading:"Oyun haberleri"}}><aside id="advisor-sidebar" aria-label="Oyun tercihlerin"></aside></ArticleSidebar></NativePage>
+<NativePage page="home" options={{title:'Ne Oynasam?'}}><Fragment slot="rows"><div class="na-content"><section class="na-intro" aria-labelledby="advisor-intro-title">
+  <div class="na-intro-copy"><h2 id="advisor-intro-title">Sıradaki oyununu bul.</h2><p>Sevdiğin oyunlara, zamanına ve oynama tarzına göre öneriler keşfet.</p></div>
+  <div class="na-intro-covers" aria-hidden="true">{covers.map(cover=><img src={cover.cover || 'https://images.igdb.com/igdb/image/upload/t_cover_small/'+cover.cover_id+'.jpg'} alt="" width="90" height="120" decoding="async" draggable="false"/>)}</div>
+</section><GameAdvisor client:load/><noscript>Oyun danışmanını kullanmak için JavaScript'i etkinleştir. <a href="/oyunlar">Oyun kataloğunu incele</a>.</noscript></div></Fragment><ArticleSidebar slot="context" sidebar={{heading:"",related:[],latest:posts,latestHeading:"Oyun haberleri"}}><aside id="advisor-sidebar" aria-label="Oyun tercihlerin"></aside></ArticleSidebar></NativePage>
 </Site>
+
+<style>
+.na-intro { display:flex; align-items:center; justify-content:space-between; gap:24px; min-height:136px; box-sizing:border-box; padding:20px 24px; margin-bottom:20px; border-radius:8px; background:var(--muted); }
+.na-intro-copy { min-width:0; max-width:390px; }
+.na-intro-copy h2 { margin:0 0 6px; font-size:24px; line-height:1.25; font-weight:600; letter-spacing:-.025em; }
+.na-intro-copy p { margin:0; color:var(--muted-foreground); font-size:14px; line-height:1.5; }
+.na-intro-covers { display:flex; align-items:center; flex:none; padding:0 8px; pointer-events:none; user-select:none; -webkit-user-select:none; }
+.na-intro-covers img { display:block; width:66px; height:88px; object-fit:cover; border-radius:5px; box-shadow:0 3px 10px #0002; -webkit-user-drag:none; transition:transform .25s ease; }
+.na-intro-covers img+img { margin-left:-12px; }
+.na-intro-covers img:first-child { transform:rotate(-9deg) translateY(3px); }
+.na-intro-covers img:nth-child(2) { z-index:1; transform:translateY(-4px); }
+.na-intro-covers img:last-child { transform:rotate(9deg) translateY(3px); }
+@media(hover:hover) and (prefers-reduced-motion:no-preference) {
+.na-intro:hover .na-intro-covers img:first-child { transform:translate(-8px,-3px) rotate(-13deg); }
+.na-intro:hover .na-intro-covers img:nth-child(2) { transform:translateY(-10px); }
+.na-intro:hover .na-intro-covers img:last-child { transform:translate(8px,-3px) rotate(13deg); }
+}
+@media(prefers-reduced-motion:reduce) { .na-intro-covers img { transition:none; } }
+@media(max-width:640px) { .na-intro { min-height:0; padding:18px 20px; } .na-intro-copy h2 { font-size:22px; } .na-intro-covers { display:none; } }
+</style>

@@ -158,7 +158,7 @@ const schema = {
     {!personal && <script type="application/ld+json" set:html={JSON.stringify(schema).replaceAll('<', '\\u003c')} />}
     <slot name="account"/>
     {personal && <div class="rc-summary">
-      <p class="native-result-count">{new Set(sorted.map((r:any)=>r.game_id)).size} oyun · {sorted.filter((r:any)=>r.tr.length).length} Türkçe destekli çıkış · {sorted.filter((r:any)=>r.kind==='early').length} erken erişim</p>
+      <p class="native-result-count">Bu dönemde <strong>{new Set(sorted.map((r:any)=>r.game_id)).size}</strong> oyunun çıkışı var.</p>
       <a href={root}><Icon name="gamepad" size={15}/>Tüm oyunlar</a>
     </div>}
     <section class="rc rc-main" data-cal>
@@ -190,8 +190,8 @@ const schema = {
         {weekDays.map((w, i) => {
           const d = shift(week, i);
           return (
-            <a href={move(d, 'month') + '#d' + d} class:list={{ chosen: d === anchor, current: d === now }}>
-              <span>{w}</span>
+            <a href={move(d, 'month') + '#d' + d} class:list={{ chosen: d === anchor, current: d === now }} aria-current={d === now ? 'date' : undefined} aria-label={label(d) + (d === now ? ' · Bugün' : '')}>
+              <span>{d === now ? 'Bugün' : w}</span>
               <b>{+d.slice(-2)}</b>
               <small>{counts.get(d) || '–'}</small>
             </a>
@@ -390,7 +390,7 @@ const schema = {
     new ResizeObserver(align).observe(tabs);
     document.fonts.ready.then(align);
     for (const tab of links) {
-      tab.addEventListener('pointermove', () => slide(tab));
+      tab.addEventListener('pointerenter', () => slide(tab));
       tab.addEventListener('focus', () => slide(tab));
       tab.addEventListener('click', () => slide(tab));
     }

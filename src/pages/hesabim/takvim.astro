@@ -1,4 +1,6 @@
 ---
+import Button from '../../components/controls/Button.astro';
+import Control from '../../components/controls/Control.astro';
 import Icon from '../../components/Icon.astro';
 import Site from '../../layouts/Site.astro';
 import Calendar from '../../components/Calendar.astro';
@@ -6,7 +8,7 @@ import { db } from '../../lib/db.mjs';
 import { calendar } from '../../lib/games/calendar.mjs';
 import { config, platforms, today } from '../../lib/games/releases.mjs';
 import { personal, events } from '../../lib/games/follows.mjs';
-import { gameSlugs } from '../../lib/games/profiles.mjs';
+import { publicGameSlugs } from '../../lib/games/profiles.mjs';
 const m = Astro.locals.member;
 if (!config(db).visible) return new Response(null, { status: 404 });
 if (!m) return Astro.redirect('/giris?sonraki=%2Fhesabim%2Ftakvim', 303);
@@ -19,10 +21,10 @@ const data = calendar(db, url, '', m.member_id)!;
 const notifications = db
   .prepare('SELECT * FROM game_notifications WHERE member_id=? ORDER BY id DESC LIMIT 50')
   .all(m.member_id);
-const slugs = gameSlugs(db.prepare('SELECT id,name,igdb_id FROM games ORDER BY id').all());
+const slugs = publicGameSlugs(db);
 const games = db
   .prepare(
-    'SELECT g.id,g.name FROM games g JOIN game_follows f ON f.game_id=g.id WHERE member_id=? ORDER BY f.created DESC',
+    `SELECT g.id,g.name,g.cover_id,json_extract(p.value,'$.cover') cover FROM games g JOIN game_follows f ON f.game_id=g.id LEFT JOIN settings p ON p.key='game_profile:'||g.id WHERE member_id=? ORDER BY f.created DESC`,
   )
   .all(m.member_id);
 const tags = new Set(data.list.flatMap((r: any) => r.genres));
@@ -44,21 +46,28 @@ const suggestions = [
 
 <Site title="Çıkış Takvimim · ArenaTurka">
   <Calendar data={data} personal followedCount={ids.length}>
-    <nav class="rc rc-title" slot="account">
-      <a href="#takip">Takip ettiklerim ({ids.length})</a>
-      <a href="#bildirim">Bildirimler ({notifications.filter((n: any) => !n.seen).length})</a>
-      <a href="#tercihler">Tercihler</a>
-    </nav>
+    <div slot="account" class="personal-calendar-intro">
+      <p>Takip ettiğin oyunların çıkışlarını ve tarih değişikliklerini buradan izle.</p>
+      <nav class="personal-calendar-nav" aria-label="Kişisel takvim bölümleri">
+        <Button as="a" variant="outline" href="#takip"><Icon name="star" size={16}/>Takip ettiklerim ({ids.length})</Button>
+        <Button as="a" variant="outline" href="#bildirim"><Icon name="mail" size={16}/>Bildirimler ({notifications.filter((n: any) => !n.seen).length})</Button>
+        <Button as="a" variant="outline" href="#tercihler"><Icon name="settings" size={16}/>Tercihler</Button>
+      </nav>
+    </div>
 
     <div class="rc rc-account">
       <section id="takip">
         <h2>Takip ettiğim oyunlar</h2>
+        {!games.length&&<p>Takip ettiğin oyunlar burada görünecek.</p>}
         {games.map((g: any) => (
           <div class="rc-title">
-            <a href={'/oyun/' + slugs.get(g.id)}>{g.name}</a>
-            <button data-follow={g.id} data-name={g.name}>
+            <a class="personal-follow-game" href={'/oyun/' + slugs.get(g.id)}>
+              <span class="personal-follow-cover">{g.cover || g.cover_id ? <img src={g.cover || 'https://images.igdb.com/igdb/image/upload/t_cover_small/' + g.cover_id + '.jpg'} alt="" width="48" height="64" loading="lazy" decoding="async" draggable="false"/> : <Icon name="gamepad" size={22}/>}</span>
+              <span>{g.name}</span>
+            </a>
+            <Button type="button" variant="outline" size="icon" data-follow={g.id} data-name={g.name} aria-label={g.name+' takibini bırak'}>
               <Icon name="star" size={17}/>
-            </button>
+            </Button>
           </div>
         ))}
         {suggestions.length > 0 && <h3>İlgini çekebilir</h3>}
@@ -77,19 +86,19 @@ const suggestions = [
                 {n.message}
               </p>
             ))
-          : 'Yeni bildirim yok.'}
-        {notifications.length > 0 && <button data-op="seen">Tümünü okundu işaretle</button>}
+          : <p>Henüz yeni bir bildirim yok. Takip ettiğin oyunlarla ilgili gelişmeler burada görünecek.</p>}
+        {notifications.length > 0 && <Button type="button" variant="outline" data-op="seen">Tümünü okundu işaretle</Button>}
       </section>
       <form data-prefs id="tercihler">
         <h2>Bildirim tercihleri</h2>
         <label>
           Platform{' '}
-          <select name="platform">
+          <Control tag="select" name="platform">
             <option value="">Tümü</option>
             {Object.values(platforms).map((p) => (
               <option selected={prefs.platform === p}>{p}</option>
             ))}
-          </select>
+          </Control>
         </label>
         {Object.entries(events).map(([k, t]) => (
           <label>
@@ -102,23 +111,22 @@ const suggestions = [
           E-posta ile de bildir
         </label>
         <p>E-posta aboneliğinden çıkmak için işareti kaldırıp kaydet.</p>
-        <button>Kaydet</button>
+        <Button type="submit">Tercihleri kaydet</Button>
       </form>
-      <section>
-        <h2>Takvim aboneliği</h2>
-        <p>Apple Takvim veya Outlook için özel bağlantını paylaşma. Yenileme eski bağlantıyı iptal eder.</p>
-        {prefs.token && (
-          <>
-            <input
-              type="text"
-              readonly
-              aria-label="Abonelik adresi"
-              value={Astro.url.origin + '/api/takvim?abonelik=' + prefs.token}
-            />
-            <button data-op="revoke">Bağlantıyı iptal et</button>
-          </>
-        )}
-        <button data-op="token">{prefs.token ? 'Bağlantıyı yenile' : 'Özel bağlantı oluştur'}</button>
+      <section class="personal-subscription" aria-labelledby="subscription-title">
+        <div class="personal-subscription-heading">
+          <span class="personal-subscription-icon"><Icon name="calendar" size={22}/></span>
+          <div><h2 id="subscription-title">Takvim aboneliği</h2><p>Takip ettiğin oyunların çıkışlarını Apple Takvim veya Outlook'ta gör.</p></div>
+        </div>
+        {prefs.token && <div class="personal-subscription-address">
+          <label for="calendar-subscription-url">Özel takvim bağlantın</label>
+          <Control tag="input" id="calendar-subscription-url" type="text" readonly aria-describedby="subscription-help" value={Astro.url.origin + '/api/takvim?abonelik=' + prefs.token}/>
+        </div>}
+        <p id="subscription-help" class="personal-subscription-help">{prefs.token ? 'Bu bağlantı sana özeldir; paylaşma. Yenilersen mevcut takvim aboneliğini yeni bağlantıyla güncellemen gerekir.' : 'Özel bir bağlantı oluşturup takvim uygulamana abonelik olarak ekleyebilirsin.'}</p>
+        <div class="personal-subscription-actions">
+          <Button type="button" variant="outline" data-op="token"><Icon name="calendar" size={16}/>{prefs.token ? 'Bağlantıyı yenile' : 'Özel bağlantı oluştur'}</Button>
+          {prefs.token && <Button type="button" variant="ghost" data-op="revoke">Abonelik bağlantısını iptal et</Button>}
+        </div>
       </section>
     </div>
   </Calendar>

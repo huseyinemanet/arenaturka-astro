@@ -15,6 +15,7 @@ import {
   DropdownMenuTrigger,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
 } from "./ui/dropdown-menu";
 import { Input } from "./ui/input";
 import { Separator } from "./ui/separator";
@@ -141,6 +142,7 @@ export default function GameAdvisor() {
     [hidden, setHidden] = useState<number[]>([]),
     [seen, setSeen] = useState<number[]>([]),
     [recent, setRecent] = useState<Game[]>([]);
+  const [searchBusy, setSearchBusy] = useState(false);
   const [query, setQuery] = useState(""),
     [matches, setMatches] = useState<Game[]>([]),
     [seed, setSeed] = useState<Game | null>(null),
@@ -210,8 +212,11 @@ export default function GameAdvisor() {
     const controller = new AbortController();
     if (query.trim().length < 2) {
       setMatches([]);
+      setSearchBusy(false);
       return;
     }
+    setSearchBusy(true);
+    setError("");
     const timer = setTimeout(async () => {
       try {
         const response = await fetch(
@@ -220,12 +225,15 @@ export default function GameAdvisor() {
         );
         if (!response.ok) throw Error();
         const data = await response.json();
-        setMatches(data.games);
+        if (!controller.signal.aborted) setMatches(data.games);
       } catch (e) {
         if (!controller.signal.aborted)
           setError("Oyun araması yapılamadı. Tekrar deneyebilirsin.");
       }
-    }, 250);
+      finally {
+        if (!controller.signal.aborted) setSearchBusy(false);
+      }
+    }, 120);
     return () => {
       clearTimeout(timer);
       controller.abort();
@@ -419,7 +427,7 @@ export default function GameAdvisor() {
               {values.map((v) => (
                 <Button
                   key={v}
-                  size="sm"
+                  size="default"
                   variant={p.platforms.includes(v) ? "secondary" : "outline"}
                   aria-pressed={p.platforms.includes(v)}
                   onClick={() => toggle("platforms", v)}
@@ -553,7 +561,7 @@ export default function GameAdvisor() {
         </ul>
         {Object.values(p).some((value) => Array.isArray(value) ? value.length > 0 : Boolean(value)) && <Button
           variant="outline"
-          size="sm"
+          size="default"
           className="mt-3"
           onClick={() => {
             setP(empty);
@@ -564,40 +572,6 @@ export default function GameAdvisor() {
           <RefreshIcon {...iconProps} />
           Tercihleri sıfırla
         </Button>}
-      </section>
-      <Separator className="my-6 h-px w-full" />
-      <section className="sidebar-topics">
-        <span className="sidebar-eyebrow">
-          <BoltIcon {...iconProps} /> HEMEN KEŞFET
-        </span>
-        <h2>Hızlı öneriler</h2>
-        <ul>
-          {[
-            ["Ücretsiz PC oyunları", { platforms: ["PC"], free: true }],
-            ["Türkçe destekli oyunlar", { languages: ["Interface"] }],
-            ["Birlikte oynanacak oyunlar", { mode: "Co-operative" }],
-            ["Hikaye odaklı oyunlar", { moods: ["story"] }],
-            ["Korku oyunları", { moods: ["horror"] }],
-            ["Hafta sonu bitirilecek oyunlar", { duration: "weekend" }],
-          ].map(([label, values]) => (
-            <li key={String(label)}>
-              <Button
-                variant="ghost"
-                size="wrap"
-                className="na-shortcut h-auto w-full justify-between rounded-md px-0 py-3 text-left font-normal has-[>svg]:px-0"
-                onClick={() => {
-                  const next = { ...empty, ...(values as object) };
-                  setP(next);
-                  changeMode("recommend");
-                  void suggest(next, hidden, "recommend");
-                }}
-              >
-                <span>{String(label)}</span>
-                <ChevronIcon {...iconProps} />
-              </Button>
-            </li>
-          ))}
-        </ul>
       </section>
       {[
         [recent, "Son keşfettiklerin"],
@@ -611,7 +585,7 @@ export default function GameAdvisor() {
               <header>
                 <h2>{title as string}</h2>
               </header>
-              <ul className="sidebar-story-list">
+              <ul className={title === "Kaydettiklerin" ? "sidebar-story-list na-saved-games" : "sidebar-story-list"}>
                 {(items as Game[]).map((g) => (
                   <li key={g.id}>
                     <a href={g.href}>
@@ -650,6 +624,60 @@ export default function GameAdvisor() {
       )}
     </div>
   );
+  const quickOptions = [
+          ["Ücretsiz PC oyunları", { platforms: ["PC"], free: true }],
+          ["Türkçe destekli oyunlar", { languages: ["Interface"] }],
+          ["Birlikte oynanacak oyunlar", { mode: "Co-operative" }],
+          ["Hikaye odaklı oyunlar", { moods: ["story"] }],
+          ["Korku oyunları", { moods: ["horror"] }],
+          ["Hafta sonu bitirilecek oyunlar", { duration: "weekend" }],
+  ].map(([label, values]) => {
+          const next = { ...empty, ...(values as object) };
+          const active = mode === "recommend" && (Object.keys(empty) as (keyof Prefs)[]).every(key => {
+            const current = p[key], expected = next[key];
+            return Array.isArray(current) && Array.isArray(expected)
+              ? current.length === expected.length && current.every(value => expected.includes(value))
+              : current === expected;
+          });
+          return { label: String(label), next, active };
+  });
+  const activeQuickLabel = quickOptions.find(option => option.active)?.label;
+  const quickPicks = (
+    <DropdownMenu>
+      <DropdownMenuTrigger render={<Button variant="outline" size="default" />}>
+        <BoltIcon {...iconProps} />
+        {activeQuickLabel || "Hızlı öneriler"}
+        <ChevronIcon {...iconProps} style={{ transform: "rotate(90deg)" }} />
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">
+        {quickOptions.map(({label, next, active}) => {
+          return <DropdownMenuItem key={String(label)} onClick={() => {
+            setP(next);
+            changeMode("recommend");
+            void suggest(next, hidden, "recommend");
+          }}>
+            <span>{String(label)}</span>
+            <span className="ml-auto flex w-4 shrink-0 items-center justify-center">
+              {active && <><IconCheckOutline12 {...iconProps} /><span className="sr-only">Seçili</span></>}
+            </span>
+          </DropdownMenuItem>;
+        })}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem onClick={() => {
+          request.current++;
+          setBusy(false);
+          setError("");
+          setP(empty);
+          setSeed(null);
+          setMode("recommend");
+          go(0);
+        }}>
+          <RefreshIcon {...iconProps} />
+          Seçimi temizle
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
   const filters = (
     <Dialog>
       <DialogTrigger render={<Button variant="outline" />}>
@@ -685,9 +713,9 @@ export default function GameAdvisor() {
         </a>
         <div className="rc-info">
           {main && (
-            <span className="sidebar-eyebrow na-match">
+            <span className="na-match">
               <StarIcon {...iconProps} />
-              {mode === "surprise" ? "SÜRPRİZ ÖNERİ" : "EN İYİ EŞLEŞME"}
+              {mode === "surprise" ? "Sürpriz öneri" : "En iyi eşleşme"}
             </span>
           )}
           <h3>
@@ -743,7 +771,7 @@ export default function GameAdvisor() {
             <Button
               asChild
               variant={main ? "default" : "outline"}
-              size={main ? "default" : "sm"}
+              size="default"
             >
               <a href={g.href} onClick={() => open(g)}>
                 {main ? "Oyunu incele" : "İncele"}
@@ -752,7 +780,7 @@ export default function GameAdvisor() {
             </Button>
             <Button
               variant="outline"
-              size={main ? "default" : "icon-sm"}
+              size={main ? "default" : "icon"}
               title={saved.some((x) => x.id === g.id) ? "Kaydedildi" : "Kaydet"}
               aria-label={
                 (saved.some((x) => x.id === g.id)
@@ -770,7 +798,7 @@ export default function GameAdvisor() {
               <DropdownMenuTrigger
                 aria-label={"Diğer işlemler: " + g.name}
                 render={
-                  <Button variant="outline" size={main ? "icon" : "icon-sm"} />
+                  <Button variant="outline" size="icon" />
                 }
               >
                 <DotsIcon {...iconProps} />
@@ -841,9 +869,9 @@ export default function GameAdvisor() {
       </div>
       <div className="na-mobile-summary">
         <Dialog open={mobileSummary} onOpenChange={setMobileSummary}>
-          <DialogTrigger render={<Button variant="outline" size="sm" />}>
+          <DialogTrigger render={<Button variant="outline" size="default" />}>
             <SettingsIcon {...iconProps} />
-            Tercihlerin ve hızlı öneriler
+            Tercihlerin
           </DialogTrigger>
           <DialogContent className="rc-popup">
             <DialogHeader>
@@ -860,6 +888,7 @@ export default function GameAdvisor() {
         aria-labelledby={"tab-" + mode}
         aria-busy={busy}
       >
+        {!result && mode === "recommend" && <div className="na-quick-toolbar">{quickPicks}</div>}
         {error && (
           <p role="alert" className="na-error">
             {error}
@@ -871,10 +900,13 @@ export default function GameAdvisor() {
               <h2 tabIndex={-1} ref={heading}>
                 Sana uygun oyunlar
               </h2>
-              <Button variant="outline" size="sm" onClick={() => go(0)}>
+              <div className="na-result-actions">
+              {quickPicks}
+              <Button variant="outline" size="default" onClick={() => go(0)}>
                 <SettingsIcon {...iconProps} />
                 Tercihleri düzenle
               </Button>
+              </div>
             </header>
             {games.length ? (
               <>
@@ -956,7 +988,7 @@ export default function GameAdvisor() {
                         </p>
                       </div>
                       <div className="na-upcoming-action">
-                        <Button asChild variant="outline" size="sm">
+                        <Button asChild variant="outline" size="default">
                           <a href={g.href + "#gp-release-title"}>
                             <CalendarIcon {...iconProps} />
                             Takvimde incele
@@ -1170,9 +1202,10 @@ export default function GameAdvisor() {
             </header>
             <div className="na-search-row">
               <div className="na-search">
-                <SearchIcon {...iconProps} />
+                {searchBusy ? <span className="na-search-spinner" role="status" aria-label="Oyunlar aranıyor" /> : <SearchIcon {...iconProps} />}
                 <Input
                   aria-label="Oyun ara"
+                  aria-busy={searchBusy}
                   className="pl-9 pr-9"
                   ref={searchInput}
                   value={query}

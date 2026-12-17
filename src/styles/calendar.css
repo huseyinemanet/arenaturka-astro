@@ -1,7 +1,7 @@
 .rc,
 .rc-widget {
   --orange: #bf3a00;
-  --line: #e4e4e4;
+  --line: var(--border);
   --heavy: 'OA Extra Bold', Arial, sans-serif;
   --medium: 'OA Medium', Arial, sans-serif;
   color: #171819;
@@ -206,7 +206,8 @@
   color: white;
 }
 .rc-strip .current:not(.chosen) {
-  box-shadow: inset 0 -3px var(--orange);
+  box-shadow: inset 0 0 0 1px var(--orange);
+  color: var(--orange);
 }
 .rc-tools {
   padding: 16px 0;
@@ -673,7 +674,7 @@
 .rc-account input[type='text'] {
   width: 100%;
 }
-.rc-account button:not([data-follow]) {
+.rc-account button:not([data-follow], [data-slot="button"]) {
   width: fit-content;
   color: var(--orange);
 }
@@ -1072,3 +1073,46 @@
 @media (prefers-reduced-motion: reduce) {
   .rc-view-group::before { transition: none; }
 }
+
+.rc-cover img,
+.rc-sidebar-cover {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-user-drag: none;
+  pointer-events: none;
+}
+
+.personal-calendar-intro { display: grid; gap: 16px; }
+.personal-calendar-intro > p { margin: 0; color: var(--muted-foreground); font-size: 14px; line-height: 1.6; }
+.personal-calendar-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.rc-account { margin-top: 24px; gap: 8px; }
+.rc-account :is(section, form) { padding-block: 24px; gap: 16px; scroll-margin-top: 84px; }
+.rc-account h2 { margin: 0; }
+.rc-account .rc-title { padding-block: 8px; gap: 16px; }
+.rc-account .rc-title + .rc-title { border-top: 1px solid var(--line); }
+.rc-account form > label { display: flex; align-items: center; gap: 10px; font-size: 14px; line-height: 1.5; }
+.rc-account form > label:has(select) { display: grid; gap: 8px; max-width: 320px; }
+.rc-account input[type='checkbox'] { width: 16px; height: 16px; flex: none; accent-color: var(--primary); }
+.rc-account [data-slot='button'] { justify-self: start; }
+
+.personal-follow-game { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.personal-follow-cover { display: grid; place-items: center; width: 48px; height: 64px; flex: none; overflow: hidden; border-radius: 5px; background: var(--muted); color: var(--muted-foreground); }
+.personal-follow-cover img { display: block; width: 100%; height: 100%; object-fit: cover; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; pointer-events: none; }
+
+.personal-subscription-heading { display: flex; align-items: flex-start; gap: 12px; }
+.personal-subscription-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: 8px; background: var(--muted); color: var(--primary); }
+.personal-subscription-heading > div { display: grid; gap: 0; min-width: 0; }
+.personal-subscription-address { display: grid; gap: 8px; min-width: 0; }
+.personal-subscription-address label { font-size: 14px; font-weight: 500; }
+.personal-subscription-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.rc-account .personal-subscription-help { font-size: 12px; line-height: 1.6; }
+
+.rc-account #bildirim { gap: 0; }
+.at-rtj0lu:has(> .arena-native-news > .personal-calendar-intro) > .ssr-variant .at-PwhVZ { padding-bottom: 0; }
+
+/* Use the shared separator token throughout the calendar's content columns. */
+.at-1ey1qsi:has(.rc-main) .sidebar-story-list li + li { border-top-color:var(--border); }
+.at-1ey1qsi:has(.rc-main) .sidebar-story-list li + li:has(.rc-sidebar-cover) { border-top-color:transparent; }
+.at-1ey1qsi:has(.rc-main) .sidebar-story-list li + li:has(.rc-sidebar-cover)::before { background:var(--border); }
+.at-1ey1qsi:has(.rc-main) .sidebar-latest { border-top-color:var(--border); }
+.at-1ey1qsi:has(.rc-main) > .at-1llg1bl { border-left-color:var(--border); }

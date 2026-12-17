@@ -2,6 +2,7 @@ import type { APIRoute } from "astro";
 import { db } from "../../lib/db.mjs";
 import { recommendationCatalog } from "../../lib/games/recommendation-catalog.mjs";
 import { recommend } from "../../lib/games/recommendations.mjs";
+import { searchRecommendations } from "../../lib/games/recommendation-search.mjs";
 const respond = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
@@ -14,6 +15,7 @@ const respond = (data: unknown, status = 200) =>
 export const GET: APIRoute = ({ url }) => {
   if (url.search.length > 20000)
     return respond({ error: "Çok fazla tercih gönderildi." }, 400);
+  if (url.searchParams.has("q")) return respond({ games: searchRecommendations(db, url.searchParams.get("q") || "") });
   const catalog = recommendationCatalog(db);
   if (url.searchParams.has("id")) {
     const g = catalog.find((g) => g.id === Number(url.searchParams.get("id")));
@@ -21,32 +23,6 @@ export const GET: APIRoute = ({ url }) => {
       game: g
         ? { id: g.id, name: g.name, image: g.image, traits: g.traits }
         : null,
-    });
-  }
-  if (url.searchParams.has("q")) {
-    const q = (url.searchParams.get("q") || "").trim().toLocaleLowerCase("tr");
-    return respond({
-      games:
-        q.length < 2
-          ? []
-          : catalog
-              .filter(
-                (g) =>
-                  g.name.toLocaleLowerCase("tr").includes(q) ||
-                  g.name
-                    .split(/\s+/)
-                    .map((w: string) => w[0])
-                    .join("")
-                    .toLocaleLowerCase("tr")
-                    .startsWith(q.replaceAll(" ", "")),
-              )
-              .slice(0, 10)
-              .map(({ id, name, image, traits }) => ({
-                id,
-                name,
-                image,
-                traits,
-              })),
     });
   }
   try {

@@ -218,9 +218,9 @@
   gap: 6px;
   color: var(--primary);
   font:
-    500 11px/1.5 Inter,
+    500 13px/1.5 Inter,
     sans-serif;
-  letter-spacing: 0.06em;
+  letter-spacing: 0;
   margin-bottom: 8px;
 }
 .na .na-description {
@@ -799,3 +799,20 @@
   margin-top: 24px;
   padding-top: 24px;
 }
+
+.na-search-spinner { position:absolute; left:12px; top:50%; margin-top:-8px; width:16px; height:16px; border:2px solid var(--border); border-top-color:var(--primary); border-radius:50%; pointer-events:none; animation:na-search-spin .7s linear infinite; }
+@keyframes na-search-spin { to { transform:rotate(360deg); } }
+@media(prefers-reduced-motion:reduce) { .na-search-spinner { animation:none; } }
+
+.na-side .na-saved-games li + li { margin-top:10px; padding-top:0; border-top:0; }
+.na-side .na-saved-games li + li::before { display:none; }
+
+/* Keep all advisor dividers on the shared separator token. */
+.na, .na-side { --line:var(--border); }
+.at-1ey1qsi:has(.na-content) .sidebar-latest,
+.at-1ey1qsi:has(.na-content) .sidebar-story-list:not(.na-saved-games) li + li { border-top-color:var(--border); }
+.at-1ey1qsi:has(.na-content) .sidebar-story-list:not(.na-saved-games) li + li:has(.rc-sidebar-cover) { border-top-color:transparent; }
+.at-1ey1qsi:has(.na-content) .sidebar-story-list:not(.na-saved-games) li + li:has(.rc-sidebar-cover)::before { background:var(--border); }
+
+.na-result-actions { display:flex; align-items:center; justify-content:flex-end; flex-wrap:wrap; gap:8px; }
+.na-quick-toolbar { display:flex; justify-content:flex-end; margin:16px 0; }

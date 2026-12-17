@@ -84,3 +84,7 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 - Kullanıcının son kararıyla ana sayfada haftalık çıkış özeti gösterilmez; Son Haberler alanı haber akışına ayrılır. Bağımsız oyun çıkış takvimi ve oyun detaylarındaki çıkış bilgileri korunur.
 
 - Takvim filtreleri kompakt iki sütun kullanır. Filtreler ortak outline butondur; liste/kapak seçimi 36 px yüksekliğinde, dış kenarlıksız ve azaltılmış hareket tercihine uyan kayan seçim grubudur.
+
+- Ne Oynasam sayfasının tanıtımı kısa metin ve katalogdan üç dekoratif oyun kapağıyla sunulur. Alan masaüstünde yaklaşık 136 px yüksekliğindedir; mobilde kapaklar gizlenir ve seçim akışına öncelik verilir.
+
+- Ne Oynasam hızlı önerileri, sonuç başlığında Tercihleri düzenle yanında ortak dropdown menüsünü kullanır. Aktif tercih menüde tikle ve tetikleyicide adıyla gösterilir; temizleme işlemi tercihleri sıfırlar. Dekoratif kapaklar oyun kataloğunun yayımlanmış içerik sayısına göre sıralamasından seçilir.
