@@ -1,4 +1,5 @@
 import {slugify} from '../core.mjs';
+import {publicProjection} from './projection-cache.mjs';
 import {all,cardSelect} from '../db.mjs';
 import {normalize} from './detection.mjs';
 import {genres as genreLabels,themes as themeLabels,modes as modeLabels,perspectives as perspectiveLabels} from './taxonomy.mjs';
@@ -33,9 +34,11 @@ export function gameSlugs(rows){
  return slugs;
 }
 export function gameSlugById(db,id){
- return gameSlugs(db.prepare('SELECT id,igdb_id,name FROM games WHERE id<=? ORDER BY id').all(id)).get(id);
+ return publicGameSlugs(db).get(id);
 }
+export const publicGameSlugs=db=>publicProjection(db,'slugs','all',()=>gameSlugs(db.prepare('SELECT id,igdb_id,name FROM games ORDER BY id').all()));
 export function publicGames(db){
+ return publicProjection(db,'catalog','all',()=>{
  const rows=db.prepare(`SELECT g.id,g.igdb_id,g.name,g.url,g.cover_id,g.metadata, profile.value profile_record,
   (SELECT COUNT(*) ${visibleGameArticles} AND pg.game_id=g.id) count,
   (SELECT MAX(p.created_at) ${visibleGameArticles} AND pg.game_id=g.id) latest_at
@@ -45,6 +48,7 @@ export function publicGames(db){
   const editorial=parse(profile_record);
   const sourceMetadata=parse(row.metadata);
   return {...row,slug:slugs.get(row.id),sourceName:row.name,sourceMetadata,name:editorial.name||row.name,cover:editorial.cover||'',metadata:{...sourceMetadata,...editorial.metadata}};
+ });
  });
 }
 export const gameBySlug=(db,slug)=>publicGames(db).find(game=>game.slug===slug)||null;

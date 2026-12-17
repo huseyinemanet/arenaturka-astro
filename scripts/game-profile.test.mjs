@@ -45,7 +45,9 @@ test('similar games favor franchise and gameplay over article count or broad the
   {id:6,igdb_id:6,name:'Resident Evil 5',metadata:{...profile,themes:['Horror','Survival'],franchises:['Resident Evil']},count:0},
   {id:7,igdb_id:7,name:'Resident Evil 6',metadata:{...profile,themes:['Horror','Survival'],franchises:['Resident Evil']},count:0},
  ];
- const catalog={prepare:()=>({all:()=>rows.map(row=>({...row,metadata:JSON.stringify(row.metadata)}))})};
+ const catalog={isTransaction:true,prepare:sql=>sql.includes('game_projection_revision')
+  ?{get:()=>({revision:0})}
+  :{all:()=>rows.map(row=>({...row,metadata:JSON.stringify(row.metadata)}))}};
  assert.deepEqual(similarGames(catalog,rows[0]).map(row=>row.name),['The Last of Us Part II','Resident Evil 4','Resident Evil 5']);
 });
 test('stored translations are hidden unless the translation switch is on',()=>{

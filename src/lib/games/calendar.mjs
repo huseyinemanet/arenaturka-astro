@@ -1,4 +1,5 @@
-import { gameSlugs } from './profiles.mjs';
+import { publicGameSlugs } from './profiles.mjs';
+import { publicProjection } from './projection-cache.mjs';
 import { genres, modes } from './taxonomy.mjs';
 import { iso, shift, today, label, platforms, months, root, config, validPeriod } from './releases.mjs';
 export { langs } from './releases.mjs';
@@ -12,11 +13,11 @@ export const ranges = {
   year: 'Yıl',
 };
 // Cache public projections only. All member filters are applied after this read.
-const cache = new WeakMap();
 export function releaseList(db, where = '', args = []) {
-  const generation = db.prepare('SELECT generation FROM html_invalidation WHERE id=1').get().generation;
-  const previous = cache.get(db);
-  if (!where && previous?.generation === generation && previous.until > Date.now()) return previous.items;
+  // Warm the small slug projection outside the read snapshot. The second read
+  // below checks its revision inside the same snapshot as the release rows.
+  publicGameSlugs(db);
+  const items = publicProjection(db, 'calendar', JSON.stringify([where,args]), () => {
   const rows = db
     .prepare(
       `SELECT r.id,r.game_id,r.platform,r.period,r.kind,r.state,r.pinned,r.region,g.name,g.cover_id,
@@ -32,7 +33,7 @@ export function releaseList(db, where = '', args = []) {
  WHERE r.hidden=0 AND r.state<>'canceled' ${where} ORDER BY r.period,r.pinned DESC,g.name,r.id`,
     )
     .all(...args);
-  const slugs = gameSlugs(db.prepare('SELECT id,name,igdb_id FROM games ORDER BY id').all());
+  const slugs = publicGameSlugs(db);
   const items = rows.map((r) => {
     const edits = JSON.parse(r.edits || '{}');
     const tags = edits.genres || JSON.parse(r.genres || '[]');
@@ -49,8 +50,10 @@ export function releaseList(db, where = '', args = []) {
       free: r.manual ?? r.free,
     };
   });
-  if (!where) cache.set(db, { generation, items, until: Date.now() + 30000 });
   return items;
+  });
+  // Widget callers sort their results; do not let them reorder shared data.
+  return items.slice();
 }
 export const monday = (d) => shift(d, -((new Date(d).getUTCDay() + 6) % 7));
 export const monthShift = (d, n) => iso(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1 + n, 1));

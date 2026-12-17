@@ -33,7 +33,10 @@ export const GET: APIRoute = ({ locals, url }) => {
     if (!user && !rows.length) return error(404);
     // Keep the feed's original revisions and cancellation records.
     const releases = new Map<number, { title: string; href: string; genres: string[]; tr: string[]; free: boolean }>();
-    for (const release of releaseList(db)) releases.set(release.id, release);
+    for (const release of releaseList(db,
+      user ? "AND r.game_id IN (SELECT game_id FROM game_follows WHERE member_id=?) AND (?='' OR r.platform=?) AND length(r.period)=10" : 'AND r.id=?',
+      user ? [user.member_id, user.platform, user.platform] : [id],
+    )) releases.set(release.id, release);
     for (const row of rows) {
       const release = releases.get(row.id);
       if (!release) continue;

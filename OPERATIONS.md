@@ -187,6 +187,17 @@ See docs/DRIVE_BACKUPS.md. Host backup/verification and hourly notification serv
 
 Host CPU history: `deploy/astro-status.py` samples `/proc/stat` every minute and keeps 24 hours of one-minute averages in `data/.cpu-history.json` (root-only, never committed). The timer runs the installed copy `/usr/local/sbin/arenaturka-astro-status`, which `release.py` does not update; after a release that changes `deploy/astro-status.py`, copy it from the clean production checkout (`install -m 700`) and run `systemctl start arenaturka-astro-status.service`. CPU is informational on /admin/teknik and does not change overall health.
 
+Public game/catalog/calendar projections use separate SQL-triggered revisions
+(`game_projection_revision`, migration 0034), not the broad HTML generation.
+Scheduler timestamps and unrelated settings must not rebuild the entire catalog
+on a web request. Relevant edits from any connection, including the previous
+runtime image, invalidate immediately. Cache fills use one read snapshot and
+never publish transaction-local data. Each domain retains at most 32 entries
+and a 100,000-row aggregate budget (a single larger projection is retained alone),
+with a 60-second maximum lifetime. Member filtering remains outside public data
+projections; ICS enrichment selects only the requested releases. See
+docs/verification/downtime-2026-12-17.md for CPU sampling and reproduction evidence.
+
 The runtime stage upgrades libpam, libzstd1, zlib1g, glibc (libc6/libc-bin) and util-linux packages with apt (official Node base, unchanged FROM) because the base had not yet rebuilt with those Debian security fixes and the OS scan gate blocks fixable high issues. Remove packages from that RUN line once the pinned base already carries them.
 
 ## Member roles
