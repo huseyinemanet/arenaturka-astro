@@ -1,5 +1,10 @@
 ---
 import Admin from '../../layouts/Admin.astro';
+import Control from '../../components/controls/Control.astro';
+import AdminAlert from '../../components/AdminAlert';
+import AdminEmpty from '../../components/AdminEmpty.astro';
+import AdminSearchField from '../../components/AdminSearchField.astro';
+import Icon from '../../components/Icon.astro';
 import { db } from '../../lib/db.mjs';
 import { writeDatabase } from '../../lib/db-write.mjs';
 import { config, today, label, states, kinds, platforms, shift } from '../../lib/games/releases.mjs';
@@ -60,79 +65,63 @@ const pagination = (n: number) => '?' + new URLSearchParams({ ...Object.fromEntr
 <Admin title="Çıkış takvimi" active="games">
   <div class="rc-admin">
     <header class="page-heading">
-      <h1>Çıkış takvimi</h1>
-      <a class="button" href="?sekme=duzenle">
-        Yeni çıkış
-      </a>
+      <div><h1>{tab === 'duzenle' ? (old ? 'Çıkışı düzenle' : 'Yeni çıkış') : 'Çıkış takvimi'}</h1><p>Oyunların çıkış tarihlerini ve takvim güncellemelerini yönet.</p></div>
+      <Control tag="a" class="button primary" href={tab === 'duzenle' ? '?sekme=liste' : '?sekme=duzenle'}><Icon name={tab === 'duzenle' ? 'left' : 'plus'} size={16}/>{tab === 'duzenle' ? 'Çıkışlara dön' : 'Yeni çıkış'}</Control>
     </header>
-    <nav>
+    <nav class="tabs health-tabs" aria-label="Çıkış takvimi bölümleri">
       {Object.entries(nav).map(([k, v]) => (
-        <a class="button secondary" aria-current={tab === k ? 'page' : undefined} href={'?sekme=' + k}>
+        <a class="tab" aria-current={tab === k ? 'page' : undefined} href={'?sekme=' + k}>
           {v}
         </a>
       ))}
     </nav>
-    {q.has('kayit') && <p role="status">Kaydedildi.</p>}
-    {Astro.response.status >= 400 && (
-      <p role="alert">
-        {Astro.response.status === 409
-          ? 'Kayıt değişti veya aynı çıkış zaten var. Sayfayı yenile.'
-          : 'Tarihi, platformu ve HTTPS kaynağını kontrol et.'}
-      </p>
-    )}
+    {q.has('kayit') && <AdminAlert tone="success" message="Değişiklikler kaydedildi."/>}
+    {Astro.response.status >= 400 && <AdminAlert tone="error" message={Astro.response.status === 409
+      ? 'Kayıt değişti veya aynı çıkış zaten var. Güncel kaydı kontrol ederek tekrar dene.'
+      : 'Tarihi, platformu ve HTTPS kaynak bağlantısını kontrol et.'}/>}
     {tab === 'genel' && (
-      <>
-        <p>
-          {stats.total} kayıt · Önümüzdeki 7 gün {stats.upcoming || 0} çıkış · {stats.unknown || 0} belirsiz tarih
-          · {stats.review || 0} uyuşmazlık
-        </p>
-        <h2>Haber önerileri</h2>
-        <p>
-          {label(now)} haftasında çıkacak oyunlar · {label(now.slice(0, 7))} oyun takvimi
-        </p>
-        {history.slice(0, 4).map((h: any) => (
-          <a href={'?sekme=duzenle&id=' + h.release_id}>
-            {h.name} · {h.event}
-          </a>
-        ))}
-      </>
+      <div class="stat-grid">
+        {[
+          ['Toplam çıkış', stats.total, 'Takvimdeki tüm kayıtlar'],
+          ['Bu hafta', stats.upcoming || 0, 'Önümüzdeki 7 gün'],
+          ['Kesinleşmeyen tarih', stats.unknown || 0, 'Gün bilgisi bulunmayan kayıtlar'],
+          ['Değişiklik önerisi', stats.review || 0, 'İncelenmeyi bekleyen güncellemeler'],
+        ].map(([title, value, note]) => <div class="stat-card"><div class="stat-top">{title}</div><div class="stat-value">{Number(value).toLocaleString('tr-TR')}</div><div class="stat-note">{note}</div></div>)}
+      </div>
     )}
     {tab === 'ayar' ? (
-      <form method="post" class="panel">
+      <form method="post" class="panel settings-panel rc-form">
         <input type="hidden" name="csrf" value={csrf} />
-        <input type="hidden" name="revision" value={settings.revision} />
-        <label>
-          <input type="checkbox" name="visible" checked={!!settings.visible} /> Takvimi göster
+        <input type="hidden" name="revision" value={settings.revision} /><div><h2 class="admin-section-title">Takvim ve otomasyon</h2><p class="admin-section-description">Görünürlüğü, otomatik güncellemeleri ve bildirimleri yönet.</p></div>
+        <label class="admin-choice">
+          <Control tag="input" management type="checkbox" name="visible" checked={!!settings.visible} /> Takvimi göster
         </label>
-        <label>
-          <input type="checkbox" name="enabled" checked={!!settings.enabled} /> IGDB güncellemeleri
+        <label class="admin-choice">
+          <Control tag="input" management type="checkbox" name="enabled" checked={!!settings.enabled} /> IGDB güncellemeleri
         </label>
-        <label>
-          <input type="checkbox" name="mail" checked={!!settings.mail} /> İzin verenlere e-posta gönder
+        <label class="admin-choice">
+          <Control tag="input" management type="checkbox" name="mail" checked={!!settings.mail} /> İzin verenlere e-posta gönder
         </label>
-        <p>
+        <p class="admin-section-description">
           Son başarılı kontrol · {settings.last_ok ? new Date(settings.last_ok).toLocaleString('tr-TR') : 'Yok'}{' '}
           {settings.error}
         </p>
-        <button class="button" name="op" value="settings">
+        <div class="rc-actions"><Control tag="button" type="submit" class="button primary" name="op" value="settings">
           Kaydet
-        </button>
-        <button class="button secondary" name="op" value="sync" disabled={!settings.enabled}>
-          Şimdi kontrol et / tekrar dene
-        </button>
+        </Control>
+        <Control tag="button" type="submit" class="button secondary" name="op" value="sync" disabled={!settings.enabled}>
+          Şimdi kontrol et
+        </Control></div>
       </form>
     ) : tab === 'gecmis' ? (
-      <section>
-        {history.map((h: any) => (
-          <p>
-            <a href={'?sekme=duzenle&id=' + h.release_id}>{h.name}</a> · {h.event} ·{' '}
-            {label(JSON.parse(h.before_data)?.period)} → {label(JSON.parse(h.after_data).period)} · {h.actor} ·{' '}
-            {new Date(h.created).toLocaleString('tr-TR')}
-          </p>
-        ))}
+      <section class="panel">
+        <div class="panel-header"><h2 class="admin-section-title">Tarih değişiklikleri</h2><span class="small">Son 50 değişiklik</span></div>
+        {history.length ? <div class="table-scroll"><table class="admin-table"><thead><tr><th>Oyun</th><th>Değişiklik</th><th>Önceki tarih</th><th>Yeni tarih</th><th>İşlemi yapan</th><th>Zaman</th></tr></thead><tbody>
+          {history.map((h: any) => <tr><td><a class="table-title" href={'?sekme=duzenle&id=' + h.release_id}>{h.name}</a></td><td>{h.event}</td><td>{label(JSON.parse(h.before_data)?.period)}</td><td>{label(JSON.parse(h.after_data).period)}</td><td>{h.actor}</td><td>{new Date(h.created).toLocaleString('tr-TR')}</td></tr>)}
+        </tbody></table></div> : <AdminEmpty title="Henüz tarih değişikliği yok" description="Çıkış tarihlerinde yapılan değişiklikler burada görünecek."/>}
       </section>
     ) : tab === 'duzenle' ? (
-      <form method="post" class="panel">
+      <form method="post" class="panel settings-panel rc-form">
         <input type="hidden" name="csrf" value={csrf} />
         <input type="hidden" name="revision" value={old?.revision || 0} />
         <input type="hidden" name="id" value={old?.id || 0} />
@@ -141,7 +130,7 @@ const pagination = (n: number) => '?' + new URLSearchParams({ ...Object.fromEntr
           {old ? (
             db.prepare('SELECT name FROM games WHERE id=?').get(old.game_id).name
           ) : (
-            <select name="game" required>
+            <Control tag="select" management name="game" required>
               <option value="">Seç</option>
               {db
                 .prepare('SELECT id,name FROM games ORDER BY name')
@@ -149,29 +138,29 @@ const pagination = (n: number) => '?' + new URLSearchParams({ ...Object.fromEntr
                 .map((g: any) => (
                   <option value={g.id}>{g.name}</option>
                 ))}
-            </select>
+            </Control>
           )}
         </label>
         {pending && (
-          <section>
-            <p>
-              IGDB önerisi · {pending.platform} · {label(pending.period)} · {pending.region}
+          <section class="rc-pending">
+            <p class="admin-section-description">
+              IGDB önerisi · {pending.platform} · {label(pending.period)} · {{turkey: 'Türkiye', worldwide: 'Dünya', europe: 'Avrupa'}[pending.region] || pending.region}
             </p>
-            <button name="op" value="accept" class="button">
+            <div class="rc-pending-actions"><Control tag="button" type="submit" name="op" value="accept" class="button">
               Yeni bilgiyi kabul et
-            </button>
-            <button class="button secondary" name="op" value="keep">
+            </Control>
+            <Control tag="button" type="submit" class="button secondary" name="op" value="keep">
               Mevcut bilgiyi koru
-            </button>
+            </Control></div>
           </section>
         )}
-        <label>
-          Tarih (2027-02-28, 2027-02, 2027-Q1, 2027 veya boş)
-          <input name="period" value={old?.period} />
+        <div class="rc-fields"><label>
+          Çıkış tarihi
+          <Control tag="input" management name="period" value={old?.period} aria-describedby="release-date-help" placeholder="Ör. 2027-02-28"/><span id="release-date-help" class="small">Gün, ay, çeyrek veya yıl: 2027-02-28, 2027-02, 2027-Q1, 2027. Bilinmiyorsa boş bırak.</span>
         </label>
         <label>
           Platform
-          <input required name="platform" list="platforms" value={old?.platform} />
+          <Control tag="input" management required name="platform" list="platforms" value={old?.platform} />
         </label>
         <datalist id="platforms">
           {Object.values(platforms).map((v) => (
@@ -185,44 +174,45 @@ const pagination = (n: number) => '?' + new URLSearchParams({ ...Object.fromEntr
         ].map(([key, text, items]: any) => (
           <label>
             {text}
-            <select name={key}>
+            <Control tag="select" management name={key}>
               {Object.entries(items).map(([k, v]) => (
                 <option value={k} selected={old?.[key] === k}>
                   {String(v)}
                 </option>
               ))}
-            </select>
+            </Control>
           </label>
         ))}
         <label>
           Resmi kaynak
-          <input name="link" type="url" required value={old?.link} />
+          <Control tag="input" management name="link" type="url" required value={old?.link} />
         </label>
-        <label>
-          Editör notu<textarea name="note">{old?.note}</textarea>
+        </div><label>
+          Editör notu<Control tag="textarea" management rows="4" name="note">{old?.note}</Control>
         </label>
-        <label>
-          <input type="checkbox" name="hidden" checked={!!old?.hidden} /> Gizle
+        <label class="admin-choice">
+          <Control tag="input" management type="checkbox" name="hidden" checked={!!old?.hidden} /> Gizle
         </label>
-        <label>
-          <input type="checkbox" name="locked" checked={old ? !!old.locked : true} /> Tarihi kilitle
+        <label class="admin-choice">
+          <Control tag="input" management type="checkbox" name="locked" checked={old ? !!old.locked : true} /> Tarihi kilitle
         </label>
-        <label>
-          <input type="checkbox" name="pinned" checked={!!old?.pinned} /> Öne çıkar
+        <label class="admin-choice">
+          <Control tag="input" management type="checkbox" name="pinned" checked={!!old?.pinned} /> Öne çıkar
         </label>
-        <button class="button" name="op" value="save">
+        <div class="rc-actions"><Control tag="button" type="submit" class="button primary" name="op" value="save">
           Kaydet
-        </button>
+        </Control><Control tag="a" class="button secondary" href="?sekme=liste">Vazgeç</Control></div>
       </form>
     ) : (
-      <>
-        <form>
+      <section class="panel">
+        <div class="panel-header"><h2 class="admin-section-title">{tab === 'genel' ? 'Yaklaşan çıkışlar' : tab === 'kontrol' ? 'Kontrol bekleyen çıkışlar' : 'Tüm çıkışlar'}</h2></div>
+        <form class="filterbar rc-search">
           <input type="hidden" name="sekme" value={tab} />
-          <input type="search" name="q" value={q.get('q') || ''} placeholder="Oyun ara" />
-          <button class="button">Ara</button>
+          <AdminSearchField value={q.get('q') || ''} label="Oyun ara" placeholder="Oyun adına göre ara…"/>
+          <Control tag="button" type="submit" class="button">Ara</Control>
         </form>
-        <div class="rc-table">
-          <table>
+        <div class="table-scroll">
+          <table class="admin-table">
             <thead>
               <tr>
                 <th>Oyun</th>
@@ -235,68 +225,40 @@ const pagination = (n: number) => '?' + new URLSearchParams({ ...Object.fromEntr
               {rows.slice(0, 50).map((r: any) => (
                 <tr>
                   <td>
-                    <a href={'?sekme=duzenle&id=' + r.id}>{r.name}</a>
+                    <a class="table-title" href={'?sekme=duzenle&id=' + r.id}>{r.name}</a>
                   </td>
                   <td>{r.platform}</td>
                   <td>{label(r.period)}</td>
-                  <td>{r.pending.startsWith('{') ? 'Değişiklik var' : r.hidden ? 'Gizli' : states[r.state]}</td>
+                  <td><span class:list={['admin-badge', {'status-warning': r.pending.startsWith('{')}]}>{r.pending.startsWith('{') ? 'Değişiklik var' : r.hidden ? 'Gizli' : states[r.state]}</span></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
-        <nav>
-          {page > 1 && <a href={pagination(page - 1)}>Önceki</a>}
-          {rows.length > 50 && <a href={pagination(page + 1)}>Sonraki</a>}
+        {!rows.length && <AdminEmpty title={q.get('q') ? 'Aramana uygun çıkış bulunamadı' : 'Gösterilecek çıkış yok'} description={q.get('q') ? 'Başka bir oyun adıyla tekrar ara.' : tab === 'kontrol' ? 'Kontrol bekleyen bir kayıt bulunmuyor.' : 'Yeni bir çıkış eklediğinde burada görünecek.'}/>}
+        <nav class="rc-pagination" aria-label="Çıkış sayfaları"><span class="small">Sayfa {page}</span>
+          {page > 1 && <Control tag="a" class="button secondary" href={pagination(page - 1)}>Önceki</Control>}
+          {rows.length > 50 && <Control tag="a" class="button secondary" href={pagination(page + 1)}>Sonraki</Control>}
         </nav>
-      </>
+      </section>
     )}
+    {tab === 'genel' && <section class="panel rc-suggestions">
+      <div class="panel-header"><div><h2 class="admin-section-title">Haber önerileri</h2><p class="admin-section-description">{label(now)} haftasında çıkacak oyunlar · {label(now.slice(0, 7))} oyun takvimi</p></div></div>
+      {history.slice(0, 4).map((h: any) => <a class="panel-bottom-link" href={'?sekme=duzenle&id=' + h.release_id}><span>{h.name}</span><span>{h.event}</span></a>)}
+    </section>}
   </div>
 </Admin>
 <style>
-  .rc-admin,
-  .rc-admin .panel {
-    display: grid;
-    gap: 16px;
-    min-width: 0;
-  }
-  .rc-admin .panel {
-    padding: 20px;
-    max-width: 780px;
-  }
-  .rc-admin nav,
-  .rc-admin form:not(.panel) {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .rc-admin label {
-    display: flex;
-    gap: 10px;
-    align-items: center;
-    flex-wrap: wrap;
-  }
-  .rc-admin [aria-current] {
-    font-weight: bold;
-    text-decoration: underline;
-  }
-  .rc-table {
-    overflow: auto;
-  }
-  .rc-admin table {
-    width: 100%;
-    text-align: left;
-  }
-  .rc-admin td,
-  .rc-admin th {
-    padding: 12px;
-    border-bottom: 1px solid #8883;
-  }
-  .rc-admin :is(input:not([type='checkbox']), select, textarea) {
-    border: 1px solid #8886;
-    background: transparent;
-    padding: 9px;
-    border-radius: 6px;
-    max-width: 100%;
-  }
+  .rc-admin { min-width: 0; }
+  .rc-pending-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .rc-suggestions { margin-top: var(--admin-space); }
+  .rc-form { display: grid; gap: var(--admin-space); }
+  .rc-form label:not(.admin-choice) { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; font-size: 13px; }
+  .rc-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--admin-space); }
+  .rc-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--admin-card-border); }
+  .rc-search { display: flex; flex-wrap: wrap; gap: 8px; padding: var(--admin-card-padding); padding-top: 0; }
+  .rc-search :global(.search-field) { flex: 1; min-width: 180px; }
+  .rc-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: var(--admin-card-padding); border-top: 1px solid var(--admin-card-border); }
+  .rc-pagination > span { margin-right: auto; }
+  @media(max-width:809.98px) { .rc-fields { grid-template-columns: minmax(0, 1fr); } }
 </style>
