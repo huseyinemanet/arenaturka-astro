@@ -23,7 +23,7 @@
     "@astrojs/node": "11.2.1",
     "@astrojs/react": "7.1.10",
     "@base-ui/react": "^1.9.0",
-    "@google-analytics/data": "7.4.0",
+    "@google-analytics/data": "7.4.1",
     "@radix-ui/react-slot": "^1.5.3",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-table": "9.3.1",
