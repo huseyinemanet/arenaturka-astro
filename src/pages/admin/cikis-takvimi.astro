@@ -4,10 +4,12 @@ import Control from '../../components/controls/Control.astro';
 import AdminAlert from '../../components/AdminAlert';
 import AdminEmpty from '../../components/AdminEmpty.astro';
 import AdminSearchField from '../../components/AdminSearchField.astro';
+import AdminPagination from '../../components/AdminPagination.astro';
+import { adminPage } from '../../lib/admin-pagination.mjs';
 import Icon from '../../components/Icon.astro';
 import { db } from '../../lib/db.mjs';
 import { writeDatabase } from '../../lib/db-write.mjs';
-import { config, today, label, states, kinds, platforms, shift } from '../../lib/games/releases.mjs';
+import { config, today, label, states, kinds, platforms } from '../../lib/games/releases.mjs';
 import { editRelease } from '../../lib/games/release-admin.mjs';
 const user = Astro.locals.admin;
 if (!user) return new Response(null, { status: 403 });
@@ -29,8 +31,8 @@ const settings = config(db),
   old = id ? db.prepare('SELECT * FROM game_releases WHERE id=?').get(id) : null;
 const pending = old?.pending && !old.pending.startsWith('ignored:') ? JSON.parse(old.pending) : null;
 const nav = {
-  genel: 'Genel bakış',
-  liste: 'Çıkışlar',
+  genel: 'Yaklaşanlar',
+  liste: 'Tüm çıkışlar',
   kontrol: 'Kontrol bekleyenler',
   gecmis: 'Tarih değişiklikleri',
   ayar: 'Otomasyon',
@@ -41,19 +43,18 @@ const where =
     : tab === 'genel'
       ? ' AND r.period>=?'
       : '';
-const page = Math.max(1, Math.min(100000, Number.parseInt(q.get('sayfa') || '1') || 1));
-const rows = db
-  .prepare(
-    'SELECT r.*,g.name FROM game_releases r JOIN games g ON g.id=r.game_id WHERE g.name LIKE ?' +
-      where +
-      ' ORDER BY r.period,g.name LIMIT 51 OFFSET ?',
-  )
-  .all('%' + (q.get('q') || '') + '%', ...(where ? [now] : []), (page - 1) * 50);
-const stats = db
-  .prepare(
-    "SELECT count(*) total,sum(pending LIKE '{%') review,sum(length(period)<10) unknown,sum(period BETWEEN ? AND ? AND length(period)=10 AND hidden=0) upcoming FROM game_releases",
-  )
-  .get(now, shift(now, 6));
+const platformFilter = q.get('platform') || '';
+const stateFilter = Object.hasOwn(states, q.get('durum') || '') ? q.get('durum')! : '';
+const platformOptions = db.prepare('SELECT DISTINCT platform FROM game_releases ORDER BY platform').all();
+const filterSql = " AND (?='' OR r.platform=?) AND (?='' OR r.state=?)";
+const params = ['%' + (q.get('q') || '') + '%', ...(where ? [now] : []), platformFilter, platformFilter, stateFilter, stateFilter];
+const fromSql = ' FROM game_releases r JOIN games g ON g.id=r.game_id WHERE g.name LIKE ?' + where + filterSql;
+const total = Number(db.prepare('SELECT count(*) total' + fromSql).get(...params).total);
+const limit = 20;
+const page = adminPage(q.get('sayfa'), total, limit);
+const rows = db.prepare('SELECT r.*,g.name,g.cover_id' + fromSql + ' ORDER BY r.period,g.name LIMIT ? OFFSET ?').all(...params, limit, (page - 1) * limit);
+const stats = db.prepare("SELECT count(*) total,sum(period>=?) upcoming,sum(pending LIKE '{%' OR hidden=1 OR (state='planned' AND length(period)=10 AND period<?)) review FROM game_releases").get(now, now);
+const tabCounts = { genel: stats.upcoming || 0, liste: stats.total, kontrol: stats.review || 0 };
 const history = db
   .prepare(
     "SELECT h.*,g.name FROM game_release_history h JOIN game_releases r ON h.release_id=r.id JOIN games g ON g.id=r.game_id WHERE h.event NOT IN ('Yeni kayıt','Düzenleme') ORDER BY h.id DESC LIMIT 50",
@@ -68,29 +69,20 @@ const pagination = (n: number) => '?' + new URLSearchParams({ ...Object.fromEntr
       <div><h1>{tab === 'duzenle' ? (old ? 'Çıkışı düzenle' : 'Yeni çıkış') : 'Çıkış takvimi'}</h1><p>Oyunların çıkış tarihlerini ve takvim güncellemelerini yönet.</p></div>
       <Control tag="a" class="button primary" href={tab === 'duzenle' ? '?sekme=liste' : '?sekme=duzenle'}><Icon name={tab === 'duzenle' ? 'left' : 'plus'} size={16}/>{tab === 'duzenle' ? 'Çıkışlara dön' : 'Yeni çıkış'}</Control>
     </header>
-    <nav class="tabs health-tabs" aria-label="Çıkış takvimi bölümleri">
-      {Object.entries(nav).map(([k, v]) => (
-        <a class="tab" aria-current={tab === k ? 'page' : undefined} href={'?sekme=' + k}>
-          {v}
-        </a>
-      ))}
-    </nav>
     {q.has('kayit') && <AdminAlert tone="success" message="Değişiklikler kaydedildi."/>}
     {Astro.response.status >= 400 && <AdminAlert tone="error" message={Astro.response.status === 409
       ? 'Kayıt değişti veya aynı çıkış zaten var. Güncel kaydı kontrol ederek tekrar dene.'
       : 'Tarihi, platformu ve HTTPS kaynak bağlantısını kontrol et.'}/>}
-    {tab === 'genel' && (
-      <div class="stat-grid">
-        {[
-          ['Toplam çıkış', stats.total, 'Takvimdeki tüm kayıtlar'],
-          ['Bu hafta', stats.upcoming || 0, 'Önümüzdeki 7 gün'],
-          ['Kesinleşmeyen tarih', stats.unknown || 0, 'Gün bilgisi bulunmayan kayıtlar'],
-          ['Değişiklik önerisi', stats.review || 0, 'İncelenmeyi bekleyen güncellemeler'],
-        ].map(([title, value, note]) => <div class="stat-card"><div class="stat-top">{title}</div><div class="stat-value">{Number(value).toLocaleString('tr-TR')}</div><div class="stat-note">{note}</div></div>)}
-      </div>
-    )}
+    <section class="panel">
+    <div class="table-toolbar"><nav class="tabs" aria-label="Çıkış takvimi bölümleri">
+      {Object.entries(nav).map(([k, v]) => (
+        <a class="tab" aria-current={tab === k ? 'page' : undefined} href={'?sekme=' + k}>
+          {v}{Object.hasOwn(tabCounts, k) && <span class="admin-badge admin-count">{Number(tabCounts[k]).toLocaleString('tr-TR')}</span>}
+        </a>
+      ))}
+    </nav></div>
     {tab === 'ayar' ? (
-      <form method="post" class="panel settings-panel rc-form">
+      <form method="post" class="settings-panel rc-form">
         <input type="hidden" name="csrf" value={csrf} />
         <input type="hidden" name="revision" value={settings.revision} /><div><h2 class="admin-section-title">Takvim ve otomasyon</h2><p class="admin-section-description">Görünürlüğü, otomatik güncellemeleri ve bildirimleri yönet.</p></div>
         <label class="admin-choice">
@@ -114,14 +106,14 @@ const pagination = (n: number) => '?' + new URLSearchParams({ ...Object.fromEntr
         </Control></div>
       </form>
     ) : tab === 'gecmis' ? (
-      <section class="panel">
+      <section>
         <div class="panel-header"><h2 class="admin-section-title">Tarih değişiklikleri</h2><span class="small">Son 50 değişiklik</span></div>
         {history.length ? <div class="table-scroll"><table class="admin-table"><thead><tr><th>Oyun</th><th>Değişiklik</th><th>Önceki tarih</th><th>Yeni tarih</th><th>İşlemi yapan</th><th>Zaman</th></tr></thead><tbody>
           {history.map((h: any) => <tr><td><a class="table-title" href={'?sekme=duzenle&id=' + h.release_id}>{h.name}</a></td><td>{h.event}</td><td>{label(JSON.parse(h.before_data)?.period)}</td><td>{label(JSON.parse(h.after_data).period)}</td><td>{h.actor}</td><td>{new Date(h.created).toLocaleString('tr-TR')}</td></tr>)}
         </tbody></table></div> : <AdminEmpty title="Henüz tarih değişikliği yok" description="Çıkış tarihlerinde yapılan değişiklikler burada görünecek."/>}
       </section>
     ) : tab === 'duzenle' ? (
-      <form method="post" class="panel settings-panel rc-form">
+      <form method="post" class="settings-panel rc-form">
         <input type="hidden" name="csrf" value={csrf} />
         <input type="hidden" name="revision" value={old?.revision || 0} />
         <input type="hidden" name="id" value={old?.id || 0} />
@@ -204,44 +196,55 @@ const pagination = (n: number) => '?' + new URLSearchParams({ ...Object.fromEntr
         </Control><Control tag="a" class="button secondary" href="?sekme=liste">Vazgeç</Control></div>
       </form>
     ) : (
-      <section class="panel">
-        <div class="panel-header"><h2 class="admin-section-title">{tab === 'genel' ? 'Yaklaşan çıkışlar' : tab === 'kontrol' ? 'Kontrol bekleyen çıkışlar' : 'Tüm çıkışlar'}</h2></div>
-        <form class="filterbar rc-search">
+      <section>
+        <form class="filterbar filterbar--filters rc-filters" method="get" role="search" aria-label="Çıkışları filtrele">
           <input type="hidden" name="sekme" value={tab} />
           <AdminSearchField value={q.get('q') || ''} label="Oyun ara" placeholder="Oyun adına göre ara…"/>
-          <Control tag="button" type="submit" class="button">Ara</Control>
+          <Control tag="select" management name="platform" aria-label="Platform filtresi">
+            <option value="">Tüm platformlar</option>
+            {platformOptions.map((r: any) => <option value={r.platform} selected={r.platform === platformFilter}>{r.platform}</option>)}
+          </Control>
+          <Control tag="select" management name="durum" aria-label="Durum filtresi">
+            <option value="">Tüm durumlar</option>
+            {Object.entries(states).map(([key, value]) => <option value={key} selected={key === stateFilter}>{value}</option>)}
+          </Control>
+          <Control tag="button" parentClass="filterbar filterbar--filters" type="submit" class="button secondary">Filtrele</Control>
         </form>
         <div class="table-scroll">
-          <table class="admin-table">
+          <table class="admin-table posts-table">
             <thead>
               <tr>
-                <th>Oyun</th>
-                <th>Platform</th>
-                <th>Tarih</th>
-                <th>Durum</th>
+                <th scope="col" class="title-col">OYUN ADI</th>
+                <th scope="col">PLATFORM</th>
+                <th scope="col">TARİH</th>
+                <th scope="col">DURUM</th>
+                <th scope="col"><span class="sr-only">İşlem</span></th>
               </tr>
             </thead>
             <tbody>
-              {rows.slice(0, 50).map((r: any) => (
+              {rows.map((r: any) => (
                 <tr>
                   <td>
-                    <a class="table-title" href={'?sekme=duzenle&id=' + r.id}>{r.name}</a>
+                    <Control tag="a" class="table-title" href={'?sekme=duzenle&id=' + r.id}>
+                      {r.cover_id ? <Control tag="img" src={'https://images.igdb.com/igdb/image/upload/t_cover_small/' + r.cover_id + '.jpg'} width="55" height="43" loading="lazy" decoding="async" alt=""/> : <span class="image-placeholder"><Icon name="gamepad" size={19}/></span>}
+                      <span>{r.name}<small>#{r.id} <span class="middot">·</span> {kinds[r.kind]}</small></span>
+                    </Control>
                   </td>
-                  <td>{r.platform}</td>
-                  <td>{label(r.period)}</td>
+                  <td><span class="admin-badge subtle-pill nowrap">{r.platform}</span></td>
+                  <td class="small muted nowrap">{label(r.period)}</td>
                   <td><span class:list={['admin-badge', {'status-warning': r.pending.startsWith('{')}]}>{r.pending.startsWith('{') ? 'Değişiklik var' : r.hidden ? 'Gizli' : states[r.state]}</span></td>
+                  <td><Control tag="a" class="button secondary small-button" href={'?sekme=duzenle&id=' + r.id} aria-label={r.name + ' çıkışını düzenle'}>Düzenle</Control></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
         {!rows.length && <AdminEmpty title={q.get('q') ? 'Aramana uygun çıkış bulunamadı' : 'Gösterilecek çıkış yok'} description={q.get('q') ? 'Başka bir oyun adıyla tekrar ara.' : tab === 'kontrol' ? 'Kontrol bekleyen bir kayıt bulunmuyor.' : 'Yeni bir çıkış eklediğinde burada görünecek.'}/>}
-        <nav class="rc-pagination" aria-label="Çıkış sayfaları"><span class="small">Sayfa {page}</span>
-          {page > 1 && <Control tag="a" class="button secondary" href={pagination(page - 1)}>Önceki</Control>}
-          {rows.length > 50 && <Control tag="a" class="button secondary" href={pagination(page + 1)}>Sonraki</Control>}
-        </nav>
+
       </section>
     )}
+    </section>
+    {!['ayar', 'gecmis', 'duzenle'].includes(tab) && <AdminPagination total={total} limit={limit} page={page} hrefForPage={pagination} label="Çıkış listesi sayfaları"/>}
     {tab === 'genel' && <section class="panel rc-suggestions">
       <div class="panel-header"><div><h2 class="admin-section-title">Haber önerileri</h2><p class="admin-section-description">{label(now)} haftasında çıkacak oyunlar · {label(now.slice(0, 7))} oyun takvimi</p></div></div>
       {history.slice(0, 4).map((h: any) => <a class="panel-bottom-link" href={'?sekme=duzenle&id=' + h.release_id}><span>{h.name}</span><span>{h.event}</span></a>)}
@@ -256,9 +259,7 @@ const pagination = (n: number) => '?' + new URLSearchParams({ ...Object.fromEntr
   .rc-form label:not(.admin-choice) { display: flex; flex-direction: column; align-items: stretch; gap: 8px; min-width: 0; font-size: 13px; }
   .rc-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--admin-space); }
   .rc-actions { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 16px; border-top: 1px solid var(--admin-card-border); }
-  .rc-search { display: flex; flex-wrap: wrap; gap: 8px; padding: var(--admin-card-padding); padding-top: 0; }
-  .rc-search :global(.search-field) { flex: 1; min-width: 180px; }
-  .rc-pagination { display: flex; justify-content: flex-end; align-items: center; gap: 8px; padding: var(--admin-card-padding); border-top: 1px solid var(--admin-card-border); }
-  .rc-pagination > span { margin-right: auto; }
+  @media(min-width:1101px) { .rc-filters.filterbar--filters { grid-template-columns:minmax(0,1fr) minmax(0,190px) minmax(0,170px) auto; } }
+  @media(min-width:701px) and (max-width:1100px) { .rc-filters.filterbar--filters { grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto; } }
   @media(max-width:809.98px) { .rc-fields { grid-template-columns: minmax(0, 1fr); } }
 </style>

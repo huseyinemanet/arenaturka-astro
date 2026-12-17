@@ -90,3 +90,5 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 - Ne Oynasam hızlı önerileri, sonuç başlığında Tercihleri düzenle yanında ortak dropdown menüsünü kullanır. Aktif tercih menüde tikle ve tetikleyicide adıyla gösterilir; temizleme işlemi tercihleri sıfırlar. Dekoratif kapaklar oyun kataloğunun yayımlanmış içerik sayısına göre sıralamasından seçilir.
 
 - Yönetim çıkış takvimi; ortak başlık, sekme, istatistik, tablo, durum rozeti ve Control bileşenlerini kullanır. Düzenleme alanları masaüstünde iki, mobilde tek sütundur; otomasyon ayrı sekmede kalır. Sayfaya özel kontrol renkleri ve boyutları tanımlanmaz.
+
+- Kullanıcının görsel referansıyla çıkış takvimi, Haberler listesinin sayfa yapısını izler: sekmeler ve sayaçlar panelin table-toolbar satırında, arama/platform/durum filtreleri hemen altında, kapaklı oyun satırları ve Düzenle eylemi aynı tabloda yer alır. Üstteki ayrı istatistik kartları kaldırılır; sayfalama ortak AdminPagination bileşenidir.

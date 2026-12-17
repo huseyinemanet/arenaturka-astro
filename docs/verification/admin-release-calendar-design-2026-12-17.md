@@ -20,3 +20,17 @@ Validation:
   used the disposable database. Browser and preview runtime were closed.
 
 This record verifies the local build, not a production deployment.
+
+## News-list reference revision
+
+User selected the news list toolbar, filter row, header and title cell as the
+reference. The calendar now places tab counts, filters and cover/title rows in
+one panel, removes the separate statistic cards, and uses shared 20-row
+pagination. Platform and state filters are parameterized and preserved in page
+links. Existing editor/automation mutations are unchanged.
+
+Desktop inspection used the user's 1479px preview; the filter controls fit one
+row. At 390px the document measured 390px with no horizontal page overflow.
+The PS5 filter returned only PS5 rows, an unmatched search showed the empty
+state, and the automation form remained reachable. The authenticated local
+calendar tab was restored for review. Full release verification passed again.
