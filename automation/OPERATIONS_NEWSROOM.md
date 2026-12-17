@@ -123,3 +123,52 @@ Görseller mümkünse metinle aynı article/articleBody DOM kapsamından çıkar
 Boyut/kalite/kırpma varyantları aynı varlık altında toplanır; kaynak adresleri kaybedilmez.
 Sınır farklı görsel varlıkları üzerinde uygulanır. Gerçekten 60'tan fazla farklı adayda
 truncated=true korunur. Bu işlem görselleri incelemeden listeden silme yetkisi vermez.
+
+## Claude kotasi ve ChatGPT Codex yedegi
+
+Ana model Claude'dur. Yalniz kota/429 yanitinda Codex'e gecilir; CMS, kaynak veya
+kalite hatalari model degistirerek asilmaz. Claude'un yenilenme saati saklanir;
+sure dolana kadar sonraki kosular Codex kullanir. Sure dolduktan sonraki kosu
+Claude'u tekrar dener. Tarihli haftalik reset de okunur; saat bilinmiyorsa 30
+dakika sonra yeniden denenir. Calisan Codex isi reset aninda kesilmez.
+
+Codex CLI mevcut ChatGPT oturumunu kullanir. API anahtarlari ve ozel OpenAI
+endpoint ortam degiskenleri alt surecten cikarilir; forced_login_method=chatgpt
+ve model_provider=openai zorlanir. Her cagri oncesi login status kontrol edilir.
+ChatGPT girisi yoksa is korunur ve codex_chatgpt_login_required kaydedilir;
+API'ye gecilmez. Codex de sinirliysa iki saglayicinin beklemesi ayri tutulur.
+Eski model_retry_after kaydi yalniz Claude beklemesi olarak okunur, silinmez.
+
+CLI once PATH, sonra ChatGPT.app icindeki paketlenmis yoldan bulunur.
+ARENA_NEWSROOM_CODEX yalniz CLI yolunu belirleyebilir. Kullanici Codex ayarlari,
+eklentileri, kabuk, web aramasi ve alt ajanlar yuklenmez/etkinlestirilmez.
+Gecici bos calisma dizini read-only sandbox kullanir. Yalniz newsroom stdio MCP
+sunucusunun read/write/command araclari onaylidir: mevcut haber komutlari aynen
+cagrilir; yazma sadece mevcut kosunun inputs/ dizinine yapilir. Kanitlar,
+state.json, kimlik bilgileri, kaynak kod ve diger kosular model tarafindan
+yazilamaz. Bu araclarin onayi genel kabuk veya diger MCP sunucularina verilmez.
+
+Gecis ayni token, slot, is listesi, CMS kimlikleri ve ilk modelin 30 dakikalik
+siniri icindedir; yeni haber icin 25 dakika siniri sifirlanmaz. Claude surec grubu
+ve araclari bittikten sonra brief yenilenir; belirsiz CMS yazilari once mevcut
+uzlastirma yoluyla okunur. Kaydedilmis/yayimlanmis haberler yeniden uretilmez.
+Kaynak/iddia/gorsel incelemesi, yazar, bolum, medya ve anonim yayin dogrulamasi
+ayni Python/CMS denetimlerinden gecer. Her iki modelin complete/fail komutlari
+yalniz kapanis istegidir; gercek kapanis yonetici surece aittir.
+
+health cikti modeli, iki bekleme saatini ve chatgpt_only bilgisini gosterir.
+Kosudaki model_attempts listesi iki denemeyi de korur; model_result son denemedir.
+Gunluk raporda model_attempts_by_provider ve model_quota_by_provider vardir.
+Ham model ciktilari .editorial/scheduled/SLOT.model.claude.json veya
+SLOT.model.codex.json dosyalarindadir (Codex JSONL). Gizli kayitlari Git'e eklemeyin.
+
+Dogrulama: python3 -B -m unittest discover -s automation -p 'test_*.py'.
+Degisiklik Mac launchd giris noktasinda etkindir; web sunucusu surumu gerekmez.
+Geri donuste once etkin turun bitmesini bekleyin, sonra onceki Git kodunu geri
+alin; haberleri, calisma kayitlarini ve iki saglayicinin bekleme kanitini silmeyin.
+
+17 Aralik 2026 dogrulamasi: 205 Python haber otomasyonu testi, 790 uygulama testi,
+typecheck, production build ve 115 deployment/recovery testi gecti. Gercek ChatGPT
+Codex oturumunda belge okuma; ayri gecici test alaninda dosya yazma/okuma, renew
+ve yonetilen complete cagrilari dogrulandi. Test CMS'ye yazmadi; gecici alan silindi.
+Claude'un gercek reset anini beklemek yerine ileri saatli testle geri donus denetlendi.

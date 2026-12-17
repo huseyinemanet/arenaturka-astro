@@ -68,7 +68,7 @@ EDITORIAL="//$ROOT/.editorial/**"
 MCP=$(mktemp); trap 'rm -f "$MCP"' EXIT; print '{"mcpServers":{}}' > "$MCP"
 model_args=(--model "$MODEL")
 finish model-start
-log "invoking model $MODEL"
+log "invoking primary $MODEL with ChatGPT Codex quota fallback"
 # The supervisor holds caffeinate across preparation and model execution.
 ARENA_NEWSROOM_MANAGED=1 "$PY" -B automation/newsroom_model.py "$LOGDIR/$SLOT.model.json" "$TOKEN" "$CLAUDE" -p "$PROMPT" "${model_args[@]}" \
   --strict-mcp-config --mcp-config "$MCP" --no-session-persistence --output-format json \
@@ -84,7 +84,7 @@ still=$("$PY" -I -c "
 import json,sys; s=json.load(open(sys.argv[1])); l=s.get('lease') or {}
 print(l.get('slot')==sys.argv[2] and s['cycles'].get(sys.argv[2],{}).get('status')=='running')" "$ROOT/.editorial/state.json" "$SLOT")
 if [[ $still == True ]]; then
-  cause=$("$PY" -B -c "import json,sys; c=json.load(open(sys.argv[1]))['cycles'][sys.argv[2]]; r=c.get('model_result',{}); print('claude_quota' if r.get('quota_retry_at') else r.get('reason') or 'model_exit_'+str(r.get('exit_code')))" "$ROOT/.editorial/state.json" "$SLOT")
+  cause=$("$PY" -B -c "import json,sys; c=json.load(open(sys.argv[1]))['cycles'][sys.argv[2]]; r=c.get('model_result',{}); print(r.get('provider','claude')+'_quota' if r.get('quota_retry_at') else r.get('reason') or 'model_exit_'+str(r.get('exit_code')))" "$ROOT/.editorial/state.json" "$SLOT")
   request=$("$PY" -I -c "import json,sys; c=json.load(open(sys.argv[1]))['cycles'][sys.argv[2]]; print(c.get('completion_requested',{}).get('action',''))" "$ROOT/.editorial/state.json" "$SLOT")
   if [[ $code == 0 && $request == complete ]]; then
     finish complete || finish fail --reason "completion blocked by unresolved CMS writes"

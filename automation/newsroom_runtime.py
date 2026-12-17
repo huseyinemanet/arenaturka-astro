@@ -51,7 +51,10 @@ def cycle_summary(state, root, slot):
             'event_keys': sorted(published), 'outcome': cycle.get('outcome') or ('partial' if waiting else 'completed')}
 
 def diagnostics(state, root, date):
-    return {'ok': True, 'schedule': pending_slots(state, date),
+    from newsroom_model import select_provider, provider_retry, providers_waiting
+    return {'ok': True, 'models': {'next_provider':select_provider(state,date.timestamp()),
+            'chatgpt_only':True, 'all_waiting':providers_waiting(state,date.timestamp()),
+            'retry_after':{p:provider_retry(state,p) for p in ('claude','codex')}}, 'schedule': pending_slots(state, date),
             'review': [{'event_key': k, 'reason': reason} for k, e in state['events'].items()
                        if (reason := review_reason(e, date))],
             'cycles': [cycle_summary(state, root, k) for k in state['cycles'] if k.startswith(date.strftime('%Y-%m-%d'))],
@@ -96,7 +99,10 @@ def day_report(state, root, date):
     quality={'eligible_publications':len(eligible),'claim_reviewed':reviewed,
              'claim_review_coverage':reviewed/len(eligible) if eligible else None,
              'postchecks':dict(Counter(job['status'] for job in state.get('postchecks',{}).values() if job['event_key'] in eligible))}
-    report={'quality':quality,'day':day,'planned':len(scheduled),'completed':completed,
+    model_attempts=[a for key,c in state['cycles'].items() if key.startswith(day) for a in c.get('model_attempts',[])]
+    report={'model_attempts_by_provider':dict(Counter(a['provider'] for a in model_attempts)),
+            'model_quota_by_provider':dict(Counter(a['provider'] for a in model_attempts if a.get('quota_retry_at'))),
+            'quality':quality,'day':day,'planned':len(scheduled),'completed':completed,
             'missing':[k for k in scheduled if k not in state['cycles']],
             'recovered':sum((bool(state['cycles'].get(k,{}).get('attempts')) or state['cycles'].get(k,{}).get('trigger')=='catchup') and state['cycles'][k]['status']=='completed' for k in scheduled),
             'success_rate':completed/len(scheduled),
@@ -109,7 +115,7 @@ def day_report(state, root, date):
             'source_problems':list(sources.values()),'media_attempts':dict(media),
             'media_success_rate':media.get('success',0)/sum(media.values()) if media else None,
             'mean_duration_seconds':sum(durations)/len(durations) if durations else None,
-            'model_failures':dict(Counter('claude_quota' if c.get('model_result',{}).get('quota_retry_at') else c.get('model_result',{}).get('reason') or 'unknown'
+            'model_failures':dict(Counter(c.get('model_result',{}).get('provider','claude')+'_quota' if c.get('model_result',{}).get('quota_retry_at') else c.get('model_result',{}).get('reason') or 'unknown'
                 for k,c in state['cycles'].items() if k.startswith(day) and c.get('status') in ('failed','interrupted'))),
             'cycles':cycles}
     return report

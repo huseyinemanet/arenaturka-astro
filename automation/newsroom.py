@@ -58,7 +58,8 @@ class Newsroom:
                 state['catchup'] = pending_slots(state, date)
                 if not 8 <= date.hour < 19:
                     return {'ok': True, 'status': 'outside_schedule'}
-                if state.get('model_retry_after', 0) > stamp:
+                from newsroom_model import providers_waiting
+                if providers_waiting(state, stamp):
                     return {'ok': True, 'status': 'cooldown'}
                 current = slot if date.hour in SCHEDULE_HOURS else None
                 eligible = [key for key in state['catchup'] if state['cycles'].get(key, {}).get('retry_after', 0) <= stamp]
