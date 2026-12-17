@@ -8,11 +8,11 @@ export function publicProjection(db, domain, key, load) {
   const revision = db.prepare('SELECT revision FROM game_projection_revision WHERE domain=?').get(domain).revision;
   let state = domains.get(domain);
   if (nested) {
-    if (state?.revision === revision && state.until > Date.now() && state.entries.has(key)) return state.entries.get(key);
+    if (state?.revision === revision && state.entries.has(key)) return state.entries.get(key);
     return load();
   }
-  if (!state || state.revision !== revision || state.until <= Date.now()) {
-    domains.set(domain, state = { revision, until: Date.now() + 60000, entries: new Map() });
+  if (!state || state.revision !== revision) {
+    domains.set(domain, state = { revision, entries: new Map() });
   }
   if (state.entries.has(key)) return state.entries.get(key);
   db.exec('BEGIN');
@@ -22,7 +22,7 @@ export function publicProjection(db, domain, key, load) {
     db.exec('COMMIT');
     // A writer may have committed between the first revision read and BEGIN.
     if (snapshot !== state.revision) {
-      domains.set(domain, state = { revision: snapshot, until: Date.now() + 60000, entries: new Map() });
+      domains.set(domain, state = { revision: snapshot, entries: new Map() });
     }
     const size = item => Array.isArray(item) ? item.length : item instanceof Map ? item.size : 1;
     const rows = size(value);

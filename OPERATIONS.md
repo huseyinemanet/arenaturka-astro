@@ -193,10 +193,14 @@ Scheduler timestamps and unrelated settings must not rebuild the entire catalog
 on a web request. Relevant edits from any connection, including the previous
 runtime image, invalidate immediately. Cache fills use one read snapshot and
 never publish transaction-local data. Each domain retains at most 32 entries
-and a 100,000-row aggregate budget (a single larger projection is retained alone),
-with a 60-second maximum lifetime. Member filtering remains outside public data
+and a 100,000-row aggregate budget (a single larger projection is retained alone).
+Revisions are checked on every read; unchanged data does not expire on a timer
+and force a catalog-sized refill in the HTTP process. Member filtering remains outside public data
 projections; ICS enrichment selects only the requested releases. See
 docs/verification/downtime-2026-12-17.md for CPU sampling and reproduction evidence.
+Migration 0035 narrows Steam price-record invalidation to the `free` field;
+retry timestamps, fetch errors and paid amounts do not affect calendar rows.
+Free-state changes, record deletion and key reassignment still invalidate.
 
 If an ongoing catalog CPU incident prevents the existing release preflight,
 `sudo python3 deploy/catalog-load-guard.py --enable` temporarily admits only one

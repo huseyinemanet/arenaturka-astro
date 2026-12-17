@@ -74,3 +74,33 @@ test('bounded cache evicts old filter keys',()=>{
  publicProjection(db,'calendar','bound-39',()=>++loads);assert.equal(loads,40);
  publicProjection(db,'calendar','bound-0',()=>++loads);assert.equal(loads,41);
 });
+test('Steam price retry bookkeeping cannot evict calendars; free-state changes still refresh immediately',()=>{
+ const write=db.prepare("INSERT INTO settings(key,value) VALUES(?,?) ON CONFLICT(key) DO UPDATE SET value=excluded.value");
+ write.run('game_price:1','{"free":true}');
+ const before=releaseList(db)[0];
+ const writer=new DatabaseSync(join(dir,'arena.sqlite'));
+ try {
+  const update=writer.prepare('UPDATE settings SET value=? WHERE key=?');
+  update.run('{"free":true,"retryAt":123,"at":456,"final":100,"error":"steam-temporary"}','game_price:1');
+  assert.equal(releaseList(db)[0],before);
+  write.run('game_price:2','{"retryAt":999}');
+  assert.equal(releaseList(db)[0],before);
+  db.exec("DELETE FROM settings WHERE key='game_price:2'");
+  assert.equal(releaseList(db)[0],before);
+  update.run('{"free":false,"retryAt":123}','game_price:1');
+  assert.equal(releaseList(db)[0].free,0);
+  assert.notEqual(releaseList(db)[0],before);
+  db.exec("UPDATE settings SET key='other-price-record' WHERE key='game_price:1'");
+  assert.equal(releaseList(db)[0].free,null);
+  db.exec("UPDATE settings SET key='game_price:1' WHERE key='other-price-record'");
+  assert.equal(releaseList(db)[0].free,0);
+  db.exec("DELETE FROM settings WHERE key='game_price:1'");
+  assert.equal(releaseList(db)[0].free,null);
+ } finally { writer.close(); }
+});
+test('unchanged public data does not force a catalog-sized refill when a minute passes',t=>{
+ const games=publicGames(db),release=releaseList(db)[0],now=Date.now();
+ t.mock.method(Date,'now',()=>now+3600000);
+ assert.equal(publicGames(db),games);
+ assert.equal(releaseList(db)[0],release);
+});

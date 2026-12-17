@@ -204,6 +204,12 @@
       "name": "0034-game-projection-revisions.mjs",
       "checksum": "e7d16907894c465ade93a47565e9fa82e1ee9809aaaae48d237cda9ca9af53b1",
       "minimumReaderVersion": 25
+    },
+    {
+      "version": 35,
+      "name": "0035-calendar-price-invalidation.mjs",
+      "checksum": "521a8aa8bd3ffcc62105477a575266e48986b9f3cd061dda18bbe30ba88e3172",
+      "minimumReaderVersion": 25
     }
   ]
 }
