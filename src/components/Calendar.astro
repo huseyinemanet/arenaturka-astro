@@ -19,8 +19,10 @@ import '../styles/calendar.css';
 interface Props {
   data: any;
   personal?: boolean;
+  followedCount?: number;
 }
-const { data, personal = false } = Astro.props;
+const { data, personal = false, followedCount } = Astro.props;
+const noFollows = personal && followedCount === 0;
 const { anchor, range, now, filters, sorted, title, counts, list, all, section } = data;
 const q = Astro.url.searchParams,
   base = Astro.url.pathname;
@@ -228,14 +230,16 @@ const schema = {
       {!sorted.length && (
         <SharedEmpty
           icon={filtered ? 'search' : 'calendar'}
-          title={filtered ? 'Eşleşen oyun bulunamadı' : delayed ? 'Ertelenen oyun yok' : 'Bu dönemde çıkış yok'}
-          description={filtered
+          title={noFollows ? 'Henüz oyun takip etmiyorsun' : filtered ? 'Eşleşen oyun bulunamadı' : delayed ? 'Ertelenen oyun yok' : 'Bu dönemde çıkış yok'}
+          description={noFollows
+            ? 'Oyunları keşfet ve ilgilendiklerini takip et. Çıkış tarihleri burada görünecek.'
+            : filtered
             ? 'Farklı filtreler deneyebilir veya seçimlerini temizleyebilirsin.'
             : delayed
               ? 'Çıkış tarihi ertelenen oyunlar burada listelenecek.'
               : 'Diğer tarihlerde çıkacak oyunlara göz atabilirsin.'}
-          href={filtered ? clearFilters : next ? move(next.period) : root}
-          action={filtered ? 'Filtreleri temizle' : next ? 'Sonraki çıkış · ' + label(next.period) : 'Çıkış takvimine dön'}
+          href={noFollows ? '/oyunlar' : filtered ? clearFilters : next ? move(next.period) : root}
+          action={noFollows ? 'Oyunları keşfet' : filtered ? 'Filtreleri temizle' : next ? 'Sonraki çıkış · ' + label(next.period) : 'Çıkış takvimine dön'}
         />
       )}
       {filtered && next && (

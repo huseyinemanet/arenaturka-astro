@@ -57,7 +57,7 @@ export function publicRouteVisible(route:PublicRoute,preview:boolean){
  return true;
 }
 
-// Latest published posts attached to a game, for the Oyunlar page featured grid.
+// Latest published posts attached to a game, for the Oyunlar discovery sidebar.
 export function loadGamePosts(limit=5){
  return all<PostCard>(cardSelect+" WHERE p.status='published' AND p.id IN (SELECT post_id FROM post_games) ORDER BY p.created_at DESC,p.id DESC LIMIT ?",limit);
 }

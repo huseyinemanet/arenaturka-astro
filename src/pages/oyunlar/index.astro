@@ -12,8 +12,7 @@ const limit=48;
 const requestedPage=Number(Astro.url.searchParams.get('sayfa'));
 const page=Math.min(Math.max(1,Math.ceil(games.length/limit)),Number.isSafeInteger(requestedPage)&&requestedPage>0?requestedPage:1);
 const visible=games.slice((page-1)*limit,page*limit);
-const gamePosts=page===1?loadGamePosts(5):[];
-const featured=gamePosts.length>=5?gamePosts:[];
+const sidebar={...loadListingSidebar(),latest:loadGamePosts(5),latestHeading:'Oyun haberleri'};
 const pages=pagination({page},games.length,limit,n=>n===1?'/oyunlar':'/oyunlar?sayfa='+n,'Oyun listesi sayfaları');
 ---
-<Site pollSidebar title="Oyunlar · ArenaTurka" description="Oyun kataloğunda PC, konsol ve mobil oyunları keşfet. Oyunlara ait haberleri, rehberleri ve incelemeleri ArenaTurka’da bir arada bul." ><NativePage page="home" options={{title:'Oyunlar',...(featured.length?{featured}:{}),sidebar:loadListingSidebar(),pagination:pages}}><GameDirectory slot="rows" games={visible}/></NativePage></Site>
+<Site pollSidebar title="Oyunlar · ArenaTurka" description="Oyun kataloğunda PC, konsol ve mobil oyunları keşfet. Oyunlara ait haberleri, rehberleri ve incelemeleri ArenaTurka’da bir arada bul." ><NativePage page="home" options={{title:'Oyunlar',sidebar,pagination:pages}}><GameDirectory slot="rows" games={visible}/></NativePage></Site>

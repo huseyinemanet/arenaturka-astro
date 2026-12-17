@@ -1,4 +1,5 @@
 ---
+import {loadListingSidebar} from '../../lib/article-sidebar';
 import Site from '../../layouts/Site.astro';
 import NativePage from '../../components/native/NativePage.astro';
 import PostCard from '../../components/native/PostCard.astro';
@@ -26,7 +27,7 @@ const count=type==='oyunlar'?result.games.length:type==='icerikler'?result.total
 const pages=pagination({page},type==='oyunlar'?result.games.length:result.total,type==='oyunlar'?48:limit,n=>link(type,n),'Arama sayfaları');
 ---
 <Site title={'Arama: '+q} analytics={{type:'search',page,search_term:q,result_count:count,search_type:type==='oyunlar'?'games':type==='icerikler'?'posts':'all'}}>
- <NativePage page="home" posts={posts} options={{title:'Arama sonuçları',pagination:pages}}>
+ <NativePage page="home" posts={posts} options={{title:'Arama sonuçları',pagination:pages,sidebar:loadListingSidebar({excludeIds:ids})}}>
   <section slot="rows" class="search-results" aria-label="Arama sonuçları">
    <form action="/arama" method="get" class="search-query">
     <div class="search-field"><Control tag="input" type="search" name="q" value={q} aria-label="Arama sözcüğü" minlength="2" maxlength="150" required/></div>

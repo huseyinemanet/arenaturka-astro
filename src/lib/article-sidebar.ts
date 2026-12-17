@@ -1,3 +1,4 @@
+import {topicLabel} from './topic-label.mjs';
 import {all,cardSelect} from './db.mjs';
 import {tagPath} from './urls.mjs';
 import {normalize} from './games/detection.mjs';
@@ -60,8 +61,8 @@ export function loadArticleSidebar(post:PostWithAuthor):ArticleSidebar{
  const allTopic=usableTopic&&ranked.length>0&&ranked.every(p=>p.primary_match);
  const allShared=ranked.length>0&&ranked.every(p=>p.shared>0);
  const allCategory=ranked.length>0&&ranked.every(p=>p.category_match);
- return {topic:usableTopic?{name:usableTopic.name.replace(/^#+/,''),url:tagPath(usableTopic),count:usableTopic.count+Number(post.status==='published'),cover:topicGameCover(usableTopic.name)}:undefined,
- heading:allTopic?`${usableTopic.name.replace(/^#+/,'')} gündemi`:allShared?'İlgili gelişmeler':allCategory?`${post.category} gündemi`:'Keşfetmeye devam et',related,latest};
+ return {topic:usableTopic?{name:topicLabel(usableTopic.name),url:tagPath(usableTopic),count:usableTopic.count+Number(post.status==='published'),cover:topicGameCover(usableTopic.name)}:undefined,
+ heading:allTopic?`${topicLabel(usableTopic.name)} gündemi`:allShared?'İlgili gelişmeler':allCategory?`${post.category} gündemi`:'Keşfetmeye devam et',related,latest};
 }
 
 /** Shared discovery for home, tag archives and author profiles. */
@@ -81,5 +82,5 @@ export function loadListingSidebar(context:{tagId?:number;authorId?:number;exclu
  if(excluded.length){latestWhere+=` AND p.id NOT IN (${excluded.map(()=>'?').join(',')})`;latestArgs.push(...excluded);}
  const latest=all<PostCard>(cardSelect+latestWhere+' ORDER BY p.created_at DESC,p.id DESC LIMIT 5',...latestArgs);
  return {heading:'',related:[],latest,latestHeading:context.tagId!==undefined||context.authorId!==undefined?'Diğer haberler':'Gözden kaçırma',
- topics:{heading:context.tagId!==undefined?'İlgili etiketler':context.authorId!==undefined?'Yazarın konuları':'Konuları keşfet',items:topics.map(t=>({name:t.name.replace(/^#+/,''),url:tagPath(t),count:t.count}))}};
+ topics:{heading:context.tagId!==undefined?'İlgili etiketler':context.authorId!==undefined?'Yazarın konuları':'Konuları keşfet',items:topics.map(t=>({name:topicLabel(t.name),url:tagPath(t),count:t.count}))}};
 }

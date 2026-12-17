@@ -1,3 +1,4 @@
+import { topicLabel } from "../lib/topic-label.mjs"
 import { renderToStaticMarkup } from "react-dom/server"
 import { Badge } from "./ui/badge"
 
@@ -9,7 +10,7 @@ export default function ArticleTags({ tags }: { tags: ArticleTag[] }) {
     <nav className="native-tags" aria-label="Haber etiketleri">
       {tags.map((tag) => (
         <Badge key={tag.id} variant="secondary" render={<a href={"/konu-etiketleri/" + encodeURIComponent(tag.normalized)} />}>
-          #{tag.name.replace(/^#+/, "")}
+          #{topicLabel(tag.name)}
         </Badge>
       ))}
     </nav>

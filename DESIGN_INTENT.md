@@ -71,3 +71,12 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 3. Ortak bileşen ve stilleri kullanarak değişikliği yapın. Yeni genel karar veya bilinçli istisna varsa gerekçesi ve kapsamıyla bu belgeye ekleyin.
 4. Görünür değişiklikleri masaüstü ve dar ekranda, uzun/boş içerikle ve ilgili etkileşim durumlarıyla kontrol edin. Klavye ve odak davranışını doğrulayın. Ortak bileşen değiştiyse onu kullanan ilgili yüzeyleri de kontrol edin.
 5. Sonuçta neyin değiştiğini, neyin doğrulandığını ve doğrulanamayan noktaları belirtin. Derleme/test başarısını görsel doğrulama yerine kullanmayın. Yalnız belge değişikliğinde bağlantı ve metin kontrolü yapın; projenin zorunlu Git kontrollerini ayrıca uygulayın.
+
+## 17 Aralık 2026 uygulama kararları
+
+- Oyunlar sayfasında katalog ana içeriktir; oyun haberleri mevcut yan sütunda sunulur.
+- Kişisel takvimde hiç oyun takip edilmemesi, seçilen dönemde çıkış bulunmamasından ayrı anlatılır ve oyun keşfine yönlendirir.
+- Arama sonuçları mevcut konu keşfi ve haber yan sütununu kullanır; genel içerikler oyun veya hile başlığı altında sunulmaz.
+- Bilinen eski etiket yazımları ortak görünüm yardımcısıyla düzeltilir. Kayıtlı adlar, kimlikler ve bağlantı adresleri korunur; marka adlarına genel büyük harf veya sözcük bölme kuralı uygulanmaz.
+- Menüdeki çatlak dokusu dekoratiftir ve boş alternatif metin taşır.
+- Kullanıcının bu çalışma için açık kapsam kararı: öne çıkan haber kartlarının mevcut başlık kısaltması değiştirilmez. Bu, belgedeki okunabilirlik hedefinin genel olarak kaldırılması anlamına gelmez.

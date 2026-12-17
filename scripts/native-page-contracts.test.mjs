@@ -23,7 +23,8 @@ run("INSERT INTO categories(id,name,description,slug) VALUES(1,'Oyun & teknoloji
 for(let id=1;id<=8;id++)run("INSERT INTO posts(id,title,slug,content,excerpt,category_id,author_id,created_at,updated_at,search_text) VALUES(?,?,?,?,?,1,1,1700000000,1700000000,'oyun hile')",id,'Türkçe <başlık> & "alıntı" '+id,'fixture-'+id,'<h3>İçerik &amp; tablo</h3><p>Türkçe içerik.</p>','Açıklama & ayrıntılar');
 const posts=all(postSelect+' ORDER BY p.id');
 const normalize=(html,discovery=false)=>{
- html=enhanceControls(html);
+ // The decorative crack has intentionally lost its legacy spoken label.
+ html=enhanceControls(html).replace(/alt="Crack"/g,'alt=""');
  const visit=(n,searchShell=false)=>{
   // The sub menu now follows the page section (covered by its own test); skip its items here.
   if((n.children||[]).some(child=>/^(platform|sub)-/.test(child.attribs?.['data-nav']||'')))return null;
@@ -47,6 +48,7 @@ const normalize=(html,discovery=false)=>{
 const hosts=(html,member)=>html.replace(/(<nav class="latest-news"[^>]*>[\s\S]*?)(<\/nav>)/g,(_,content,end)=>content+(member?'<span data-header-member-menu class="member-menu-slot"><a class="member-entry" href="/hesabim"><img class="member-entry-avatar" src="'+escape(avatarURL(member.member_id,true))+'" width="20" height="20" alt=""/><span class="member-entry-name">'+escape(member.display_name)+'</span></a></span>':'<a class="member-entry" href="/giris?sonraki=%2F">'+icon('users',{size:16})+'Giriş yap</a>')+end);
 async function compare(page,rows,options={},member=null){
  const actual=await renderer.render('src/components/native/NativePage.astro',{page,posts:rows,options},{},{locals:{member}});
+ assert.doesNotMatch(actual,/alt="Crack"/,'Decorative chrome must not be announced');
  const legacy=hosts(nativePage(page,rows,options),member);
  const expected=page==='detail'?renderArticleCode(renderArticleTables(legacy)):legacy;
  assert.equal(createHash('sha256').update(JSON.stringify(normalize(actual,page==='detail'))).digest('hex'),createHash('sha256').update(JSON.stringify(normalize(expected,page==='detail'))).digest('hex'),page+' '+JSON.stringify({featured:options.featured?.length,rows:rows.length,member:!!member}));

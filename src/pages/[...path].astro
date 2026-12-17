@@ -1,4 +1,5 @@
 ---
+import {topicLabel} from '../lib/topic-label.mjs';
 import {isWriter} from '../lib/roles.mjs';
 import {one} from '../lib/db.mjs';
 import {archivePageMetadata} from '../lib/public-page-seo.mjs';
@@ -16,7 +17,7 @@ const writerPreview=isWriter(Astro.locals.admin);
 const canPreview=!!Astro.locals.admin&&(!writerPreview||(route?.kind==='post'&&!!one('SELECT 1 FROM posts WHERE slug=? AND author_id=?',route.slug,Astro.locals.member?.member_id)));
 if(route&&!publicRouteVisible(route,canPreview&&Astro.url.searchParams.has('preview')))route=null;
 const result=route&&route.kind!=='post'&&route.kind!=='info'?loadPublicArchive(route):null;
-const resultTitle=result?(route.kind==='author'?route.author.display_name+' · Profili':route.kind==='tag-directory'?'Haber Etiketleri'+(route.q?' · '+route.q:route.letter?' · '+route.letter.toLocaleUpperCase('tr'):''):route.kind==='tag'?'#'+route.tag.name.replace(/^#+/,''):route.title):'';
+const resultTitle=result?(route.kind==='author'?route.author.display_name+' · Profili':route.kind==='tag-directory'?'Haber Etiketleri'+(route.q?' · '+route.q:route.letter?' · '+route.letter.toLocaleUpperCase('tr'):''):route.kind==='tag'?'#'+topicLabel(route.tag.name):route.title):'';
 const metadata=result?archivePageMetadata(route,resultTitle):null;
 const analytics:AnalyticsContext=result&&route?.page===1&&((route.kind==='archive'&&/\/arama\//.test(route.base))||(route.kind==='tag-directory'&&route.q))?{type:'search',page:route.page,search_term:route.q,result_count:result.total,search_type:route.kind==='tag-directory'?'tags':'posts'}:result&&route?.category?{type:'category',category_id:route.category.id}:{};
 if(!route||(!result&&!['post','info'].includes(route.kind)))Astro.response.status=404;

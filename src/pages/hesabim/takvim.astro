@@ -43,7 +43,7 @@ const suggestions = [
 ---
 
 <Site title="Çıkış Takvimim · ArenaTurka">
-  <Calendar data={data} personal>
+  <Calendar data={data} personal followedCount={ids.length}>
     <nav class="rc rc-title" slot="account">
       <a href="#takip">Takip ettiklerim ({ids.length})</a>
       <a href="#bildirim">Bildirimler ({notifications.filter((n: any) => !n.seen).length})</a>
