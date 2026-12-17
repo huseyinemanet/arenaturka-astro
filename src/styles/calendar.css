@@ -39,7 +39,7 @@
   padding: 0;
 }
 .rc a:hover,
-.rc button:not([data-slot='button'], [data-mode]):hover,
+.rc button:not([data-slot='button'], [data-mode], [data-variant]):hover,
 .rc-widget a:hover,
 .rc-widget button:hover {
   color: var(--orange);
@@ -216,7 +216,7 @@
   background: white;
   z-index: 2;
 }
-.rc-tools button,
+.rc-tools button:not([data-variant]),
 .rc-widget select,
 .rc .rc-button {
   border: 1px solid #ddd;
@@ -473,7 +473,7 @@
 }
 .rc-title > a,
 .rc-month button,
-.rc-tools button,
+.rc-tools button:not([data-variant]),
 .rc .rc-earlier,
 .rc p a,
 .rc-widget a {
@@ -486,7 +486,7 @@
   display: flex;
   width: fit-content;
 }
-.rc-tools button {
+.rc-tools button:not([data-variant]) {
   min-height: 36px;
 }
 .rc .rc-strip > a {
@@ -715,7 +715,7 @@
   .rc-tools {
     gap: 5px;
   }
-  .rc-tools button {
+  .rc-tools button:not([data-variant]) {
     padding: 9px 8px;
     font-size: 13px;
   }
@@ -755,11 +755,11 @@
     padding: 3px 5px;
     gap: 4px;
   }
-  .rc .rc-tools button {
+  .rc .rc-tools button:not([data-variant]) {
     gap: 4px;
     padding-inline: 7px;
   }
-  .rc .rc-tools button svg {
+  .rc .rc-tools button:not([data-variant]) svg {
     width: 12px;
   }
   .rc .rc-tools button[data-mode] svg {
@@ -820,7 +820,7 @@
     font-size: 12px;
     padding-inline: 3px;
   }
-  .rc .rc-tools [data-slot="dialog-trigger"] svg,
+  .rc .rc-tools [data-slot="dialog-trigger"]:not([data-variant]) svg,
   .rc-grid .rc-actions summary svg:first-child,
   .rc-actions summary svg:last-child {
     display: none;
@@ -831,7 +831,7 @@
   .rc .rc-month button {
     font-size: 16px;
   }
-  .rc .rc-tools button {
+  .rc .rc-tools button:not([data-variant]) {
     padding-inline: 5px;
   }
 }
@@ -854,7 +854,7 @@
     sans-serif;
   text-decoration: none;
 }
-.rc .rc-tools button {
+.rc .rc-tools button:not([data-variant]) {
   border-radius: 8px;
   box-shadow: 0 1px 2px #0000000d;
   border: 1px solid var(--input, #ddd);
@@ -868,7 +868,7 @@
   border-color: var(--primary, #c73c00);
   background: var(--primary, #c73c00);
 }
-.rc .rc-tools button {
+.rc .rc-tools button:not([data-variant]) {
   padding: 0 12px;
 }
 .rc .rc-tools button[data-mode] {
@@ -882,11 +882,11 @@
   min-width: 0;
 }
 @media (max-width: 600px) {
-  .rc .rc-tools button {
+  .rc .rc-tools button:not([data-variant]) {
     padding: 0 8px;
     font-size: 13px;
   }
-  .rc .rc-tools [data-slot="dialog-trigger"] svg {
+  .rc .rc-tools [data-slot="dialog-trigger"]:not([data-variant]) svg {
     display: none;
   }
   .rc .rc-tools button[data-mode] {
@@ -908,7 +908,7 @@
   flex: 0 1 184px;
   min-width: 0;
 }
-.rc-tools button {
+.rc-tools button:not([data-variant]) {
   flex: none;
   white-space: nowrap;
 }
@@ -976,6 +976,21 @@
   cursor: pointer;
   overflow-wrap: anywhere;
 }
+.rc-filter-form .rc-filter-body fieldset {
+  margin-bottom: 12px;
+}
+.rc-filter-form .rc-filter-body legend {
+  margin-bottom: 4px;
+}
+.rc-filter-form .rc-filter-body fieldset > div {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 6px;
+}
+.rc-filter-form .rc-filter-body label {
+  gap: 6px;
+  min-height: 26px;
+}
+
 .rc-filter-body input {
   accent-color: var(--primary);
   width: 16px;
@@ -1008,4 +1023,52 @@
   height: 1px;
   background: #ededed;
   pointer-events: none;
+}
+
+/* Match the adjacent toolbar control height, including the inset selection. */
+.rc-view-group {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  margin-left: auto;
+  isolation: isolate;
+  height: 36px;
+  padding: 2px;
+  border-radius: 10px;
+  background: var(--muted, #f5f5f5);
+}
+.rc-view-group::before {
+  content: '';
+  position: absolute;
+  inset: 2px auto 2px 2px;
+  width: calc((100% - 4px) / 2);
+  border-radius: 6px;
+  background: var(--background, white);
+  box-shadow: 0 1px 3px #00000014, 0 0 0 1px #00000004;
+  transition: transform 180ms ease;
+  pointer-events: none;
+  z-index: -1;
+}
+.rc-view-group:has([data-mode='grid'][aria-pressed='true'])::before {
+  transform: translateX(100%);
+}
+.rc .rc-tools .rc-view-group button[data-mode] {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  margin: 0;
+  height: 32px;
+  min-height: 0;
+  gap: 0;
+  color: var(--muted-foreground, #525252);
+  border-radius: 7px;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+.rc .rc-tools .rc-view-group button[aria-pressed='true'] {
+  color: var(--primary, #c73c00);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rc-view-group::before { transition: none; }
 }

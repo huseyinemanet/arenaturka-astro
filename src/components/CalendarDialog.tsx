@@ -107,7 +107,7 @@ function FilterForm({ action, clear, fields, selected, free, hidden }: Filters) 
 export default function CalendarDialog(props: (Picker | Filters) & { children: ReactNode }) {
   return (
     <Dialog>
-      <DialogTrigger>{props.children}</DialogTrigger>
+      <DialogTrigger render={props.kind === 'filters' ? <Button variant="outline" /> : undefined}>{props.children}</DialogTrigger>
       <DialogContent className={props.kind === 'filters' ? 'rc-popup sm:max-w-xl' : 'rc-popup sm:max-w-md'}>
         {props.kind === 'picker' ? <MonthPicker {...props} /> : <FilterForm {...props} />}
       </DialogContent>

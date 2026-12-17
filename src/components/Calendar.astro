@@ -95,9 +95,10 @@ const popular = [
 ]
   .sort((a, b) => b.followers - a.followers)
   .slice(0, 5);
+// Drive the bounded history query from newest history IDs; avoid a full joined sort.
 const changes = db
   .prepare(
-    "SELECT g.name,r.period,h.event FROM game_release_history h JOIN game_releases r ON r.id=h.release_id JOIN games g ON g.id=r.game_id WHERE r.hidden=0 AND h.event IN ('Tarih değişti','Tarih ileri alındı','Tarih öne çekildi','Ertelendi','İptal edildi') ORDER BY h.id DESC LIMIT 5",
+    "SELECT g.name,r.period,h.event FROM game_release_history h CROSS JOIN game_releases r ON r.id=h.release_id CROSS JOIN games g ON g.id=r.game_id WHERE r.hidden=0 AND h.event IN ('Tarih değişti','Tarih ileri alındı','Tarih öne çekildi','Ertelendi','İptal edildi') ORDER BY h.id DESC LIMIT 5",
   )
   .all();
 const posts = query<PostCard>(cardSelect + `
@@ -209,14 +210,16 @@ const schema = {
         <CalendarDialog client:load kind="filters" fields={fieldsets} selected={filters} free={q.has('ucretsiz')}
           action={section==='ertelenenler'?base:main} clear={clearFilters}
           hidden={{tarih:anchor,donem:range,...(q.get('q')?{q:q.get('q')!}:{})}}>
-          <Icon name="settings" size={15}/>Filtreler {Object.values(filters).flat().length + Number(q.has('ucretsiz')) || ''}
+          <Icon name="filter" size={15}/>Filtreler {Object.values(filters).flat().length + Number(q.has('ucretsiz')) || ''}
         </CalendarDialog>
-        <button data-mode="list" aria-label="Liste" aria-pressed="true">
+        <div class="rc-view-group" role="group" aria-label="Takvim görünümü">
+        <button type="button" data-mode="list" aria-label="Liste" aria-pressed="true">
           <Icon name="menu" size={17}/>
         </button>
-        <button data-mode="grid" aria-label="Kapaklar">
+        <button type="button" data-mode="grid" aria-label="Kapaklar" aria-pressed="false">
           <Icon name="grid" size={17}/>
         </button>
+        </div>
       </div>
       {sorted.length > 0 && (Object.values(filters).flat().length > 0 || q.has('ucretsiz')) && (
         <p>

@@ -56,6 +56,7 @@ export const uiIcons = {
   "nav-cheats": "IconCodeOutline12",
   "nav-community": "IconFlag2Outline12",
   "logout": "IconArrowDoorOutOutline12",
+  "filter": "IconFilter2Outline12",
   "settings": "IconGearOutline12",
   "download": "IconDownloadOutline12",
   "clock": "IconClockOutline12",

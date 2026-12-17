@@ -81,4 +81,6 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 - Menüdeki çatlak dokusu dekoratiftir ve boş alternatif metin taşır.
 - Kullanıcının bu çalışma için açık kapsam kararı: öne çıkan haber kartlarının mevcut başlık kısaltması değiştirilmez. Bu, belgedeki okunabilirlik hedefinin genel olarak kaldırılması anlamına gelmez.
 
-- Ana sayfadaki haftalık çıkış özeti küçük kapak, kısa tarih, oyun adı ve platform hiyerarşisini kullanır. Masaüstünde iki sütun, mobilde tek sütunla haber akışına yer bırakır; oyun adları kesilmez.
+- Kullanıcının son kararıyla ana sayfada haftalık çıkış özeti gösterilmez; Son Haberler alanı haber akışına ayrılır. Bağımsız oyun çıkış takvimi ve oyun detaylarındaki çıkış bilgileri korunur.
+
+- Takvim filtreleri kompakt iki sütun kullanır. Filtreler ortak outline butondur; liste/kapak seçimi 36 px yüksekliğinde, dış kenarlıksız ve azaltılmış hareket tercihine uyan kayan seçim grubudur.
