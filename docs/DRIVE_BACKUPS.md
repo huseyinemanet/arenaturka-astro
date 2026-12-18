@@ -67,9 +67,21 @@ lock prevents overlapping backup/check runs. Restic locks are never force-unlock
 Normal stale-lock cleanup runs only when every observed lock belongs to a dead
 PID of the current host/user. Live and foreign-host locks are left alone.
 
-After upload and snapshot identification, the staging copy is removed to free RAM.
-The entire snapshot is then downloaded, and hashes, SQLite integrity,
-foreign keys, media references and record counts are checked. Only then is it
+Media is exposed at the unchanged recovery path through a private read-only bind
+mount, not copied into RAM. Other data, including a consistent SQLite copy, is
+staged as before. Capture hashes every media file before upload; a concurrent
+media change/deletion cannot pass the later downloaded manifest comparison.
+After upload and snapshot identification, the bind mount is removed before
+staging cleanup. Cleanup refuses any remaining mount, including after an unmount
+failure. The systemd service uses a private mount namespace.
+
+The entire snapshot is downloaded using `restic dump SNAPSHOT /recovery` and its
+tar stream is read in 1 MiB chunks without extracting paths. Every file's hash,
+size, type, mode and symlink target is checked against the captured manifest;
+extra, missing, duplicate and unsafe paths are rejected. Only SQLite is retained
+in RAM for integrity, foreign key, media-reference and record-count checks.
+A truncated stream or a failed Restic process cannot promote the snapshot.
+The snapshot format and normal full restore/independent Mac drill are unchanged. Only then is it
 promoted from `pending` to `verified`. Retention explicitly selects the newest
 snapshot on each of seven successful Istanbul dates, independent of Restic path
 or tag grouping. Pending attempts are removed only after a verified backup. Prune
@@ -206,9 +218,19 @@ per page view. The installer updates the existing collector from tracked source.
 A dedicated persistent systemd mount provides a 2304 MiB tmpfs ceiling, independent
 of the default half-RAM /dev/shm limit. It allocates memory only as used. Backup
 services require this mount and have a 2560 MiB cgroup ceiling. The preflight still
-requires data size plus 576 MiB staging overhead and a further 256 MiB of available
+requires non-media data size (excluding live WAL/SHM) plus 576 MiB staging overhead and a further 256 MiB of available
 host RAM; it refuses insufficient capacity rather than reducing verification.
 Data growth beyond these limits requires a capacity review, not disabling guards.
 The installer refuses active Drive services. No application image is changed.
 For incident recovery, `backup --preserve-history` skips all retention and prune;
 normal scheduled runs retain the existing seven-successful-date policy.
+
+The 18 December repair removes media-size-dependent RAM usage in both capture
+and download verification. Restic/Go child concurrency is two and its soft heap
+budget is 256 MiB; the existing cgroup remains the hard limit. Non-media growth
+still must pass tmpfs and host headroom guards; neither guard is disabled.
+Git capture supplies `safe.directory` only for its explicit checkout/bare source,
+so a systemd service without the interactive root HOME can read the trusted
+checkout without a wildcard trust exception. Source ancestry and bundle checks
+remain mandatory. Incident acceptance uses `--preserve-history` and verifies
+that all previously verified snapshot IDs remain present.

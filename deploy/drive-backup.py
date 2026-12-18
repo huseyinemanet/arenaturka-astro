@@ -21,6 +21,8 @@ import ssl
 import stat
 import subprocess
 import tempfile
+import tarfile
+import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -35,6 +37,8 @@ CONFIG = Path('/root/.config/arenaturka-drive-backup')
 STATE = Path('/var/lib/arenaturka-drive-backup')
 RAM = Path('/run/arenaturka_drive_backup')
 DEPLOY_LOCK = Path('/tmp/arenaturka-deployment.lock')
+MEDIA = Path('app/data/media')
+BARE = Path('/opt/arenaturka-astro.git')
 SKIP = {'.cache', '__pycache__', 'node_modules', 'dist', '.astro', '.DS_Store'}
 
 
@@ -158,10 +162,98 @@ def verify(root):
     return {'files': len(actual), 'counts': counts, 'created_at': manifest['created_at']}
 
 
+def git_command(repository, *args):
+    # Trust only our two explicit recovery sources, independent of service HOME.
+    return ['git', '-c', 'safe.directory=' + str(repository), '-C', repository, *args]
+
+
+@contextmanager
+def mounted_media(root):
+    source = APP / 'data/media'
+    target = root / MEDIA
+    if source.is_symlink() or not source.is_dir():
+        raise BackupError('media_source_directory')
+    target.mkdir(parents=True)
+    run(['mount', '--bind', source, target])
+    try:
+        run(['mount', '-o', 'remount,bind,ro,nosuid,nodev,noexec', target])
+        yield
+    finally:
+        # Never remove a staging tree while a source directory is still mounted.
+        run(['umount', target])
+
+
+def verify_archive(stream, target):
+    """Read every restored byte once; retain only SQLite in RAM, never media."""
+    target.mkdir(parents=True, exist_ok=True)
+    actual, manifest = {}, None
+    dbpath = target / 'arena.sqlite'
+    with tarfile.open(fileobj=stream, mode='r|*') as archive:
+        for item in archive:
+            if not item.name.startswith('recovery/'):
+                raise BackupError('archive_path')
+            name = item.name[len('recovery/'):].rstrip('/')
+            # restic dump preserves the selected directory name.
+            path = Path(name)
+            if path.is_absolute() or '..' in path.parts or not name or path.as_posix() != name or name in actual:
+                raise BackupError('archive_path')
+            if name == 'backup-manifest.json':
+                if manifest is not None or not item.isfile() or item.size > 32 * 1024**2:
+                    raise BackupError('manifest_format')
+                manifest = json.load(archive.extractfile(item))
+                continue
+            row = {'mode': item.mode}
+            if item.isdir():
+                row['type'] = 'directory'
+            elif item.issym():
+                row.update(type='symlink', target=item.linkname)
+            elif item.isfile():
+                digest = hashlib.sha256()
+                output = dbpath.open('wb') if name == 'app/data/arena.sqlite' else None
+                try:
+                    with archive.extractfile(item) as incoming:
+                        while chunk := incoming.read(1024 * 1024):
+                            digest.update(chunk)
+                            if output:
+                                output.write(chunk)
+                finally:
+                    if output:
+                        output.close()
+                row.update(type='file', size=item.size, sha256=digest.hexdigest())
+            else:
+                raise BackupError('archive_file_type')
+            actual[name] = row
+    if not manifest or manifest.get('format') != TAG or actual.keys() != manifest['entries'].keys():
+        raise BackupError('manifest_files')
+    for name, expected in manifest['entries'].items():
+        for key in ('type', 'sha256', 'size', 'target') + (() if expected['type'] == 'symlink' else ('mode',)):
+            if actual[name].get(key) != expected.get(key):
+                raise BackupError('manifest_mismatch')
+    if not dbpath.is_file():
+        raise BackupError('database_missing')
+    with connection(dbpath.as_uri() + '?mode=ro&immutable=1', uri=True) as db:
+        if db.execute('PRAGMA integrity_check').fetchone()[0] != 'ok':
+            raise BackupError('sqlite_integrity')
+        if db.execute('PRAGMA foreign_key_check').fetchall():
+            raise BackupError('sqlite_foreign_keys')
+        for filename, digest in db.execute('SELECT filename,sha256 FROM media'):
+            row = actual.get(str(MEDIA / filename), {})
+            if Path(filename).name != filename or row.get('type') != 'file' or row.get('sha256') != digest:
+                raise BackupError('media_integrity')
+        counts = {t: db.execute('SELECT count(*) FROM ' + t).fetchone()[0]
+                  for t in ('posts', 'comments', 'guest_comments', 'members', 'categories', 'tags')}
+    if counts != manifest['counts']:
+        raise BackupError('sqlite_counts')
+    print(json.dumps({'phase': 'stream_verified', 'files': len(actual),
+                      'downloaded_bytes': sum(row.get('size', 0) for row in actual.values()),
+                      'retained_bytes': dbpath.stat().st_size}), flush=True)
+    return {'files': len(actual), 'counts': counts, 'created_at': manifest['created_at']}
+
+
 def verify_recovery_source(app=APP, repository=Path('/opt/arenaturka-astro.git')):
     """Never promote a bundle that cannot recover the captured checkout revision."""
-    commit = run(['git', '-C', app, 'rev-parse', 'HEAD']).decode().strip()
-    run(['git', '-C', repository, 'merge-base', '--is-ancestor', commit, 'refs/heads/main'])
+    commit = run(git_command(app, 'rev-parse', 'HEAD')).decode().strip()
+    run(git_command(repository, 'merge-base', '--is-ancestor', commit, 'refs/heads/main'))
     return commit
 
 
@@ -211,19 +303,21 @@ def prepare(root):
     def copy(source, target):
         copy_item(source, target, owners, root)
     app = root / 'app'
-    app.mkdir(parents=True)
+    app.mkdir(parents=True, exist_ok=True)
     # Deployment lock is held by caller. Preserve the actual checkout, including
     # private/ignored configuration, but never dependencies or generated builds.
     for p in sorted(APP.iterdir()):
         if p.name not in SKIP | {'data', '.git'}:
             copy(p, app / p.name)
     data = app / 'data'
-    data.mkdir()
+    data.mkdir(exist_ok=True)
     for original, target in ((APP, app), (APP / 'data', data), (APP / 'data/arena.sqlite', data / 'arena.sqlite')):
         st = original.stat()
         owners[str(target.relative_to(root))] = {'uid': st.st_uid, 'gid': st.st_gid}
     sqlite_copy(APP / 'data/arena.sqlite', data / 'arena.sqlite')
     for p in sorted((APP / 'data').iterdir()):
+        if p.name == 'media' and (data / 'media').is_mount():
+            continue
         if p.name not in {'arena.sqlite', 'arena.sqlite-wal', 'arena.sqlite-shm'} and p.name not in SKIP:
             copy(p, data / p.name)
     host = root / 'host'
@@ -234,8 +328,8 @@ def prepare(root):
         if source.exists():
             copy(source, host / name)
     verify_recovery_source()
-    run(['git', '-C', '/opt/arenaturka-astro.git', 'bundle', 'create', root / 'source.bundle', '--all'])
-    run(['git', '-C', '/opt/arenaturka-astro.git', 'bundle', 'verify', root / 'source.bundle'])
+    run(git_command(BARE, 'bundle', 'create', root / 'source.bundle', '--all'))
+    run(git_command(BARE, 'bundle', 'verify', root / 'source.bundle'))
     copy(Path('/opt/arenaturka-astro.git/config'), root / 'git-server-config')
     copy(Path('/opt/arenaturka-astro.git/hooks'), root / 'git-server-hooks')
     inventories = {
@@ -243,7 +337,7 @@ def prepare(root):
         'services.txt': ['systemctl', 'list-unit-files', '--no-pager'],
         'mounts.json': ['findmnt', '--json'],
         'images.json': ['docker', 'image', 'ls', '--no-trunc', '--format', '{{json .}}'],
-        'source-commit.txt': ['git', '-C', APP, 'rev-parse', 'HEAD'],
+        'source-commit.txt': git_command(APP, 'rev-parse', 'HEAD'),
     }
     for filename, command in inventories.items():
         (root / filename).write_bytes(run(command))
@@ -266,7 +360,7 @@ class Repository:
         if not self.settings.get('repository_id') or not self.settings.get('repository'):
             raise BackupError('repository_not_enrolled')
 
-    def call(self, *args, cwd=None):
+    def environment(self):
         env = {key: os.environ[key] for key in ('PATH', 'HOME', 'LANG', 'TMPDIR', 'SSL_CERT_FILE', 'SSL_CERT_DIR') if key in os.environ}
         env.update(RESTIC_PASSWORD_FILE=str(self.config / 'password'),
                    RESTIC_REPOSITORY=self.settings['repository'],
@@ -274,7 +368,38 @@ class Repository:
                    RCLONE_DRIVE_USE_TRASH='false', RCLONE_RETRIES='3',
                    RCLONE_LOW_LEVEL_RETRIES='5', RCLONE_TIMEOUT='2m')
         self.cache.mkdir(mode=0o700, parents=True, exist_ok=True)
-        return run(['restic', '--cache-dir', self.cache, *args], env=env, cwd=cwd, timeout=7200)
+        # Bound Go workers and metadata memory independently of archive size.
+        env.update(GOMAXPROCS='2', GOMEMLIMIT='256MiB')
+        return env
+
+    def call(self, *args, cwd=None):
+        return run(['restic', '--cache-dir', self.cache, *args], env=self.environment(), cwd=cwd, timeout=7200)
+
+    def verify_download(self, sid, target):
+        proc = subprocess.Popen(['restic', '--cache-dir', str(self.cache), 'dump', sid, '/recovery'],
+                                env=self.environment(), stdout=subprocess.PIPE,
+                                stderr=subprocess.DEVNULL, start_new_session=True)
+        def stop():
+            if proc.poll() is None:
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+        timer = threading.Timer(7200, stop)
+        timer.start()
+        try:
+            result = verify_archive(proc.stdout, target)
+            # Drain the tar trailer to detect transport/child errors, too.
+            while proc.stdout.read(1024 * 1024):
+                pass
+            if proc.wait(timeout=30):
+                raise BackupError('download_failed')
+            return result
+        finally:
+            timer.cancel()
+            stop()
+            proc.wait()
+            proc.stdout.close()
 
     def check_identity(self):
         config = json.loads(self.call('cat', 'config'))
@@ -333,8 +458,9 @@ class Repository:
 def reserve_ram():
     if run(['findmnt', '-n', '-o', 'FSTYPE', '--mountpoint', RAM]).strip() != b'tmpfs':
         raise BackupError('ram_mount_required')
-    # Staging is released before restore, so only one copy needs space at a time.
-    size = int(run(['du', '-sb', APP / 'data']).split()[0])
+    # Media is a read-only bind mount, never copied. Download verification streams
+    # all bytes and retains only SQLite; reserve scratch/cache and host headroom.
+    size = int(run(['du', '-sb', '--exclude=media', '--exclude=arena.sqlite-wal', '--exclude=arena.sqlite-shm', APP / 'data']).split()[0])
     required = size + (320 + 256) * 1024**2
     available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()
                          if line.startswith('MemAvailable:'))) * 1024
@@ -343,6 +469,38 @@ def reserve_ram():
                       'staging_free_bytes': free, 'host_available_bytes': available}), flush=True)
     if free < required or available < required + 256 * 1024**2:
         raise BackupError('insufficient_ram')
+
+
+def remove_staging(root):
+    # Refuse cleanup across any mount, including one left after a failed unmount.
+    for parent, dirs, _ in os.walk(root, followlinks=False):
+        if Path(parent).is_mount() or any((Path(parent) / d).is_mount() for d in dirs):
+            raise BackupError('staging_still_mounted')
+    shutil.rmtree(root)
+
+
+@contextmanager
+def staging_directory():
+    path = Path(tempfile.mkdtemp(prefix='run-', dir=RAM))
+    try:
+        yield path
+    finally:
+        remove_staging(path)
+
+
+def clear_staging(root):
+    for child in root.iterdir():
+        if child == root / 'app':
+            for sub in child.iterdir():
+                if sub == root / 'app/data':
+                    for data in sub.iterdir():
+                        if data != root / MEDIA:
+                            if data.is_dir() and not data.is_symlink(): shutil.rmtree(data)
+                            else: data.unlink()
+                elif sub.is_dir() and not sub.is_symlink(): shutil.rmtree(sub)
+                else: sub.unlink()
+        elif child.is_dir() and not child.is_symlink(): shutil.rmtree(child)
+        else: child.unlink()
 
 
 def backup(repo, preserve_history=False):
@@ -360,39 +518,38 @@ def backup(repo, preserve_history=False):
     # Exclusive service lock is already held; only our own stale RAM work is removed.
     for old in RAM.glob('run-*'):
         if old.is_dir() and not old.is_symlink():
-            shutil.rmtree(old)
+            remove_staging(old)
     reserve_ram()
-    with tempfile.TemporaryDirectory(prefix='run-', dir=RAM) as temp:
+    with staging_directory() as temp:
         temp = Path(temp)
         root = temp / 'recovery'
         root.mkdir()
-        with DEPLOY_LOCK.open('a') as lock:
-            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            for attempt in range(3):
-                try:
-                    print(json.dumps({'phase':'prepare','attempt':attempt+1}),flush=True)
-                    prepared = prepare(root)
-                    break
-                except BackupError as error:
-                    if str(error) not in ('source_changed_retry','media_integrity') or attempt == 2:
-                        raise
-                    shutil.rmtree(root)
-                    root.mkdir()
-                    time.sleep(1)
-        # A stable relative path prevents new retention groups each day.
-        marker = 'run-' + uuid.uuid4().hex
-        print(json.dumps({'phase':'upload','files':prepared['files']}),flush=True)
-        repo.call('backup', '--json', '--host', HOST, '--tag', TAG, '--tag', 'pending',
-                  '--tag', marker, 'recovery', cwd=temp)
-        matches = [s for s in repo.snapshots() if marker in s.get('tags', [])]
-        if len(matches) != 1:
-            raise BackupError('snapshot_not_unique')
-        sid = matches[0]['id']
-        shutil.rmtree(root)
+        with mounted_media(root):
+            with DEPLOY_LOCK.open('a') as lock:
+                fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                for attempt in range(3):
+                    try:
+                        print(json.dumps({'phase':'prepare','attempt':attempt+1}),flush=True)
+                        prepared = prepare(root)
+                        break
+                    except BackupError as error:
+                        if str(error) not in ('source_changed_retry','media_integrity') or attempt == 2:
+                            raise
+                        clear_staging(root)
+                        time.sleep(1)
+            # A stable relative path prevents new retention groups each day.
+            marker = 'run-' + uuid.uuid4().hex
+            print(json.dumps({'phase':'upload','files':prepared['files']}),flush=True)
+            repo.call('backup', '--json', '--host', HOST, '--tag', TAG, '--tag', 'pending',
+                      '--tag', marker, 'recovery', cwd=temp)
+            matches = [s for s in repo.snapshots() if marker in s.get('tags', [])]
+            if len(matches) != 1:
+                raise BackupError('snapshot_not_unique')
+            sid = matches[0]['id']
+        remove_staging(root)
         target = temp / 'restored'
         print(json.dumps({'phase':'download_verify'}),flush=True)
-        repo.call('restore', sid, '--target', target)
-        restored = verify(target / 'recovery')
+        restored = repo.verify_download(sid, target)
         if restored != prepared:
             raise BackupError('roundtrip_mismatch')
         repo.call('check')

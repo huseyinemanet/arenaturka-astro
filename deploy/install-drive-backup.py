@@ -26,6 +26,7 @@ Nice=10
 IOSchedulingClass=idle
 NoNewPrivileges=true
 PrivateTmp=false
+PrivateMounts=true
 ProtectSystem=strict
 ProtectHome=read-only
 ReadWritePaths=/run/arenaturka_drive_backup /var/lib/arenaturka-drive-backup /root/.config/arenaturka-drive-backup /tmp

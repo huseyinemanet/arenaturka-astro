@@ -94,3 +94,7 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 - Kullanıcının görsel referansıyla çıkış takvimi, Haberler listesinin sayfa yapısını izler: sekmeler ve sayaçlar panelin table-toolbar satırında, arama/platform/durum filtreleri hemen altında, kapaklı oyun satırları ve Düzenle eylemi aynı tabloda yer alır. Üstteki ayrı istatistik kartları kaldırılır; sayfalama ortak AdminPagination bileşenidir.
 
 - Oyun yönetiminden çıkış takvimine erişim, başlık üstünde bağımsız bağlantı yerine Tüm oyunlar ve Haber eşleşmeleri ile aynı gezinme satırında sunulur. Düzenleme/ekleme formlarının üstünde bu bağlantı tekrarlanmaz.
+
+## 18 Aralık 2026 yedekleme kararı
+
+- Drive yedeklemesinde başarı, tüm uzak dosyaların geri okunup hash/metadata ve SQLite kontrollerinden geçmesinden sonra bildirilir. Görseller salt okunur kaynaktan alınır ve geri okuma akış halinde doğrulanır; RAM ihtiyacı görsel arşivinin toplam boyutuna bağlı tutulmaz. Hata durumunda mevcut doğrulanmış yedekler korunur.

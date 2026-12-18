@@ -1,7 +1,7 @@
 import importlib.util
 import json
 import io
-from contextlib import redirect_stdout
+from contextlib import redirect_stdout, nullcontext
 import os
 from pathlib import Path
 import shutil
@@ -174,6 +174,80 @@ class VerificationTests(unittest.TestCase):
             b.watch();b.watch();self.assertEqual(send.call_count,3)
 
 
+class StreamingTests(unittest.TestCase):
+    def archive(self, root):
+        output = io.BytesIO()
+        with b.tarfile.open(fileobj=output, mode='w') as archive:
+            for p in sorted(root.rglob('*')):
+                archive.add(p, arcname='recovery/'+str(p.relative_to(root)), recursive=False)
+        output.seek(0)
+        return output
+
+    def test_full_stream_verification_keeps_only_database(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)/'recovery'; root.mkdir(); expected=fixture(root)
+            (root/'alias').symlink_to('private.env')
+            manifest=b.read_json(root/'backup-manifest.json')
+            manifest['entries']=b.entries(root); b.atomic_json(root/'backup-manifest.json',manifest)
+            expected=b.verify(root)
+            target=Path(d)/'checked'
+            self.assertEqual(b.verify_archive(self.archive(root),target),expected)
+            self.assertEqual([p.name for p in target.iterdir()],['arena.sqlite'])
+
+    def test_stream_rejects_corrupt_missing_extra_and_database_mismatch(self):
+        for change in ('corrupt','missing','extra','media'):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as d:
+                root=Path(d)/'recovery';root.mkdir();fixture(root)
+                if change=='corrupt': (root/'private.env').write_text('corrupt')
+                elif change=='missing': (root/'app/data/media/a.txt').unlink()
+                elif change=='extra': (root/'unexpected').write_text('extra')
+                else:
+                    with b.connection(root/'app/data/arena.sqlite') as db: db.execute("UPDATE media SET sha256='bad'")
+                    m=b.read_json(root/'backup-manifest.json');m['entries']=b.entries(root);b.atomic_json(root/'backup-manifest.json',m)
+                with self.assertRaises(b.BackupError):b.verify_archive(self.archive(root),Path(d)/'checked')
+
+    def test_stream_rejects_traversal_without_extracting(self):
+        data=io.BytesIO()
+        with b.tarfile.open(fileobj=data,mode='w') as a:
+            info=b.tarfile.TarInfo('../escape'); info.size=1;a.addfile(info,io.BytesIO(b'x'))
+        data.seek(0)
+        with tempfile.TemporaryDirectory() as d:
+            with self.assertRaisesRegex(b.BackupError,'archive_path'):b.verify_archive(data,Path(d)/'checked')
+            self.assertFalse((Path(d)/'escape').exists())
+
+    def test_cleanup_refuses_mounted_tree(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)/'stage';root.mkdir();(root/'keep').write_text('untouched')
+            with patch.object(Path,'is_mount',return_value=True):
+                with self.assertRaisesRegex(b.BackupError,'staging_still_mounted'):b.remove_staging(root)
+            self.assertEqual((root/'keep').read_text(),'untouched')
+
+    def test_retry_cleanup_preserves_media(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d);fixture(root);b.clear_staging(root)
+            self.assertEqual((root/'app/data/media/a.txt').read_text(),'test image')
+            self.assertFalse((root/'app/data/arena.sqlite').exists())
+
+    def test_mount_is_read_only_and_unmounted_on_error(self):
+        with tempfile.TemporaryDirectory() as d:
+            app=Path(d)/'source';(app/'data/media').mkdir(parents=True)
+            with patch.object(b,'APP',app),patch.object(b,'run') as run:
+                with self.assertRaisesRegex(RuntimeError,'test'):
+                    with b.mounted_media(Path(d)/'stage'):raise RuntimeError('test')
+            self.assertEqual(run.call_args_list[1].args[0][2],'remount,bind,ro,nosuid,nodev,noexec')
+            self.assertEqual(run.call_args_list[-1].args[0][0],'umount')
+
+    def test_explicit_git_trust_does_not_require_home_or_wildcard(self):
+        command=b.git_command(b.APP,'rev-parse','HEAD')
+        self.assertEqual(command,['git','-c','safe.directory='+str(b.APP),'-C',b.APP,'rev-parse','HEAD'])
+        self.assertNotIn('safe.directory=*',command)
+
+    def test_media_size_does_not_enter_ram_reservation(self):
+        with patch.object(b,'run',side_effect=[b'tmpfs',b'300000000']) as run, patch.object(b.shutil,'disk_usage',return_value=Mock(free=1200*1024**2)), patch.object(Path,'read_text',return_value='MemAvailable: 1300000 kB'), redirect_stdout(io.StringIO()):
+            b.reserve_ram()
+            self.assertIn('--exclude=media',run.call_args.args[0])
+
+
 @unittest.skipUnless(shutil.which('restic'), 'restic required for real repository tests')
 class RepositoryTests(unittest.TestCase):
     def setUp(self):
@@ -184,6 +258,8 @@ class RepositoryTests(unittest.TestCase):
         subprocess.run(['restic','init'],env=self.env,stdout=subprocess.PIPE,stderr=subprocess.PIPE,check=True)
         cfg=json.loads(subprocess.check_output(['restic','cat','config'],env=self.env,stderr=subprocess.DEVNULL))
         b.atomic_json(self.config/'repository.json',{'repository':str(self.root/'repo'),'repository_id':cfg['id']})
+        mount_patch = patch.object(b, 'mounted_media', side_effect=lambda root: nullcontext())
+        mount_patch.start(); self.addCleanup(mount_patch.stop)
         self.repo=b.Repository(self.config)
         self.staging=self.root/'staging';self.staging.mkdir()
         # The release runner owns the real deployment lock while running tests.
@@ -241,7 +317,7 @@ class RepositoryTests(unittest.TestCase):
     def test_corrupt_restore_or_interruption_preserves_verified(self):
         with patch.object(b,'RAM',self.staging),patch.object(b,'STATE',self.root/'state'),patch.object(b,'reserve_ram'),patch.object(b,'prepare',side_effect=fixture):
             for error in (b.BackupError('corrupt'),KeyboardInterrupt()):
-                with patch.object(b,'verify',side_effect=error),patch.object(b,'prepare',return_value={'files':0}) as prep:
+                with patch.object(self.repo,'verify_download',side_effect=error),patch.object(b,'prepare',return_value={'files':0}) as prep:
                     prep.side_effect=lambda root: ((root/'dummy').write_text('incomplete'), {'files':0})[1]
                     with self.assertRaises(type(error)):b.backup(self.repo)
             self.assertEqual(len(self.repo.verified()),0)
