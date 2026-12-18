@@ -97,4 +97,4 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 
 ## 18 Aralık 2026 yedekleme kararı
 
-- Drive yedeklemesinde başarı, tüm uzak dosyaların geri okunup hash/metadata ve SQLite kontrollerinden geçmesinden sonra bildirilir. Görseller salt okunur kaynaktan alınır ve geri okuma akış halinde doğrulanır; RAM ihtiyacı görsel arşivinin toplam boyutuna bağlı tutulmaz. Hata durumunda mevcut doğrulanmış yedekler korunur.
+- Drive yedeklemesinde başarı, tüm uzak dosyaların geri okunup hash/metadata ve SQLite kontrollerinden geçmesinden sonra bildirilir. Görseller salt okunur kaynaktan alınır ve geri okuma sınırlı boyutlu gruplarla doğrulanır; RAM ihtiyacı görsel arşivinin toplam boyutuna bağlı tutulmaz. Hata durumunda mevcut doğrulanmış yedekler korunur.

@@ -22,8 +22,6 @@ import ssl
 import stat
 import subprocess
 import tempfile
-import tarfile
-import threading
 import time
 import uuid
 from datetime import datetime, timezone
@@ -197,46 +195,28 @@ def mounted_media(root):
         run(['umount', target])
 
 
-def verify_archive(stream, target):
-    """Read every restored byte once; retain only SQLite in RAM, never media."""
-    target.mkdir(parents=True, exist_ok=True)
-    actual, manifest = {}, None
-    dbpath = target / 'arena.sqlite'
-    with tarfile.open(fileobj=stream, mode='r|*') as archive:
-        for item in archive:
-            if not item.name.startswith('recovery/'):
-                raise BackupError('archive_path')
-            name = item.name[len('recovery/'):].rstrip('/')
-            # restic dump preserves the selected directory name.
-            path = Path(name)
-            if path.is_absolute() or '..' in path.parts or not name or path.as_posix() != name or name in actual:
-                raise BackupError('archive_path')
-            if name == 'backup-manifest.json':
-                if manifest is not None or not item.isfile() or item.size > 32 * 1024**2:
-                    raise BackupError('manifest_format')
-                manifest = json.load(archive.extractfile(item))
-                continue
-            row = {'mode': item.mode}
-            if item.isdir():
-                row['type'] = 'directory'
-            elif item.issym():
-                row.update(type='symlink', target=item.linkname)
-            elif item.isfile():
-                digest = hashlib.sha256()
-                output = dbpath.open('wb') if name == 'app/data/arena.sqlite' else None
-                try:
-                    with archive.extractfile(item) as incoming:
-                        while chunk := incoming.read(1024 * 1024):
-                            digest.update(chunk)
-                            if output:
-                                output.write(chunk)
-                finally:
-                    if output:
-                        output.close()
-                row.update(type='file', size=item.size, sha256=digest.hexdigest())
-            else:
-                raise BackupError('archive_file_type')
-            actual[name] = row
+def restore_batches(expected, limit=128 * 1024**2):
+    # Ancestor directories accompany restored leaves automatically. Explicitly
+    # select empty directories too; never select a nonempty directory subtree.
+    parents = {str(parent) for name in expected for parent in Path(name).parents}
+    batch, size = [], 0
+    for name, row in sorted(expected.items()):
+        if row['type'] == 'directory' and name in parents:
+            continue
+        amount = row.get('size', 0)
+        if amount > 512 * 1024**2:
+            raise BackupError('restore_file_too_large')
+        if batch and (size + amount > limit or len(batch) >= 1000):
+            yield batch
+            batch, size = [], 0
+        batch.append(name)
+        size += amount
+    if batch:
+        yield batch
+
+
+def verify_records(actual, manifest, dbpath):
+    """Validate hashes from all downloaded batches against one captured manifest."""
     if not manifest or manifest.get('format') != TAG or actual.keys() != manifest['entries'].keys():
         raise BackupError('manifest_files')
     for name, expected in manifest['entries'].items():
@@ -258,7 +238,7 @@ def verify_archive(stream, target):
                   for t in ('posts', 'comments', 'guest_comments', 'members', 'categories', 'tags')}
     if counts != manifest['counts']:
         raise BackupError('sqlite_counts')
-    print(json.dumps({'phase': 'stream_verified', 'files': len(actual),
+    print(json.dumps({'phase': 'download_verified', 'files': len(actual),
                       'downloaded_bytes': sum(row.get('size', 0) for row in actual.values()),
                       'retained_bytes': dbpath.stat().st_size}), flush=True)
     return {'files': len(actual), 'counts': counts, 'created_at': manifest['created_at']}
@@ -390,30 +370,62 @@ class Repository:
         return run(['restic', '--cache-dir', self.cache, *args], env=self.environment(), cwd=cwd, timeout=7200)
 
     def verify_download(self, sid, target):
-        proc = subprocess.Popen(['restic', '--cache-dir', str(self.cache), 'dump', sid, '/recovery'],
-                                env=self.environment(), stdout=subprocess.PIPE,
-                                stderr=subprocess.DEVNULL, start_new_session=True)
-        def stop():
-            if proc.poll() is None:
-                try:
-                    os.killpg(proc.pid, signal.SIGKILL)
-                except ProcessLookupError:
-                    pass
-        timer = threading.Timer(7200, stop)
-        timer.start()
-        try:
-            result = verify_archive(proc.stdout, target)
-            # Drain the tar trailer to detect transport/child errors, too.
-            while proc.stdout.read(1024 * 1024):
-                pass
-            if proc.wait(timeout=30):
-                raise BackupError('download_failed')
-            return result
-        finally:
-            timer.cancel()
-            stop()
-            proc.wait()
-            proc.stdout.close()
+        # Restic restore groups reads by pack; dump's serial per-blob requests are
+        # prohibitively slow over Drive. Keep bounded batches, never a full copy.
+        manifest_bytes = self.call('dump', sid, '/recovery/backup-manifest.json')
+        if len(manifest_bytes) > 32 * 1024**2:
+            raise BackupError('manifest_format')
+        manifest = json.loads(manifest_bytes)
+        expected = manifest.get('entries', {})
+        if manifest.get('format') != TAG or not expected:
+            raise BackupError('manifest_format')
+        for name, row in expected.items():
+            path = Path(name)
+            if path.is_absolute() or '..' in path.parts or path.as_posix() != name or '\n' in name or '\r' in name:
+                raise BackupError('archive_path')
+            if row['type'] not in ('file', 'directory', 'symlink'):
+                raise BackupError('archive_file_type')
+        listed = {}
+        for line in self.call('ls', '--json', '--recursive', sid, '/recovery').splitlines():
+            row = json.loads(line)
+            if row.get('struct_type') != 'node' or row.get('path') == '/recovery':
+                continue
+            name = row['path'].removeprefix('/recovery/')
+            if name == 'backup-manifest.json':
+                continue
+            listed[name] = row['type']
+            if row['type'] == 'file' and row.get('size') != expected.get(name, {}).get('size'):
+                raise BackupError('manifest_mismatch')
+        kinds = {'file': 'file', 'directory': 'dir', 'symlink': 'symlink'}
+        if listed != {name: kinds[row['type']] for name, row in expected.items()}:
+            raise BackupError('manifest_files')
+        target.mkdir(parents=True, exist_ok=True)
+        actual = {}
+        dbpath = target / 'arena.sqlite'
+        for number, names in enumerate(restore_batches(expected), 1):
+            batch = target / 'batch'
+            patterns = target / 'include.txt'
+            # Go filepath.Match patterns, anchored at snapshot root; quote all
+            # metacharacters so unrelated paths cannot enter a bounded batch.
+            patterns.write_text(''.join('/recovery/' + re.sub(r'([\\*?\[\]])', r'\\\1', name) + '\n' for name in names))
+            self.call('restore', sid, '--target', batch, '--include-file', patterns)
+            restored = entries(batch / 'recovery')
+            for name, row in restored.items():
+                if name not in expected:
+                    raise BackupError('manifest_files')
+                for key in ('type', 'sha256', 'size', 'target') + (() if row['type'] == 'symlink' else ('mode',)):
+                    if row.get(key) != expected[name].get(key):
+                        raise BackupError('manifest_mismatch')
+                if name in actual and actual[name] != row:
+                    raise BackupError('manifest_mismatch')
+                actual[name] = row
+            database = batch / 'recovery/app/data/arena.sqlite'
+            if database.is_file() and not database.is_symlink():
+                database.replace(dbpath)
+            remove_staging(batch)
+            patterns.unlink()
+            print(json.dumps({'phase': 'download_batch', 'batch': number, 'verified_entries': len(actual)}), flush=True)
+        return verify_records(actual, manifest, dbpath)
 
     def check_identity(self):
         config = json.loads(self.call('cat', 'config'))
@@ -472,8 +484,8 @@ class Repository:
 def reserve_ram():
     if run(['findmnt', '-n', '-o', 'FSTYPE', '--mountpoint', RAM]).strip() != b'tmpfs':
         raise BackupError('ram_mount_required')
-    # Media is a read-only bind mount, never copied. Download verification streams
-    # all bytes and retains only SQLite; reserve scratch/cache and host headroom.
+    # Media is a read-only bind mount, never copied. Download verification retains
+    # SQLite and one bounded batch; reserve scratch/cache and host headroom.
     size = int(run(['du', '-sb', '--exclude=media', '--exclude=arena.sqlite-wal', '--exclude=arena.sqlite-shm', APP / 'data']).split()[0])
     required = size + (320 + 256) * 1024**2
     available = int(next(line.split()[1] for line in Path('/proc/meminfo').read_text().splitlines()

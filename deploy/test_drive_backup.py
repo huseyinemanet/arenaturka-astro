@@ -174,46 +174,22 @@ class VerificationTests(unittest.TestCase):
             b.watch();b.watch();self.assertEqual(send.call_count,3)
 
 
-class StreamingTests(unittest.TestCase):
-    def archive(self, root):
-        output = io.BytesIO()
-        with b.tarfile.open(fileobj=output, mode='w') as archive:
-            for p in sorted(root.rglob('*')):
-                archive.add(p, arcname='recovery/'+str(p.relative_to(root)), recursive=False)
-        output.seek(0)
-        return output
-
-    def test_full_stream_verification_keeps_only_database(self):
+class BoundedVerificationTests(unittest.TestCase):
+    def test_downloaded_records_validate_database_and_media(self):
         with tempfile.TemporaryDirectory() as d:
-            root=Path(d)/'recovery'; root.mkdir(); expected=fixture(root)
-            (root/'alias').symlink_to('private.env')
+            root=Path(d); expected=fixture(root)
             manifest=b.read_json(root/'backup-manifest.json')
-            manifest['entries']=b.entries(root); b.atomic_json(root/'backup-manifest.json',manifest)
-            expected=b.verify(root)
-            target=Path(d)/'checked'
-            self.assertEqual(b.verify_archive(self.archive(root),target),expected)
-            self.assertEqual([p.name for p in target.iterdir()],['arena.sqlite'])
+            self.assertEqual(b.verify_records(b.entries(root),manifest,root/'app/data/arena.sqlite'),expected)
+            (root/'app/data/media/a.txt').write_text('corrupt')
+            with self.assertRaisesRegex(b.BackupError,'manifest_mismatch'):
+                b.verify_records(b.entries(root),manifest,root/'app/data/arena.sqlite')
 
-    def test_stream_rejects_corrupt_missing_extra_and_database_mismatch(self):
-        for change in ('corrupt','missing','extra','media'):
-            with self.subTest(change=change), tempfile.TemporaryDirectory() as d:
-                root=Path(d)/'recovery';root.mkdir();fixture(root)
-                if change=='corrupt': (root/'private.env').write_text('corrupt')
-                elif change=='missing': (root/'app/data/media/a.txt').unlink()
-                elif change=='extra': (root/'unexpected').write_text('extra')
-                else:
-                    with b.connection(root/'app/data/arena.sqlite') as db: db.execute("UPDATE media SET sha256='bad'")
-                    m=b.read_json(root/'backup-manifest.json');m['entries']=b.entries(root);b.atomic_json(root/'backup-manifest.json',m)
-                with self.assertRaises(b.BackupError):b.verify_archive(self.archive(root),Path(d)/'checked')
-
-    def test_stream_rejects_traversal_without_extracting(self):
-        data=io.BytesIO()
-        with b.tarfile.open(fileobj=data,mode='w') as a:
-            info=b.tarfile.TarInfo('../escape'); info.size=1;a.addfile(info,io.BytesIO(b'x'))
-        data.seek(0)
-        with tempfile.TemporaryDirectory() as d:
-            with self.assertRaisesRegex(b.BackupError,'archive_path'):b.verify_archive(data,Path(d)/'checked')
-            self.assertFalse((Path(d)/'escape').exists())
+    def test_batches_bound_bytes_and_preserve_empty_directories(self):
+        expected={'app':{'type':'directory'},'app/a':{'type':'file','size':80},'app/b':{'type':'file','size':60},'empty':{'type':'directory'},'link':{'type':'symlink'}}
+        batches=list(b.restore_batches(expected,limit=100))
+        self.assertEqual(batches,[['app/a'],['app/b','empty','link']])
+        with self.assertRaisesRegex(b.BackupError,'restore_file_too_large'):
+            list(b.restore_batches({'large':{'type':'file','size':513*1024**2}}))
 
     def test_cleanup_refuses_mounted_tree(self):
         with tempfile.TemporaryDirectory() as d:
@@ -284,6 +260,32 @@ class RepositoryTests(unittest.TestCase):
         snaps=self.repo.snapshots();self.assertEqual(len(snaps),7)
         self.assertTrue(all('verified' in s['tags'] for s in snaps))
         self.repo.call('check','--read-data')
+
+    def test_bounded_restore_multiple_batches_and_literal_paths(self):
+        root=self.root/'recovery'; fixture(root)
+        (root/'empty').mkdir(); (root/'file[1]*?.txt').write_text('literal')
+        (root/'link').symlink_to('private.env')
+        m=b.read_json(root/'backup-manifest.json');m['entries']=b.entries(root);b.atomic_json(root/'backup-manifest.json',m)
+        expected=b.verify(root)
+        self.repo.call('backup','--host',b.HOST,'--tag',b.TAG,'recovery',cwd=self.root)
+        sid=self.repo.snapshots()[0]['id']
+        original=b.restore_batches
+        with patch.object(b,'restore_batches',side_effect=lambda rows: original(rows,limit=100)):
+            self.assertEqual(self.repo.verify_download(sid,self.root/'checked'),expected)
+        self.assertEqual([p.name for p in (self.root/'checked').iterdir()],['arena.sqlite'])
+
+    def test_bounded_restore_rejects_corrupt_missing_and_extra_files(self):
+        for kind in ('corrupt','missing','extra'):
+            with self.subTest(kind=kind):
+                root=self.root/'recovery'
+                if root.exists():shutil.rmtree(root)
+                fixture(root)
+                if kind=='corrupt':(root/'app/data/media/a.txt').write_text('bad image!')
+                elif kind=='missing':(root/'app/data/media/a.txt').unlink()
+                else:(root/'extra').write_text('unexpected')
+                self.repo.call('backup','--host',b.HOST,'--tag',b.TAG,'--tag',kind,'recovery',cwd=self.root)
+                sid=next(x['id'] for x in self.repo.snapshots() if kind in x['tags'])
+                with self.assertRaises(b.BackupError):self.repo.verify_download(sid,self.root/('checked-'+kind))
 
     def test_backup_respects_an_existing_deployment_lock(self):
         with b.DEPLOY_LOCK.open('a') as lock:

@@ -38,10 +38,11 @@ files, and a Git bundle of all replicated GitHub branches/tags/notes. Metadata i
 service, mount, image and source revision inventories. `/etc`, `/home`, root SSH,
 root configuration and Docker client configuration, `/usr/local`, cron and
 Let's Encrypt state are included. Symlinks are preserved, never followed.
-The manifest records original ownership, permissions, SHA-256 and sizes. RAM
-staging is owned by root throughout; original user ownership is metadata only,
-so login-session IPC cleanup cannot remove staged user-owned files. Apply the
-manifest ownership deliberately when restoring to the replacement host.
+The manifest records original ownership, permissions, SHA-256 and sizes. Copied RAM staging is owned by root; original ownership is recorded in the
+manifest. Read-only media mounts retain source ownership. Downloaded batches may
+restore recorded ownership but remain inside the private root-owned 0700 staging
+parent on the dedicated mount. Apply manifest ownership deliberately when
+restoring to a replacement host.
 
 Node dependencies, build output, caches, Docker live storage, transient OS data,
 shell history and disk images are excluded. Current/previous runtime image IDs
@@ -75,13 +76,18 @@ After upload and snapshot identification, the bind mount is removed before
 staging cleanup. Cleanup refuses any remaining mount, including after an unmount
 failure. The systemd service uses a private mount namespace.
 
-The entire snapshot is downloaded using `restic dump SNAPSHOT /recovery` and its
-tar stream is read in 1 MiB chunks without extracting paths. Every file's hash,
-size, type, mode and symlink target is checked against the captured manifest;
-extra, missing, duplicate and unsafe paths are rejected. Only SQLite is retained
-in RAM for integrity, foreign key, media-reference and record-count checks.
-A truncated stream or a failed Restic process cannot promote the snapshot.
-The snapshot format and normal full restore/independent Mac drill are unchanged. Only then is it
+The complete manifest and remote path/type/size inventory are checked first.
+Every snapshot file is then restored in batches of at most 128 MiB or 1,000 leaf
+entries, hashed and removed before the next batch. A single larger file is handled
+alone, up to a 512 MiB hard limit; larger files require a capacity review. Empty
+directories and literal glob characters in filenames are covered. Each batch
+checks every file's hash, size, type, mode and symlink target against the captured
+manifest; missing/extra/unsafe paths or a failed Restic command stop promotion.
+Only SQLite remains between batches for integrity, foreign-key, media-reference
+and record-count checks. All bytes are actually downloaded, not just metadata.
+Restic restore uses grouped pack reads; serial tar dumping was rejected after
+measuring excessive Drive request latency. The snapshot format and normal full
+restore/independent Mac drill are unchanged. Only then is it
 promoted from `pending` to `verified`. Retention explicitly selects the newest
 snapshot on each of seven successful Istanbul dates, independent of Restic path
 or tag grouping. Pending attempts are removed only after a verified backup. Prune
@@ -226,7 +232,7 @@ For incident recovery, `backup --preserve-history` skips all retention and prune
 normal scheduled runs retain the existing seven-successful-date policy.
 
 The 18 December repair removes media-size-dependent RAM usage in both capture
-and download verification. Restic/Go child concurrency is two and its soft heap
+and bounded download verification. Restic/Go child concurrency is two and its soft heap
 budget is 256 MiB; the existing cgroup remains the hard limit. Non-media growth
 still must pass tmpfs and host headroom guards; neither guard is disabled.
 Git capture supplies `safe.directory` only for its explicit checkout/bare source,
