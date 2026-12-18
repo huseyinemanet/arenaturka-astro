@@ -222,6 +222,15 @@ class StreamingTests(unittest.TestCase):
                 with self.assertRaisesRegex(b.BackupError,'staging_still_mounted'):b.remove_staging(root)
             self.assertEqual((root/'keep').read_text(),'untouched')
 
+    def test_cleanup_refuses_same_filesystem_bind_mount(self):
+        with tempfile.TemporaryDirectory() as d:
+            root=Path(d)/'stage';root.mkdir();media=root/'media';media.mkdir()
+            (media/'keep').write_text('untouched')
+            with patch.object(b,'mount_paths',return_value={media}), patch.object(Path,'is_mount',return_value=False):
+                self.assertTrue(b.is_mounted(media))
+                with self.assertRaisesRegex(b.BackupError,'staging_still_mounted'):b.remove_staging(root)
+            self.assertEqual((media/'keep').read_text(),'untouched')
+
     def test_retry_cleanup_preserves_media(self):
         with tempfile.TemporaryDirectory() as d:
             root=Path(d);fixture(root);b.clear_staging(root)

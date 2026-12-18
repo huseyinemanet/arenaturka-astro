@@ -10,6 +10,7 @@ import fcntl
 import hashlib
 import json
 import os
+import re
 from pathlib import Path
 import shlex
 import shutil
@@ -167,6 +168,19 @@ def git_command(repository, *args):
     return ['git', '-c', 'safe.directory=' + str(repository), '-C', repository, *args]
 
 
+def mount_paths():
+    info = Path('/proc/self/mountinfo')
+    if not info.exists():
+        return set()
+    return {Path(re.sub(r'\\([0-7]{3})', lambda m: chr(int(m[1], 8)), line.split()[4]))
+            for line in info.read_text().splitlines()}
+
+
+def is_mounted(path):
+    # ismount alone misses bind mounts whose source is on the same filesystem.
+    return path.is_mount() or path in mount_paths()
+
+
 @contextmanager
 def mounted_media(root):
     source = APP / 'data/media'
@@ -316,7 +330,7 @@ def prepare(root):
         owners[str(target.relative_to(root))] = {'uid': st.st_uid, 'gid': st.st_gid}
     sqlite_copy(APP / 'data/arena.sqlite', data / 'arena.sqlite')
     for p in sorted((APP / 'data').iterdir()):
-        if p.name == 'media' and (data / 'media').is_mount():
+        if p.name == 'media' and is_mounted(data / 'media'):
             continue
         if p.name not in {'arena.sqlite', 'arena.sqlite-wal', 'arena.sqlite-shm'} and p.name not in SKIP:
             copy(p, data / p.name)
@@ -473,6 +487,8 @@ def reserve_ram():
 
 def remove_staging(root):
     # Refuse cleanup across any mount, including one left after a failed unmount.
+    if any(path == root or root in path.parents for path in mount_paths()):
+        raise BackupError('staging_still_mounted')
     for parent, dirs, _ in os.walk(root, followlinks=False):
         if Path(parent).is_mount() or any((Path(parent) / d).is_mount() for d in dirs):
             raise BackupError('staging_still_mounted')
