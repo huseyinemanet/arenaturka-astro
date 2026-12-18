@@ -199,18 +199,19 @@ def restore_batches(expected, limit=128 * 1024**2):
     # Ancestor directories accompany restored leaves automatically. Explicitly
     # select empty directories too; never select a nonempty directory subtree.
     parents = {str(parent) for name in expected for parent in Path(name).parents}
-    batch, size = [], 0
+    batch, size, argument_bytes = [], 0, 0
     for name, row in sorted(expected.items()):
         if row['type'] == 'directory' and name in parents:
             continue
         amount = row.get('size', 0)
         if amount > 512 * 1024**2:
             raise BackupError('restore_file_too_large')
-        if batch and (size + amount > limit or len(batch) >= 1000):
+        if batch and (size + amount > limit or len(batch) >= 1000 or argument_bytes + len(name.encode()) * 2 + 32 > 65536):
             yield batch
-            batch, size = [], 0
+            batch, size, argument_bytes = [], 0, 0
         batch.append(name)
         size += amount
+        argument_bytes += len(name.encode()) * 2 + 32
     if batch:
         yield batch
 
@@ -404,11 +405,12 @@ class Repository:
         dbpath = target / 'arena.sqlite'
         for number, names in enumerate(restore_batches(expected), 1):
             batch = target / 'batch'
-            patterns = target / 'include.txt'
             # Go filepath.Match patterns, anchored at snapshot root; quote all
             # metacharacters so unrelated paths cannot enter a bounded batch.
-            patterns.write_text(''.join('/recovery/' + re.sub(r'([\\*?\[\]])', r'\\\1', name) + '\n' for name in names))
-            self.call('restore', sid, '--target', batch, '--include-file', patterns)
+            includes = []
+            for name in names:
+                includes.extend(['--include', '/recovery/' + re.sub(r'([\\*?\[\]])', r'\\\1', name)])
+            self.call('restore', sid, '--target', batch, *includes)
             restored = entries(batch / 'recovery')
             for name, row in restored.items():
                 if name not in expected:
@@ -423,7 +425,6 @@ class Repository:
             if database.is_file() and not database.is_symlink():
                 database.replace(dbpath)
             remove_staging(batch)
-            patterns.unlink()
             print(json.dumps({'phase': 'download_batch', 'batch': number, 'verified_entries': len(actual)}), flush=True)
         return verify_records(actual, manifest, dbpath)
 
