@@ -136,3 +136,6 @@ Genel bakış ve menü, dış sürüm kaynaklarını ve SQLite bütünlük taram
 
 ### Teknik ekran ve güvenlik
 Güvenlik taraması, yazılım güncellemelerinden ayrı bir kartta mevcut teknik ekranın simgelerini ve kontrol listesini kullanır. Ham paket sayıları ilk bakışta görünür. Açılır ayrıntılar aynı CVE ve değerlendirmeye sahip paketleri gruplar, Debian kaynağına bağlar ve kullanım koşullarını açıklar. Süresi geçmiş veya eksik kanıt sağlıklı gösterilmez.
+
+### 19 Aralık 2026 bağımlılık bakımı
+HTML karakterleri, Türkçe metin, kod örnekleri ve bağlantılar aynı görünümü korur. Uygulama entities 9 kullanır. htmlparser2 kendi desteklediği 8 sürümünde kalır. Node tipleri çalışan 26 LTS ile eşleştirilir. Arayüz ve veri şeması değişmez.
