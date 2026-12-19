@@ -129,3 +129,7 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 
 ### Yönetim panelinde ilk açılış
 Genel bakış ve menü, dış sürüm kaynaklarını ve SQLite bütünlük taramasını beklemeden açılır. Güncel sonuç yokken mevcut bilinmeyen durum gösterilir. Ayrıntılı teknik ekran güncel denetimi bekler. Bütünlük sonucu aynı web sürecinde en fazla beş dakika paylaşılır.
+
+## 19 Aralık 2026 Node.js 26 LTS
+
+- Derleme, test ve canlı servisler Node.js 26.15.1 kullanır. Arayüz, veri şeması ve kullanıcı akışları korunur.

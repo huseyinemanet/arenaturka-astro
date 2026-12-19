@@ -10,7 +10,7 @@ The five service memory limits total 1792 MiB on the 4 GiB host. Keep the isolat
 
 Before previous-image runtime compatibility checks, the candidate must finish the copied catalog scan and due game matches within ten minutes. This additional read-only gate waits for real worker commits; it never changes queue state or production data. Failed or stalled catalog work blocks release. Existing old-image queue deadlines and compatibility checks remain unchanged.
 
-Use one compose.yaml. Both builds and runtime require SITE_ENV=production and PUBLIC_SITE_URL=https://arenaturka.com. Every release uses the two-stage Dockerfile and starts from node:24.23.0-bookworm-slim, runs npm ci and npm run verify:release (full tests, typecheck, production build). Dockerfile.release is the same independent build for compatibility. Never use a previous application image as FROM or package a prebuilt dist into a previous release. Build cache may reuse identical inputs; it must never extend a release image chain.
+Use one compose.yaml. Both builds and runtime require SITE_ENV=production and PUBLIC_SITE_URL=https://arenaturka.com. Every release uses the two-stage Dockerfile and starts from node:26.15.1-bookworm-slim, runs npm ci and npm run verify:release (full tests, typecheck, production build). Dockerfile.release is the same independent build for compatibility. Never use a previous application image as FROM or package a prebuilt dist into a previous release. Build cache may reuse identical inputs; it must never extend a release image chain.
 
 Before deployment, fetch canonical origin in both Git checkouts and compare main, the working trees and running image revision. Preserve concurrent edits in Git; never copy a source snapshot over production. Only fast-forward a clean production checkout to reviewed origin/main and verify source hashes. Build outside the active application directory, test with an isolated SQLite copy, then warm the inactive web slot and replace the independent workers once. Keep the current and one previous Astro image. Remove temporary packages, build directories and obsolete overrides after verification. Do not accumulate per-change Compose override files.
 
@@ -147,7 +147,7 @@ Only the canonical Git release.py may publish. Its mandatory database-contention
 
 ## Security patch baseline
 
-Both independent stages use node:24.23.0-bookworm-slim. The release checks the candidate's actual Node version, then runs Trivy OS-package scanning separately from npm audit. A failed scan or fixable high/critical OS issue stops publication. The last verified report is ignored deploy/os-security-scan.json; summary counts and runtime versions are recorded in release-state.json. The scanner must be installed from its official release with archive SHA-256 verification. Preserve the established release gates.
+Both independent stages use node:26.15.1-bookworm-slim. The release checks the candidate's actual Node version, then runs Trivy OS-package scanning separately from npm audit. A failed scan or fixable high/critical OS issue stops publication. The last verified report is ignored deploy/os-security-scan.json; summary counts and runtime versions are recorded in release-state.json. The scanner must be installed from its official release with archive SHA-256 verification. Preserve the established release gates.
 
 ## Hardened administration
 
