@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import {db} from '../src/lib/db.mjs';
-import {advisorCovers, publicGames} from '../src/lib/games/profiles.mjs';
+import {advisorCovers, publicGames, catalogPage, gameBySlug, similarGames} from '../src/lib/games/profiles.mjs';
 import {recommendationCatalog} from '../src/lib/games/recommendation-catalog.mjs';
 import {recommend} from '../src/lib/games/recommendations.mjs';
 import {calendar} from '../src/lib/games/calendar.mjs';
@@ -26,7 +26,16 @@ console.log('CATALOG rows', JSON.stringify(db.prepare(
 ).get()));
 const images = measure('advisor-covers', () => advisorCovers(db));
 measure('month', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?donem=month&tarih=2026-12-20'),'',0,true));
+const first = measure('directory', () => catalogPage(db,1));
+if(first.games.length){
+  const profile = measure('profile', () => gameBySlug(db,first.games[0].slug));
+  assert.equal(profile.id,first.games[0].id);
+  measure('similar', () => similarGames(db,profile,5));
+}
+// Retain the legacy full-catalog pressure and cover-order check.
 const games = measure('catalog', () => publicGames(db));
+assert.equal(first.total,games.length);
+assert.deepEqual(first.games.map(g=>g.slug), games.slice(0,48).map(g=>g.slug));
 const cover = game => game.cover || game.cover_id;
 assert.deepEqual(images.map(cover), games.filter(cover).slice(0,3).map(cover));
 const catalog = measure('advisor', () => recommendationCatalog(db));

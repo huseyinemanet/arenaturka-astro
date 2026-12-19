@@ -21,14 +21,14 @@ import AdminSearchField from '../../components/AdminSearchField.astro';
 import {adminListUrl,adminPage} from '../../lib/admin-pagination.mjs';
 import Icon from '../../components/Icon.astro';
 import {db} from '../../lib/db.mjs';
-import {publicGames,readProfile,readProfileRecord,visibleGameArticles} from '../../lib/games/profiles.mjs';
+import {profilesById,readProfile,readProfileRecord,visibleGameArticles} from '../../lib/games/profiles.mjs';
 import {editorialFields,metadataFields,priceField,formatProfileField} from '../../lib/games/profile-fields.mjs';
 
 const id=Number(Astro.url.searchParams.get('oyun'));
 const selected=Number.isSafeInteger(id)&&id>0?db.prepare('SELECT id,name,cover_id,metadata FROM games WHERE id=?').get(id):null;
 const record=selected?readProfileRecord(db,selected.id):null;
 const source=selected?JSON.parse(selected.metadata||'{}'):{};
-const preview=selected?publicGames(db).find(game=>game.id===selected.id):null;
+const preview=selected?profilesById(db,[selected.id])[0]:null;
 const q=(Astro.url.searchParams.get('q')||'').trim().slice(0,100);
 const path='/admin/oyunlar';
 const importing=!selected&&Astro.url.searchParams.get('yeni')==='1';
@@ -76,7 +76,7 @@ type CatalogGame={id:number;igdb_id:number;display_name:string;cover_id:string;c
 const newsCount=sort.value==='haber-sayisi'?`,(SELECT COUNT(*) ${visibleGameArticles} AND pg.game_id=catalog.id) news_count`:'';
 const list:CatalogGame[]=!showCatalog?[]:db.prepare(`${catalog} SELECT *${newsCount} FROM catalog ${filters}
  ORDER BY ${sort.order} LIMIT ? OFFSET ?`).all(...params,limit,(page-1)*limit);
-const publicGameById=new Map<number,{slug:string;count:number}>((list.length?publicGames(db):[]).map(game=>[game.id,{slug:game.slug,count:Number(game.count)}]));
+const publicGameById=new Map<number,{slug:string;count:number}>((list.length?profilesById(db,list.map(game=>game.id)):[]).map(game=>[game.id,{slug:game.slug,count:Number(game.count)}]));
 const formatCount=new Intl.NumberFormat('tr-TR');
 const catalogCount=selected?0:Number(db.prepare('SELECT COUNT(*) total FROM games').get()?.total||0);
 const pageHref=(number:number)=>adminListUrl(path,search,number,{oyun:null,kapak:null});

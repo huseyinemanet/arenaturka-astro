@@ -3,16 +3,12 @@ import {loadListingSidebar} from '../../lib/article-sidebar';
 import Site from '../../layouts/Site.astro';
 import {db} from '../../lib/db.mjs';
 import GameDirectory from '../../components/native/GameDirectory.astro';
-import {publicGames} from '../../lib/games/profiles.mjs';
+import {catalogPage,catalogPageSize as limit} from '../../lib/games/profiles.mjs';
 import {pagination} from '../../lib/pagination.mjs';
 import {loadGamePosts} from '../../lib/public-page-data';
 import NativePage from '../../components/native/NativePage.astro';
-const games=publicGames(db);
-const limit=48;
-const requestedPage=Number(Astro.url.searchParams.get('sayfa'));
-const page=Math.min(Math.max(1,Math.ceil(games.length/limit)),Number.isSafeInteger(requestedPage)&&requestedPage>0?requestedPage:1);
-const visible=games.slice((page-1)*limit,page*limit);
+const {games:visible,page,total}=catalogPage(db,Number(Astro.url.searchParams.get('sayfa')));
 const sidebar={...loadListingSidebar(),latest:loadGamePosts(5),latestHeading:'Oyun haberleri'};
-const pages=pagination({page},games.length,limit,n=>n===1?'/oyunlar':'/oyunlar?sayfa='+n,'Oyun listesi sayfaları');
+const pages=pagination({page},total,limit,n=>n===1?'/oyunlar':'/oyunlar?sayfa='+n,'Oyun listesi sayfaları');
 ---
 <Site pollSidebar title="Oyunlar · ArenaTurka" description="Oyun kataloğunda PC, konsol ve mobil oyunları keşfet. Oyunlara ait haberleri, rehberleri ve incelemeleri ArenaTurka’da bir arada bul." ><NativePage page="home" options={{title:'Oyunlar',sidebar,pagination:pages}}><GameDirectory slot="rows" games={visible}/></NativePage></Site>

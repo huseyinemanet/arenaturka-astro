@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'arena-game-profile-'));process.env.DATA_DIR=dir;
 const {db,run,one}=await import('../src/lib/db.mjs');
-const {advisorCovers,publicGames,gameBySlug,gameSlugById,gamePosts,similarGames,readProfile,readProfileRecord,profileKey}=await import('../src/lib/games/profiles.mjs');
+const {advisorCovers,catalogPage,profilesById,publicGames,gameBySlug,gameSlugById,gamePosts,similarGames,readProfile,readProfileRecord,profileKey}=await import('../src/lib/games/profiles.mjs');
 const {trKey}=await import('../src/lib/games/enrichment.mjs');
 const {POST:manage}=await import('../src/pages/api/manage.ts');
 const {POST:requestImages,GET:readImages}=await import('../src/pages/api/game-profile-images.ts');
@@ -58,10 +58,12 @@ test('similar games favor franchise and gameplay over article count or broad the
   {id:6,igdb_id:6,name:'Resident Evil 5',metadata:{...profile,themes:['Horror','Survival'],franchises:['Resident Evil']},count:0},
   {id:7,igdb_id:7,name:'Resident Evil 6',metadata:{...profile,themes:['Horror','Survival'],franchises:['Resident Evil']},count:0},
  ];
- const catalog={isTransaction:true,prepare:sql=>sql.includes('game_projection_revision')
-  ?{get:()=>({revision:0})}
-  :{iterate:()=>rows.map(row=>({...row,metadata:JSON.stringify(row.metadata)})),all:()=>rows.map(row=>({...row,metadata:JSON.stringify(row.metadata)}))}};
- assert.deepEqual(similarGames(catalog,rows[0]).map(row=>row.name),['The Last of Us Part II','Resident Evil 4','Resident Evil 5']);
+ db.exec('BEGIN');
+ try{
+  for(const row of rows)run("INSERT INTO games(id,igdb_id,name,url,metadata) VALUES(?,?,?,'',?)",
+   row.id+1000,row.igdb_id+1000,row.name,JSON.stringify(row.metadata));
+  assert.deepEqual(similarGames(db,{...rows[0],id:1001}).map(row=>row.name),['The Last of Us Part II','Resident Evil 4','Resident Evil 5']);
+ }finally{db.exec('ROLLBACK');}
 });
 test('stored translations are hidden unless the translation switch is on',()=>{
  const g=gameBySlug(db,'half-life');
@@ -253,3 +255,26 @@ test('saving a new story pins its selected game and stale assignment changes rol
 });
 
 test.after(()=>rmSync(dir,{recursive:true,force:true}));
+
+test('catalog pages and selected profiles match legacy order across pages and rollback',()=>{
+ const cards=games=>games.map(({id,name,slug,count,cover,cover_id,latest_at})=>({id,name,slug,count,cover,cover_id,latest_at}));
+ const before=catalogPage(db,1);
+ db.exec('BEGIN');
+ try{
+  for(let i=100;i<205;i++)game(i,i+1000,i%2?'Örnek':'Örnek '+i,['Puzzle']);
+  run("INSERT OR REPLACE INTO settings VALUES(?,?)",profileKey(101),JSON.stringify({name:'Custom',cover:'edit'}));
+  const expected=publicGames(db);
+  const pages=[1,2,3].map(n=>catalogPage(db,n));
+  assert.equal(pages[0].total,expected.length);
+  assert.deepEqual(cards(pages.flatMap(p=>p.games)),cards(expected));
+  assert.equal(catalogPage(db,99999).page,3);
+  assert.equal(catalogPage(db,-1).page,1);
+  assert.equal(pages[0].games.length,48);
+  assert.ok(pages.every(p=>p.games.every(g=>!('metadata' in g))));
+  const selected=[expected.at(-1),expected[0],expected[50]];
+  assert.deepEqual(profilesById(db,selected.map(g=>g.id)),selected);
+  for(const g of selected)assert.deepEqual(gameBySlug(db,g.slug),g);
+  assert.equal(gameBySlug(db,'missing'),null);
+ }finally{db.exec('ROLLBACK');}
+ assert.deepEqual(catalogPage(db,1),before);
+});

@@ -139,3 +139,8 @@ Güvenlik taraması, yazılım güncellemelerinden ayrı bir kartta mevcut tekni
 
 ### 19 Aralık 2026 bağımlılık bakımı
 HTML karakterleri, Türkçe metin, kod örnekleri ve bağlantılar aynı görünümü korur. Uygulama entities 9 kullanır. htmlparser2 kendi desteklediği 8 sürümünde kalır. Node tipleri çalışan 26 LTS ile eşleştirilir. Arayüz ve veri şeması değişmez.
+
+## 19 Aralık 2026 katalog ve profil okumaları
+
+- Oyunlar sayfasında mevcut 48 kart, sayfa bağlantıları ve sıralama korunur. Editörün başlığı ve kapağı kartta görünür. Çakışan oyun adresleri kaynak ad ve kimlik sırasıyla üretilmeye devam eder.
+- Tek oyun ve yönetim önizlemesi yalnız istenen profilleri okur. Benzer oyunlar aynı puanlama ve seri sınırını korur. Eşleştirme dizininde tam profil yerine yalnız karşılaştırılan özellikler tutulur.

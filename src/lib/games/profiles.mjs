@@ -41,7 +41,12 @@ export function gameSlugs(rows){
 export function gameSlugById(db,id){
  return publicGameSlugs(db).get(id);
 }
-export const publicGameSlugs=db=>publicProjection(db,'slugs','all',()=>gameSlugs(db.prepare('SELECT id,igdb_id,name FROM games ORDER BY id').all()));
+export const publicGameSlugs=db=>publicProjection(db,'slugs','all',()=>gameSlugs(db.prepare('SELECT id,igdb_id,name FROM games ORDER BY id').iterate()));
+function hydrate(row,profile_record,slug){
+   const editorial=parse(profile_record),sourceMetadata=parse(row.metadata);
+   return {...row,slug,sourceName:row.name,sourceMetadata,name:editorial.name||row.name,
+    cover:editorial.cover||'',metadata:editorial.metadata?{...sourceMetadata,...editorial.metadata}:sourceMetadata};
+}
 // Coverage changes frequently while matching. Share immutable metadata across
 // count updates, and keep the original SQLite ordering for ties.
 function identities(db){
@@ -51,9 +56,7 @@ function identities(db){
   const nextSlug=gameSlugger();
   const map=new Map();
   for(const {profile_record,...row} of rows){
-   const editorial=parse(profile_record),sourceMetadata=parse(row.metadata);
-   map.set(row.id,{...row,slug:nextSlug(row),sourceName:row.name,sourceMetadata,name:editorial.name||row.name,
-    cover:editorial.cover||'',metadata:editorial.metadata?{...sourceMetadata,...editorial.metadata}:sourceMetadata});
+   map.set(row.id,hydrate(row,profile_record,nextSlug(row)));
   }
   return map;
  });
@@ -80,7 +83,82 @@ export function publicGames(db){
     ${coverageOrder}`).all().map(({id,count,latest_at})=>({...games.get(id),count,latest_at}));
  });
 }
-export const gameBySlug=(db,slug)=>publicGames(db).find(game=>game.slug===slug)||null;
+// Use the same slug snapshot as the rows, even if another connection commits
+// after warming the public index. Never cache an uncommitted reverse index.
+const reverseSlugs=new WeakMap();
+function byAddress(slugs){
+ let ids=reverseSlugs.get(slugs);
+ if(!ids){
+  ids=new Map();
+  for(const [id,slug] of slugs)ids.set(slug,id);
+  reverseSlugs.set(slugs,ids);
+ }
+ return ids;
+}
+
+function readSnapshot(db,read){
+ if(db.isTransaction)return read();
+ publicGameSlugs(db);
+ db.exec('BEGIN');
+ try{
+  const result=read();
+  db.exec('COMMIT');
+  return result;
+ }finally{
+  if(db.isTransaction)db.exec('ROLLBACK');
+ }
+}
+
+export const catalogPageSize=48;
+export function catalogPage(db,requested){
+ const number=Number.isSafeInteger(requested)&&requested>0?requested:1;
+ if(!db.isTransaction)publicGameSlugs(db);
+ return publicProjection(db,'catalog','page:'+number,()=>{
+  const total=Number(db.prepare('SELECT count(*) n FROM games').get().n);
+  const page=Math.min(number,Math.max(1,Math.ceil(total/catalogPageSize)));
+  const slugs=publicGameSlugs(db);
+  // Resolve editorial overrides only for the selected page. Source names
+  // determine the order, including games with no matching articles.
+  const rows=db.prepare(`${coverage}, selected AS MATERIALIZED (
+    SELECT g.id,g.name,g.cover_id,coalesce(c.n,0) count,c.latest_at
+    FROM games g LEFT JOIN coverage c ON c.game_id=g.id
+    ${coverageOrder} LIMIT ? OFFSET ?)
+    SELECT s.*,p.value profile_record FROM selected s
+    LEFT JOIN settings p ON p.key='game_profile:'||s.id
+    ORDER BY s.count DESC,s.latest_at DESC,s.name,s.id`).all(catalogPageSize,(page-1)*catalogPageSize);
+  const games=rows.map(({profile_record,...row})=>{
+   const profile=parse(profile_record);
+   return {...row,slug:slugs.get(row.id),name:profile.name||row.name,cover:profile.cover||''};
+  });
+  return {page,total,games};
+ });
+}
+
+// Fetch only requested profiles. Keep caller order for similarity rankings.
+function selectedProfiles(db,ids,slugs){
+ if(!ids.length)return [];
+ const rows=db.prepare(`WITH requested AS (SELECT value id FROM json_each(?)),
+   coverage AS (SELECT pg.game_id,COUNT(*) n,MAX(p.created_at) latest_at
+     ${visibleGameArticles} AND pg.game_id IN (SELECT id FROM requested) GROUP BY pg.game_id)
+   SELECT g.id,g.igdb_id,g.name,g.url,g.cover_id,g.metadata,p.value profile_record,
+     coalesce(c.n,0) count,c.latest_at FROM games g
+   LEFT JOIN settings p ON p.key='game_profile:'||g.id
+   LEFT JOIN coverage c ON c.game_id=g.id WHERE g.id IN (SELECT id FROM requested)`).all(JSON.stringify(ids));
+ const games=new Map();
+ for(const {profile_record,count,latest_at,...row} of rows){
+  games.set(row.id,{...hydrate(row,profile_record,slugs.get(row.id)),count,latest_at});
+ }
+ return ids.flatMap(id=>games.has(id)?[games.get(id)]:[]);
+}
+export const profilesById=(db,ids)=>readSnapshot(db,()=>selectedProfiles(db,ids,publicGameSlugs(db)));
+export function gameBySlug(db,slug){
+ return readSnapshot(db,()=>{
+  const slugs=publicGameSlugs(db);
+  const id=byAddress(slugs).get(slug);
+  return id===undefined?null:selectedProfiles(db,[id],slugs)[0]??null;
+ });
+}
+
 // Home-card rows (same select the home page feeds to PostCard) for the game's visible articles.
 export function gamePosts(db,gameId,limit=12,offset=0){
  return all(cardSelect+` WHERE p.status='published' AND p.id IN (SELECT p.id ${visibleGameArticles} AND pg.game_id=?) ORDER BY p.created_at DESC,p.id DESC LIMIT ? OFFSET ?`,gameId,limit,offset);
@@ -100,20 +178,37 @@ function overlap(left,right){
  return {shared,similarity:shared?shared/(left.size+right.size-shared):0};
 }
 
-// Every eligible pair shares a series, theme or genre. Keep only postings,
-// not per-game sets or a quadratic similarity matrix.
-const similarityIndexes=new WeakMap();
-function candidates(games,groups){
- let index=similarityIndexes.get(games);
- if(!index){
-  index=new Map();
-  for(const game of games)for(const key of Object.keys(groups))for(const value of traits(game.metadata,key)){
-   const token=key+':'+value;
-   if(!index.has(token))index.set(token,[]);
-   index.get(token).push(game);
+// Index only matching traits. Games with identical lists share a normalized
+// set. The full profile and current article counts are read for winners only.
+const dimensions=['genres','themes','franchises','perspectives','gameModes'];
+function similarityIndex(db){
+ return publicProjection(db,'identity','similarity',()=>{
+  const index=new Map(),sets=new Map();
+  const paths=dimensions.map(key=>"'$."+key+"'").join(',');
+  const rows=db.prepare(`SELECT g.id,
+    json_extract(CASE WHEN json_valid(g.metadata) THEN g.metadata ELSE '{}' END,${paths}) fields,
+    p.value profile_record FROM games g
+    LEFT JOIN settings p ON p.key='game_profile:'||g.id`).iterate();
+  for(const row of rows){
+   const source=JSON.parse(row.fields);
+   const edits=parse(row.profile_record).metadata||{};
+   const candidate={id:row.id};
+   for(const [i,key] of dimensions.entries()){
+    const values=Object.hasOwn(edits,key)?edits[key]:source[i];
+    const signature=key+':'+JSON.stringify(values||[]);
+    if(!sets.has(signature))sets.set(signature,traits({[key]:values},key));
+    candidate[key]=sets.get(signature);
+    if(i<3)for(const value of candidate[key]){
+     const token=key+':'+value;
+     if(!index.has(token))index.set(token,[]);
+     index.get(token).push(candidate);
+    }
+   }
   }
-  similarityIndexes.set(games,index);
- }
+  return index;
+ });
+}
+function candidates(index,groups){
  const found=new Set();
  for(const [key,values] of Object.entries(groups))for(const value of values)
   for(const game of index.get(key+':'+value)||[])found.add(game);
@@ -129,29 +224,31 @@ export function similarGames(db,game,limit=6){
  const perspectives=traits(game.metadata,'perspectives');
  const modes=traits(game.metadata,'gameModes');
 
- const ranked=candidates(publicGames(db),{genres,themes,franchises}).filter(other=>other.id!==game.id).flatMap(other=>{
-  const metadata=other.metadata;
-  const series=traits(metadata,'franchises');
-  const sameSeries=overlap(franchises,series).shared>0;
-  const genre=overlap(genres,traits(metadata,'genres'));
-  const otherThemes=traits(metadata,'themes');
-  const theme=overlap(themes,otherThemes);
-  const sparseThemes=!themes.size||!otherThemes.size;
-  const similar=theme.shared>=2||(theme.shared>0&&genre.shared>0)||(sparseThemes&&genre.similarity>=0.75);
-  if(!sameSeries&&!similar)return [];
-  const perspective=overlap(perspectives,traits(metadata,'perspectives')).similarity;
-  const mode=overlap(modes,traits(metadata,'gameModes')).similarity;
-  const score=11*Number(sameSeries)+5*theme.similarity+3*genre.similarity+perspective+mode;
-  return [{other,score,series}];
- }).sort((a,b)=>b.score-a.score||a.other.id-b.other.id);
+ if(!db.isTransaction)similarityIndex(db);
+ return readSnapshot(db,()=>{
+  const ranked=candidates(similarityIndex(db),{genres,themes,franchises}).filter(other=>other.id!==game.id).flatMap(other=>{
+   const series=other.franchises;
+   const sameSeries=overlap(franchises,series).shared>0;
+   const genre=overlap(genres,other.genres);
+   const otherThemes=other.themes;
+   const theme=overlap(themes,otherThemes);
+   const sparseThemes=!themes.size||!otherThemes.size;
+   const similar=theme.shared>=2||(theme.shared>0&&genre.shared>0)||(sparseThemes&&genre.similarity>=0.75);
+   if(!sameSeries&&!similar)return [];
+   const perspective=overlap(perspectives,other.perspectives).similarity;
+   const mode=overlap(modes,other.gameModes).similarity;
+   const score=11*Number(sameSeries)+5*theme.similarity+3*genre.similarity+perspective+mode;
+   return [{other,score,series}];
+  }).sort((a,b)=>b.score-a.score||a.other.id-b.other.id);
 
- const recommendations=[],seriesCounts=new Map();
- for(const {other,series} of ranked){
-  if(recommendations.length>=limit)break;
-  // Keep alternatives from one franchise from occupying the entire row.
-  if([...series].some(name=>(seriesCounts.get(name)||0)>=2))continue;
-  recommendations.push(other);
-  for(const name of series)seriesCounts.set(name,(seriesCounts.get(name)||0)+1);
- }
- return recommendations;
+  const recommendations=[],seriesCounts=new Map();
+  for(const {other,series} of ranked){
+   if(recommendations.length>=limit)break;
+   // Keep alternatives from one franchise from occupying the entire row.
+   if([...series].some(name=>(seriesCounts.get(name)||0)>=2))continue;
+   recommendations.push(other);
+   for(const name of series)seriesCounts.set(name,(seriesCounts.get(name)||0)+1);
+  }
+  return selectedProfiles(db,recommendations.map(row=>row.id),publicGameSlugs(db));
+ });
 }
