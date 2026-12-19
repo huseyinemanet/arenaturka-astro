@@ -319,3 +319,9 @@ After a verified release, install the reviewed deploy/arenaturka-security-audit.
 The full Trivy record stays in deploy/os-security-scan.json. Only selected fields and isolated image component checks enter the admin report. Review source usage again when adding archive processing, command execution or filesystem permission handlers. New CVEs and changed package versions require review. No display classification exempts a package from the release gates.
 
 SVGO 4.1.0 uses a scoped css-what 8.1.0 override on Node 26.15.1. Recheck it when upgrading SVGO. Remove it once upstream resolves a patched version itself and repeat the selector, SVG and npm audit checks.
+
+Catalog timings exclude the explicit garbage collections around each step. Compare
+row counts and step order before comparing runs. The advisor step builds its input,
+rank scores both result sets, and search reuses the filtered calendar data when
+available. Retained heap and process peak RSS are cumulative across steps. These
+isolated observations are not HTTP latency percentiles.

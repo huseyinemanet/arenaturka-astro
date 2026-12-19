@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {db} from '../src/lib/db.mjs';
 import {advisorCovers, publicGames} from '../src/lib/games/profiles.mjs';
 import {recommendationCatalog} from '../src/lib/games/recommendation-catalog.mjs';
+import {recommend} from '../src/lib/games/recommendations.mjs';
 import {calendar} from '../src/lib/games/calendar.mjs';
 
 assert.equal(process.env.ARENA_ISOLATED_RELEASE, '1');
@@ -11,20 +12,26 @@ function measure(step, read) {
   const before = heap();
   const start = performance.now();
   const result = read();
+  const elapsedMs = Math.round(performance.now() - start);
   const after = heap();
   global.gc();
   console.log('CATALOG', step, JSON.stringify({
-    elapsedMs:Math.round(performance.now()-start), before, after,
+    elapsedMs, before, after,
     retained:heap(), maxRssMiB:Math.round(process.resourceUsage().maxRSS / 1024)
   }));
   return result;
 }
+console.log('CATALOG rows', JSON.stringify(db.prepare(
+  'SELECT (SELECT count(*) FROM games) games, (SELECT count(*) FROM game_releases) releases'
+).get()));
 const images = measure('advisor-covers', () => advisorCovers(db));
 measure('month', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?donem=month&tarih=2026-12-20'),'',0,true));
 const games = measure('catalog', () => publicGames(db));
 const cover = game => game.cover || game.cover_id;
 assert.deepEqual(images.map(cover), games.filter(cover).slice(0,3).map(cover));
-measure('advisor', () => recommendationCatalog(db));
+const catalog = measure('advisor', () => recommendationCatalog(db));
+measure('rank', () => [recommend(catalog), recommend(catalog, {}, {upcoming:true, limit:3})]);
 measure('filtered', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?tur=Action'),'',0,true));
+measure('search', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?q=Grand'),'',0,true));
 console.log('PASS catalog memory and matching cover order');
 db.close();
