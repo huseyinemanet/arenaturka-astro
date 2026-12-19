@@ -3,19 +3,21 @@
 import fcntl
 import json
 import os
+import blue_green
 from pathlib import Path
 import tempfile
-from release import ROOT,CONTAINER,atomic_write,inspect,scan_npm_packages,scan_os_packages
+from release import ROOT,atomic_write,inspect,scan_npm_packages,scan_os_packages
 
 def main():
     with open('/tmp/arenaturka-deployment.lock','a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        image=inspect('container',CONTAINER)['Image']
+        container=f'arenaturka-astro-{blue_green.active_slot()}-1'
+        image=inspect('container',container)['Image']
         npm=scan_npm_packages(image,block=False)
         with tempfile.TemporaryDirectory(prefix='arena-security-audit-') as temporary:
             report=Path(temporary)/'os.json'
             os_summary=scan_os_packages(image,report,block=False)
-            if inspect('container',CONTAINER)['Image']!=image:raise RuntimeError('Running image changed during audit')
+            if inspect('container',container)['Image']!=image:raise RuntimeError('Running image changed during audit')
             atomic_write(ROOT/'deploy/os-security-scan.json',report.read_text())
             path=ROOT/'data/security-audit.json'
             atomic_write(path,json.dumps(npm|{'os':os_summary})+'\n');os.chown(path,1000,1000)

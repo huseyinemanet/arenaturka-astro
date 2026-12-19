@@ -1,6 +1,6 @@
 # ArenaTurka production
 
-Canonical origin: https://arenaturka.com. Host Nginx proxies to the sole application at 127.0.0.1:14321. Compose project: arenaturka-astro. Persistent data: /opt/arenaturka-astro/data. SMF, FAM, Nucleo and the old operations panel are retired.
+Canonical origin: https://arenaturka.com. Host Nginx selects the active loopback web slot using /etc/nginx/conf.d/arenaturka-active.conf. Compose project: arenaturka-astro. Persistent data: /opt/arenaturka-astro/data. SMF, FAM, Nucleo and the old operations panel are retired.
 
 Independent external availability monitoring is configured in UptimeRobot (five-minute
 HTTPS checks, down/recovery email to hsynemanet@gmail.com). See
@@ -12,7 +12,7 @@ Before previous-image runtime compatibility checks, the candidate must finish th
 
 Use one compose.yaml. Both builds and runtime require SITE_ENV=production and PUBLIC_SITE_URL=https://arenaturka.com. Every release uses the two-stage Dockerfile and starts from node:24.23.0-bookworm-slim, runs npm ci and npm run verify:release (full tests, typecheck, production build). Dockerfile.release is the same independent build for compatibility. Never use a previous application image as FROM or package a prebuilt dist into a previous release. Build cache may reuse identical inputs; it must never extend a release image chain.
 
-Before deployment, fetch canonical origin in both Git checkouts and compare main, the working trees and running image revision. Preserve concurrent edits in Git; never copy a source snapshot over production. Only fast-forward a clean production checkout to reviewed origin/main and verify source hashes. Build outside the active application directory, test with an isolated SQLite copy, then replace web and the selected standalone workers. Keep the current and one previous Astro image. Remove temporary packages, build directories and obsolete overrides after verification. Do not accumulate per-change Compose override files.
+Before deployment, fetch canonical origin in both Git checkouts and compare main, the working trees and running image revision. Preserve concurrent edits in Git; never copy a source snapshot over production. Only fast-forward a clean production checkout to reviewed origin/main and verify source hashes. Build outside the active application directory, test with an isolated SQLite copy, then warm the inactive web slot and replace the independent workers once. Keep the current and one previous Astro image. Remove temporary packages, build directories and obsolete overrides after verification. Do not accumulate per-change Compose override files.
 
 Keep .google-oauth.env, .cloudinary.env, and .r2.env private. R2 object credentials belong only in .r2.env; the startup supervisor passes them to the web process and excludes them from every worker. The existing Google OAuth redirect URI remains https://arenaturka.com/index.php?action=googleoauth;sa=callback and is handled by Astro. New registration is enabled through settings.member_registration_enabled. Members use Google or verified email/password; .member-mail.env supplies Brevo SMTP and a stable MEMBER_MAIL_QUEUE_KEY. Keep that queue key unchanged when rotating SMTP credentials. Public content is indexable; admin, API, authentication and search surfaces remain noindex.
 
@@ -68,7 +68,7 @@ Local validation remains `npm run verify:release` plus
 
 The release entrypoint requires clean main equal to canonical origin/main, checks every source input is tracked, runs the Python deployment tests, builds Dockerfile from the official Node base, and requires Dockerfile.release to be byte-identical as the equivalent independent-build entrypoint. The Docker build runs `npm run verify:release`: full npm test suite, typecheck, then production build, stopping on the first failure. Each gate uses disposable DATA_DIR, never the live database. The source and canonical commit are checked again before switching. The image carries org.opencontainers.image.revision and release-state.json records source_commit and passed gate names.
 
-Compose is versioned and never rewritten during releases. The selected immutable image/tag lives in ignored `deploy/runtime.env` as ARENA_RUNTIME_IMAGE. For manual read-only Compose inspection use `docker compose --env-file deploy/runtime.env config` (the build-secret environment may require a placeholder for config parsing). The release entrypoint supplies this env-file automatically, including rollback. Keep deploy/runtime.env and deploy/release-state.json out of Git and build context. Rollback changes only the runtime image reference and retains current persistent data.
+Compose is versioned and never rewritten during releases. The selected immutable image/tag lives in ignored `deploy/runtime.env` as ARENA_RUNTIME_IMAGE. For manual read-only Compose inspection use `docker compose --env-file deploy/runtime.env config` (the build-secret environment may require a placeholder for config parsing). The release entrypoint supplies this env-file automatically, including rollback. Keep deploy/runtime.env and deploy/release-state.json out of Git and build context. Rollback restores the web route and worker image selection while retaining current persistent data.
 
 
 ## Background jobs
@@ -268,11 +268,11 @@ Review 429s alongside upstream latency before changing those budgets.
 
 ## Independent workers and staged deployment
 
-Use release.py for transitions. The supervisor supports legacy all and seo layouts. The new stages
-separate background, mail and payment in that order. Each stage stops the old workers, replaces web,
-waits for migration and HTTP, starts the selected workers, checks their image, memory, health,
-process placement, public and private routes and SQLite integrity. Failure restores the previous
-immutable image and layout with current data. Later releases run only the final production stage.
+Use release.py for transitions. Legacy layout definitions remain for compatibility tests.
+Blue-green requires the payment layout with four independent workers. Web and green bind
+127.0.0.1 ports 14321 and 14322 respectively. The active upstream file controls both the
+site and payment callback. The installed status collector reads it as well. Keep the versioned
+Nginx site and callback aligned with the host. Unexpected routing edits block automatic adoption.
 Never scale the services or start an extra worker manually. Compose must run through compose_command
 to select the web credential filters and appropriate secret for the layout. The web supervisor reads
 the old OpenAI mount only in combined layouts. The final web container mounts runtime metadata instead.
@@ -286,3 +286,24 @@ Isolated tests exercise all new layouts with disposable data and no external wor
 Each worker must survive a restart without web interruption. Verify the maintenance queue afterwards.
 Check both Docker health and the installed technical status collector. Monitor OOM and restart counts,
 site latency and durable job progress after each transition. No 24-hour delay is required.
+
+## Blue-green release and rollback
+
+The release lock covers the entire switch. Existing upgrade, previous-image, job and security
+checks run first. A disposable database tests simultaneous web versions with one login session.
+Each web slot has private password health in tmpfs. Only the inactive web is started, with 768 MiB
+of additional capacity during overlap. Keep schema changes backward-compatible and short. Plan a
+separate migration for work that can block live writers. Workers stop before replacement to keep
+each queue single-owner. A brief delay in background work is possible during the change.
+
+Nginx serves the two verified generations of public Astro JS and CSS under /var/lib/arenaturka-assets.
+The release stages only public bundles from the running containers. It rejects conflicting names.
+It tests Nginx config, reloads gracefully, waits for old workers and probes the selected upstream
+over loopback TLS before retiring the previous web slot. The origin header is loopback only.
+Release state records the slot pair, probes and 502 count. Verify public HTTP separately.
+
+If verification fails, the previous web is kept online. The old route is reloaded before the
+new web is removed. Workers return to their previous immutable image. No database restore occurs.
+If route confirmation fails, preserve both containers. Under the deployment lock compare the
+upstream file, the loopback X-Arena-Origin header, container image IDs, runtime.env and release
+state before recovery. Never blindly remove a standby or force a second concurrent release.

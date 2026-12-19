@@ -178,7 +178,9 @@ def collect():
     for service, label in [('nginx', 'Nginx'), ('docker', 'Docker')]:
         code, _ = command('systemctl', 'is-active', '--quiet', service)
         checks.append({'label': label, 'state': 'ok' if code == 0 else 'error', 'detail': 'Çalışıyor' if code == 0 else 'Çalışmıyor veya okunamadı'})
-    services = [('web', 'Astro uygulaması')]
+    routing = Path('/etc/nginx/conf.d/arenaturka-active.conf')
+    green = routing.exists() and 'server 127.0.0.1:14322;' in routing.read_text()
+    services = [('green' if green else 'web', 'Astro uygulaması')]
     try:
         lines = (APP / 'deploy/runtime.env').read_text().splitlines()
         stages = [('seo', 'SEO veri toplama'), ('background', 'Arka plan işlemleri'),
@@ -198,7 +200,7 @@ def collect():
         except (ValueError, TypeError):
             checks.append({'label': label, 'state': 'unknown', 'detail': 'Durum okunamadı'})
     try:
-        with urllib.request.urlopen('http://127.0.0.1:14321/', timeout=5) as response:
+        with urllib.request.urlopen('http://127.0.0.1:14322/' if green else 'http://127.0.0.1:14321/', timeout=5) as response:
             ok = response.status == 200
         checks.append({'label': 'Site HTTP yanıtı', 'state': 'ok' if ok else 'error', 'detail': 'HTTP 200' if ok else 'Beklenmeyen HTTP yanıtı'})
     except Exception:

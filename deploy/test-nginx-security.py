@@ -16,7 +16,12 @@ class Upstream(BaseHTTPRequestHandler):
         if self.path=='/is-birligi/odeme/sonuc':
             self.send_response(200);self.end_headers();self.wfile.write(json.dumps(dict(self.headers)).encode())
         else:self.send_response(204);self.end_headers()
-    def do_GET(self):self.send_response(204);self.end_headers()
+    def do_GET(self):
+        if self.path == '/in-flight':
+            self.server.arrived.set()
+            self.server.finish.wait(10)
+        self.send_response(getattr(self.server, 'status', 204))
+        self.end_headers()
     def log_message(self,*args):pass
 
 def main():
@@ -27,20 +32,21 @@ def main():
     with tempfile.TemporaryDirectory(prefix='arena-nginx-check-',dir='/dev/shm') as directory:
         root=Path(directory);root.chmod(0o755)
         policy=(Path(__file__).with_name('auth-limits-nginx.conf')).read_text()
-        callback=(Path(__file__).with_name('iyzico-callback-nginx.conf')).read_text().replace('127.0.0.1:14321',f'127.0.0.1:{upstream.server_port}')
+        callback=(Path(__file__).with_name('iyzico-callback-nginx.conf')).read_text()
         config=root/'nginx.conf'
         config.write_text(f'''pid {root}/pid;
 error_log {root}/error.log;
 events {{ worker_connections 64; }}
 http {{
  access_log off;
+ upstream arena_active {{ server 127.0.0.1:{upstream.server_port}; }}
  {policy}
  server {{ listen 127.0.0.1:{port};
  {callback}
  set_real_ip_from 127.0.0.2;
  real_ip_header CF-Connecting-IP;
  location / {{ limit_req zone=arena_auth burst=10 nodelay; limit_req_status 429;
- proxy_pass http://127.0.0.1:{upstream.server_port}; }}
+ proxy_pass http://arena_active; }}
  }}
 }}''')
         subprocess.run(['nginx','-t','-c',str(config)],check=True,capture_output=True)
@@ -62,6 +68,38 @@ http {{
             response=connection.getresponse();assert response.status==200;received=json.loads(response.read());connection.close()
             assert received['Origin']=='https://arenaturka.com' and received['Sec-Fetch-Site']=='same-origin'
             assert request('/is-birligi/odeme/sonuc',method='GET')==403
+            # Keep one old request open across a real reload. Each probe opens a fresh socket.
+            standby=ThreadingHTTPServer(('127.0.0.1',0),Upstream)
+            standby.status=200
+            threading.Thread(target=standby.serve_forever,daemon=True).start()
+            upstream.arrived=threading.Event()
+            upstream.finish=threading.Event()
+            replies=[]
+            pending=threading.Thread(target=lambda: replies.append(request('/in-flight','GET')))
+            original=config.read_text()
+            def switch(text, expected):
+                config.write_text(text)
+                subprocess.run(['nginx','-t','-c',str(config)],check=True,capture_output=True)
+                subprocess.run(['nginx','-c',str(config),'-s','reload'],check=True)
+                for _ in range(80):
+                    code=request('/robots.txt','GET')
+                    assert code in (200,204),code
+                    if code==expected:return
+                    time.sleep(.025)
+                raise RuntimeError('Nginx failed to change upstream')
+            try:
+                pending.start()
+                assert upstream.arrived.wait(2)
+                switch(original.replace('server 127.0.0.1:'+str(upstream.server_port)+';', 'server 127.0.0.1:'+str(standby.server_port)+';'),200)
+                upstream.finish.set()
+                pending.join(5)
+                assert replies==[204],replies
+                switch(original,204)
+                print('PASS Nginx cutover, in-flight request drain and rollback')
+            finally:
+                upstream.finish.set()
+                standby.shutdown()
+                standby.server_close()
             print('PASS exact iyzico callback proxy metadata normalization and POST-only guard')
             print('PASS Nginx 30/min burst 10, 429, GET exemption, trusted proxy clients and untrusted spoof resistance')
         finally:

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-const state=JSON.parse(readFileSync(resolve(process.env.DATA_DIR||'./data','.password-worker-health.json'),'utf8'));
+const state=JSON.parse(readFileSync(resolve(process.env.ARENA_PASSWORD_HEALTH_DIR||process.env.DATA_DIR||'./data','.password-worker-health.json'),'utf8'));
 assert(state.ready&&Date.now()-state.heartbeat<20000&&state.pid!==state.webPid);
 const command=pid=>readFileSync('/proc/'+pid+'/cmdline','utf8').split('\0');
 assert(command(state.pid).some(arg=>arg.endsWith('/scripts/password-worker.mjs')));

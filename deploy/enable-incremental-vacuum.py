@@ -7,6 +7,7 @@ for a transactional in-place replacement (preserving inode/permissions).
 """
 import argparse
 from contextlib import closing, contextmanager
+import blue_green
 import fcntl
 import hashlib
 import json
@@ -73,7 +74,7 @@ def main():
     parser.add_argument('--apply',action='store_true')
     args=parser.parse_args()
     path=Path('/opt/arenaturka-astro/data/arena.sqlite')
-    container='arenaturka-astro-web-1'
+    container=f'arenaturka-astro-{blue_green.active_slot()}-1'
     with open('/tmp/arenaturka-deployment.lock','a') as lock:
         fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
         if shutil.disk_usage('/dev/shm').free<path.stat().st_size*4+64*1024*1024:

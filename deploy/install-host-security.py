@@ -2,6 +2,7 @@
 """Install reviewed host controls; validate and restore prior config on failure."""
 import argparse
 import os
+import blue_green
 import re
 from pathlib import Path
 import subprocess
@@ -48,7 +49,7 @@ add_header Strict-Transport-Security "max-age='''+hsts+'''" always;
 '''
     text+=(ROOT/'iyzico-callback-nginx.conf').read_text()
     if enforce:
-        policy=run('docker','exec','arenaturka-astro-web-1','node','--input-type=module','-e',
+        policy=run('docker','exec',f'arenaturka-astro-{blue_green.active_slot()}-1','node','--input-type=module','-e',
                    "import {CSP_POLICY} from './src/lib/security-headers.mjs';console.log(CSP_POLICY)").strip()
         if not policy.startswith("default-src 'self'") or any(c in policy for c in ['\n','\r','"','$']):
             raise RuntimeError('Invalid running-image CSP policy')

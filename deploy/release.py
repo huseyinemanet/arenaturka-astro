@@ -21,6 +21,8 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+import threading
+import blue_green as bg
 
 ROOT = Path('/opt/arenaturka-astro')
 REPOSITORY = 'arenaturka-astro-web'
@@ -219,8 +221,9 @@ def atomic_write(path, content):
     os.replace(temporary, path)
 
 
-def compose_command(root, *args):
+def compose_command(root, *args, image_override=None):
     image, layout = runtime_config(root)
+    image = image_override or image
     env = dict({k:v for k,v in os.environ.items() if not k.startswith('SMTP_')}, NUCLEO_LICENSE_KEY='unused-with-no-build',
                ARENA_RUNTIME_IMAGE=image, ARENA_LAYOUT=layout, ARENA_WEB_MEMORY=WEB_LIMIT[layout])
     env['ARENA_WEB_SECRET'] = 'runtime_layout' if 'background' in standalone(layout) else 'openai_api_key'
@@ -1286,6 +1289,7 @@ def start_isolated_container(image, data, name, layout="all"):
     # Match the Compose runtime limit for full-library worker checks.
     command('docker', 'run', '-d', '--name', name, '--memory', WEB_LIMIT[layout],
             '-e', 'ARENA_LAYOUT=' + layout,
+            *(['-e', 'ARENA_PASSWORD_HEALTH_DIR=/tmp'] if layout == TARGET else []),
             '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
             '--pids-limit', '128', '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m,mode=1777',
             '-p', '127.0.0.1::4321', '-v', str(data) + ':/data',
@@ -1522,6 +1526,32 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=Fal
         stop_isolated_container(name)
 
 
+def overlap_gate(image, previous, data):
+    if data.resolve().parent != Path('/run/arenaturka_release') or not data.name.startswith('arena-release-'):
+        raise RuntimeError('Overlap test requires isolated storage')
+    name = 'arenaturka-release-check-' + secrets.token_hex(5)
+    token, _, _ = isolated_session(data, name)
+    cookie = 'arena_admin=' + token + '; arena_member=' + token
+    slots = {}
+    try:
+        for key, ref in [('blue',previous), ('green',image)]:
+            container = name + '-' + key
+            base = start_isolated_container(ref, data, container, TARGET)
+            slots[container] = base
+            ready(base)
+            ready_runtime(container)
+        for container, base in slots.items():
+            smoke(base)
+            ready_runtime(container)
+            command('docker','exec',container,'node','scripts/check-password-process.mjs')
+            if request(base, '/api/jobs?kind=maintenance', cookie=cookie)[0] != 200:
+                raise RuntimeError('Shared session did not survive web overlap')
+        print('PASS concurrent web slots, password health and shared session', flush=True)
+    finally:
+        for suffix in ('green','blue'):
+            stop_isolated_container(name + '-' + suffix)
+
+
 def isolated_verify(image, previous, root, wait_for_unit_tests=None):
     # logind removes UID-1000 POSIX shared-memory files on SSH logout. Use a
     # dedicated host-visible tmpfs so Docker sees the same isolated copies.
@@ -1568,6 +1598,8 @@ def isolated_verify(image, previous, root, wait_for_unit_tests=None):
             for layout in ('background', 'mail', 'payment'):
                 isolated_worker_gate(image, data, layout)
                 lap(layout + '-isolation-and-restart')
+            overlap_gate(image, previous, data)
+            lap('concurrent-web-slots')
             for checked in (data, media_data):
                 command('docker', 'run', '--rm', '-v', str(checked) + ':/data', image,
                         'node', 'scripts/migrate.mjs', '--check')
@@ -1589,9 +1621,9 @@ def cleanup_plan(images, keep):
     return refs
 
 
-def cleanup(current, previous):
+def cleanup(current, previous, container=CONTAINER):
     # Never remove rollback images simply because Docker calls them "unused".
-    if inspect('container', CONTAINER)['Image'] != current:
+    if inspect('container', container)['Image'] != current:
         raise RuntimeError('Running image changed before cleanup; nothing removed')
     inspect('image', previous)
     ids = command('docker', 'image', 'ls', '-aq', '--no-trunc').splitlines()
@@ -1608,6 +1640,8 @@ def cleanup(current, previous):
 
 
 def switch(root, old_compose, new_image, new_id, old_id, verify, layout="all"):
+    if root.resolve() == ROOT:
+        raise RuntimeError('In-place switching is disabled in production')
     # Runtime image selection is deliberately outside the versioned source tree.
     if (root / 'compose.yaml').read_text() != old_compose:
         raise RuntimeError('Compose changed before switch')
@@ -1631,6 +1665,110 @@ def switch(root, old_compose, new_image, new_id, old_id, verify, layout="all"):
             raise RuntimeError('Rollback image verification failed')
         print('ROLLED BACK to previous image; persistent data retained', flush=True)
         raise
+
+
+def available_kib():
+    return int(re.search(r'MemAvailable:\s+(\d+)', Path('/proc/meminfo').read_text())[1])
+
+
+def rollout(root, old, new, image, new_id, old_id, verify):
+    if runtime_config(root)[1] != TARGET or old == new or old != bg.active_slot():
+        raise RuntimeError('Blue-green requires independent workers and an unchanged active slot')
+    old_name, new_name = worker_name(old), worker_name(new)
+    if command('docker', 'ps', '-aq', '--filter', 'name=^/' + new_name + '$'):
+        raise RuntimeError('Standby already exists; preserve both slots for review')
+    available = available_kib()
+    if available < (int(WEB_LIMIT[TARGET][:-1]) + 384) * 1024:
+        raise RuntimeError('Insufficient free memory for safe overlap')
+    ready_runtime(old_name)
+    switched_workers = False
+    routed = False
+    stopped = threading.Event()
+    samples = []
+    evidence = {}
+
+    def watch():
+        while not stopped.is_set():
+            try:
+                bg.probe()
+                samples.append(True)
+            except Exception:
+                samples.append(False)
+            stopped.wait(.25)
+
+    def remove(slot):
+        compose_command(root, 'stop', '-t', '45', slot)
+        compose_command(root, 'rm', '-f', slot)
+
+    def replace_workers(ref, expected):
+        stop_separate_workers(root)
+        write_runtime_image(root, ref, TARGET)
+        compose_command(root, 'up', '-d', '--no-build', '--no-deps', *standalone(TARGET))
+        verify_workers(TARGET, expected)
+
+    def restore():
+        nonlocal routed
+        routed = False
+        ready_runtime(old_name)
+        smoke(bg.origin(old))
+
+    with bg.ACCESS.open('rb') as log:
+        log.seek(0, 2)
+        monitor = threading.Thread(target=watch, daemon=True)
+        monitor.start()
+        try:
+            compose_command(root, 'up', '-d', '--no-build', '--no-deps', new, image_override=image)
+            ready(bg.origin(new))
+            ready_runtime(new_name)
+            smoke(bg.origin(new))
+            info = inspect('container', new_name)
+            if info['Image'] != new_id or info['RestartCount'] or info['State']['OOMKilled']:
+                raise RuntimeError('Unexpected standby runtime')
+            command('docker', 'exec', new_name, 'node', 'scripts/check-runtime-isolation.mjs', 'web')
+            command('docker', 'exec', new_name, 'node', 'scripts/check-password-process.mjs')
+            ready_runtime(old_name)
+            keep = bg.publish_assets([old_name, new_name])
+            bg.prepare_proxy(root, old)
+            print('PASS standby warmup and original origin remains available', flush=True)
+            switched_workers = True
+            replace_workers(image, new_id)
+            verify()
+            ready_runtime(old_name)
+            if inspect('container', old_name)['Image'] != old_id or bg.active_slot() != old:
+                raise RuntimeError('Active slot changed before routing')
+
+            def accepted():
+                verify()
+                for slot in (old, new):
+                    html = request(bg.origin(slot), '/giris')[2].decode()
+                    bundle = re.search(r'(?:src|href)="(/_astro/[^"?]+\.(?:js|css))', html)
+                    if not bundle:
+                        raise RuntimeError('Missing page bundle')
+                    bg.probe(bundle[1])
+                stopped.set()
+                monitor.join()
+                if os.fstat(log.fileno()).st_ino != bg.ACCESS.stat().st_ino:
+                    raise RuntimeError('Access log rotated during validation')
+                total, bad = bg.access_counts(log)
+                evidence.update(requests=total, status502=bad, samples=len(samples), failures=samples.count(False))
+                print(f'ORIGIN HANDOFF samples={len(samples)} failed={samples.count(False)} requests={total} status502={bad}', flush=True)
+                if not samples or not all(samples) or not total or bad:
+                    raise RuntimeError('Origin continuity check failed')
+
+            routed = True
+            bg.cutover(old, new, accepted, restore)
+        except BaseException:
+            # If Nginx could not confirm rollback, never stop a potentially routed web.
+            if not routed:
+                if switched_workers:
+                    replace_workers(old_id, old_id)
+                remove(new)
+                print('Original web retained; candidate stopped', flush=True)
+            raise
+        finally:
+            stopped.set()
+            monitor.join()
+    return keep, evidence
 
 
 def scan_npm_packages(image, block=True):
@@ -1688,7 +1826,10 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
     unit_tests = pool.submit(command, 'python3', '-m', 'unittest', 'discover', '-s',
                              str(root / 'deploy'), '-p', 'test_*.py', stream=True)
     command('python3', str(root / 'deploy/test-nginx-security.py'), stream=True)
-    initial = inspect('container', CONTAINER)
+    old_slot = bg.active_slot()
+    next_slot = 'green' if old_slot == 'web' else 'web'
+    old_name, new_name = worker_name(old_slot), worker_name(next_slot)
+    initial = inspect('container', old_name)
     previous = initial['Image']
     labels = initial['Config']['Labels']
     if labels.get('com.docker.compose.project.working_dir') != str(root):
@@ -1723,7 +1864,7 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
     if not secret.read_bytes().strip():
         raise RuntimeError('Empty Nucleo build secret')
     lap('preflight-checks')
-    smoke('http://127.0.0.1:14321')
+    smoke(bg.origin(old_slot))
     smoke('https://arenaturka.com')
     lap('smoke-before-build')
     with tempfile.TemporaryDirectory(prefix='arenaturka-release-', dir='/opt') as temporary:
@@ -1763,25 +1904,25 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
         lap('security-scans (waited after isolated verification)')
         if (reviewed_commit(root) != commit or fingerprint(root) != expected
                 or (root / 'compose.yaml').read_text() != compose
-                or inspect('container', CONTAINER)['Id'] != initial['Id']):
+                or inspect('container', old_name)['Id'] != initial['Id']):
             raise RuntimeError('Concurrent source/deployment change; production not replaced')
 
         def verify():
-            ready('http://127.0.0.1:14321')
-            smoke('http://127.0.0.1:14321')
+            ready(bg.origin(next_slot))
+            smoke(bg.origin(next_slot))
             smoke('https://arenaturka.com')
-            ready_runtime(CONTAINER)
+            ready_runtime(new_name)
             layout = runtime_config(root)[1]
             verify_workers(layout, candidate['Id'])
             for role in ['web', *standalone(layout)]:
-                name = worker_name(role)
+                name = new_name if role == 'web' else worker_name(role)
                 info = inspect('container', name)
                 limit = WEB_LIMIT[layout] if role == 'web' else WORKERS[role][0]
                 if (info['RestartCount'] or info['State']['OOMKilled'] or
                         info['HostConfig']['Memory'] != int(limit[:-1]) * 1024**2):
                     raise RuntimeError('Unstable service or unexpected memory limit: ' + role)
                 command('docker', 'exec', name, 'node', 'scripts/check-runtime-isolation.mjs', role)
-            command('docker', 'exec', CONTAINER, 'node', 'scripts/migrate.mjs', '--check', stream=True)
+            command('docker', 'exec', new_name, 'node', 'scripts/migrate.mjs', '--check', stream=True)
             if (root / 'data/arena.sqlite').stat().st_ino != data_inode:
                 raise RuntimeError('Production database file was replaced')
             for name, digest in private_hashes.items():
@@ -1792,14 +1933,14 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
                     raise RuntimeError('Production SQLite check failed')
 
         lap('concurrency-recheck')
-        switch(root, compose, image, candidate['Id'], previous, verify, layout=TARGET)
+        assets, continuity = rollout(root, old_slot, next_slot, image, candidate['Id'], previous, verify)
         lap('switch-and-production-verification')
         # State contains image IDs and source hashes only, never DB or secrets.
-        state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
+        state = {'web_slot': next_slot, 'previous_slot': old_slot, 'origin_checks': continuity, 'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
                  'release_gates': 'attested-before-build' if attested else 'in-image-build',
                  'layout': TARGET, 'previous_layout': initial_layout, 'stages': stages(initial_layout, TARGET),
-                 'gates': ['worker-isolation-and-restart', 'seo-isolation-and-restart', 'patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'member-role-boundaries', 'post-likes-persistence-and-login', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'newsroom-draft-endpoint', 'comment-moderation-and-restoration', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'iyzico-callback-proxy', 'content-opportunities-auth-and-conflicts', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
+                 'gates': ['blue-green-continuity', 'worker-isolation-and-restart', 'seo-isolation-and-restart', 'patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'member-role-boundaries', 'post-likes-persistence-and-login', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'newsroom-draft-endpoint', 'comment-moderation-and-restoration', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'iyzico-callback-proxy', 'content-opportunities-auth-and-conflicts', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
                  'schema_migrations': migration_summary, 'runtime_versions': runtime, 'os_security': os_scan,
                  'source_hashes': expected}
         audit_path = root / 'data/security-audit.json'
@@ -1807,7 +1948,12 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
         os.chown(audit_path, 1000, 1000)
         atomic_write(root / 'deploy/os-security-scan.json', (stage / 'os-security-scan.json').read_text())
         atomic_write(root / 'deploy/release-state.json', json.dumps(state, indent=2) + '\n')
-        cleanup(candidate['Id'], previous)
+        if bg.active_slot() != next_slot or inspect('container', old_name)['Id'] != initial['Id']:
+            raise RuntimeError('Refusing to retire a changed web slot')
+        compose_command(root, 'stop', '-t', '45', old_slot)
+        compose_command(root, 'rm', '-f', old_slot)
+        bg.prune_assets(assets)
+        cleanup(candidate['Id'], previous, new_name)
         lap('state-write-and-cleanup')
         pool.shutdown()
         print('TIMING_SUMMARY ' + json.dumps({'total_seconds': round(time.monotonic() - _RELEASE_START[0], 1),

@@ -117,3 +117,8 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 ## 19 Aralık 2026 bağımsız servisler
 
 - Teknik sağlık ekranı arka plan, e-posta ve ödeme kontrollerini ayrıldıkları aşamadan itibaren ayrı satırlarda gösterir. Her satır kendi servisinin durumunu bildirir. Ziyaretçi sayfaları ve mevcut yönetim paneli bileşenleri korunur.
+
+## 19 Aralık 2026 kesintisiz web yayını
+
+- Yeni web sürümü hazır olana kadar istekler çalışan sürümde kalır. Geçişten önce açılan sayfaların JavaScript ve CSS dosyaları bir sonraki başarılı yayına kadar korunur. Giriş oturumları ortak veritabanından okunur.
+- Yönetim panelinin teknik sağlık kontrolü trafiği alan web sürümünü izler. Ziyaretçi arayüzü ve ödeme dönüş adresi değişmez.

@@ -98,7 +98,7 @@ export function createPasswordPool({workerFile=resolve('scripts/password-worker.
 }
 let shared;
 export function passwordPool(){
- if(!shared)shared=createPasswordPool({managed:process.env.ARENA_PASSWORD_MANAGED==='1',healthFile:process.env.ARENA_PASSWORD_MANAGED==='1'?join(process.env.DATA_DIR||'./data','.password-worker-health.json'):null});
+ if(!shared)shared=createPasswordPool({managed:process.env.ARENA_PASSWORD_MANAGED==='1',healthFile:process.env.ARENA_PASSWORD_MANAGED==='1'?join(process.env.ARENA_PASSWORD_HEALTH_DIR||process.env.DATA_DIR||'./data','.password-worker-health.json'):null});
  return shared;
 }
 export const passwordPoolStatus=()=>passwordPool().status();

@@ -1,6 +1,6 @@
 name: arenaturka-astro
 services:
-  web:
+  web: &web
     image: ${ARENA_RUNTIME_IMAGE:?Use --env-file deploy/runtime.env}
     build:
       context: .
@@ -56,6 +56,7 @@ services:
       ARENA_HTML_CACHE_WAIT_MS: ${ARENA_HTML_CACHE_WAIT_MS:-1500}
       SITE_ENV: production
       PUBLIC_SITE_URL: https://arenaturka.com
+      ARENA_PASSWORD_HEALTH_DIR: /tmp
       ARENA_LAYOUT: ${ARENA_LAYOUT:-all}
     mem_limit: ${ARENA_WEB_MEMORY:-1536m}
     logging:
@@ -63,6 +64,11 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+  green:
+    <<: *web
+    profiles: ["standby"]
+    ports:
+      - "127.0.0.1:14322:4321"
   seo: &worker
     profiles: ["split"]
     image: ${ARENA_RUNTIME_IMAGE:?Use --env-file deploy/runtime.env}
