@@ -176,3 +176,7 @@ HTML karakterleri, Türkçe metin, kod örnekleri ve bağlantılar aynı görün
 ### Oyun listesinde sayfa sınırları
 
 - Dizin tamamlandığında toplam oyun sayısı da aynı işlemde yayımlanır. Listenin sonuna yakın sayfalar sondan okunup mevcut sırada gösterilir. Sayfa sayısı, çakışan adlar ve yazı önceliği aynı kalır.
+
+### Yoğun okuma sırasında yönetim kaydı
+
+- Yazma sırası boşsa yetkili ilk kayıt, yeni bir web isteği işlenmeden önce başlar. Bekleyen kayıtların sırası korunur. Her denemede süre, iptal ve yetki tekrar kontrol edilir. Başarısız bir işlem kullanıcıya başarılı gösterilmez.

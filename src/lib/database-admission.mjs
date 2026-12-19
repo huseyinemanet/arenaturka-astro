@@ -62,7 +62,17 @@ export function createDatabaseAdmission({capacity=32,timeoutMs=1000,maxAttempts=
    else finish(job,isDatabaseBusy(error)?new DatabaseAdmissionError('DATABASE_TIMEOUT'):error);
   }
  }
- function pump(){if(active||scheduled||closed||!queue.length)return;active=queue.shift();scheduled=setTimeout(attempt,0);}
+ function pump(arrival=false){
+  if(active||scheduled||closed||!queue.length)return;
+  const job=active=queue.shift();
+  // An idle authorized writer can otherwise lose its entire deadline to
+  // an unrelated synchronous read before the next timers phase. Yield to
+  // the caller for cancellation, without yielding to the next socket.
+  // Drain queued jobs on timers as before, so a backlog cannot monopolize I/O.
+  if(arrival&&job.authorize){
+   queueMicrotask(()=>{if(active===job)attempt();});
+  }else scheduled=setTimeout(attempt,0);
+ }
  function run(callback,options={}){
   if(callback.constructor.name==='AsyncFunction')return Promise.reject(new Error('Database callbacks must be synchronous'));
   const scope=requests.getStore()||{},signal=Object.hasOwn(options,'signal')?options.signal:scope.signal,deadline=Math.min(options.deadline??Infinity,Date.now()+timeoutMs);
@@ -74,7 +84,7 @@ export function createDatabaseAdmission({capacity=32,timeoutMs=1000,maxAttempts=
    const job={acceptedAt:performance.now(),workMs:0,callback,signal,deadline,authorize:Object.hasOwn(options,'authorize')?options.authorize:scope.authorize,resolve,reject,attempts:0,timer:null,abort:null};
    job.abort=()=>finish(job,new DatabaseAdmissionError('DATABASE_ABORTED'));
    job.timer=setTimeout(()=>finish(job,new DatabaseAdmissionError('DATABASE_TIMEOUT')),Math.max(1,deadline-Date.now()));
-   signal?.addEventListener('abort',job.abort,{once:true});counts.accepted++;queue.push(job);counts.peakPending=Math.max(counts.peakPending,queue.length+(active?1:0));pump();
+   signal?.addEventListener('abort',job.abort,{once:true});counts.accepted++;queue.push(job);counts.peakPending=Math.max(counts.peakPending,queue.length+(active?1:0));pump(true);
   });
  }
  return {run,status,close(){closed=true;clearTimeout(scheduled);scheduled=null;if(active)finish(active,new DatabaseAdmissionError('DATABASE_ABORTED'));for(const job of [...queue])finish(job,new DatabaseAdmissionError('DATABASE_ABORTED'));}};

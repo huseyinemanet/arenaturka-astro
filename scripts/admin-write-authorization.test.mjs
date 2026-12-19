@@ -26,3 +26,30 @@ test('Authorization reads that encounter SQLite contention share the same bounde
   assert.equal(checks,2);assert.equal(writes,0);assert.equal(admission.status().counts.retries,1);
  }finally{admission.close();}
 });
+
+test('idle authorized writes start before the next socket callback and keep FIFO order', async()=>{
+ const admission=createDatabaseAdmission(),events=[];
+ try{
+  const first=withDatabaseAuthorization(()=>events.push('check'),()=>admission.run(()=>events.push('write')));
+  const second=admission.run(()=>events.push('next'));
+  assert.deepEqual(events,[]);
+  await Promise.resolve();
+  assert.deepEqual(events,['check','write']);
+  await Promise.all([first,second]);
+  assert.deepEqual(events,['check','write','next']);
+ }finally{admission.close();}
+});
+
+test('an aborted microtask cannot run the replacement write or skip its authorization',async()=>{
+ const admission=createDatabaseAdmission(),controller=new AbortController();
+ const events=[];
+ try{
+  const cancelled=admission.run(()=>events.push('cancelled'),{signal:controller.signal,authorize:()=>events.push('invalid')});
+  const rejection=assert.rejects(cancelled,{code:'DATABASE_ABORTED'});
+  controller.abort();
+  const next=admission.run(()=>events.push('saved'),{authorize:()=>events.push('check')});
+  await Promise.all([next,rejection]);
+  assert.deepEqual(events,['check','saved']);
+  assert.equal(admission.status().counts.cancelled,1);
+ }finally{admission.close();}
+});
