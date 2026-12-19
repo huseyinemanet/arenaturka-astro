@@ -325,3 +325,15 @@ row counts and step order before comparing runs. The advisor step builds its inp
 rank scores both result sets, and search reuses the filtered calendar data when
 available. Retained heap and process peak RSS are cumulative across steps. These
 isolated observations are not HTTP latency percentiles.
+
+For directory scaling run `node --expose-gc scripts/check-game-scale.mjs 50000`
+and repeat in separate processes with 100000 and 500000. Only synthetic data
+in a new temporary directory is used. Run on a development machine, never on
+the live host. The measurements include first page, cached access, last page,
+single profile and an edit. Process peak RSS includes the fixture setup.
+These checks do not certify full-site capacity at those sizes.
+
+The isolated release catalog gate compares first, middle and last directory
+cards with the legacy order and checks card detail limits. CATALOG warm uses
+twenty serial calls after initial loading. Compare only similar data sizes
+and hosts. Use separate HTTP load tests for user-facing latency and saturation.

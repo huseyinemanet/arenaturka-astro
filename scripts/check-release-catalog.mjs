@@ -43,5 +43,37 @@ const result=measure('rank', () => recommendationsFor(db,{}));
 assert.ok(result.games.length<=7 && result.upcoming.length<=3);
 measure('filtered', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?tur=Action'),'',0,'cards'));
 measure('search', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?q=Grand'),'',0,'cards'));
+// Compare deep pages against the original ordering on the same isolated data.
+// Avoid retaining large profile details in any page cache entry.
+for(const page of new Set([1, Math.ceil(games.length/96), Math.ceil(games.length/48)])){
+  if(!page)continue;
+  const rows=catalogPage(db,page).games;
+  const expected=games.slice((page-1)*48,page*48);
+  assert.equal(rows.length,expected.length);
+  for(const [i,row] of rows.entries()){
+    assert.ok(!Object.hasOwn(row,'metadata') && !Object.hasOwn(row,'sourceMetadata'));
+    for(const key of ['id','name','slug','count','cover','cover_id','latest_at'])
+      assert.equal(row[key],expected[i][key], 'Directory mismatch: '+key);
+  }
+}
+function warm(step,read){
+  const timings=[];
+  for(let n=0;n<20;n++){
+    const start=performance.now();
+    read();
+    timings.push(performance.now()-start);
+  }
+  timings.sort((a,b)=>a-b);
+  console.log('CATALOG warm',step,JSON.stringify({
+    samples:timings.length,p50Ms:+timings[9].toFixed(2),p95Ms:+timings[18].toFixed(2)
+  }));
+}
+warm('directory',()=>catalogPage(db,1));
+warm('rank',()=>recommendationsFor(db,{}));
+const searchUrl=new URL('https://arenaturka.com/oyun-cikis-takvimi?q=Grand');
+warm('search',()=>{
+  const data=calendar(db,searchUrl,'',0,'cards');
+  assert.ok(data.slice.pageRows.length<=24 && data.featured.length<=4 && data.popular.length<=5);
+});
 console.log('PASS catalog memory and matching cover order');
 db.close();
