@@ -98,3 +98,9 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 ## 18 Aralık 2026 yedekleme kararı
 
 - Drive yedeklemesinde başarı, tüm uzak dosyaların geri okunup hash/metadata ve SQLite kontrollerinden geçmesinden sonra bildirilir. Görseller salt okunur kaynaktan alınır ve geri okuma sınırlı boyutlu gruplarla doğrulanır; RAM ihtiyacı görsel arşivinin toplam boyutuna bağlı tutulmaz. Hata durumunda mevcut doğrulanmış yedekler korunur.
+
+## 19 Aralık 2026 oyun kataloğu ve erişilebilirlik
+
+- Yeni oyun eklendiğinde yalnızca eşleşmesi etkilenebilecek yazılar yeniden değerlendirilir. Elle atanan ve gizlenen oyunlar korunur. Eksik değişiklik geçmişinde tam tarama devam eder.
+- Katalog ve takvimde kişisel seçimler paylaşılan sonuçlara girmez. Öneri aramasında doğrudan eşleşmeler tüm dizinde aranır. Yazım hatası toleransı en fazla altı sözcük ve 48 karakter için sınırlı işlem bütçesiyle uygulanır.
+- Yoğunlukta anonim oyun sayfaları ve öneri API'si ayrı kotalar kullanır. Geçici 429 yanıtı iki saniye sonra yeniden deneme bilgisi taşır. Ana sayfa ve oturum açmış üyeler bu kotalara dahil edilmez.

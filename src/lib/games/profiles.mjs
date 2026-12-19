@@ -37,18 +37,30 @@ export function gameSlugById(db,id){
  return publicGameSlugs(db).get(id);
 }
 export const publicGameSlugs=db=>publicProjection(db,'slugs','all',()=>gameSlugs(db.prepare('SELECT id,igdb_id,name FROM games ORDER BY id').all()));
-export function publicGames(db){
- return publicProjection(db,'catalog','all',()=>{
- const rows=db.prepare(`SELECT g.id,g.igdb_id,g.name,g.url,g.cover_id,g.metadata, profile.value profile_record,
-  (SELECT COUNT(*) ${visibleGameArticles} AND pg.game_id=g.id) count,
-  (SELECT MAX(p.created_at) ${visibleGameArticles} AND pg.game_id=g.id) latest_at
-  FROM games g LEFT JOIN settings profile ON profile.key='game_profile:'||g.id ORDER BY count DESC,latest_at DESC,g.name,g.id`).all();
- const slugs=gameSlugs([...rows].sort((a,b)=>a.id-b.id));
- return rows.map(({profile_record,...row})=>{
-  const editorial=parse(profile_record);
-  const sourceMetadata=parse(row.metadata);
-  return {...row,slug:slugs.get(row.id),sourceName:row.name,sourceMetadata,name:editorial.name||row.name,cover:editorial.cover||'',metadata:{...sourceMetadata,...editorial.metadata}};
+// Coverage changes frequently while matching. Share immutable metadata across
+// count updates, and keep the original SQLite ordering for ties.
+function identities(db){
+ return publicProjection(db,'identity','profiles',()=>{
+  const rows=db.prepare(`SELECT g.id,g.igdb_id,g.name,g.url,g.cover_id,g.metadata,profile.value profile_record
+    FROM games g LEFT JOIN settings profile ON profile.key='game_profile:'||g.id ORDER BY g.id`).all();
+  const slugs=gameSlugs(rows);
+  const map=new Map();
+  for(const {profile_record,...row} of rows){
+   const editorial=parse(profile_record),sourceMetadata=parse(row.metadata);
+   map.set(row.id,{...row,slug:slugs.get(row.id),sourceName:row.name,sourceMetadata,name:editorial.name||row.name,
+    cover:editorial.cover||'',metadata:editorial.metadata?{...sourceMetadata,...editorial.metadata}:sourceMetadata});
+  }
+  return map;
  });
+}
+export function publicGames(db){
+ if(!db.isTransaction)identities(db);
+ return publicProjection(db,'catalog','all',()=>{
+  const games=identities(db);
+  return db.prepare(`WITH coverage AS (SELECT pg.game_id,COUNT(*) n,MAX(p.created_at) latest_at
+    ${visibleGameArticles} GROUP BY pg.game_id)
+    SELECT g.id,coalesce(c.n,0) count,c.latest_at FROM games g LEFT JOIN coverage c ON c.game_id=g.id
+    ORDER BY count DESC,latest_at DESC,g.name,g.id`).all().map(({id,count,latest_at})=>({...games.get(id),count,latest_at}));
  });
 }
 export const gameBySlug=(db,slug)=>publicGames(db).find(game=>game.slug===slug)||null;
@@ -71,6 +83,26 @@ function overlap(left,right){
  return {shared,similarity:shared?shared/(left.size+right.size-shared):0};
 }
 
+// Every eligible pair shares a series, theme or genre. Keep only postings,
+// not per-game sets or a quadratic similarity matrix.
+const similarityIndexes=new WeakMap();
+function candidates(games,groups){
+ let index=similarityIndexes.get(games);
+ if(!index){
+  index=new Map();
+  for(const game of games)for(const key of Object.keys(groups))for(const value of traits(game.metadata,key)){
+   const token=key+':'+value;
+   if(!index.has(token))index.set(token,[]);
+   index.get(token).push(game);
+  }
+  similarityIndexes.set(games,index);
+ }
+ const found=new Set();
+ for(const [key,values] of Object.entries(groups))for(const value of values)
+  for(const game of index.get(key+':'+value)||[])found.add(game);
+ return [...found];
+}
+
 // A broad theme such as Action alone adds no evidence. Require corroborating
 // themes when both entries have them, or a close genre match with sparse metadata.
 export function similarGames(db,game,limit=6){
@@ -80,7 +112,7 @@ export function similarGames(db,game,limit=6){
  const perspectives=traits(game.metadata,'perspectives');
  const modes=traits(game.metadata,'gameModes');
 
- const ranked=publicGames(db).filter(other=>other.id!==game.id).flatMap(other=>{
+ const ranked=candidates(publicGames(db),{genres,themes,franchises}).filter(other=>other.id!==game.id).flatMap(other=>{
   const metadata=other.metadata;
   const series=traits(metadata,'franchises');
   const sameSeries=overlap(franchises,series).shared>0;

@@ -1,9 +1,10 @@
+import {matchingIndex,affectedPosts} from './matching-index.mjs';
 import {config,nextReleaseBatch,applyBatch} from './releases.mjs';
 import {notices} from './notices.mjs';
 import {readScoreSync,scoreSyncBatch,saveScoreBatch,failScoreBatch} from './score-sync.mjs';
 import {readBulkImport,fetchBulkStep,applyBulkStep,failBulkPreview,importBulkChunk} from './bulk-import.mjs';
 import {nextAdminSearch,finishAdminSearch,decodeAdminResults} from './admin-search.mjs';
-import {nextAI,runAI,withAI,aiAvailable} from './ai-worker.mjs';
+import {cachedAI,nextAI,runAI,withAI,aiAvailable} from './ai-worker.mjs';
 import {nextTranslation,runTranslate,nextPrice,runPrice,translationEnabled,readRecord,writeRecord,timeToBeatKey} from './enrichment.mjs';
 import {ENGINE_VERSION,ruleDetector,validateDetection,normalize} from './detection.mjs';
 import {atomic,loadArticle,putGame,bumpCatalog,isCatalogGameExcluded} from './repository.mjs';
@@ -29,6 +30,7 @@ export function scheduleGames(queue,now=Date.now()){
 }
 export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector,client,now=Date.now(),beforeWrite=()=>{},aiClient,priceFetcher}){
  const db=queue.db;
+ const indexed=detector===ruleDetector;
  detector=withAI(db,detector);
  const commit=write=>{beforeWrite(job);return queue.commit(job,{done:true,phase:'Oyun kartları işlendi',processed:1},write);};
  const bulk=readBulkImport(db);
@@ -39,16 +41,22 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  const rows=db.prepare("SELECT * FROM game_match_state WHERE status='pending' AND next_at<=? ORDER BY priority DESC,post_id DESC LIMIT ?").all(now,Math.min(20,batchSize));
  if(rows.length){
  const epoch=db.prepare('SELECT catalog_epoch FROM game_runtime WHERE id=1').get().catalog_epoch;
- const aliases=db.prepare('SELECT a.game_id,a.normalized,g.igdb_id,g.name,g.metadata FROM game_aliases a JOIN games g ON g.id=a.game_id').all().map(a=>({...a,canonical:normalize(a.name),...JSON.parse(a.metadata)}));
- const results=rows.map(state=>{const article=loadArticle(db,state.post_id);const evidence=article&&state.mode==='auto'?detector.detect(article,aliases):null;return {state,article,evidence,decision:evidence?validateDetection(evidence):null};});
+ const index=matchingIndex(db);
+ const results=rows.map(state=>{
+  const article=loadArticle(db,state.post_id);
+  if(!article||state.mode!=='auto')return {state,article};
+  const aliases=indexed?index.select(article,cachedAI(db,article)?.candidates?.[0]?.name):index.all;
+  const evidence=detector.detect(article,aliases);
+  return {state,article,evidence,decision:validateDetection(evidence)};
+ });
  return commit(()=>{if(db.prepare('SELECT catalog_epoch FROM game_runtime WHERE id=1').get().catalog_epoch!==epoch)return;for(const {state,article,evidence,decision} of results){
  const fresh=db.prepare('SELECT * FROM game_match_state WHERE post_id=?').get(state.post_id);
  const version=db.prepare("SELECT version FROM content_versions WHERE kind='post' AND entity_id=? AND deleted=0").get(state.post_id)?.version;
  if(!fresh||!article||fresh.generation!==state.generation||fresh.control_version!==state.control_version||version!==article.version)continue;
  db.prepare("UPDATE game_match_state SET processed_generation=generation,content_version=?,engine=?,status=?,reason=?,scanned_at=?,priority=0 WHERE post_id=?").run(article.version,detector.version,decision?.status||state.mode,decision?.reason||'Yönetici tercihi',now,state.post_id);
  if(!decision)continue;
- db.prepare("DELETE FROM post_games WHERE post_id=? AND source='auto'").run(state.post_id);
- if(decision.gameId)db.prepare("INSERT INTO post_games VALUES(?,?,'auto',?,?) ON CONFLICT(post_id) DO UPDATE SET game_id=excluded.game_id,source='auto',content_version=excluded.content_version,generation=excluded.generation").run(state.post_id,decision.gameId,article.version,state.generation);
+ if(!decision.gameId)db.prepare("DELETE FROM post_games WHERE post_id=? AND source='auto'").run(state.post_id);
+ if(decision.gameId)db.prepare("INSERT INTO post_games VALUES(?,?,'auto',?,?) ON CONFLICT(post_id) DO UPDATE SET game_id=excluded.game_id,source='auto',content_version=excluded.content_version,generation=excluded.generation WHERE post_games.game_id<>excluded.game_id OR post_games.source<>excluded.source OR post_games.content_version<>excluded.content_version OR post_games.generation<>excluded.generation").run(state.post_id,decision.gameId,article.version,state.generation);
  const previousCandidates=new Set(db.prepare('SELECT candidate_id FROM game_candidate_posts WHERE post_id=?').all(state.post_id).map(row=>row.candidate_id));
  db.prepare('DELETE FROM game_candidate_posts WHERE post_id=?').run(state.post_id);
  if(!decision.gameId)for(const query of evidence.queries){
@@ -68,8 +76,10 @@ export async function runGameChunk(job,{queue,batchSize=20,detector=ruleDetector
  const max=runtime.catalog_target_epoch?runtime.catalog_scan_max:db.prepare('SELECT COALESCE(MAX(post_id),0) n FROM game_match_state').get().n;
  const cursor=runtime.catalog_target_epoch?runtime.catalog_after:0;
  const ids=db.prepare('SELECT post_id FROM game_match_state WHERE post_id>? AND post_id<=? ORDER BY post_id LIMIT 20').all(cursor,max);
+ const affected=indexed?affectedPosts(db,ids,runtime.applied_epoch,target):ids;
  return commit(()=>{
- for(const {post_id} of ids)db.prepare("UPDATE game_match_state SET generation=generation+1,status='pending' WHERE post_id=? AND mode='auto'").run(post_id);
+ db.prepare('DELETE FROM game_catalog_additions WHERE epoch<=?').run(ids.length?runtime.applied_epoch:target);
+ for(const {post_id} of affected)db.prepare("UPDATE game_match_state SET generation=generation+1,status='pending' WHERE post_id=? AND mode='auto'").run(post_id);
  if(ids.length)db.prepare('UPDATE game_runtime SET catalog_after=?,catalog_target_epoch=?,catalog_scan_max=? WHERE id=1').run(ids.at(-1).post_id,target,max);
  else db.prepare('UPDATE game_runtime SET applied_epoch=?,catalog_after=0,catalog_target_epoch=0,catalog_changed_at=CASE WHEN catalog_epoch=? THEN 0 ELSE catalog_changed_at END WHERE id=1').run(target,target);
  });

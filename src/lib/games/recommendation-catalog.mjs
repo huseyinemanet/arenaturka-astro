@@ -12,15 +12,17 @@ const parse = (x) => {
 const cache = new WeakMap();
 export function recommendationCatalog(db) {
   const generation = db
-    .prepare("SELECT generation FROM html_invalidation WHERE id=1")
+    .prepare("SELECT group_concat(revision,':') generation FROM (SELECT revision FROM game_projection_revision WHERE domain IN ('identity','recommendations') ORDER BY domain)")
     .get()?.generation;
   const previous = cache.get(db);
   if (
-    previous &&
+    !db.isTransaction && previous &&
     previous.generation === generation &&
     previous.until > Date.now()
   )
     return previous.games;
+  const now = Date.now();
+  let until = Infinity;
   const rows = db
     .prepare(
       `SELECT g.id,g.igdb_id,g.name,g.cover_id,g.metadata,p.value profile,t.value translation,b.value duration,pr.value price FROM games g LEFT JOIN settings p ON p.key='game_profile:'||g.id LEFT JOIN settings t ON t.key='game_tr:'||g.id LEFT JOIN settings b ON b.key='game_time_to_beat:'||g.id LEFT JOIN settings pr ON pr.key='game_price:'||g.id ORDER BY g.id`,
@@ -75,7 +77,10 @@ export function recommendationCatalog(db) {
       )
         continue;
       const date = Date.parse(r.period + "T23:59:59Z");
-      if (r.state === "delayed" && date <= Date.now()) continue;
+      if (r.state === "delayed") {
+        if (date <= now) continue;
+        until = Math.min(until, date);
+      }
       releases.push({
         platform: normalizePlatform(r.platform),
         date,
@@ -84,6 +89,8 @@ export function recommendationCatalog(db) {
     }
     const price = Object.hasOwn(p, "price") ? p.price : parse(row.price),
       estimate = parse(row.duration).estimate;
+    const expires = Number(price?.at) + 7 * 86400000;
+    if (!p.price && price?.free === true && expires > now) until = Math.min(until, expires);
     return [
       {
         id: row.id,
@@ -117,12 +124,12 @@ export function recommendationCatalog(db) {
         releases,
         free:
           price?.free === true &&
-          (!!p.price || Date.now() - Number(price.at) < 7 * 86400000),
+          (!!p.price || expires > now),
         hours: estimate?.count > 0 ? estimate.main / 3600 : 0,
         score: Number(m.userScore || m.criticScore || 0),
       },
     ];
   });
-  cache.set(db, { generation, until: Date.now() + 30000, games });
+  if (!db.isTransaction) cache.set(db, { generation, until, games });
   return games;
 }

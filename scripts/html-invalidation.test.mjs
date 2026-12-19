@@ -69,7 +69,7 @@ test('concurrent processes serialize writes; committed state survives a crash an
  a.send('commit');await once(a,'exit');db.exec("UPDATE categories SET description='Writer B' WHERE id=1");assert.equal(store.token().generation,start.generation+2);
  const committed=store.token();const b=child(`db.exec("BEGIN IMMEDIATE; UPDATE categories SET name='Crash' WHERE id=1");process.send('locked');setInterval(()=>{},1000);`);t.after(()=>{if(b.exitCode===null)b.kill('SIGKILL');});await once(b,'message');b.kill('SIGKILL');await once(b,'exit');assert.deepEqual(store.token(),committed);
  const c=child(`db.exec("UPDATE categories SET name='Durable' WHERE id=1");process.send('committed');setInterval(()=>{},1000);`);t.after(()=>{if(c.exitCode===null)c.kill('SIGKILL');});await once(c,'message');c.kill('SIGKILL');await once(c,'exit');
- const reopened=new DatabaseSync(path);try{const restarted=createHtmlInvalidation(reopened);assert.equal(restarted.token().generation,committed.generation+1);assert(restarted.status().pending);assert.equal(verifyMigrations(reopened).version,35);}finally{reopened.close();}
+ const reopened=new DatabaseSync(path);try{const restarted=createHtmlInvalidation(reopened);assert.equal(restarted.token().generation,committed.generation+1);assert(restarted.status().pending);assert.equal(verifyMigrations(reopened).version,36);}finally{reopened.close();}
 });
 test('v25 upgrade preserves every existing row and previous writer invalidation requires no new JS functions',async t=>{
  const dir=mkdtempSync(join(tmpdir(),'arena-invalidation-upgrade-'));t.after(()=>rmSync(dir,{recursive:true,force:true}));const old=join(dir,'v25');mkdirSync(old);
@@ -77,7 +77,7 @@ test('v25 upgrade preserves every existing row and previous writer invalidation 
  const db=new DatabaseSync(':memory:');t.after(()=>db.close());await migrate(db,{directory:old});db.exec("INSERT INTO categories VALUES(99,'Keep','','keep');INSERT INTO settings VALUES('private-fixture','do-not-copy')");
  const original=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name NOT IN ('schema_migrations','html_invalidation') ORDER BY name").all();
  const snapshot=()=>Object.fromEntries(original.map(r=>[r.name,db.prepare('SELECT * FROM "'+r.name+'"').all()]));const before=snapshot();await migrate(db);assert.deepEqual(snapshot(),before);
- assert.equal(verifyMigrations(db,{directory:old}).version,35);assert.equal((await migrate(db,{directory:old})).applied,0);
+ assert.equal(verifyMigrations(db,{directory:old}).version,36);assert.equal((await migrate(db,{directory:old})).applied,0);
  const store=createHtmlInvalidation(db),token=store.token();db.exec("UPDATE categories SET name='Old application writer' WHERE id=99");assert(!store.current(token));assert(!JSON.stringify(store.status()).includes('do-not-copy'));
 });
 test('an asynchronous render cannot publish its old snapshot after a separate connection commits',async t=>{

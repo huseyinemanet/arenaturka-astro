@@ -210,6 +210,12 @@
       "name": "0035-calendar-price-invalidation.mjs",
       "checksum": "521a8aa8bd3ffcc62105477a575266e48986b9f3cd061dda18bbe30ba88e3172",
       "minimumReaderVersion": 25
+    },
+    {
+      "version": 36,
+      "name": "0036-game-work-isolation.mjs",
+      "checksum": "8bb45ae3371b7f1532caadaa446cc993daf7ef72004b15728f759f55e407fc99",
+      "minimumReaderVersion": 25
     }
   ]
 }

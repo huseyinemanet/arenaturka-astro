@@ -1,3 +1,4 @@
+import {admitGame} from './lib/games/capacity.mjs';
 import {isStaff,routeAllowed,principalRole,permissionDenied,staffHome} from './lib/roles.mjs';
 import {withHtmlCache,clearHtmlCache} from './lib/html-cache-runtime.mjs';
 import {enforceHtmlPrivacy} from './lib/html-cache-safety.mjs';
@@ -67,7 +68,8 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
       :!!one('SELECT 1 FROM sessions WHERE token_hash=? AND expires_at>?',admin.token_hash,Math.floor(Date.now()/1000));
     if(!valid)throw new AdminAuthorizationError();
   };
-  const response=await measureAsync('ssr',()=>protectedAdmin?withDatabaseAuthorization(authorize,next):next());
+  const response=await measureAsync('ssr',()=>protectedAdmin?withDatabaseAuthorization(authorize,next)
+    :!admin&&!member&&['GET','HEAD'].includes(request.method)?admitGame(url.pathname,next):next());
   if(!response.headers.has('X-Robots-Tag'))response.headers.set('X-Robots-Tag',robotsForPage(url.pathname,response.status,url.searchParams.has('preview')));
   response.headers.set('X-Content-Type-Options','nosniff');
   if(url.pathname.startsWith('/auth/google'))response.headers.set('Referrer-Policy','no-referrer');

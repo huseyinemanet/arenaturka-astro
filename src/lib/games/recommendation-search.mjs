@@ -46,7 +46,7 @@ function typoDistance(words, nameWords) {
 export function searchRecommendations(db, query) {
   const q = normalize(query.slice(0, 160));
   if (q.length < 2) return [];
-  const index = publicProjection(db, 'catalog', 'recommendation-search', () =>
+  const index = publicProjection(db, 'identity', 'recommendation-search', () =>
     db.prepare(`SELECT g.id,g.name,g.cover_id,g.metadata,p.value profile
       FROM games g LEFT JOIN settings p ON p.key='game_profile:'||g.id ORDER BY g.id`).all().flatMap(row => {
       const p = parse(row.profile);
@@ -62,6 +62,19 @@ export function searchRecommendations(db, query) {
   const compact = q.replaceAll(' ', '');
   const words = q.split(' ');
   const matches = [];
+  // Keep exact matches available across the entire index, even after the
+  // fuzzy budget runs out. Limit edit-distance work and retained results.
+  const compare=(a,b)=>a.rank-b.rank || a.game.normalized.length-b.game.normalized.length || a.game.id-b.game.id;
+  const offer=(game,rank)=>{
+    const item={game,rank};
+    if(matches.length===10 && compare(item,matches[9])>=0)return;
+    matches.push(item);
+    matches.sort(compare);
+    if(matches.length>10)matches.pop();
+  };
+  let budget=2_000_000;
+  const fuzzy=words.length<=6 && q.length<=48;
+  const cost=words.reduce((sum,w)=>sum+w.length*(w.length+2),0);
   for (const game of index) {
     const { normalized: name, initials } = game;
     const nameWords = name.split(' ');
@@ -69,19 +82,18 @@ export function searchRecommendations(db, query) {
       : name.startsWith(q + ' ') ? 1
       : name.startsWith(q) ? 2
       : (' ' + name + ' ').includes(' ' + q + ' ') ? 3
-      : nameWords.some((_, i) => nameWords.slice(i).join(' ').startsWith(q)) ? 4
+      : name.includes(' ' + q) ? 4
       : words.every(word => nameWords.some(part => part.startsWith(word))) ? 5
       : name.includes(q) ? 6
       : initials === compact ? 7
       : initials.startsWith(compact) ? 8 : -1;
-    if (rank >= 0) matches.push({ game, rank });
-    else if (words.length <= 12) {
+    if (rank >= 0) offer(game,rank);
+    else if (fuzzy && budget>0 && (matches.length<10 || matches[9].rank>=9) && nameWords.length>=words.length) {
+      budget-=cost*nameWords.length;
+      if(budget<0)continue;
       const distance = typoDistance(words, nameWords);
-      if (distance <= 2) matches.push({ game, rank: 9 + distance });
+      if (distance <= 2) offer(game,9+distance);
     }
   }
-  // Rank the complete candidate set before limiting: exact matches may have late IDs.
-  matches.sort((a, b) => a.rank - b.rank ||
-    a.game.normalized.length - b.game.normalized.length || a.game.id - b.game.id);
   return matches.slice(0, 10).map(({game: {normalized, initials, ...game}}) => game);
 }

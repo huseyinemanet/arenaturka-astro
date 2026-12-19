@@ -183,7 +183,7 @@ test('Verified child identity stays distinct in an already populated catalog',()
  assert.equal(decide('Nebula Arena: Winter ve Other Game karşılaştırması').gameId,null);
 });
 test('Catalog scan snapshots its epoch, preserves manual controls and revisits earlier IDs after later changes',async()=>{
- const now=Date.now();const p=post('Unknown subject','Unknown subject');await cycle({client:{configured:false}});
+ const now=Date.now();const p=post('Later World','Later World');const unrelated=post('Unknown subject','Unknown subject');await cycle({client:{configured:false}});
  run("UPDATE game_runtime SET engine=?,catalog_epoch=100,applied_epoch=99,catalog_target_epoch=0,catalog_due_at=0,catalog_after=0",ENGINE_VERSION);
  await cycle({now,client:{configured:false}});
  const start=one('SELECT * FROM game_runtime');assert.equal(start.catalog_target_epoch,100);assert(start.catalog_after>0);
@@ -192,7 +192,9 @@ test('Catalog scan snapshots its epoch, preserves manual controls and revisits e
  for(let i=0;i<20&&one('SELECT * FROM game_runtime').applied_epoch!==100;i++)await cycle({now:now+2,client:{configured:false}});
  assert.equal(one('SELECT * FROM game_runtime').applied_epoch,100);assert.equal(one('SELECT * FROM game_runtime').catalog_epoch,101);
  const generation=one('SELECT generation FROM game_match_state WHERE post_id=?',p).generation;
+ const unchanged=one('SELECT generation FROM game_match_state WHERE post_id=?',unrelated).generation;
  for(let i=0;i<20&&one('SELECT * FROM game_runtime').applied_epoch!==101;i++)await cycle({now:now+120001,client:{configured:false}});
+ assert.equal(one('SELECT generation FROM game_match_state WHERE post_id=?',unrelated).generation,unchanged);
  assert.equal(one('SELECT * FROM game_runtime').applied_epoch,101);assert(one('SELECT generation FROM game_match_state WHERE post_id=?',p).generation>generation);
  assert.equal(one("SELECT COUNT(*) n FROM game_match_state WHERE mode='hidden' AND status<>'hidden'").n,0);
 });

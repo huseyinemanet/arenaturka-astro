@@ -248,3 +248,20 @@ Yetki, and labels the independent group/rank explicitly. Existing roles and grou
 are not migrated or changed. The role HTTP gate exercises founder success and
 writer/editor/other-admin/legacy denials, rank spoofing and identity takeover.
 Image rollback to an older version restores that version's broader deletion policy.
+
+## Game matching resource isolation (schema 36)
+
+Within the supervised 1536 MiB container the background worker uses a 384 MiB
+V8 old-generation limit and requests Linux nice 8. These are process controls,
+not an RSS reservation. Game scheduling backs off from 25 to 150 or 500 ms
+under cgroup working-set pressure, memory stalls or high worker RSS. Other jobs
+can still run. Inspect memory.events deltas, memory.swap.current, pressure,
+process RSS, queue heartbeat and completed catalog epochs together.
+
+A new game's normalized names are journaled in its writer transaction. The
+worker still checks the archive in bounded pages but only requeues possible
+matches. Missing epochs, edits, old writers and large changes use full matching.
+The matching index holds only detector fields. Keep the previous-image gate.
+Anonymous SSR cache misses share per-process token buckets (8/s with four
+in flight for game pages, 5/s with two in flight for advisor requests).
+Review 429s alongside upstream latency before changing those budgets.

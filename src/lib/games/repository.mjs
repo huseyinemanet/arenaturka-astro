@@ -32,7 +32,12 @@ export function putGame(db,game,now=Date.now()){
  for(const name of [game.name,...(game.aliases||[])])if(normalize(name))db.prepare("INSERT OR IGNORE INTO game_aliases VALUES(?,?,?,'igdb','',?)").run(id,name,normalize(name),now);
  const after=db.prepare("SELECT normalized FROM game_aliases WHERE game_id=? AND source='igdb' ORDER BY normalized").all(id).map(r=>r.normalized).join('|');
  const identity=m=>JSON.stringify([m.type||'',m.parentId||null,[...(m.parentAliases||[])].map(normalize).sort(),m.relatedIdentities||[],m.versionParent||null]);
- if(!existing||before!==after||identity(JSON.parse(existing.metadata))!==identity(game.metadata||{}))bumpCatalog(db,now);
+ if(!existing||before!==after||identity(JSON.parse(existing.metadata))!==identity(game.metadata||{})){
+  bumpCatalog(db,now);
+  if(!existing&&after&&after.length<=4096){
+   db.prepare('INSERT OR REPLACE INTO game_catalog_additions SELECT catalog_epoch,? FROM game_runtime WHERE id=1').run(JSON.stringify(after.split('|')));
+  }
+ }
  return id;
 }
 export function addVerifiedAlias(db,gameId,name,actor,now=Date.now()){

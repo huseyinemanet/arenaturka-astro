@@ -13,7 +13,7 @@ export const ranges = {
   year: 'Yıl',
 };
 // Cache public projections only. All member filters are applied after this read.
-export function releaseList(db, where = '', args = []) {
+function projectedReleases(db, where = '', args = []) {
   // Warm the small slug projection outside the read snapshot. The second read
   // below checks its revision inside the same snapshot as the release rows.
   publicGameSlugs(db);
@@ -53,7 +53,11 @@ export function releaseList(db, where = '', args = []) {
   return items;
   });
   // Widget callers sort their results; do not let them reorder shared data.
-  return items.slice();
+  return items;
+}
+const defaultGroups=new WeakMap();
+export function releaseList(db, where = '', args = []) {
+  return projectedReleases(db,where,args).slice();
 }
 export const monday = (d) => shift(d, -((new Date(d).getUTCDay() + 6) % 7));
 export const monthShift = (d, n) => iso(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1 + n, 1));
@@ -116,30 +120,37 @@ export function calendar(db, url, path = '', member = 0) {
           .map((r) => r.game_id),
       )
     : null;
-  const all = releaseList(db);
+  const all = projectedReleases(db);
   const search = (q.get('q') || '').trim().slice(0, 100).toLocaleLowerCase('tr-TR').replaceAll('ı', 'i');
-  const pool = all.filter(
-    (r) =>
-      (!follows || follows.has(r.game_id)) &&
-      (!search || r.title.toLocaleLowerCase('tr-TR').replaceAll('ı', 'i').includes(search)) &&
-      matches('platform', [r.platform]) &&
-      matches('tur', r.genres) &&
-      matches('dil', r.tr.length ? [...r.tr, 'tr'] : []) &&
-      matches('mod', r.modes) &&
-      matches('tip', [r.kind]) &&
-      (filters.tip.length || !['dlc', 'expansion'].includes(r.kind)) &&
-      (!q.has('ucretsiz') || r.free),
-  );
-  const groups = new Map();
-  for (const r of pool) {
-    const key = [r.game_id, r.period, r.kind, r.state].join('/');
-    if (!groups.has(key)) groups.set(key, { ...r, ports: [] });
-    const ports = groups.get(key).ports;
-    if (!ports.includes(r.platform)) ports.push(r.platform);
+  const shared=!member && !search && !q.has('ucretsiz') && Object.values(filters).every(values=>!values.length);
+  let grouped=shared ? defaultGroups.get(all) : null;
+  if(!grouped){
+    const pool = all.filter(
+      (r) =>
+        (!follows || follows.has(r.game_id)) &&
+        (!search || r.title.toLocaleLowerCase('tr-TR').replaceAll('ı', 'i').includes(search)) &&
+        matches('platform', [r.platform]) &&
+        matches('tur', r.genres) &&
+        matches('dil', r.tr.length ? [...r.tr, 'tr'] : []) &&
+        matches('mod', r.modes) &&
+        matches('tip', [r.kind]) &&
+        (filters.tip.length || !['dlc', 'expansion'].includes(r.kind)) &&
+        (!q.has('ucretsiz') || r.free),
+    );
+    const groups = new Map();
+    for (const r of pool) {
+      const key = [r.game_id, r.period, r.kind, r.state].join('/');
+      if (!groups.has(key)) groups.set(key, { ...r, ports: [] });
+      const ports = groups.get(key).ports;
+      if (!ports.includes(r.platform)) ports.push(r.platform);
+    }
+    const list = [...groups.values()];
+    const counts = new Map();
+    for (const r of list) counts.set(r.period, (counts.get(r.period) || 0) + 1);
+    grouped={list,counts};
+    if(shared)defaultGroups.set(all,grouped);
   }
-  const list = [...groups.values()];
-  const counts = new Map();
-  for (const r of list) counts.set(r.period, (counts.get(r.period) || 0) + 1);
+  const {list,counts}=grouped;
   const visible = list.filter((r) =>
     section === 'ertelenenler'
       ? r.state === 'delayed'
@@ -168,9 +179,9 @@ export function calendar(db, url, path = '', member = 0) {
     start,
     end,
     filters,
-    counts,
-    list,
-    all,
+    counts: new Map(counts),
+    list: list.slice(),
+    all: all.slice(),
     sorted,
     title: section === 'ertelenenler' ? 'Ertelenen Oyunlar' : title,
     section,
