@@ -264,11 +264,26 @@ def ranking_metrics(root,now=None):
     if not pilot.exists() or not metrics.exists():return {}
     try:
         data=json.loads(pilot.read_text())
+        if not isinstance(data, dict):return {}
         if now<datetime.fromisoformat(data['started_at'])+timedelta(days=7):return {}
-        values=json.loads(metrics.read_text()).get('source_metrics',{})
+        report=json.loads(metrics.read_text())
+        if not isinstance(report, dict):return {}
+        values=report.get('source_metrics',{})
     except (ValueError,OSError,KeyError,TypeError):return {}
-    return {name:entry['readable']/(entry['readable']+entry.get('empty',0))
-            for name,entry in values.items() if entry.get('readable',0)+entry.get('empty',0)>=3}
+    if not isinstance(values, dict):
+        return {}
+    scores = {}
+    for name, entry in values.items():
+        if not isinstance(entry, dict):
+            continue
+        # The review only stores counters that have been incremented.
+        readable, empty = entry.get('readable', 0), entry.get('empty', 0)
+        if any(type(count) is not int or count < 0 for count in (readable, empty)):
+            continue
+        total = readable + empty
+        if total >= 3:
+            scores[name] = readable / total
+    return scores
 
 def redact(value):
     if isinstance(value,dict):

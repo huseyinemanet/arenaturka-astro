@@ -220,6 +220,24 @@ class QualityTests(unittest.TestCase):
         self.assertTrue(saved['reading_complete'])
         self.assertEqual(saved['read_parts'],[1,2,3])
 
+    def test_ranking_handles_sparse_and_invalid_source_counts_after_pilot(self):
+        folder = self.root/'review'
+        folder.mkdir()
+        (folder/'quality-pilot.json').write_text(json.dumps({'started_at': DATE.isoformat()}))
+        (folder/'index.json').write_text(json.dumps({'source_metrics': {
+            'empty_only': {'empty': 3},
+            'readable_only': {'readable': 3},
+            'mixed': {'readable': 1, 'empty': 3},
+            'too_few': {'empty': 2},
+            'bad_count': {'readable': None, 'empty': 3},
+            'negative': {'readable': -1, 'empty': 4},
+            'bad_entry': None,
+        }}))
+        end = DATE + timedelta(days=7)
+        self.assertEqual(ranking_metrics(self.root, end-timedelta(seconds=1)), {})
+        self.assertEqual(ranking_metrics(self.root, end),
+                         {'empty_only': 0.0, 'readable_only': 1.0, 'mixed': 0.25})
+
     def test_corrupt_derived_pilot_does_not_enable_ranking_or_destroy_baseline(self):
         folder=self.root/'review';folder.mkdir()
         path=folder/'quality-pilot.json';path.write_text('broken')

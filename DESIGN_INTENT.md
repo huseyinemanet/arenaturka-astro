@@ -10,6 +10,10 @@ Aşağıdaki ilkeler sonraki çalışmalar için çalışma kurallarıdır. Kayn
 
 Kullanıcının güncel açık talebi önceliklidir. Bu belge AGENTS.md içindeki güvenlik, veri koruma ve yayın kurallarının yerine geçmez. Bir tasarım kararı değişirse gerekçesiyle birlikte bu belgeyi aynı değişiklikte güncelleyin. Tek bir ekrandaki geçici çözümü genel tasarım kuralına dönüştürmeyin.
 
+## Haber otomasyonunda kaynak puanları
+
+Kaynak okuma sayacı yalnızca ilgili sonuç görüldüğünde oluşur. Eksik sayaç sıfır sayılır. En az üç okuma denemesi olan kaynaklar puanlanır. Geçersiz istatistikler yalnızca ilgili kaynağın puanını devre dışı bırakır ve diğer haberlerin hazırlanmasını engellemez.
+
 ## Ürün ve bilgi hiyerarşisi
 
 - ArenaTurka bir içerik ve keşif sitesidir. Haber, rehber ve ilgili içerik ekranın ana unsurudur; gezinme ve yardımcı araçlar bunlara hizmet eder.
