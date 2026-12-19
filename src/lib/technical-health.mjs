@@ -1,3 +1,4 @@
+import {databaseIntegrity} from './database-integrity.mjs';
 import {databaseWriteStatus} from './database-admission.mjs';
 import {errorLogStatus} from './error-log.mjs';
 import {passwordPoolStatus} from './password-pool.mjs';
@@ -11,13 +12,13 @@ import {constants} from 'node:fs';
 import {join} from 'node:path';
 
 // One health definition for the dashboard and the detailed technical page.
-export async function readTechnicalHealth() {
+export async function readTechnicalHealth({wait=true}={}) {
 const host = await readHostStatus(DATA_DIR), fresh = Boolean(host && !host.stale);
 const percent = (used,total) => Math.round(used / total * 100);
 let database = {label:'SQLite veritabanı',state:'unknown',detail:'Kontrol tamamlanamadı'}, storage = {label:'Veri dizini',state:'unknown',detail:'Kontrol tamamlanamadı'}, databaseSize = null;
 try {
- const ok = Object.values(db.prepare('PRAGMA quick_check(1)').get())[0] === 'ok';
- database = {label:'SQLite veritabanı',state:ok?'ok':'error',detail:ok?'Hızlı bütünlük kontrolü geçti':'Bütünlük kontrolünde hata'};
+ const integrity = await databaseIntegrity(DATA_DIR,{wait});
+ database = {label:'SQLite veritabanı',state:integrity,detail:integrity==='ok'?'Hızlı bütünlük kontrolü geçti':integrity==='error'?'Bütünlük kontrolünde hata':'Güncel bütünlük sonucu bekleniyor'};
  databaseSize = (await stat(join(DATA_DIR,'arena.sqlite'))).size;
 } catch {database = {label:'SQLite veritabanı',state:'error',detail:'Veritabanı kontrol edilemedi'};}
 try {await access(DATA_DIR,constants.R_OK|constants.W_OK);storage = {label:'Veri dizini',state:'ok',detail:'Okuma ve yazma izni var'};}
@@ -32,7 +33,7 @@ const writes=databaseWriteStatus(),errors=errorLogStatus();
 const databaseCapacityCheck={label:'Veritabanı yazma kapasitesi',state:writes.waiting>=24||errors.counts.rejected||errors.counts.timeouts||errors.counts.failed?'warning':'ok',detail:writes.waiting+' bekleyen / '+writes.limits.capacity+' kapasite; '+(errors.counts.rejected+errors.counts.timeouts+errors.counts.failed)+' yazılamayan hata kaydı (bu başlangıçtan beri): '+errors.counts.rejected+' kuyruk dolu, '+errors.counts.timeouts+' zaman aşımı, '+errors.counts.failed+' yazma hatası'};
 const checks = [...(host?.checks||[]).map(check=>fresh?check:{...check,state:'unknown',detail:'Güncel ölçüm bekleniyor'}),database,storage,mailCheck,contactCheck,passwordCheck,databaseCapacityCheck];
 const backup = driveBackupStatus(host);
-const software = await readSoftwareVersions(DATA_DIR,host,db.prepare('SELECT sqlite_version() version').get().version);
+const software = await readSoftwareVersions(DATA_DIR,host,db.prepare('SELECT sqlite_version() version').get().version,{wait});
 const state = overallState([software.state,...checks.map(check=>check.state),backup.state,fresh?resourceState(percent(host.disk.used,host.disk.total)):'unknown',fresh?resourceState(percent(host.memory.total-host.memory.available,host.memory.total)):'unknown']);
 return {host,fresh,databaseSize,checks,backup,state,software};
 }

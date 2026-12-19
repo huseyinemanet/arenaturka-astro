@@ -2,7 +2,7 @@
 import Icon from './Icon.astro';
 import {readTechnicalHealth} from '../lib/technical-health.mjs';
 import {resourceState, stateLabels} from '../lib/technical-status.mjs';
-const {host,fresh,state,software} = await readTechnicalHealth();
+const {host,fresh,state,software} = await readTechnicalHealth({wait:false});
 const diskPercent = host ? Math.round(host.disk.used / host.disk.total * 100) : null;
 const diskState = fresh ? resourceState(diskPercent) : 'unknown';
 const stateIcon = {ok:'check',warning:'warning',error:'warning',unknown:'activity'}[state];

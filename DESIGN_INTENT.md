@@ -126,3 +126,6 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 ## 19 Aralık 2026 yayın sırasında bellek kullanımı
 
 - Ne Oynasam girişinde önceki katalog sırasındaki ilk üç kapak ve editör tercihleri korunur. Yalnızca kapaklar okunur. Katalog, takvim ve önerilerde sıralama ve içerik değişmeden büyük sorgular satır satır işlenir.
+
+### Yönetim panelinde ilk açılış
+Genel bakış ve menü, dış sürüm kaynaklarını ve SQLite bütünlük taramasını beklemeden açılır. Güncel sonuç yokken mevcut bilinmeyen durum gösterilir. Ayrıntılı teknik ekran güncel denetimi bekler. Bütünlük sonucu aynı web sürecinde en fazla beş dakika paylaşılır.

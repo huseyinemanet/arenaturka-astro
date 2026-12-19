@@ -13,10 +13,11 @@ const DAY=86400000;
 let provider;
 export function scheduleGames(queue,now=Date.now()){
  const db=queue.db;
- return atomic(db,()=>{
- if(db.prepare("SELECT 1 FROM background_jobs WHERE operation='game-cycle' AND status IN ('queued','running','failed')").get())return false;
- if(db.prepare("SELECT COUNT(*) n FROM background_jobs WHERE status IN ('queued','running')").get().n>=90)return false;
- db.prepare("DELETE FROM background_jobs WHERE id IN (SELECT id FROM background_jobs WHERE operation='game-cycle' AND status='succeeded' ORDER BY id DESC LIMIT 20 OFFSET 100)").run();
+ // Catalog scans can outlast the entire web write budget. Only the queue
+ // reservation needs the writer lock. The worker selects fresh work at claim.
+ const canSchedule=()=>!db.prepare("SELECT 1 FROM background_jobs WHERE operation='game-cycle' AND status IN ('queued','running','failed')").get()
+  &&db.prepare("SELECT COUNT(*) n FROM background_jobs WHERE status IN ('queued','running')").get().n<90;
+ if(!canSchedule())return false;
  const runtime=db.prepare('SELECT * FROM game_runtime WHERE id=1').get();
  const due=db.prepare("SELECT 1 FROM game_match_state WHERE status='pending' AND next_at<=? LIMIT 1").get(now);
  const bulk=readBulkImport(db);
@@ -25,6 +26,9 @@ export function scheduleGames(queue,now=Date.now()){
  const noticesDue=settings.visible&&settings.tick<=now;
  const network=!runtime.auth_error&&runtime.next_api_at<=now&&(process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET)&& (bulk?.status==='previewing'||readScoreSync(db)?.status==='running'||(!bulkOnly&&(nextReleaseBatch(db,now)||nextAdminSearch(db,now)||db.prepare("SELECT 1 FROM game_candidates WHERE status IN ('pending','not_found','ambiguous','context_rejected','error') AND next_at<=? AND EXISTS(SELECT 1 FROM game_candidate_posts cp WHERE cp.candidate_id=game_candidates.id) LIMIT 1").get(now)||db.prepare('SELECT 1 FROM games WHERE igdb_id>0 AND next_at<=? LIMIT 1').get(now))));
  if(bulk?.status!=='importing'&&!noticesDue&&!due&&!network&&!(process.env.OPENAI_API_KEY&&nextAI(db,now))&&!(translationEnabled(db)&&process.env.OPENAI_API_KEY&&aiAvailable(db,now)&&nextTranslation(db,now))&&!nextPrice(db,now)&&runtime.backfill_after>=runtime.backfill_max&&(runtime.catalog_epoch===runtime.applied_epoch||(!runtime.catalog_target_epoch&&runtime.catalog_due_at>now))&&runtime.engine===ENGINE_VERSION)return false;
+ return atomic(db,()=>{
+ if(!canSchedule())return false;
+ db.prepare("DELETE FROM background_jobs WHERE id IN (SELECT id FROM background_jobs WHERE operation='game-cycle' AND status='succeeded' ORDER BY id DESC LIMIT 20 OFFSET 100)").run();
  queue.enqueue('maintenance','game-cycle');return true;
  });
 }

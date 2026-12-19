@@ -94,7 +94,7 @@ export function securityResult(row,audit,now=Date.now()){
  const vulnerability=fresh?audit.vulnerabilities?.[row.key.slice(4)]:null;
  return {...row,securityStatus:!fresh?'unknown':vulnerability?'vulnerable':'verified',securityLabel:!fresh?'Güvenlik taraması güncel değil':vulnerability?'Bilinen güvenlik açığı':'Son npm taramasında açık yok',securityCheckedAt:audit?.checkedAt};
 }
-export async function readSoftwareVersions(dataDir,host,sqlite) {
+export async function readSoftwareVersions(dataDir,host,sqlite,{wait=true}={}) {
  let rows;
  try {rows=await inventory(host,sqlite);} catch {return {rows:[],state:'unknown',updates:0,waiting:0,unknown:1,checkedAt:null};}
  const path=join(dataDir,'software-versions.json');
@@ -120,7 +120,10 @@ export async function readSoftwareVersions(dataDir,host,sqlite) {
    try {await writeFile(temp,JSON.stringify(result),{mode:0o600});await rename(temp,path);} catch {}
    return result;
   })().finally(()=>{pending=null;});
-  cache=await pending;
+  // The dashboard must not wait for registries. Only the detailed view
+  // waits for refreshed values. Never label expired data as current.
+  if(wait) cache=await pending;
+  else cache={};
  }
  let audit;try{audit=JSON.parse(await readFile(join(dataDir,'security-audit.json'),'utf8'));}catch{}
  rows=rows.map(row=>securityResult(classifyUpdate(versionResult({...row,...cache.entries?.[row.key],...(['nginx','docker','compose'].includes(row.key)&&host?.stale?{installed:null}:{})})),audit));

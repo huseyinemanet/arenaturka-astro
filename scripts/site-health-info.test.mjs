@@ -30,3 +30,18 @@ test('technical report allowlists configuration, distinguishes stale host measur
   assert.match(siteHealthReport(info),/Üye grupları: Tablo mevcut değil/);
  } finally {db.close();await rm(dir,{recursive:true,force:true});}
 });
+
+test('dashboard integrity probe returns pending, then shares the read-only check with detailed views',async()=>{
+ const {databaseIntegrity}=await import('../src/lib/database-integrity.mjs');
+ const {DatabaseSync}=await import('node:sqlite');
+ const dir=await mkdtemp(join(tmpdir(),'arena-check-'));
+ try{
+  const db=new DatabaseSync(join(dir,'arena.sqlite'));
+  db.exec('CREATE TABLE sample(id INTEGER)');
+  db.close();
+  assert.equal(await databaseIntegrity(dir,{wait:false}),'unknown');
+  assert.equal(await databaseIntegrity(dir),'ok');
+  assert.equal(await databaseIntegrity(dir,{wait:false}),'ok');
+  assert.equal(await databaseIntegrity(join(dir,'missing')),'unknown');
+ }finally{await rm(dir,{recursive:true,force:true});}
+});

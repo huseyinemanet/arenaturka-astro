@@ -84,3 +84,18 @@ test('Nginx uses fresh Ubuntu package versions even when upstream differs',()=>{
  assert.equal(nginxPackageResult({...row,package:{...row.package,updateAvailable:true}},host).state,'warning');
  assert.equal(nginxPackageResult(row,{...host,stale:true}).state,'unknown');
 });
+
+test('dashboard returns before remote checks without reporting a stale version as current',async t=>{
+ const directory=mkdtempSync(join(tmpdir(),'arena-version-summary-'));
+ let release;
+ const gate=new Promise(resolve=>{release=resolve;});
+ t.mock.method(globalThis,'fetch',async()=>{await gate;throw new Error('Offline');});
+ try{
+  const summary=await readSoftwareVersions(directory,{software:[]},'3.0.0',{wait:false});
+  assert.equal(summary.checkedAt,undefined);
+  assert.equal(summary.rows.find(row=>row.key==='sqlite').state,'unknown');
+  release();
+  const detail=await readSoftwareVersions(directory,{software:[]},'3.0.0');
+  assert.ok(detail.checkedAt);
+ }finally{release();await clearSoftwareVersionCache(directory);rmSync(directory,{recursive:true,force:true});}
+});

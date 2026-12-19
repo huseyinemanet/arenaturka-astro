@@ -299,3 +299,27 @@ test('Profile refresh fetches playtime in its own rate slot and keeps platform-s
   [{platform:'PC (Microsoft Windows)',onlineCoop:4,online:0,localCoop:0}]);
  assert.equal(record().checkedAt,now);
 });
+
+test('catalog scheduling leaves SQLite available for OAuth and rechecks competing reservations',async()=>{
+ const {DatabaseSync}=await import('node:sqlite');
+ const web=new DatabaseSync(join(dir,'arena.sqlite'));
+ let scanned=false;
+ try{
+  run("DELETE FROM background_jobs WHERE operation='game-cycle'");
+  run("DELETE FROM settings WHERE key='game_price_next_at'");
+  run("UPDATE game_runtime SET engine='old'");
+  const worker=new Proxy(db,{get(target,key){
+   if(key==='prepare')return sql=>{
+    if(!scanned&&sql.includes('store.steampowered.com/app/')){
+     scanned=true;
+     web.exec("BEGIN IMMEDIATE; INSERT INTO background_jobs(kind,operation,created_at,updated_at) VALUES('maintenance','game-cycle',1,1); COMMIT");
+    }
+    return target.prepare(sql);
+   };
+   return typeof target[key]==='function'?target[key].bind(target):target[key];
+  }});
+  assert.equal(scheduleGames({...jobs,db:worker}),false);
+  assert.ok(scanned);
+  assert.equal(one("SELECT COUNT(*) n FROM background_jobs WHERE operation='game-cycle'").n,1);
+ }finally{web.close();}
+});

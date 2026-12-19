@@ -7,7 +7,7 @@ import Icon from '../components/Icon.astro';
 import {readSoftwareVersions} from '../lib/software-versions.mjs';
 import {readHostStatus} from '../lib/technical-status.mjs';
 import {db, DATA_DIR} from '../lib/db.mjs';
-const software = await readSoftwareVersions(DATA_DIR, await readHostStatus(DATA_DIR), db.prepare('SELECT sqlite_version() version').get().version);
+const software = await readSoftwareVersions(DATA_DIR, await readHostStatus(DATA_DIR), db.prepare('SELECT sqlite_version() version').get().version,{wait:false});
 const {title='Genel Bakış',active='dashboard'}=Astro.props;
 const principal=Astro.locals.admin;
 const groups=[
