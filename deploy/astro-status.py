@@ -180,8 +180,13 @@ def collect():
         checks.append({'label': label, 'state': 'ok' if code == 0 else 'error', 'detail': 'Çalışıyor' if code == 0 else 'Çalışmıyor veya okunamadı'})
     services = [('web', 'Astro uygulaması')]
     try:
-        if 'ARENA_LAYOUT=seo' in (APP / 'deploy/runtime.env').read_text().splitlines():
-            services.append(('seo', 'SEO veri toplama'))
+        lines = (APP / 'deploy/runtime.env').read_text().splitlines()
+        stages = [('seo', 'SEO veri toplama'), ('background', 'Arka plan işlemleri'),
+                  ('mail', 'E-posta gönderimi'), ('payment', 'Ödeme kontrolleri')]
+        for index, (role, _) in enumerate(stages):
+            if f'ARENA_LAYOUT={role}' in lines:
+                services.extend(stages[:index + 1])
+                break
     except OSError:
         checks.append({'label': 'Servis yapılandırması', 'state': 'unknown', 'detail': 'Durum okunamadı'})
     for role, label in services:

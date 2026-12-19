@@ -77,3 +77,11 @@ test('Existing legacy tags are preserved and streamed downloads enforce authoriz
 test('A live process file lock excludes another lease owner; dead-owner locks recover',async()=>{
  const row=await createTransfer({action:'export',posts:true,pages:false,files:false},admin),lock=transferPath(dir,row.id).replace('/package.arena','/worker.lock');writeFileSync(lock,JSON.stringify({pid:process.pid,owner:'previous-owner'}));await processWorkerTick(owner);assert.equal(existsSync(transferPath(dir,row.id)),false);assert.equal(jobs.get(getTransfer(row.id).job_id).checkpoint,'{}');writeFileSync(lock,JSON.stringify({pid:99999999,owner:'dead-owner'}));await processWorkerTick(owner);assert.equal(existsSync(lock),false);assert.equal((await drain(row.id)).status,'ready');
 });
+test('A replacement background process recovers a lock with a reused PID',async()=>{
+ const row=await createTransfer({action:'export',posts:true,pages:false,files:false},admin);
+ const lock=transferPath(dir,row.id).replace('/package.arena','/worker.lock');
+ writeFileSync(lock,JSON.stringify({pid:process.pid,owner:'retired',instance:'a'.repeat(32)}));
+ await processWorkerTick(owner);
+ assert.equal(existsSync(lock),false);
+ assert.equal((await drain(row.id)).status,'ready');
+});

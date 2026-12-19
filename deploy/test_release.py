@@ -112,9 +112,36 @@ class ReleaseSafetyTests(unittest.TestCase):
                 (('old','all'),'up','web')])
             self.assertEqual(release.runtime_config(root), ('old','all'))
 
+    def test_progressive_split_stops_and_rolls_back_on_second_failure(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'deploy').mkdir()
+            (root / 'compose.yaml').write_text('unchanged')
+            release.write_runtime_image(root, 'current', 'seo')
+            transitions = []
+            def up(path):
+                transitions.append(release.runtime_config(path))
+            def verify():
+                if release.runtime_config(root)[1] == 'mail':
+                    raise RuntimeError('mail failed')
+            with patch.object(release, 'compose_up', side_effect=up), \
+                    patch.object(release, 'stop_separate_workers'), patch.object(release, 'ready'), \
+                    patch.object(release, 'inspect', side_effect=[{'Image':'new'}, {'Image':'new'}, {'Image':'old'}]):
+                with self.assertRaisesRegex(RuntimeError, 'mail failed'):
+                    release.switch(root, 'unchanged', 'candidate', 'new', 'old', verify, 'payment')
+            self.assertEqual(transitions, [('candidate','background'), ('candidate','mail'), ('old','seo')])
+            self.assertEqual(release.runtime_config(root), ('old','seo'))
+
+    def test_stages_preserve_budget_and_do_not_repeat_completed_steps(self):
+        self.assertEqual(release.stages('seo','payment'), ['background','mail','payment'])
+        self.assertEqual(release.stages('payment','payment'), ['payment'])
+        for stage in ('background','mail','payment'):
+            limits = [release.WEB_LIMIT[stage]] + [release.WORKERS[k][0] for k in release.standalone(stage)]
+            self.assertEqual(sum(int(limit[:-1]) for limit in limits), 1792)
+
     def test_isolation_gate_refuses_production_and_invalid_memory(self):
         with self.assertRaises(RuntimeError):
-            release.isolated_seo_gate('candidate', Path('/opt/arenaturka-astro/data'))
+            release.isolated_worker_gate('candidate', Path('/opt/arenaturka-astro/data'))
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             (root / 'deploy').mkdir()

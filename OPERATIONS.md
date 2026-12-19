@@ -6,7 +6,7 @@ Independent external availability monitoring is configured in UptimeRobot (five-
 HTTPS checks, down/recovery email to hsynemanet@gmail.com). See
 docs/EXTERNAL_MONITORING.md for the existing monitor, verified delivery and limits.
 
-The combined web/worker budget has a 1536 MiB memory ceiling on the 4 GiB host. Keep the isolated release runtime ceiling aligned in deploy/release.py. This is a ceiling, not reserved memory; retain host headroom for Nginx, builds and RAM-only backup staging. Check cgroup memory events, swap activity and host available memory when investigating pressure, not only Docker's working-set display.
+The five service memory limits total 1792 MiB on the 4 GiB host. Keep the isolated release runtime ceiling aligned in deploy/release.py. This is a ceiling, not reserved memory; retain host headroom for Nginx, builds and RAM-only backup staging. Check cgroup memory events, swap activity and host available memory when investigating pressure, not only Docker's working-set display.
 
 Before previous-image runtime compatibility checks, the candidate must finish the copied catalog scan and due game matches within ten minutes. This additional read-only gate waits for real worker commits; it never changes queue state or production data. Failed or stalled catalog work blocks release. Existing old-image queue deadlines and compatibility checks remain unchanged.
 
@@ -73,7 +73,7 @@ Compose is versioned and never rewritten during releases. The selected immutable
 
 ## Background jobs
 
-Maintenance and media propagation run in a separate Node worker process, supervised together with the web process by scripts/start-production.mjs inside the same immutable image. Compose still has one web service. A failed child stops its sibling and makes the container exit so the existing restart policy restarts both. TERM/INT stop both, with a bounded shutdown timeout. The worker does not inherit OAuth, SMTP or Cloudinary credentials.
+Maintenance and media propagation run in the background service. Compose starts one instance per role, each from the same immutable image. Web retains its password subprocess. Worker exits trigger independent restarts. Keep background transfers single-owner, including during rollback.
 
 The SQLite background_jobs table stores queue state, phase, processed/total counts, checkpoint, result and redacted error code. A single running-job lease prevents overlapping workers. Each content batch and its checkpoint commit together; expired work resumes after restart, with bounded crash recovery attempts. Administrators see progress and retry failed jobs in /admin/bakim and the media editor. Authenticated status GETs are private/no-store; retries require admin CSRF. The worker polls queued jobs, including when no browser page is open. Default content/media batches contain at most 20 records; cleanup deletes at most 100 eligible records per transaction. Keyset cursors and high-water IDs bound each scan.
 
@@ -251,7 +251,7 @@ Image rollback to an older version restores that version's broader deletion poli
 
 ## Game matching resource isolation (schema 36)
 
-Within the supervised 1536 MiB container the background worker uses a 384 MiB
+Within the dedicated 544 MiB container the background worker uses a 384 MiB
 V8 old-generation limit and requests Linux nice 8. These are process controls,
 not an RSS reservation. Game scheduling backs off from 25 to 150 or 500 ms
 under cgroup working-set pressure, memory stalls or high worker RSS. Other jobs
@@ -266,15 +266,23 @@ Anonymous SSR cache misses share per-process token buckets (8/s with four
 in flight for game pages, 5/s with two in flight for advisor requests).
 Review 429s alongside upstream latency before changing those budgets.
 
-## SEO isolation
+## Independent workers and staged deployment
 
-Use release.py for all transitions. A legacy image-only runtime.env selects the combined supervisor.
-The seo layout assigns 1376 MiB to web with its remaining workers and 160 MiB to the standalone
-collector. The split profile is explicitly targeted by release.py. Do not manually scale workers.
-The old collector stops before replacement. Web migrates first. SEO verifies the prepared schema,
-has no published port and receives only the analytics env file. Verify local heartbeats in both
-containers and the shared reporting timestamp. The installed status collector must match this checkout.
-The candidate must survive isolated collector termination and recovery in addition to the complete
-combined and previous-image gates. Rollback stops the candidate collector before restoring both
-the previous layout and immutable image, retaining the same data. Monitor restarts, memory events,
-HTTP latency, job backlog and SEO heartbeat for 24 hours before separating background work.
+Use release.py for transitions. The supervisor supports legacy all and seo layouts. The new stages
+separate background, mail and payment in that order. Each stage stops the old workers, replaces web,
+waits for migration and HTTP, starts the selected workers, checks their image, memory, health,
+process placement, public and private routes and SQLite integrity. Failure restores the previous
+immutable image and layout with current data. Later releases run only the final production stage.
+Never scale the services or start an extra worker manually. Compose must run through compose_command
+to select the web credential filters and appropriate secret for the layout. The web supervisor reads
+the old OpenAI mount only in combined layouts. The final web container mounts runtime metadata instead.
+Keep deploy/web-game.env and deploy/web-mail.env after the private env files in Compose order.
+Each filter computes the feature availability before clearing credentials. Keep the stable queue key.
+Only background mounts the OpenAI key in the final layout. Payment also needs the queue key.
+
+Legacy combined and SEO-only budgets remain 1536 MiB. New stages total 1792 MiB. Web steps down
+from 1088 to 896 to 768 MiB. SEO uses 160, background 544, mail 192 and payment 128 MiB.
+Isolated tests exercise all new layouts with disposable data and no external worker network.
+Each worker must survive a restart without web interruption. Verify the maintenance queue afterwards.
+Check both Docker health and the installed technical status collector. Monitor OOM and restart counts,
+site latency and durable job progress after each transition. No 24-hour delay is required.

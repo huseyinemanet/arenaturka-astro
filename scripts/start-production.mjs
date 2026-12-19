@@ -1,8 +1,8 @@
 import {readFileSync,existsSync} from 'node:fs';
 import {parseEnv} from 'node:util';
 import {spawn,spawnSync} from 'node:child_process';
-const layout=process.env.ARENA_LAYOUT||'all';
-if(!['all','seo'].includes(layout))throw new Error('Unsupported runtime layout');
+import {localWorkers, workers} from './runtime-roles.mjs';
+const local = localWorkers(process.env.ARENA_LAYOUT);
 const migration=spawnSync(process.execPath,['scripts/migrate.mjs'],{stdio:'inherit',env:process.env});
 if(migration.error||migration.status!==0)process.exit(migration.status||1);
 process.env.ARENA_SCHEMA_PREPARED='1';
@@ -11,21 +11,21 @@ process.env.ARENA_SCHEMA_PREPARED='1';
 const workerEnv=Object.fromEntries(['ARENA_SCHEMA_PREPARED','PATH','DATA_DIR','SITE_ENV','PUBLIC_SITE_URL','SERVER_BACKUPS','NODE_ENV','ASTRO_TELEMETRY_DISABLED','INDEXNOW_ENABLED','INDEXNOW_KEY'].filter(key=>process.env[key]!==undefined).map(key=>[key,process.env[key]]));
 const smtpKeys=['SMTP_HOST','SMTP_PORT','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'];
 const mailEnv=Object.fromEntries([...Object.keys(workerEnv),...smtpKeys,'MEMBER_MAIL_QUEUE_KEY'].filter(key=>process.env[key]!==undefined).map(key=>[key,process.env[key]]));
-const configured=['SMTP_HOST','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'].every(key=>!!mailEnv[key])&&/^[a-f0-9]{64}$/.test(mailEnv.MEMBER_MAIL_QUEUE_KEY||'');
-const webEnv={...Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith('SMTP_')&&!key.startsWith('IGDB_')&&!key.startsWith('OPENAI_'))),CF_TURNSTILE_SITE_KEY:process.env.CF_TURNSTILE_SITE_KEY||'',CF_TURNSTILE_SECRET_KEY:process.env.CF_TURNSTILE_SECRET_KEY||'',ARENA_IGDB_AVAILABLE:process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET?'1':'0',MEMBER_MAIL_AVAILABLE:configured?'1':'0',ARENA_PASSWORD_MANAGED:'1'};
+const transport = local.includes('mail')
+  ? ['SMTP_HOST','SMTP_USER','SMTP_PASSWORD','SMTP_FROM'].every(key=>!!mailEnv[key])
+  : process.env.MEMBER_MAIL_AVAILABLE === '1';
+const configured=transport&&/^[a-f0-9]{64}$/.test(mailEnv.MEMBER_MAIL_QUEUE_KEY||'');
+const webEnv={...Object.fromEntries(Object.entries(process.env).filter(([key])=>!key.startsWith('SMTP_')&&!key.startsWith('IGDB_')&&!key.startsWith('OPENAI_'))),CF_TURNSTILE_SITE_KEY:process.env.CF_TURNSTILE_SITE_KEY||'',CF_TURNSTILE_SECRET_KEY:process.env.CF_TURNSTILE_SECRET_KEY||'',ARENA_IGDB_AVAILABLE:(process.env.ARENA_IGDB_AVAILABLE==='1'||(process.env.IGDB_CLIENT_ID&&process.env.IGDB_CLIENT_SECRET))?'1':'0',MEMBER_MAIL_AVAILABLE:configured?'1':'0',ARENA_PASSWORD_MANAGED:'1'};
 const reportingEnv={...workerEnv,...Object.fromEntries(["GA4_SERVICE_ACCOUNT_JSON"].filter(key=>process.env[key]!==undefined).map(key=>[key,process.env[key]]))};
-const openAIKey=process.env.OPENAI_API_KEY||(existsSync('/run/secrets/openai_api_key')?parseEnv(readFileSync('/run/secrets/openai_api_key','utf8')).OPENAI_API_KEY:'');
+const openAIKey=!local.includes("background")?"":process.env.OPENAI_API_KEY||(existsSync('/run/secrets/openai_api_key')?parseEnv(readFileSync('/run/secrets/openai_api_key','utf8')).OPENAI_API_KEY:'');
 const gameWorkerEnv={...workerEnv,...(openAIKey?{OPENAI_API_KEY:openAIKey}:{}),...Object.fromEntries(['IGDB_CLIENT_ID','IGDB_CLIENT_SECRET'].filter(key=>process.env[key]!==undefined).map(key=>[key,process.env[key]]))};
 const paymentEnv={...workerEnv,...Object.fromEntries(['IYZICO_API_KEY','IYZICO_SECRET_KEY','IYZICO_ENVIRONMENT','MEMBER_MAIL_QUEUE_KEY'].filter(k=>process.env[k]!==undefined).map(k=>[k,process.env[k]]))};
-const children = [
-  spawn(process.execPath, ['scripts/iyzico-worker.mjs'], {stdio:'inherit', env:paymentEnv}),
-  spawn(process.execPath, ['--max-old-space-size=384','scripts/background-worker.mjs'], {stdio:'inherit', env:gameWorkerEnv}),
-  spawn(process.execPath, ['scripts/mail-worker.mjs'], {stdio:'inherit', env:mailEnv}),
-  spawn(process.execPath, ['dist/server/entry.mjs'], {stdio:'inherit', env:webEnv}),
-];
-if (layout === 'all') {
-  children.push(spawn(process.execPath, ['scripts/opportunity-worker.mjs'], {stdio:'inherit', env:reportingEnv}));
-}
+const environments = {payment:paymentEnv, background:gameWorkerEnv, mail:mailEnv, seo:reportingEnv};
+const children = local.map(role => {
+  const flags = role === 'background' ? ['--max-old-space-size=384'] : [];
+  return spawn(process.execPath, [...flags, workers[role]], {stdio:'inherit', env:environments[role]});
+});
+children.push(spawn(process.execPath, ['dist/server/entry.mjs'], {stdio:'inherit', env:webEnv}));
 let stopping=false,exitCode=0,timer;
 function stop(code=0){if(stopping)return;stopping=true;exitCode=code;for(const child of children)child.kill('SIGTERM');timer=setTimeout(()=>{for(const child of children)child.kill('SIGKILL');},8000);timer.unref();}
 for(const signal of ['SIGTERM','SIGINT'])process.on(signal,()=>stop());

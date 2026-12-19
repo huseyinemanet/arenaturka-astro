@@ -34,19 +34,25 @@ async function prepareLocalMedia(pkg,record,transferId){
  const handle=await open(temp,'r');try{await handle.sync();}finally{await handle.close();}
  try{await link(temp,target);}catch(error){if(error.code!=='EEXIST')throw error;if(await fileHash(target)!==file.sha)failure('Mevcut görsel korunuyor; dosya adı çakıştı.');}finally{await unlink(temp).catch(()=>{});}
 }
+// The sole background worker can get the same PID after container replacement.
+// Distinguish that case from another lease within this same running process.
+const workerInstance=randomBytes(16).toString('hex');
 // A process lock complements the DB lease for private package files: an old
 // process cannot keep writing the same file after another worker takes its lease.
 export async function runContentTransferChunk(job,options){
  const row=get(options.queue.db,job.payload.transferId);
  if(!row||['cancelled','expired'].includes(row.status))return runChunk(job,options);
  const path=transferPath(DATA_DIR,row.id).replace('/package.arena','/worker.lock'),temporary=path+'.'+randomBytes(8).toString('hex')+'.pending';
- const handle=await open(temporary,'wx',0o600);try{await handle.writeFile(JSON.stringify({pid:process.pid,owner:job.owner}));await handle.sync();}finally{await handle.close();}
+ const handle=await open(temporary,'wx',0o600);try{await handle.writeFile(JSON.stringify({pid:process.pid,owner:job.owner,instance:workerInstance}));await handle.sync();}finally{await handle.close();}
  try{await link(temporary,path);}
  catch(error){
   if(error.code!=='EEXIST')throw error;
   let previous;try{previous=JSON.parse(await readFile(path,'utf8'));}catch{return false;}
   if(!Number.isSafeInteger(previous.pid)||previous.pid<1)return false;
-  try{process.kill(previous.pid,0);return false;}catch(error){if(error.code!=='ESRCH')return false;}
+  const reused=previous.pid===process.pid&&/^[a-f0-9]{32}$/.test(previous.instance)&&previous.instance!==workerInstance;
+  if(!reused){
+   try{process.kill(previous.pid,0);return false;}catch(error){if(error.code!=='ESRCH')return false;}
+  }
   await rm(path,{force:true});return false;
  }finally{await rm(temporary,{force:true}).catch(()=>{});}
  try{return await runChunk(job,options);}finally{await rm(path,{force:true}).catch(()=>{});}

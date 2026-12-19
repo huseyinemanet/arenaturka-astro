@@ -24,7 +24,7 @@ services:
     volumes:
       - ./data:/data
     secrets:
-      - openai_api_key
+      - ${ARENA_WEB_SECRET:-openai_api_key}
     env_file:
       - .google-oauth.env
       - .cloudinary.env
@@ -33,9 +33,12 @@ services:
       - path: .cloudflare-services.env
         required: false
       - .member-mail.env
+      - ${ARENA_MAIL_FILTER:-.member-mail.env}
       - path: .ga4.env
         required: false
       - path: .igdb.env
+        required: false
+      - path: ${ARENA_GAME_FILTER:-.igdb.env}
         required: false
       - path: .iyzico.env
         required: false
@@ -60,7 +63,7 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
-  seo:
+  seo: &worker
     profiles: ["split"]
     image: ${ARENA_RUNTIME_IMAGE:?Use --env-file deploy/runtime.env}
     command: ["node", "scripts/opportunity-worker.mjs"]
@@ -77,7 +80,7 @@ services:
     env_file:
       - path: .ga4.env
         required: false
-    environment:
+    environment: &worker-env
       ARENA_SCHEMA_PREPARED: "1"
       ARENA_ROLE: seo
       SERVER_BACKUPS: "off"
@@ -90,7 +93,53 @@ services:
       options:
         max-size: "10m"
         max-file: "3"
+  background:
+    <<: *worker
+    command: ["node", "--max-old-space-size=384", "--import", "./scripts/load-game-key.mjs", "scripts/background-worker.mjs"]
+    environment:
+      <<: *worker-env
+      ARENA_ROLE: background
+    env_file:
+      - path: .igdb.env
+        required: false
+      - path: .indexnow.env
+        required: false
+    secrets:
+      - openai_api_key
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m,mode=1777
+    pids_limit: 128
+    mem_limit: 544m
+    cpu_shares: 512
+  mail:
+    <<: *worker
+    command: ["node", "scripts/mail-worker.mjs"]
+    environment:
+      <<: *worker-env
+      ARENA_ROLE: mail
+    env_file:
+      - .member-mail.env
+    mem_limit: 192m
+  payment:
+    <<: *worker
+    command: ["node", "scripts/iyzico-worker.mjs"]
+    environment:
+      <<: *worker-env
+      ARENA_ROLE: payment
+      # Keep only the queue key needed to decrypt payment sessions.
+      SMTP_HOST: null
+      SMTP_PORT: null
+      SMTP_USER: null
+      SMTP_PASSWORD: null
+      SMTP_FROM: null
+    env_file:
+      - .member-mail.env
+      - path: .iyzico.env
+        required: false
+    mem_limit: 128m
 secrets:
+  runtime_layout:
+    file: deploy/runtime.env
   openai_api_key:
     file: .openai.env
   nucleo_license_key:

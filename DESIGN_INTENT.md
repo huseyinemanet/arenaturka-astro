@@ -113,3 +113,7 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 ## 19 Aralık 2026 servis ayrımı
 
 - Teknik sağlık ekranında ayrı çalışan SEO veri toplama servisi kendi satırında gösterilir. SEO kesintisi web sitesinin sağlık durumunu değiştirmez. Mevcut durum stilleri korunur.
+
+## 19 Aralık 2026 bağımsız servisler
+
+- Teknik sağlık ekranı arka plan, e-posta ve ödeme kontrollerini ayrıldıkları aşamadan itibaren ayrı satırlarda gösterir. Her satır kendi servisinin durumunu bildirir. Ziyaretçi sayfaları ve mevcut yönetim paneli bileşenleri korunur.

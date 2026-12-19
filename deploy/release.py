@@ -167,12 +167,33 @@ def reviewed_commit(root, expected_commit=None):
 
 
 SEO = 'arenaturka-astro-seo-1'
-WEB_LIMIT = {'all': '1536m', 'seo': '1376m'}
+WORKERS = {
+    'seo': ('160m', ['scripts/opportunity-worker.mjs']),
+    'background': ('544m', ['--max-old-space-size=384', '--import', './scripts/load-game-key.mjs', 'scripts/background-worker.mjs']),
+    'mail': ('192m', ['scripts/mail-worker.mjs']),
+    'payment': ('128m', ['scripts/iyzico-worker.mjs']),
+}
+WEB_LIMIT = {'all': '1536m', 'seo': '1376m', 'background': '1088m', 'mail': '896m', 'payment': '768m'}
+TARGET = 'payment'
+
+
+def standalone(layout):
+    return list(WORKERS)[:list(WEB_LIMIT).index(layout)]
+
+
+def stages(previous, target):
+    layouts = list(WEB_LIMIT)
+    return layouts[layouts.index(previous)+1:layouts.index(target)+1] or [target]
+
+
+def worker_name(role):
+    return 'arenaturka-astro-' + role + '-1'
+
 
 
 def runtime_config(root):
     content = (root / 'deploy/runtime.env').read_text()
-    match = re.fullmatch(r'ARENA_RUNTIME_IMAGE=([A-Za-z0-9_./:@-]+)(?:\nARENA_LAYOUT=(all|seo)\nARENA_WEB_MEMORY=(\d+m))?\n?', content)
+    match = re.fullmatch(r'ARENA_RUNTIME_IMAGE=([A-Za-z0-9_./:@-]+)(?:\nARENA_LAYOUT=(all|seo|background|mail|payment)\nARENA_WEB_MEMORY=(\d+m))?\n?', content)
     if not match or (match[2] and match[3] != WEB_LIMIT[match[2]]):
         raise RuntimeError('Invalid deployment runtime configuration')
     return match[1], match[2] or 'all'
@@ -200,27 +221,44 @@ def atomic_write(path, content):
 
 def compose_command(root, *args):
     image, layout = runtime_config(root)
-    env = dict(os.environ, NUCLEO_LICENSE_KEY='unused-with-no-build',
+    env = dict({k:v for k,v in os.environ.items() if not k.startswith('SMTP_')}, NUCLEO_LICENSE_KEY='unused-with-no-build',
                ARENA_RUNTIME_IMAGE=image, ARENA_LAYOUT=layout, ARENA_WEB_MEMORY=WEB_LIMIT[layout])
+    env['ARENA_WEB_SECRET'] = 'runtime_layout' if 'background' in standalone(layout) else 'openai_api_key'
+    env['ARENA_GAME_FILTER'] = 'deploy/web-game.env' if 'background' in standalone(layout) else '.igdb.env'
+    env['ARENA_MAIL_FILTER'] = 'deploy/web-mail.env' if 'mail' in standalone(layout) else '.member-mail.env'
     subprocess.run(['docker', 'compose', '--env-file', str(root / 'deploy/runtime.env'),
                     '-f', str(root / 'compose.yaml'), *args], cwd=root, env=env, check=True)
 
 
 def stop_separate_workers(root):
-    if runtime_config(root)[1] == 'seo':
-        compose_command(root, 'stop', '-t', '30', 'seo')
-        compose_command(root, 'rm', '-f', 'seo')
+    roles = standalone(runtime_config(root)[1])
+    if roles:
+        compose_command(root, 'stop', '-t', '45', *roles)
+        compose_command(root, 'rm', '-f', *roles)
 
 
 def compose_up(root):
     compose_command(root, 'up', '-d', '--no-build', '--no-deps', 'web')
     image, layout = runtime_config(root)
-    if layout == 'seo':
+    roles = standalone(layout)
+    if roles:
         # Web owns migration. Never start the reader before web is ready.
         ready('http://127.0.0.1:14321')
         ready_runtime(CONTAINER)
-        compose_command(root, 'up', '-d', '--no-build', '--no-deps', 'seo')
-        verify_seo(inspect('image', image)['Id'])
+        compose_command(root, 'up', '-d', '--no-build', '--no-deps', *roles)
+        verify_workers(layout, inspect('image', image)['Id'])
+
+
+def verify_workers(layout, expected):
+    for role in standalone(layout):
+        if role == 'seo':
+            verify_seo(expected)
+            continue
+        name = worker_name(role)
+        info = inspect('container', name)
+        if info['Image'] != expected or not info['State']['Running']:
+            raise RuntimeError('Unexpected runtime for ' + role)
+        ready_runtime(name)
 
 
 def verify_seo(expected):
@@ -1263,36 +1301,72 @@ def stop_isolated_container(name):
     subprocess.run(['docker', 'rm', '-f', name], stdout=subprocess.DEVNULL, check=False)
 
 
-def isolated_seo_gate(image, data):
-    if not data.resolve().is_relative_to(Path('/run/arenaturka_release')) or not data.name.startswith('arena-release-'):
-        raise RuntimeError('SEO failure test requires isolated release data')
+def verify_recount(base, data, csrf, cookie):
+    with closing(sqlite3.connect(data / 'arena.sqlite')) as connection, connection:
+        previous_job = connection.execute('SELECT coalesce(max(id),0) FROM background_jobs').fetchone()[0]
+    status, _, body = request(base, '/api/maintenance',
+                              {'operation': 'recount', 'csrf': csrf},
+                              'https://arenaturka.com', cookie)
+    if status not in (202, 303):
+        raise RuntimeError('Worker enqueue failed')
+    # The native POST redirects; poll the authenticated status contract.
+    for attempt in range(80):
+        status, _, body = request(base, '/api/jobs?kind=maintenance', cookie=cookie)
+        jobs = json.loads(body)['jobs'] if status == 200 else []
+        found = next((job for job in jobs if job['operation'] == 'recount' and int(job['id']) > previous_job), None)
+        if found and found['status'] == 'succeeded':
+            break
+        if found and found['status'] == 'failed':
+            raise RuntimeError('Isolated worker job failed')
+        time.sleep(.25)
+    else:
+        raise RuntimeError('Isolated worker did not complete its job')
+    print('PASS separate worker, durable queue and completed job', flush=True)
+    return previous_job
+
+
+def isolated_worker_gate(image, data, layout='seo'):
+    if data.resolve().parent != Path('/run/arenaturka_release') or data.is_symlink() or not data.name.startswith('arena-release-'):
+        raise RuntimeError('Worker failure test requires isolated release data')
     web = 'arenaturka-release-check-' + secrets.token_hex(5)
-    seo = web + '-seo'
+    token, csrf, _ = isolated_session(data, web)
+    cookie = 'arena_admin=' + token + '; arena_member=' + token
+    started = []
     try:
-        base = start_isolated_container(image, data, web, 'seo')
+        base = start_isolated_container(image, data, web, layout)
         ready(base)
         ready_runtime(web)
-        command('docker', 'exec', web, 'node', 'scripts/check-seo-isolation.mjs', 'web')
+        command('docker', 'exec', web, 'node', 'scripts/check-runtime-isolation.mjs', 'web')
         before = inspect('container', web)['State']['StartedAt']
-        command('docker', 'run', '-d', '--init', '--name', seo, '--memory', '160m',
-                '--network', 'none', '--read-only', '--cap-drop', 'ALL',
-                '--security-opt', 'no-new-privileges:true', '--pids-limit', '32',
-                '--tmpfs', '/tmp:rw,noexec,nosuid,size=8m,mode=1777',
-                '-v', str(data) + ':/data', '-e', 'ARENA_SCHEMA_PREPARED=1',
-                '-e', 'ARENA_ROLE=seo', '-e', 'SERVER_BACKUPS=off', '-e', 'SITE_ENV=production',
-                '-e', 'PUBLIC_SITE_URL=https://arenaturka.com', image, 'node', 'scripts/opportunity-worker.mjs')
-        ready_runtime(seo)
-        command('docker', 'exec', seo, 'node', 'scripts/check-seo-isolation.mjs', 'seo')
-        command('docker', 'kill', seo)
-        smoke(base)
-        ready_runtime(web)
-        command('docker', 'start', seo)
-        ready_runtime(seo)
-        if inspect('container', web)['State']['StartedAt'] != before:
-            raise RuntimeError('SEO crash restarted web')
-        print('PASS isolated SEO failure, continued HTTP and restored worker', flush=True)
+        for role in standalone(layout):
+            name = web + '-' + role
+            memory, args = WORKERS[role]
+            started.append(name)
+            command('docker', 'run', '-d', '--init', '--name', name, '--memory', memory,
+                    '--network', 'none', '--read-only', '--cap-drop', 'ALL',
+                    '--security-opt', 'no-new-privileges:true', '--pids-limit', '128' if role == 'background' else '32',
+                    '--tmpfs', '/tmp:rw,noexec,nosuid,size=' + ('64m' if role == 'background' else '8m') + ',mode=1777',
+                    '-v', str(data) + ':/data', '-e', 'ARENA_SCHEMA_PREPARED=1',
+                    '-e', 'ARENA_ROLE=' + role, '-e', 'SERVER_BACKUPS=off', '-e', 'SITE_ENV=production',
+                    '-e', 'PUBLIC_SITE_URL=https://arenaturka.com', image, 'node', *args)
+            ready_runtime(name)
+            command('docker', 'exec', name, 'node', 'scripts/check-runtime-isolation.mjs', role)
+        for role in standalone(layout):
+            name = web + '-' + role
+            command('docker', 'kill', name)
+            smoke(base)
+            ready_runtime(web)
+            command('docker', 'start', name)
+            ready_runtime(name)
+            if inspect('container', web)['State']['StartedAt'] != before:
+                raise RuntimeError(role + ' crash restarted web')
+            print('PASS isolated failure, continued HTTP and recovery: ' + role, flush=True)
+        verify_recount(base, data, csrf, cookie)
+        for name in started:
+            ready_runtime(name)
     finally:
-        stop_isolated_container(seo)
+        for name in reversed(started):
+            stop_isolated_container(name)
         stop_isolated_container(web)
 
 
@@ -1383,26 +1457,7 @@ def isolated_runtime(image, data, core_tests=True, fixtures=None, skip_media=Fal
             command('docker','exec',name,'node','scripts/check-mail-processes.mjs',stream=True)
         ready_runtime(name)
         cookie = 'arena_admin=' + token + '; arena_member=' + token
-        with closing(sqlite3.connect(data / 'arena.sqlite')) as connection, connection:
-            previous_job = connection.execute('SELECT coalesce(max(id),0) FROM background_jobs').fetchone()[0]
-        status, _, body = request(base, '/api/maintenance',
-                                  {'operation': 'recount', 'csrf': csrf},
-                                  'https://arenaturka.com', cookie)
-        if status not in (202, 303):
-            raise RuntimeError('Worker enqueue failed')
-        # The native POST redirects; poll the authenticated status contract.
-        for attempt in range(80):
-            status, _, body = request(base, '/api/jobs?kind=maintenance', cookie=cookie)
-            jobs = json.loads(body)['jobs'] if status == 200 else []
-            found = next((job for job in jobs if job['operation'] == 'recount' and int(job['id']) > previous_job), None)
-            if found and found['status'] == 'succeeded':
-                break
-            if found and found['status'] == 'failed':
-                raise RuntimeError('Isolated worker job failed')
-            time.sleep(.25)
-        else:
-            raise RuntimeError('Isolated worker did not complete its job')
-        print('PASS separate worker, durable queue and completed job', flush=True)
+        previous_job = verify_recount(base, data, csrf, cookie)
         if core_tests:
             status, _, _ = request(base, '/api/maintenance', {'operation':'optimize','csrf':csrf}, 'https://arenaturka.com', cookie)
             if status not in (202,303):raise RuntimeError('Optimization enqueue failed')
@@ -1510,8 +1565,9 @@ def isolated_verify(image, previous, root, wait_for_unit_tests=None):
             # Same upgraded database, same auth/write/worker checks, immutable old ID.
             isolated_runtime(previous, data, core_tests=False, fixtures=fixtures, skip_media=True)
             lap('previous-image-runtime-gates (media gate excluded)')
-            isolated_seo_gate(image, data)
-            lap('seo-isolation-and-restart')
+            for layout in ('background', 'mail', 'payment'):
+                isolated_worker_gate(image, data, layout)
+                lap(layout + '-isolation-and-restart')
             for checked in (data, media_data):
                 command('docker', 'run', '--rm', '-v', str(checked) + ':/data', image,
                         'node', 'scripts/migrate.mjs', '--check')
@@ -1557,12 +1613,14 @@ def switch(root, old_compose, new_image, new_id, old_id, verify, layout="all"):
         raise RuntimeError('Compose changed before switch')
     previous_layout = runtime_config(root)[1]
     try:
-        stop_separate_workers(root)
-        write_runtime_image(root, new_image, layout)
-        compose_up(root)
-        if inspect('container', CONTAINER)['Image'] != new_id:
-            raise RuntimeError('Compose did not start the candidate image')
-        verify()
+        for step in stages(previous_layout, layout):
+            stop_separate_workers(root)
+            write_runtime_image(root, new_image, step)
+            compose_up(root)
+            if inspect('container', CONTAINER)['Image'] != new_id:
+                raise RuntimeError('Compose did not start the candidate image')
+            verify()
+            print('PASS verified production layout ' + step, flush=True)
     except BaseException:
         # Pin rollback to the immutable image ID, even if its old tag was moved.
         stop_separate_workers(root)
@@ -1643,10 +1701,11 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
         raise RuntimeError('Compose must use the ignored runtime image selector')
     if inspect('image', runtime_image(root))['Id'] != previous:
         raise RuntimeError('Compose and running image disagree')
-    if runtime_config(root)[1] == 'seo':
-        verify_seo(previous)
-    elif command('docker', 'ps', '-aq', '--filter', 'name=^/' + SEO + '$'):
-        raise RuntimeError('Unexpected existing SEO container')
+    initial_layout = runtime_config(root)[1]
+    verify_workers(initial_layout, previous)
+    for role in set(WORKERS) - set(standalone(initial_layout)):
+        if command('docker', 'ps', '-aq', '--filter', 'name=^/' + worker_name(role) + '$'):
+            raise RuntimeError('Unexpected existing container for ' + role)
     expected = fingerprint(root)
     validate_dockerfiles(root)
     attestation_problem = verify_attestation(root, commit, expected)
@@ -1712,9 +1771,16 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
             smoke('http://127.0.0.1:14321')
             smoke('https://arenaturka.com')
             ready_runtime(CONTAINER)
-            verify_seo(candidate['Id'])
-            command('docker', 'exec', CONTAINER, 'node', 'scripts/check-seo-isolation.mjs', 'web')
-            command('docker', 'exec', SEO, 'node', 'scripts/check-seo-isolation.mjs', 'seo')
+            layout = runtime_config(root)[1]
+            verify_workers(layout, candidate['Id'])
+            for role in ['web', *standalone(layout)]:
+                name = worker_name(role)
+                info = inspect('container', name)
+                limit = WEB_LIMIT[layout] if role == 'web' else WORKERS[role][0]
+                if (info['RestartCount'] or info['State']['OOMKilled'] or
+                        info['HostConfig']['Memory'] != int(limit[:-1]) * 1024**2):
+                    raise RuntimeError('Unstable service or unexpected memory limit: ' + role)
+                command('docker', 'exec', name, 'node', 'scripts/check-runtime-isolation.mjs', role)
             command('docker', 'exec', CONTAINER, 'node', 'scripts/migrate.mjs', '--check', stream=True)
             if (root / 'data/arena.sqlite').stat().st_ino != data_inode:
                 raise RuntimeError('Production database file was replaced')
@@ -1726,13 +1792,14 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
                     raise RuntimeError('Production SQLite check failed')
 
         lap('concurrency-recheck')
-        switch(root, compose, image, candidate['Id'], previous, verify, layout='seo')
+        switch(root, compose, image, candidate['Id'], previous, verify, layout=TARGET)
         lap('switch-and-production-verification')
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
                  'release_gates': 'attested-before-build' if attested else 'in-image-build',
-                 'layout': 'seo', 'gates': ['seo-isolation-and-restart', 'patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'member-role-boundaries', 'post-likes-persistence-and-login', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'newsroom-draft-endpoint', 'comment-moderation-and-restoration', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'iyzico-callback-proxy', 'content-opportunities-auth-and-conflicts', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
+                 'layout': TARGET, 'previous_layout': initial_layout, 'stages': stages(initial_layout, TARGET),
+                 'gates': ['worker-isolation-and-restart', 'seo-isolation-and-restart', 'patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'member-role-boundaries', 'post-likes-persistence-and-login', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'newsroom-draft-endpoint', 'comment-moderation-and-restoration', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'iyzico-callback-proxy', 'content-opportunities-auth-and-conflicts', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
                  'schema_migrations': migration_summary, 'runtime_versions': runtime, 'os_security': os_scan,
                  'source_hashes': expected}
         audit_path = root / 'data/security-audit.json'
