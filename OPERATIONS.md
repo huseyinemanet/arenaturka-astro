@@ -356,3 +356,9 @@ Arka plan çalışanı oyun adreslerini 256 kayıtlık gruplarda hazırlar. İle
 ### Haber ve oyun isteklerini birlikte ölçmek
 
 Üretim derlemesinden sonra güncel şemada, dizini hazır, yayımlanmış bir yazı ve oyunlar içeren çevrimdışı kopyayla `node scripts/benchmark-game-contention.mjs KOPYA.sqlite 150` çalıştırın. Test geçici bir veritabanı ve yerel HTTP sunucusu kullanır. İlk beş tur ısınmadır. Kontrol ve karma gruplar aynı aralıkta, dönüşümlü sırayla ölçülür. Karma grupta liste, takvim araması ve iki öneri çağrısı haberle birlikte gönderilir. HTTP hataları testi durdurur. Haber p95 artış hedefi en fazla %10. Oyun uçlarının p95 değerlerini de önceki sürümle karşılaştırın.
+
+### Dizin boyutu (şema 38)
+
+Tamamlanan dizinde `SELECT total FROM game_directory_size` gerçek oyun sayısına eşit olmalıdır. Hazırlık sırasında önceki toplam okunmaz. Yayımlama tetikleyicisi sayımı son grupta yeniler. Önceki imajın arka plan çalışanı da aynı tetikleyiciyi çalıştırır. Önceki imaja dönüşte tabloyu koruyun.
+
+Ölçek kontrolü için `node --expose-gc scripts/check-game-scale.mjs 500000 --samples` komutunu 50000, 100000 ve 500000 değerleriyle ayrı süreçlerde çalıştırın. Her boyutta 100 yeni bağlantı açılır. İşletim sistemi önbelleği korunur. Süreler yalnızca katalog ve profil verisi okumasını ölçer.

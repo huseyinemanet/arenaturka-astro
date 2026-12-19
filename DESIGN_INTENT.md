@@ -168,3 +168,7 @@ HTML karakterleri, Türkçe metin, kod örnekleri ve bağlantılar aynı görün
 ### Eşzamanlı haber ve oyun okumaları
 
 - Anonim oyun sayfaları, aynı anda gelen haberlerin işlenmesine öncelik verir. Oyun sayfalarının öncelik nedeniyle beklemesi 120 ms ile sınırlıdır. API çağrıları bağımsız çalışır. Üyelerin kişisel içerikleri, oturumlar ve önbellek kuralları korunur. İlgili yazılarda ortak etiket sayısı, kategori önceliği ve eşit adaylar arasındaki rastgele seçim değişmez.
+
+### Oyun listesinde sayfa sınırları
+
+- Dizin tamamlandığında toplam oyun sayısı da aynı işlemde yayımlanır. Listenin sonuna yakın sayfalar sondan okunup mevcut sırada gösterilir. Sayfa sayısı, çakışan adlar ve yazı önceliği aynı kalır.

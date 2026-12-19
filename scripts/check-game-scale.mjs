@@ -52,6 +52,32 @@ try{
   assert.equal(last.games.length,size%48||48);
   const game=last.games.at(-1);
   assert.equal(measure('profile',()=>gameBySlug(db,game.slug)).id,game.id);
+  if(process.argv.includes('--samples')){
+    const {DatabaseSync}=await import('node:sqlite');
+    const times={first:[],profile:[],last:[]};
+    // Fresh application projection and SQLite connection for every sample.
+    // The OS file cache is intentionally left alone.
+    for(let i=0;i<100;i++){
+      const connection=new DatabaseSync(join(data,'arena.sqlite'),{readOnly:true});
+      try{
+        connection.prepare('SELECT count(*) FROM sqlite_schema').get();
+        function sample(key,read,expected){
+          const start=performance.now();
+          const value=read();
+          times[key].push(performance.now()-start);
+          assert.deepEqual(value,expected);
+        }
+        sample('first',()=>catalogPage(connection,1),first);
+        sample('profile',()=>gameBySlug(connection,game.slug).id,game.id);
+        sample('last',()=>catalogPage(connection,Number.MAX_SAFE_INTEGER),last);
+      }finally{connection.close();}
+    }
+    for(const [label,values] of Object.entries(times)){
+      values.sort((a,b)=>a-b);
+      const ms=n=>Number(values[n-1].toFixed(3));
+      console.log(JSON.stringify({size,label,samples:100,p50:ms(50),p95:ms(95),p99:ms(99)}));
+    }
+  }
   db.prepare('UPDATE games SET cover_id=? WHERE id=?').run('changed',first.games[0].id);
   assert.equal(measure('edit',()=>catalogPage(db,1)).games[0].cover_id,'changed');
 }finally{

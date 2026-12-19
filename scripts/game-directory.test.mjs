@@ -62,3 +62,19 @@ test('failed batch cannot publish a partial directory or advance its cursor',()=
   old.exec('DROP TRIGGER fail_directory');
   drain();compare();
 });
+
+test('publish count with the final batch and recover from a failed publication',()=>{
+  const total=()=>old.prepare('SELECT total FROM game_directory_size WHERE id=1').get().total;
+  const previous=total();
+  add.run(156,156,'Late insertion');
+  old.exec("CREATE TRIGGER fail_publication BEFORE UPDATE ON game_directory_size BEGIN SELECT RAISE(ABORT,'rollback');END");
+  try{
+    assert.throws(()=>advanceDirectory(db),/rollback/);
+    assert.equal(total(),previous);
+    assert.equal(directoryReady(old),false);
+    assert.equal(catalogPage(db,1).total,previous+1);
+  }finally{old.exec('DROP TRIGGER fail_publication');}
+  drain();
+  assert.equal(total(),previous+1);
+  compare();
+});

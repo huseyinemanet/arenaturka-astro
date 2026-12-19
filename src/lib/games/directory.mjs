@@ -49,19 +49,26 @@ export function indexedSlugs(db){
 
 // Only games with visible coverage precede the alphabetical tail. Avoid
 // joining, loading or sorting the whole games table for either segment.
-export function directoryRows(db,coverage,limit,offset){
+export function directoryRows(db,coverage,total,limit,offset){
   const covered=db.prepare(`${coverage}
     SELECT c.game_id id,c.n count,c.latest_at FROM coverage c
     JOIN game_directory d ON d.game_id=c.game_id
     ORDER BY c.n DESC,c.latest_at DESC,d.name,d.game_id`).all();
   const selected=covered.slice(offset,offset+limit);
-  if(selected.length<limit){
+  const take=Math.min(limit,total-offset)-selected.length;
+  if(take>0){
+    // Traverse the nearest end of the same covering index. The editorial
+    // prefix can occupy part of the first page of alphabetical results.
+    const before=Math.max(0,offset-covered.length);
+    const after=total-covered.length-before-take;
+    const reverse=after<before;
+    const order=reverse?'name DESC,game_id DESC':'name,game_id';
     const tail=db.prepare(`SELECT game_id id,0 count,NULL latest_at
       FROM game_directory INDEXED BY game_directory_order
       WHERE game_id NOT IN (SELECT value FROM json_each(?))
-      ORDER BY name,game_id LIMIT ? OFFSET ?`).all(
-        JSON.stringify(covered.map(g=>g.id)),limit-selected.length,Math.max(0,offset-covered.length));
-    selected.push(...tail);
+      ORDER BY ${order} LIMIT ? OFFSET ?`).all(
+        JSON.stringify(covered.map(g=>g.id)),take,reverse?after:before);
+    selected.push(...(reverse?tail.reverse():tail));
   }
   const read=db.prepare(`SELECT g.id,g.name,g.cover_id,p.value profile_record
     FROM games g LEFT JOIN settings p ON p.key='game_profile:'||g.id WHERE g.id=?`);

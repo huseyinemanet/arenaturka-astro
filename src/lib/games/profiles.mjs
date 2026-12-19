@@ -116,12 +116,12 @@ export function catalogPage(db,requested){
  if(!db.isTransaction && !directoryReady(db))publicGameSlugs(db);
  return publicProjection(db,'catalog','page:'+number,()=>{
   const ready=directoryReady(db);
-  const total=Number(db.prepare(ready?'SELECT count(*) n FROM game_directory':'SELECT count(*) n FROM games').get().n);
+  const total=Number(db.prepare(ready?'SELECT total n FROM game_directory_size WHERE id=1':'SELECT count(*) n FROM games').get().n);
   const page=Math.min(number,Math.max(1,Math.ceil(total/catalogPageSize)));
   const slugs=ready?indexedSlugs(db):publicGameSlugs(db);
   // Resolve editorial overrides only for the selected page. Source names
   // determine the order, including games with no matching articles.
-  const rows=ready?directoryRows(db,coverage,catalogPageSize,(page-1)*catalogPageSize):db.prepare(`${coverage}, selected AS MATERIALIZED (
+  const rows=ready?directoryRows(db,coverage,total,catalogPageSize,(page-1)*catalogPageSize):db.prepare(`${coverage}, selected AS MATERIALIZED (
     SELECT g.id,g.name,g.cover_id,coalesce(c.n,0) count,c.latest_at
     FROM games g LEFT JOIN coverage c ON c.game_id=g.id
     ${coverageOrder} LIMIT ? OFFSET ?)
