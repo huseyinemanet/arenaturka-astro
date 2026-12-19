@@ -1,3 +1,4 @@
+import { calendarOptions, sidebarIds } from './calendar-summary.mjs';
 import { publicGameSlugs } from './profiles.mjs';
 import { publicProjection } from './projection-cache.mjs';
 import { genres, modes } from './taxonomy.mjs';
@@ -62,7 +63,20 @@ export function releaseList(db, where = '', args = []) {
 export const monday = (d) => shift(d, -((new Date(d).getUTCDay() + 6) % 7));
 export const monthShift = (d, n) => iso(Date.UTC(+d.slice(0, 4), +d.slice(5, 7) - 1 + n, 1));
 export const monthPath = (d) => root + '/' + d.slice(0, 4) + '/' + months[+d.slice(5, 7) - 1];
-export function calendar(db, url, path = '', member = 0) {
+function windowRows(db,anchor,start,end,range) {
+  // Include the mini month grid and the week strip. Year/month precision
+  // dates precede the first full ISO date in lexical order.
+  const grid=monday(anchor.slice(0,7)+'-01');
+  const from=range==='year'?start.slice(0,4):range==='month'?start.slice(0,7):start;
+  const to=shift(grid,42);
+  return projectedReleases(db,
+    'AND ((r.period>=? AND r.period<?) OR (r.period>=? AND r.period<?))',
+    [from,end,grid,to]);
+}
+
+// Public SSR only. Other consumers, personal data and arbitrary filters
+// keep the complete result contract. Never key shared data by raw URLs.
+export function calendar(db, url, path = '', member = 0, page = false) {
   const q = url.searchParams,
     now = today(),
     [section, month, ...extra] = path.split('/');
@@ -120,9 +134,20 @@ export function calendar(db, url, path = '', member = 0) {
           .map((r) => r.game_id),
       )
     : null;
-  const all = projectedReleases(db);
   const search = (q.get('q') || '').trim().slice(0, 100).toLocaleLowerCase('tr-TR').replaceAll('ı', 'i');
   const shared=!member && !search && !q.has('ucretsiz') && Object.values(filters).every(values=>!values.length);
+  const windowed=page && shared && section!=='ertelenenler' && range!=='unknown';
+  let summary;
+  if(windowed){
+    publicGameSlugs(db);
+    summary=publicProjection(db,'calendar','sidebar:'+now,()=>{
+      const [popular,featured]=sidebarIds(db,now);
+      const rows=projectedReleases(db,'AND r.id IN (SELECT value FROM json_each(?))',[JSON.stringify([...popular,...featured])]);
+      const byId=new Map(rows.map(r=>[r.id,r]));
+      return {options:calendarOptions(db),popular:popular.map(id=>byId.get(id)),featured:featured.map(id=>byId.get(id))};
+    });
+  }
+  const all = windowed ? windowRows(db,anchor,start,end,range) : projectedReleases(db);
   let grouped=shared ? defaultGroups.get(all) : null;
   if(!grouped){
     const pool = all.filter(
@@ -164,6 +189,9 @@ export function calendar(db, url, path = '', member = 0) {
   );
   const sorted = visible.sort((a, b) => (a.period.length !== 10 ? 1 : 0) - (b.period.length !== 10 ? 1 : 0));
   if (range === 'recent') sorted.reverse();
+  const nextPeriod=windowed && !sorted.length ? db.prepare(`SELECT period FROM game_releases
+    WHERE period>=? AND length(period)=10 AND hidden=0 AND state<>'canceled'
+      AND kind NOT IN ('dlc','expansion') ORDER BY period LIMIT 1`).get(end)?.period : null;
   const title =
     (year
       ? label(focus.slice(0, month ? 7 : 4)) + ' '
@@ -179,6 +207,8 @@ export function calendar(db, url, path = '', member = 0) {
     start,
     end,
     filters,
+    ...summary,
+    nextPeriod,
     counts: new Map(counts),
     list: list.slice(),
     all: all.slice(),

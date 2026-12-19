@@ -56,10 +56,10 @@ const options = (key: string) =>
     .map((x) => [x, x]);
 const fieldsets: [string, string, string[][]][] = [
   ['platform', 'Platform', Object.values(platforms).map((x) => [x, x])],
-  ['tur', 'Tür', options('genres')],
+  ['tur', 'Tür', data.options?.[0] ?? options('genres')],
   ['dil', 'Türkçe desteği', [['tr', 'Tüm Türkçe seçenekler'], ...Object.entries(langs)]],
   ['tip', 'Çıkış türü', Object.entries(kinds)],
-  ['mod', 'Oyun modu', options('modes')],
+  ['mod', 'Oyun modu', data.options?.[1] ?? options('modes')],
 ];
 // Keep the current day at the top even with scripting disabled.
 const activeIndex = sorted.findIndex((r: any) => r.period.length === 10 && r.period >= now);
@@ -77,7 +77,8 @@ const offset =
           sorted.findIndex((r: any) => r.period.length === 10 && r.period >= anchor),
         )
       : initial;
-const pageSize = 60,
+// Keep subsequent batches large without shipping sixty cards on first paint.
+const pageSize = personal || (offset > 0 && q.has('sayfa')) ? 60 : 24,
   pageRows = sorted.slice(offset, offset + pageSize);
 const byDate = new Map<string, any[]>();
 for (const r of pageRows) {
@@ -86,7 +87,7 @@ for (const r of pageRows) {
 }
 const dates = [...byDate.keys()];
 const active = dates.find((p) => p.length === 10 && p >= now) || dates[0];
-const popular = [
+const popular = data.popular ?? [
   ...new Map<number, any>(
     list
       .filter((r: any) => r.period >= now && r.state !== 'released' && r.followers)
@@ -108,9 +109,9 @@ const posts = query<PostCard>(cardSelect + `
   ) ORDER BY p.created_at DESC,p.id DESC LIMIT 4`, now);
 const delayed = section === 'ertelenenler';
 const filtered = Boolean(q.get('q')?.trim() || q.has('ucretsiz') || Object.values(filters).flat().length);
-const next = !delayed && !sorted.length && list.find((r: any) => r.period.length === 10 && r.period >= data.end);
+const next = data.nextPeriod ? {period:data.nextPeriod} : !delayed && !sorted.length && list.find((r: any) => r.period.length === 10 && r.period >= data.end);
 const clearFilters = delayed ? base : personal ? main + '?donem=month' : main;
-const featured = list
+const featured = data.featured ?? list
   .filter((r: any) => r.period > now && r.period.length === 10)
   .sort((a: any, b: any) => b.pinned - a.pinned || b.articles - a.articles)
   .slice(0, 4);

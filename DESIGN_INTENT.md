@@ -104,3 +104,8 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 - Yeni oyun eklendiğinde yalnızca eşleşmesi etkilenebilecek yazılar yeniden değerlendirilir. Elle atanan ve gizlenen oyunlar korunur. Eksik değişiklik geçmişinde tam tarama devam eder.
 - Katalog ve takvimde kişisel seçimler paylaşılan sonuçlara girmez. Öneri aramasında doğrudan eşleşmeler tüm dizinde aranır. Yazım hatası toleransı en fazla altı sözcük ve 48 karakter için sınırlı işlem bütçesiyle uygulanır.
 - Yoğunlukta anonim oyun sayfaları ve öneri API'si ayrı kotalar kullanır. Geçici 429 yanıtı iki saniye sonra yeniden deneme bilgisi taşır. Ana sayfa ve oturum açmış üyeler bu kotalara dahil edilmez.
+
+## 19 Aralık 2026 çıkış takvimi
+
+- Herkese açık takvim ilk açılışta en fazla 24 oyun kartı gösterir. Daha fazla düğmesi ve betiksiz sayfa bağlantısı sıradaki en fazla 60 oyunu getirir. Dönem toplamı, bugün başlangıcı, filtre seçenekleri ve yan listeler ilk 24 oyunla sınırlandırılmaz. Kişisel takvimin sayfa boyutu korunur.
+- Filtresiz tarih görünümünde yalnız seçilen dönem ve küçük takvim için gereken çıkış ayrıntıları hazırlanır. Boş bir dönemde sonraki çıkış bağlantısı, dönem dışındaki oyunlara da ulaşır.
