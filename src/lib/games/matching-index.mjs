@@ -13,7 +13,7 @@ function add(map, key, value) {
 // one copy of provider relationships, never the full description or media.
 export function matchingIndex(db) {
   const revision = db
-    .prepare("SELECT revision FROM game_projection_revision WHERE domain='aliases'")
+    .prepare("SELECT revision FROM game_projection_revision_work WHERE domain='aliases'")
     .get().revision;
   const prior = cache.get(db);
   if (!db.isTransaction && prior?.revision === revision) return prior;

@@ -1,7 +1,8 @@
 // Missing epochs (including previous-image writes) deliberately mean a full scan.
 export function up(db) {
   db.exec(`CREATE TABLE game_catalog_additions(epoch INTEGER PRIMARY KEY, names TEXT NOT NULL);
-    INSERT INTO game_projection_revision VALUES ('identity',0),('recommendations',0),('aliases',0);`);
+    CREATE TABLE game_projection_revision_work(domain TEXT PRIMARY KEY, revision INTEGER NOT NULL);
+    INSERT INTO game_projection_revision_work VALUES ('identity',0),('recommendations',0),('aliases',0);`);
   for (const event of ['INSERT','UPDATE','DELETE']) {
     const sides = event === 'UPDATE' ? ['OLD','NEW'] : [event === 'DELETE' ? 'OLD' : 'NEW'];
     function watch(domain, table, columns, predicate = '') {
@@ -10,7 +11,7 @@ export function up(db) {
       if (predicate) guards.push(predicate);
       db.exec(`CREATE TRIGGER projection_${domain}_${table}_${event} AFTER ${event} ON ${table}
         ${guards.length ? 'WHEN (' + guards.join(') AND (') + ')' : ''}
-        BEGIN UPDATE game_projection_revision SET revision=revision+1 WHERE domain='${domain}'; END;`);
+        BEGIN UPDATE ${domain==='calendar'?'game_projection_revision':'game_projection_revision_work'} SET revision=revision+1 WHERE domain='${domain}'; END;`);
     }
     watch('aliases','game_aliases','game_id normalized');
     watch('aliases','games','id name igdb_id metadata');

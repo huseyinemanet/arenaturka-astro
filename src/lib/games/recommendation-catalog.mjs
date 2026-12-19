@@ -12,7 +12,7 @@ const parse = (x) => {
 const cache = new WeakMap();
 export function recommendationCatalog(db) {
   const generation = db
-    .prepare("SELECT group_concat(revision,':') generation FROM (SELECT revision FROM game_projection_revision WHERE domain IN ('identity','recommendations') ORDER BY domain)")
+    .prepare("SELECT group_concat(revision,':') generation FROM (SELECT revision FROM game_projection_revision_work WHERE domain IN ('identity','recommendations') ORDER BY domain)")
     .get()?.generation;
   const previous = cache.get(db);
   if (

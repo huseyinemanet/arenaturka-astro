@@ -5,7 +5,10 @@ export function publicProjection(db, domain, key, load) {
   const nested = db.isTransaction;
   let domains = caches.get(db);
   if (!domains) caches.set(db, domains = new Map());
-  const revision = db.prepare('SELECT revision FROM game_projection_revision WHERE domain=?').get(domain).revision;
+  const revisionQuery = domain === 'identity'
+    ? 'SELECT revision FROM game_projection_revision_work WHERE domain=?'
+    : 'SELECT revision FROM game_projection_revision WHERE domain=?';
+  const revision = db.prepare(revisionQuery).get(domain).revision;
   let state = domains.get(domain);
   if (nested) {
     if (state?.revision === revision && state.entries.has(key)) return state.entries.get(key);
@@ -17,7 +20,7 @@ export function publicProjection(db, domain, key, load) {
   if (state.entries.has(key)) return state.entries.get(key);
   db.exec('BEGIN');
   try {
-    const snapshot = db.prepare('SELECT revision FROM game_projection_revision WHERE domain=?').get(domain).revision;
+    const snapshot = db.prepare(revisionQuery).get(domain).revision;
     const value = load();
     db.exec('COMMIT');
     // A writer may have committed between the first revision read and BEGIN.

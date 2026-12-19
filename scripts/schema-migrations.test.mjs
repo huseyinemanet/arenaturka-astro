@@ -96,3 +96,23 @@ test('Game scheduling upgrade preserves v21 records and remains readable by the 
  assert.equal(verifyMigrations(db,{directory}).version,25);assert.equal((await migrate(db,{directory})).applied,0);
  db.exec("INSERT INTO game_candidates(query,normalized) VALUES('Old Writer','old writer')");assert.equal(db.prepare('SELECT catalog_target_epoch FROM game_runtime').get().catalog_target_epoch,0);assert.equal(db.prepare("SELECT value FROM settings WHERE key='game_cards_visible'").get().value,'0');
 });
+test('game isolation upgrade preserves every previous table including the projection counters',async t=>{
+ const dir=mkdtempSync(join(tmpdir(),'arena-reader-35-'));
+ const db=new DatabaseSync(':memory:');
+ t.after(()=>{db.close();rmSync(dir,{recursive:true,force:true});});
+ const source=resolve('src/lib/migrations');
+ const manifest=JSON.parse(readFileSync(join(source,'manifest.json'),'utf8'));
+ manifest.migrations=manifest.migrations.slice(0,35);
+ for(const entry of manifest.migrations)writeFileSync(join(dir,entry.name),readFileSync(join(source,entry.name)));
+ writeFileSync(join(dir,'manifest.json'),JSON.stringify(manifest));
+ await migrate(db,{directory:dir});
+ db.exec("INSERT INTO games(igdb_id,name,url) VALUES(1,'Previous','')");
+ const tables=db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%' AND name!='schema_migrations'").all();
+ const snapshot=()=>tables.map(({name})=>db.prepare('SELECT * FROM "'+name+'"').all());
+ const before=snapshot();
+ await migrate(db);
+ assert.deepEqual(snapshot(),before);
+ assert.equal(verifyMigrations(db,{directory:dir}).version,36);
+ db.exec("UPDATE games SET name='Changed' WHERE igdb_id=1");
+ assert.equal(db.prepare("SELECT revision FROM game_projection_revision_work WHERE domain='identity'").get().revision,1);
+});
