@@ -1806,6 +1806,33 @@ def scan_os_packages(image, report, block=True):
     return summary
 
 
+def audit_details(image_id, report):
+    """Attach only allowlisted evidence for the exact image that Trivy scanned."""
+    scan = json.loads(report.read_text())
+    meta = scan.get('Metadata', {})
+    if meta.get('ImageID') != image_id or not any(r.get('Class') == 'os-pkgs' for r in scan.get('Results', [])):
+        raise RuntimeError('OS audit inventory missing or image changed')
+    findings = [
+        {key: v.get(key, '') for key in ('VulnerabilityID', 'PkgName', 'InstalledVersion',
+                                          'FixedVersion', 'Severity', 'Status')}
+        for row in scan['Results'] for v in row.get('Vulnerabilities', [])
+        if v.get('Severity') in ('HIGH', 'CRITICAL')
+    ]
+    # Recheck paths inside an isolated instance with no live mounts or secrets.
+    probe = '''const fs = require('node:fs');
+const paths = {
+  homed:['/usr/lib/systemd/systemd-homed','/lib/systemd/systemd-homed'],
+  source:['/usr/bin/dpkg-source'],
+  archive:require('node:child_process').execFileSync('/usr/bin/perl',
+    ['-e','print join(chr(10),@INC)'],{encoding:'utf8'}).split('\\n').map(p=>p+'/Archive/Tar.pm')
+};
+console.log(JSON.stringify(Object.fromEntries(Object.entries(paths).map(([k,v])=>[k,v.some(p=>fs.existsSync(p))]))));'''
+    components = json.loads(command('docker', 'run', '--rm', '--network=none', '--read-only',
+                                    '--cap-drop=ALL', '--security-opt=no-new-privileges',
+                                    image_id, 'node', '-e', probe))
+    return {'osReview': {'os': meta.get('OS', {}), 'components': components, 'findings': findings}}
+
+
 def release_lock(inherited_fd=None, path='/tmp/arenaturka-deployment.lock'):
     """Accept only the same real lock file, never an option that disables locking."""
     if inherited_fd is None:
@@ -1907,6 +1934,7 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
         migration_summary = isolated_verify(image, previous, root, wait_for_unit_tests=unit_tests.result)
         npm_scan = npm_future.result()
         os_scan = os_future.result()
+        npm_scan.update(audit_details(candidate['Id'], stage / 'os-security-scan.json'))
         lap('security-scans (waited after isolated verification)')
         if (reviewed_commit(root) != commit or fingerprint(root) != expected
                 or (root / 'compose.yaml').read_text() != compose

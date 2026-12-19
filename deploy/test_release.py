@@ -167,6 +167,25 @@ class ReleaseSafetyTests(unittest.TestCase):
             (root / 'src/example.ts').unlink()
             self.assertNotEqual(initial, release.fingerprint(root))
 
+    def test_audit_details_require_matching_image_and_only_export_package_fields(self):
+        import json
+        with tempfile.TemporaryDirectory() as temporary:
+            report = Path(temporary) / 'scan.json'
+            report.write_text(json.dumps({'Metadata': {'ImageID':'image'}, 'Results': [
+                {'Class':'os-pkgs','Vulnerabilities': [
+                    {'Severity':'HIGH','PkgName':'gzip','Description':'private'},
+                    {'Severity':'LOW'}]}]}))
+            with patch.object(release, 'command', return_value='{"source":false}') as call:
+                with self.assertRaises(RuntimeError):
+                    release.audit_details('changed', report)
+                call.assert_not_called()
+                review = release.audit_details('image', report)['osReview']
+                self.assertEqual(len(review['findings']), 1)
+                self.assertEqual(review['findings'][0]['PkgName'], 'gzip')
+                self.assertNotIn('Description', review['findings'][0])
+                self.assertIn('--network=none', call.call_args.args)
+                self.assertIn('--read-only', call.call_args.args)
+
     def test_os_scan_blocks_fixable_high_risk_and_failure(self):
         import json
         with tempfile.TemporaryDirectory() as temporary:

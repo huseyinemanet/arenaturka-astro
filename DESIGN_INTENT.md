@@ -133,3 +133,6 @@ Genel bakış ve menü, dış sürüm kaynaklarını ve SQLite bütünlük taram
 ## 19 Aralık 2026 Node.js 26 LTS
 
 - Derleme, test ve canlı servisler Node.js 26.15.1 kullanır. Arayüz, veri şeması ve kullanıcı akışları korunur.
+
+### Teknik ekran ve güvenlik
+Güvenlik taraması, yazılım güncellemelerinden ayrı bir kartta mevcut teknik ekranın simgelerini ve kontrol listesini kullanır. Ham paket sayıları ilk bakışta görünür. Açılır ayrıntılar aynı CVE ve değerlendirmeye sahip paketleri gruplar, Debian kaynağına bağlar ve kullanım koşullarını açıklar. Süresi geçmiş veya eksik kanıt sağlıklı gösterilmez.

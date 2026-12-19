@@ -1,3 +1,4 @@
+import {securityReview} from './security-review.mjs';
 import {readFile, writeFile, rename, rm} from 'node:fs/promises';
 import {createRequire} from 'node:module';
 import {join, dirname} from 'node:path';
@@ -96,7 +97,7 @@ export function securityResult(row,audit,now=Date.now()){
 }
 export async function readSoftwareVersions(dataDir,host,sqlite,{wait=true}={}) {
  let rows;
- try {rows=await inventory(host,sqlite);} catch {return {rows:[],state:'unknown',updates:0,waiting:0,unknown:1,checkedAt:null};}
+ try {rows=await inventory(host,sqlite);} catch {return {security:null,rows:[],state:'unknown',updates:0,waiting:0,unknown:1,checkedAt:null};}
  const path=join(dataDir,'software-versions.json');
  let cache={};
  try {cache=JSON.parse(await readFile(path,'utf8'));} catch {}
@@ -128,9 +129,11 @@ export async function readSoftwareVersions(dataDir,host,sqlite,{wait=true}={}) {
  let audit;try{audit=JSON.parse(await readFile(join(dataDir,'security-audit.json'),'utf8'));}catch{}
  rows=rows.map(row=>securityResult(classifyUpdate(versionResult({...row,...cache.entries?.[row.key],...(['nginx','docker','compose'].includes(row.key)&&host?.stale?{installed:null}:{})})),audit));
  rows=rows.map(row=>nginxPackageResult(row,host));
- const securityAge=now-Date.parse(audit?.checkedAt),securityFresh=!audit?.failed&&Number.isFinite(securityAge)&&securityAge>=-60000&&securityAge<=24*HOUR;
- if(audit?.os){const high=Number(audit.os.HIGH||0),critical=Number(audit.os.CRITICAL||0);if(high||critical)rows.push({key:'os-security',label:'Container işletim sistemi güvenliği',installed:'Debian 12',source:'https://security-tracker.debian.org/tracker/',state:securityFresh?'waiting':'unknown',statusLabel:securityFresh?'Dağıtım yaması bekleniyor':'Güvenlik taraması güncel değil',reason:`Son Trivy taraması: ${critical} kritik, ${high} yüksek paket kaydı. Düzeltmesi bulunan yüksek/kritik kayıtlar yayını engeller. Paket kaydı sayısı, uygulamada kanıtlanmış açık sayısı değildir.`,checkedAt:audit.checkedAt});}
- return {...summarizeSoftware(rows),checkedAt:cache.attemptedAt};
+ const security=securityReview(audit,now);
+ const summary=summarizeSoftware(rows);
+ if(security?.attention)summary.state='warning';
+ else if(!security&&summary.state==='ok')summary.state='unknown';
+ return {...summary,security,checkedAt:cache.attemptedAt};
 }
 
 // Wait for any in-flight writer before removing the saved version report.

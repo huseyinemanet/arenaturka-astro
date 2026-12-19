@@ -1,0 +1,12 @@
+[Unit]
+Description=ArenaTurka running image security inventory
+After=docker.service network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/arenaturka-astro
+ExecStart=/usr/bin/python3 -B /opt/arenaturka-astro/deploy/security-audit.py
+Nice=15
+IOSchedulingClass=idle
+TimeoutStartSec=20min
+UMask=0077

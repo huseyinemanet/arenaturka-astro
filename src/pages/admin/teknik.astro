@@ -9,6 +9,7 @@ import Icon from '../../components/Icon.astro';
 import {readTechnicalHealth} from '../../lib/technical-health.mjs';
 import {resourceState, formatGB, stateLabels} from '../../lib/technical-status.mjs';
 const {host,fresh,databaseSize,checks,backup,state,software} = await readTechnicalHealth();
+const security=software.security;
 const percent = (used,total) => Math.round(used / total * 100);
 const cpu = fresh ? host?.cpu : null;
 const cpuPercent = cpu ? (cpu.percent ?? cpu.average1h ?? cpu.average24h) : null;
@@ -28,7 +29,7 @@ const meters = [
  {title:'RAM',icon:'server',pct:ramPct,value:ramPct===null?'—':'%'+ramPct,sub:host?formatGB(host.memory.available)+' boş · '+formatGB(host.memory.total)+' toplam':'Ölçüm bekleniyor'},
  {title:'CPU',icon:'chart-column',pct:cpuPercent===null?null:Math.round(cpuPercent),value:cpuPercent===null?'—':pct(cpuPercent),sub:cpuPercent!==null?'1 sa ort. '+pct(cpu.average1h)+' · 24 sa tepe '+pct(cpu.peak24h):'Geçmiş birikiyor, birkaç dakika içinde görünür'}
 ];
-const headline = state==='error'?'Müdahale gerekiyor':software.updates?software.updates+' uygulanabilir güncelleme var':software.unknown?'Bazı sürümler doğrulanamadı':state==='ok'?'Kontroller normal':state==='unknown'?'Bazı kontroller doğrulanamadı':state==='warning'?'Kontrol gerektiren durumlar var':'Müdahale gerekiyor';
+const headline = state==='error'?'Müdahale gerekiyor':security?.attention?'Güvenlik kayıtlarını inceleyin':software.updates?software.updates+' uygulanabilir güncelleme var':software.unknown?'Bazı sürümler doğrulanamadı':state==='ok'?'Kontroller normal':state==='unknown'?'Bazı kontroller doğrulanamadı':state==='warning'?'Kontrol gerektiren durumlar var':'Müdahale gerekiyor';
 const checkIcon = label => label.includes('posta')?'mail':/[vV]eritabanı/.test(label)?'database':label.includes('dizini')?'folder':label.includes('Giriş')?'shield':'activity';
 const checkText = c => c.state==='ok'?(c.detail==='Çalışıyor'?'Çalışıyor':'Geçti'):stateLabels[c.state]||stateLabels.unknown;
 const healthy = checks.filter(c=>c.state==='ok').length;
@@ -83,10 +84,31 @@ const serverFacts = [
    </section>
   </div>
 
+  <section class="hx-card" data-security-review>
+   <header class="hx-card-head"><h2><Icon name="shield" size={16}/>Güvenlik taraması</h2>
+    {security&&<span class="hx-count"><RelativeTime value={security.checkedAt}/></span>}
+   </header>
+   {!security?<p class="hx-card-lead">Güncel güvenlik raporu doğrulanamadı. Sonuçlar 24 saat geçerlidir.</p>:<>
+    <p class="hx-card-lead">Debian paketlerinde {security.critical} kritik ve {security.high} yüksek önem kaydı · npm paketlerinde {security.npm} kayıt</p>
+    {security.npm>0&&<p class="hx-card-lead">İncelenecek npm paketleri · {security.packages.join(', ')}</p>}
+    {security.findings.length>0&&<details>
+     <summary>Debian kayıtlarını ve kullanım koşullarını göster</summary>
+     <ul class="hx-checks">{security.findings.map(item=><li>
+      <span class="hx-check-icon"><Icon name={item.attention?'warning':'activity'} size={16}/></span>
+      <div class="hx-check-copy">
+       <strong>{item.critical?'Kritik':'Yüksek'} · <a href={'https://security-tracker.debian.org/tracker/'+encodeURIComponent(item.id)} target="_blank" rel="noopener noreferrer">{item.id}</a></strong>
+       <span>{item.packages.join(', ')} · {item.label}</span><span>{item.reason}</span>
+      </div>
+     </li>)}</ul>
+    </details>}
+    <p class="hx-card-foot">Bir açık birden fazla pakette sayılabilir. İmaj günde iki kez ve her yayında taranır.</p>
+   </>}
+  </section>
+
   <section class="hx-card hx-software">
    {software.rows.filter(row=>row.key==='nginx'&&row.state==='ok').map(row=><p class="hx-muted">Nginx Ubuntu paketi · Kurulu sürüm {row.installed} · Güncel</p>)}
    <header class="hx-card-head"><h2><Icon name="box" size={16}/>Yazılım güncellemeleri</h2><div class="hx-head-actions"><span class:list={['hx-status',software.updates>0?'is-info':'is-ok']}>{software.updates} uygulanabilir</span><span class:list={['hx-status',software.unknown>0?'is-warning':'is-ok']}>{software.unknown} doğrulanamayan</span><span class="hx-muted"><Icon name="clock" size={13}/><RelativeTime value={software.checkedAt}/></span></div></header>
-   <SoftwareUpdates rows={software.rows.filter(row=>row.state!=='ok')} client:load />
+   <SoftwareUpdates rows={software.rows.filter(row=>row.state!=='ok'||row.securityStatus==='vulnerable')} client:load />
   </section>
 
  </div>
@@ -140,6 +162,8 @@ const serverFacts = [
 .hx-iconbtn{--control-height:28px;width:28px!important;height:28px!important;padding:0!important;border-radius:8px!important;color:var(--hx-muted);box-shadow:none!important}
 .hx-iconbtn:hover{color:#141617}
 .hx-software :global([data-slot="empty"]){border-color:transparent!important}
+[data-security-review] summary{cursor:pointer;font-size:13px;padding:8px 0}
+[data-security-review] .hx-check-copy{overflow-wrap:anywhere}
 .hx-software{overflow:hidden;padding-bottom:0}
 .hx-software :global([data-software-updates]){padding:0}
 .hx-software :global([data-software-updates]>.software-updates-note),.hx-software :global([data-software-updates]>.panel-header),.hx-software :global([data-software-updates]>.software-security-alert),.hx-software :global([data-software-updates]>.software-update-status){margin-inline:0}

@@ -311,3 +311,11 @@ state before recovery. Never blindly remove a standby or force a second concurre
 The isolated catalog gate uses the web memory limit and an offline disposable database.
 It compares advisor covers to catalog order and exercises month, catalog, recommendation
 and filtered-calendar queries in one process. CATALOG records are MiB and elapsed milliseconds.
+
+## Runtime audit schedule
+
+After a verified release, install the reviewed deploy/arenaturka-security-audit.{service,timer} files as root (0644) in /etc/systemd/system. Run systemctl daemon-reload, start the service once and verify data/security-audit.json against the active image before enabling the timer with --now. The timer runs at 04:25 and 16:25 UTC with up to ten minutes of jitter. A busy deployment lock skips that run. A scan failure invalidates the previous display. To retire the schedule disable the timer with --now before rolling back to a revision without the audit script.
+
+The full Trivy record stays in deploy/os-security-scan.json. Only selected fields and isolated image component checks enter the admin report. Review source usage again when adding archive processing, command execution or filesystem permission handlers. New CVEs and changed package versions require review. No display classification exempts a package from the release gates.
+
+SVGO 4.1.0 uses a scoped css-what 8.1.0 override on Node 26.15.1. Recheck it when upgrading SVGO. Remove it once upstream resolves a patched version itself and repeat the selector, SVG and npm audit checks.
