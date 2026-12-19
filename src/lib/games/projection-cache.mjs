@@ -15,6 +15,9 @@ export function publicProjection(db, domain, key, load) {
     return load();
   }
   if (!state || state.revision !== revision) {
+    // Catalog rows also reference the old profile metadata. Release both
+    // references before reading the next full generation.
+    if (domain === 'identity' && state) domains.delete('catalog');
     domains.set(domain, state = { revision, entries: new Map() });
   }
   if (state.entries.has(key)) return state.entries.get(key);
@@ -38,7 +41,7 @@ export function publicProjection(db, domain, key, load) {
     state.entries.set(key, value);
     return value;
   } catch (error) {
-    db.exec('ROLLBACK');
+    if (db.isTransaction) db.exec('ROLLBACK');
     throw error;
   }
 }

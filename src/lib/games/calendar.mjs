@@ -33,9 +33,9 @@ function projectedReleases(db, where = '', args = []) {
  LEFT JOIN settings p ON p.key='game_profile:'||g.id LEFT JOIN settings price ON price.key='game_price:'||g.id
  WHERE r.hidden=0 AND r.state<>'canceled' ${where} ORDER BY r.period,r.pinned DESC,g.name,r.id`,
     )
-    .all(...args);
+    .iterate(...args);
   const slugs = publicGameSlugs(db);
-  const items = rows.map((r) => {
+  const items = Array.from(rows, (r) => {
     const edits = JSON.parse(r.edits || '{}');
     const tags = edits.genres || JSON.parse(r.genres || '[]');
     return {

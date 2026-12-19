@@ -307,3 +307,7 @@ new web is removed. Workers return to their previous immutable image. No databas
 If route confirmation fails, preserve both containers. Under the deployment lock compare the
 upstream file, the loopback X-Arena-Origin header, container image IDs, runtime.env and release
 state before recovery. Never blindly remove a standby or force a second concurrent release.
+
+The isolated catalog gate uses the web memory limit and an offline disposable database.
+It compares advisor covers to catalog order and exercises month, catalog, recommendation
+and filtered-calendar queries in one process. CATALOG records are MiB and elapsed milliseconds.

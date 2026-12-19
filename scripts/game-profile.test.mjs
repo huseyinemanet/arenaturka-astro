@@ -5,7 +5,7 @@ import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'arena-game-profile-'));process.env.DATA_DIR=dir;
 const {db,run,one}=await import('../src/lib/db.mjs');
-const {publicGames,gameBySlug,gameSlugById,gamePosts,similarGames,readProfile,readProfileRecord,profileKey}=await import('../src/lib/games/profiles.mjs');
+const {advisorCovers,publicGames,gameBySlug,gameSlugById,gamePosts,similarGames,readProfile,readProfileRecord,profileKey}=await import('../src/lib/games/profiles.mjs');
 const {trKey}=await import('../src/lib/games/enrichment.mjs');
 const {POST:manage}=await import('../src/pages/api/manage.ts');
 const {POST:requestImages,GET:readImages}=await import('../src/pages/api/game-profile-images.ts');
@@ -18,6 +18,19 @@ const link=(postId,gameId,mode='manual')=>{run("INSERT INTO game_match_state(pos
 post(1,'Bir');post(2,'Iki');post(3,'Uc');post(4,'Gizli');
 game(1,11,'Half Life',['Shooter']);game(2,22,'Half-Life',['Shooter']);game(3,33,'Portal',['Puzzle']);game(4,44,'Hiç haber yok',['Shooter']);
 link(1,1);link(2,1);link(3,2);run("INSERT INTO game_match_state(post_id,mode,status) VALUES(4,'hidden','matched') ON CONFLICT(post_id) DO UPDATE SET mode='hidden',status='matched'");run("INSERT INTO post_games VALUES(4,3,'auto',0,0)");
+test('Advisor returns only three covers in catalog order and honors editorial changes',()=>{
+ const compare=()=>assert.deepEqual(advisorCovers(db).map(g=>g.cover||g.cover_id),
+  publicGames(db).filter(g=>g.cover||g.cover_id).slice(0,3).map(g=>g.cover||g.cover_id));
+ compare();
+ db.exec('BEGIN');
+ try{
+  run("UPDATE games SET cover_id='' WHERE id IN (1,2)");
+  run("INSERT INTO settings(key,value) VALUES(?,?)",profileKey(2),JSON.stringify({cover:'custom'}));
+  compare();
+  assert.equal(advisorCovers(db)[0].cover,'custom');
+ }finally{db.exec('ROLLBACK');}
+ compare();
+});
 test('catalog profiles are public without visible articles and keep unique slugs',()=>{
  const games=publicGames(db);
  assert.deepEqual(games.map(g=>g.name),['Half Life','Half-Life','Hiç haber yok','Portal']);
@@ -47,7 +60,7 @@ test('similar games favor franchise and gameplay over article count or broad the
  ];
  const catalog={isTransaction:true,prepare:sql=>sql.includes('game_projection_revision')
   ?{get:()=>({revision:0})}
-  :{all:()=>rows.map(row=>({...row,metadata:JSON.stringify(row.metadata)}))}};
+  :{iterate:()=>rows.map(row=>({...row,metadata:JSON.stringify(row.metadata)})),all:()=>rows.map(row=>({...row,metadata:JSON.stringify(row.metadata)}))}};
  assert.deepEqual(similarGames(catalog,rows[0]).map(row=>row.name),['The Last of Us Part II','Resident Evil 4','Resident Evil 5']);
 });
 test('stored translations are hidden unless the translation switch is on',()=>{

@@ -1598,6 +1598,12 @@ def isolated_verify(image, previous, root, wait_for_unit_tests=None):
             for layout in ('background', 'mail', 'payment'):
                 isolated_worker_gate(image, data, layout)
                 lap(layout + '-isolation-and-restart')
+            command('docker', 'run', '--rm', '--network', 'none', '--memory', WEB_LIMIT[TARGET],
+                    '--memory-swap', WEB_LIMIT[TARGET], '--read-only', '--cap-drop', 'ALL',
+                    '--security-opt', 'no-new-privileges:true', '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m,mode=1777',
+                    '-v', str(data) + ':/data', '-e', 'ARENA_SCHEMA_PREPARED=1', '-e', 'ARENA_ISOLATED_RELEASE=1',
+                    image, 'node', '--expose-gc', 'scripts/check-release-catalog.mjs', stream=True)
+            lap('catalog-memory')
             overlap_gate(image, previous, data)
             lap('concurrent-web-slots')
             for checked in (data, media_data):

@@ -23,14 +23,19 @@ export function readProfile(db,gameId){
   price:Object.hasOwn(value,'price')?value.price:price.at&&(price.free||Number.isSafeInteger(price.final))?{free:!!price.free,final:price.final,initial:price.initial,discount:Number(price.discount||0),at:price.at}:null
  };
 }
-export function gameSlugs(rows){
- const used=new Set(),slugs=new Map();
- for(const row of rows){
+// Call once per catalog scan, in game ID order, including excluded rows.
+export function gameSlugger(){
+ const used=new Set();
+ return row=>{
   let slug=slugify(row.name)||'oyun';
   while(used.has(slug))slug=slug+'-'+row.igdb_id;
   used.add(slug);
-  slugs.set(row.id,slug);
- }
+  return slug;
+ };
+}
+export function gameSlugs(rows){
+ const next=gameSlugger(),slugs=new Map();
+ for(const row of rows)slugs.set(row.id,next(row));
  return slugs;
 }
 export function gameSlugById(db,id){
@@ -42,25 +47,37 @@ export const publicGameSlugs=db=>publicProjection(db,'slugs','all',()=>gameSlugs
 function identities(db){
  return publicProjection(db,'identity','profiles',()=>{
   const rows=db.prepare(`SELECT g.id,g.igdb_id,g.name,g.url,g.cover_id,g.metadata,profile.value profile_record
-    FROM games g LEFT JOIN settings profile ON profile.key='game_profile:'||g.id ORDER BY g.id`).all();
-  const slugs=gameSlugs(rows);
+    FROM games g LEFT JOIN settings profile ON profile.key='game_profile:'||g.id ORDER BY g.id`).iterate();
+  const nextSlug=gameSlugger();
   const map=new Map();
   for(const {profile_record,...row} of rows){
    const editorial=parse(profile_record),sourceMetadata=parse(row.metadata);
-   map.set(row.id,{...row,slug:slugs.get(row.id),sourceName:row.name,sourceMetadata,name:editorial.name||row.name,
+   map.set(row.id,{...row,slug:nextSlug(row),sourceName:row.name,sourceMetadata,name:editorial.name||row.name,
     cover:editorial.cover||'',metadata:editorial.metadata?{...sourceMetadata,...editorial.metadata}:sourceMetadata});
   }
   return map;
  });
 }
+const coverage=`WITH coverage AS (SELECT pg.game_id,COUNT(*) n,MAX(p.created_at) latest_at
+  ${visibleGameArticles} GROUP BY pg.game_id)`;
+const coverageOrder='ORDER BY coalesce(c.n,0) DESC,c.latest_at DESC,g.name,g.id';
+
+// The advisor hero needs three images, not detailed profiles for the whole catalog.
+export function advisorCovers(db){
+ return publicProjection(db,'catalog','advisor-covers',()=>db.prepare(`${coverage}
+   SELECT g.cover_id, coalesce(CASE WHEN json_valid(p.value) THEN json_extract(p.value,'$.cover') END,'') cover
+   FROM games g LEFT JOIN coverage c ON c.game_id=g.id
+   LEFT JOIN settings p ON p.key='game_profile:'||g.id
+   WHERE coalesce(g.cover_id,'')<>'' OR cover<>''
+   ${coverageOrder} LIMIT 3`).all());
+}
 export function publicGames(db){
  if(!db.isTransaction)identities(db);
  return publicProjection(db,'catalog','all',()=>{
   const games=identities(db);
-  return db.prepare(`WITH coverage AS (SELECT pg.game_id,COUNT(*) n,MAX(p.created_at) latest_at
-    ${visibleGameArticles} GROUP BY pg.game_id)
+  return db.prepare(`${coverage}
     SELECT g.id,coalesce(c.n,0) count,c.latest_at FROM games g LEFT JOIN coverage c ON c.game_id=g.id
-    ORDER BY count DESC,latest_at DESC,g.name,g.id`).all().map(({id,count,latest_at})=>({...games.get(id),count,latest_at}));
+    ${coverageOrder}`).all().map(({id,count,latest_at})=>({...games.get(id),count,latest_at}));
  });
 }
 export const gameBySlug=(db,slug)=>publicGames(db).find(game=>game.slug===slug)||null;

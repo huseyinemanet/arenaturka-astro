@@ -122,3 +122,7 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 
 - Yeni web sürümü hazır olana kadar istekler çalışan sürümde kalır. Geçişten önce açılan sayfaların JavaScript ve CSS dosyaları bir sonraki başarılı yayına kadar korunur. Giriş oturumları ortak veritabanından okunur.
 - Yönetim panelinin teknik sağlık kontrolü trafiği alan web sürümünü izler. Ziyaretçi arayüzü ve ödeme dönüş adresi değişmez.
+
+## 19 Aralık 2026 yayın sırasında bellek kullanımı
+
+- Ne Oynasam girişinde önceki katalog sırasındaki ilk üç kapak ve editör tercihleri korunur. Yalnızca kapaklar okunur. Katalog, takvim ve önerilerde sıralama ve içerik değişmeden büyük sorgular satır satır işlenir.

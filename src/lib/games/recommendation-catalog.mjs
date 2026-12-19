@@ -1,6 +1,6 @@
 import { translationHash } from "./openai.mjs";
 import { translationEnabled } from "./enrichment.mjs";
-import { gameSlugs } from "./profiles.mjs";
+import { gameSlugger } from "./profiles.mjs";
 import { normalizePlatform } from "./recommendations.mjs";
 const parse = (x) => {
   try {
@@ -27,31 +27,33 @@ export function recommendationCatalog(db) {
     .prepare(
       `SELECT g.id,g.igdb_id,g.name,g.cover_id,g.metadata,p.value profile,t.value translation,b.value duration,pr.value price FROM games g LEFT JOIN settings p ON p.key='game_profile:'||g.id LEFT JOIN settings t ON t.key='game_tr:'||g.id LEFT JOIN settings b ON b.key='game_time_to_beat:'||g.id LEFT JOIN settings pr ON pr.key='game_price:'||g.id ORDER BY g.id`,
     )
-    .all();
-  const slugs = gameSlugs(rows),
+    .iterate();
+  const nextSlug = gameSlugger(),
     managed = new Map();
   for (const r of db
     .prepare(
       "SELECT game_id,platform,period,state,kind,hidden FROM game_releases",
     )
-    .all()) {
+    .iterate()) {
     const list = managed.get(r.game_id) || [];
     list.push(r);
     managed.set(r.game_id, list);
   }
   const translated = translationEnabled(db);
-  const games = rows.flatMap((row) => {
+  const games = [];
+  for (const row of rows) {
+    const slug = nextSlug(row);
     const source = parse(row.metadata),
       tr = parse(row.translation);
     const p = parse(row.profile),
-      m = { ...parse(row.metadata), ...p.metadata };
+      m = p.metadata ? { ...source, ...p.metadata } : source;
     if (
       m.parentId ||
       m.versionParent ||
       ["DLC / Addon", "Expansion", "Bundle", "Pack"].includes(m.type) ||
       p.recommendation?.excluded
     )
-      return [];
+      continue;
     const overrides = managed.get(row.id) || [];
     const releases = (m.releaseDates || [])
       .filter(
@@ -91,45 +93,43 @@ export function recommendationCatalog(db) {
       estimate = parse(row.duration).estimate;
     const expires = Number(price?.at) + 7 * 86400000;
     if (!p.price && price?.free === true && expires > now) until = Math.min(until, expires);
-    return [
-      {
-        id: row.id,
-        name: p.name || row.name,
-        href: "/oyun/" + slugs.get(row.id),
-        image:
-          p.cover ||
-          (row.cover_id
-            ? "https://images.igdb.com/igdb/image/upload/t_cover_big/" +
-              row.cover_id +
-              ".jpg"
-            : ""),
-        summary:
-          p.summary ||
-          (translated &&
-          tr.done &&
-          tr.hash ===
-            translationHash({
-              name: row.name,
-              summary: source.summary,
-              storyline: source.storyline,
-            })
-            ? tr.summary
-            : "") ||
-          "",
-        genres: m.genres || [],
-        traits: [...(m.genres || []), ...(m.themes || [])],
-        modes: m.gameModes || [],
-        languages: m.turkishSupport || [],
-        series: m.franchises || [],
-        releases,
-        free:
-          price?.free === true &&
-          (!!p.price || expires > now),
-        hours: estimate?.count > 0 ? estimate.main / 3600 : 0,
-        score: Number(m.userScore || m.criticScore || 0),
-      },
-    ];
-  });
+    games.push({
+      id: row.id,
+      name: p.name || row.name,
+      href: "/oyun/" + slug,
+      image:
+        p.cover ||
+        (row.cover_id
+          ? "https://images.igdb.com/igdb/image/upload/t_cover_big/" +
+            row.cover_id +
+            ".jpg"
+          : ""),
+      summary:
+        p.summary ||
+        (translated &&
+        tr.done &&
+        tr.hash ===
+          translationHash({
+            name: row.name,
+            summary: source.summary,
+            storyline: source.storyline,
+          })
+          ? tr.summary
+          : "") ||
+        "",
+      genres: m.genres || [],
+      traits: [...(m.genres || []), ...(m.themes || [])],
+      modes: m.gameModes || [],
+      languages: m.turkishSupport || [],
+      series: m.franchises || [],
+      releases,
+      free:
+        price?.free === true &&
+        (!!p.price || expires > now),
+      hours: estimate?.count > 0 ? estimate.main / 3600 : 0,
+      score: Number(m.userScore || m.criticScore || 0),
+    });
+  }
   if (!db.isTransaction) cache.set(db, { generation, until, games });
   return games;
 }
