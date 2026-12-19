@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {recommend,cleanPreferences} from '../src/lib/games/recommendations.mjs';
+import {recommendBoth,recommend,cleanPreferences} from '../src/lib/games/recommendations.mjs';
 const now=1800000000000;
 const game=(id,extra={})=>({id,name:'Game '+id,releases:[{platform:'PC',date:now-1000,early:false}],modes:['Single player'],genres:['Adventure'],traits:['Adventure','Open world'],languages:[],series:[],score:80,hours:0,free:false,...extra});
 test('platform-specific release cannot be replaced by an earlier release on another platform',()=>{
@@ -35,4 +35,19 @@ test('surprise exhausts unseen candidates before repeating, handles empty pool',
 test('unanswered dimensions do not fabricate reasons and malformed lists are bounded',()=>{
  assert.deepEqual(recommend([game(1)],{},{now})[0].reasons,['Yayınlanmış oyunlar arasından keşif önerisi']);
  assert.deepEqual(cleanPreferences({platforms:'PS5',languages:['unknown'],hidden:['1',1]}).hidden,[1]);
+});
+
+test('shared scoring keeps platform availability, hidden games and series limits separate',()=>{
+ const rows=Array.from({length:30},(_,i)=>game(i+1,{
+   releases:[{platform:'PC',date:i<15?now:now+1},{platform:'PS5',date:now+1}],
+   series:i%2?['Same']:[],
+ }));
+ for(const prefs of [{},{platforms:['PS5']},{platforms:['PC'],hidden:[2,16]},{seed:8},{seed:999}]){
+   const result=recommendBoth(rows,prefs,{now});
+   assert.deepEqual(result.games,recommend(rows,prefs,{now}));
+   assert.deepEqual(result.upcoming,recommend(rows,prefs,{now,upcoming:true,limit:3}));
+   assert.ok(result.games.every(g=>!result.upcoming.some(x=>x.id===g.id)));
+ }
+ assert.equal(recommendBoth(rows,{}, {now}).games.length,7);
+ assert.equal(recommendBoth(rows,{}, {now}).upcoming.length,3);
 });

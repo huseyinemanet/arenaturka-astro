@@ -148,3 +148,7 @@ HTML karakterleri, Türkçe metin, kod örnekleri ve bağlantılar aynı görün
 ### Filtreli ve kişisel takvim
 
 - Filtreli, ertelenen ve tarihi belirsiz görünümlerde kart ayrıntıları yalnız gösterilecek satırlar ve yan listeler için hazırlanır. Toplamlar, küçük takvim, sonraki çıkış, platform birleştirmesi ve filtre seçenekleri önceki kapsamlarını korur. Kişisel listeler ve öneriler kullanıcıya özel kalır.
+
+### Ne Oynasam sonuçları
+
+- Tek bir oyun seçildiğinde yalnız o kaydın uygunluğu ve özellikleri okunur. Oynanabilir ve yaklaşan öneriler aynı zaman ve platform seçimiyle hesaplanır. Seçilen platformlar arasında zaten oynanabilen bir oyun yaklaşanlara da eklenmez. Editör özeti ve doğrulanmış çeviri önceliği korunur.

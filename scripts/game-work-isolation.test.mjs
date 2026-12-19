@@ -10,7 +10,7 @@ import { putGame, addVerifiedAlias } from '../src/lib/games/repository.mjs';
 const dir = mkdtempSync(join(tmpdir(), 'arena-isolation-'));
 process.env.DATA_DIR = dir;
 const { db } = await import('../src/lib/db.mjs');
-const { recommendationCatalog } = await import('../src/lib/games/recommendation-catalog.mjs');
+const { recommendationCatalog, recommendationById, recommendationsFor } = await import('../src/lib/games/recommendation-catalog.mjs');
 const { publicGames } = await import('../src/lib/games/profiles.mjs');
 const { calendar } = await import('../src/lib/games/calendar.mjs');
 after(() => {
@@ -139,4 +139,26 @@ test('worker pressure backoff and separate anonymous admission recover after sat
   assert.equal((await admit('/oyun/test', ok)).status, 429);
   clock += 1000;
   assert.equal((await admit('/oyun/test', ok)).status, 200);
+});
+
+test('advisor seed lookup preserves exclusions and summaries are private to winners',async()=>{
+ const {translationHash}=await import('../src/lib/games/openai.mjs');
+ assert.equal(recommendationById(db,2),null);
+ assert.equal(recommendationById(db,first).name,'The First');
+ assert.equal(recommendationById(db,NaN),null);
+ const row=db.prepare('SELECT name,metadata FROM games WHERE id=?').get(first);
+ const source=JSON.parse(row.metadata);
+ const hash=translationHash({name:row.name,summary:source.summary,storyline:source.storyline});
+ db.exec('BEGIN');
+ try{
+   db.exec("INSERT OR REPLACE INTO settings VALUES('game_translation_enabled','1')");
+   db.prepare("INSERT OR REPLACE INTO settings VALUES(?,?)").run('game_tr:'+first,JSON.stringify({done:true,hash,summary:'Translated'}));
+   db.prepare("INSERT INTO game_releases(game_id,platform,period,kind,state,region,updated) VALUES(?,'PC','2010-01-01','main','released','worldwide',1)").run(first);
+   const summary=()=>recommendationsFor(db,{}).games.find(g=>g.id===first).summary;
+   assert.equal(summary(),'Translated');
+   db.prepare("UPDATE settings SET value=? WHERE key=?").run(JSON.stringify({done:true,hash:'stale',summary:'Old'}),'game_tr:'+first);
+   assert.equal(summary(),'');
+   db.prepare("INSERT OR REPLACE INTO settings VALUES(?,?)").run('game_profile:'+first,JSON.stringify({summary:'Editorial'}));
+   assert.equal(summary(),'Editorial');
+ }finally{db.exec('ROLLBACK');}
 });

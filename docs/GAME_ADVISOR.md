@@ -39,3 +39,9 @@ after seven days; explicit editor overrides take precedence.
 Verify with `node --test scripts/game-recommendations.test.mjs`, full
 `npm run verify:release` and deployment Python tests. Production publication remains
 an independent release workflow; ordinary Git push does not deploy.
+
+The API uses recommendationById for the seed preview. recommendationsFor reads
+the public scoring catalog and validates translations for the selected results
+in one SQLite snapshot. recommendationCatalog alone contains editorial summaries
+only. The scoring pass places each game in at most one group based on the
+selected platforms. Series limits are applied independently after sorting.

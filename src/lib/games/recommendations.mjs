@@ -88,34 +88,27 @@ export function cleanPreferences(input = {}) {
       : [],
   };
 }
-export function recommend(
-  catalog,
-  input = {},
-  { now = Date.now(), surprise = false, upcoming = false, limit = 7 } = {},
-) {
+// A playable release on a selected platform excludes that game from
+// upcoming results, even if it is also scheduled for another platform.
+function rank(catalog,input,now,onlyUpcoming) {
   const p = cleanPreferences(input),
     seed = catalog.find((g) => g.id === p.seed),
     hidden = new Set(p.hidden),
     seen = new Set(p.seen);
-  if (p.seed && !seed) return [];
-  const ranked = [];
+  if (p.seed && !seed) return {current:[],future:[],seen};
+  const current = [], future = [];
   for (const g of catalog) {
     if (hidden.has(g.id) || g.id === p.seed) continue;
-    const releases = g.releases.filter(
-      (r) =>
-        (!p.platforms.length || p.platforms.includes(r.platform)) &&
-        (upcoming ? r.date > now : r.date <= now),
-    );
-    if (!releases.length) continue;
-    if (
-      upcoming &&
-      g.releases.some(
-        (r) =>
-          (!p.platforms.length || p.platforms.includes(r.platform)) &&
-          r.date <= now,
-      )
-    )
-      continue;
+    const playable=[],pending=[];
+    for(const r of g.releases){
+      if(p.platforms.length && !p.platforms.includes(r.platform))continue;
+      if(r.date<=now)playable.push(r);
+      else if(r.date>now)pending.push(r);
+    }
+    const upcoming=!playable.length;
+    if(onlyUpcoming!==undefined && upcoming!==onlyUpcoming)continue;
+    const releases=upcoming?pending:playable;
+    if(!releases.length)continue;
     if (
       (p.mode && !g.modes.includes(p.mode)) ||
       p.languages.some((l) => !g.languages.includes(l)) ||
@@ -201,7 +194,7 @@ export function recommend(
       criteria.reduce((s, [w, v]) => s + w * v, 0) /
         criteria.reduce((s, [w]) => s + w, 0) -
       (seen.has(g.id) ? 0.25 : 0);
-    ranked.push({
+    (upcoming?future:current).push({
       ...g,
       releases,
       reasons: reasons.length
@@ -211,6 +204,9 @@ export function recommend(
       release: Math.min(...releases.map((r) => r.date)),
     });
   }
+  return {current,future,seen};
+}
+function select(ranked,seen,surprise,limit){
   ranked.sort((a, b) => b.score - a.score || a.id - b.id);
   if (surprise) {
     const fresh = ranked.filter((g) => !seen.has(g.id));
@@ -226,4 +222,13 @@ export function recommend(
     if (result.length >= limit) break;
   }
   return result;
+}
+
+export function recommend(catalog,input={}, {now=Date.now(),surprise=false,upcoming=false,limit=7}={}){
+  const {current,future,seen}=rank(catalog,input,now,upcoming);
+  return select(upcoming?future:current,seen,surprise,limit);
+}
+export function recommendBoth(catalog,input={}, {now=Date.now(),surprise=false}={}){
+  const {current,future,seen}=rank(catalog,input,now,undefined);
+  return {games:select(current,seen,surprise,7),upcoming:select(future,seen,false,3)};
 }

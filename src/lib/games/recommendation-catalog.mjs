@@ -1,7 +1,7 @@
 import { translationHash } from "./openai.mjs";
 import { translationEnabled } from "./enrichment.mjs";
-import { gameSlugger } from "./profiles.mjs";
-import { normalizePlatform } from "./recommendations.mjs";
+import { publicGameSlugs } from "./profiles.mjs";
+import { normalizePlatform, recommendBoth } from "./recommendations.mjs";
 const parse = (x) => {
   try {
     return JSON.parse(x || "{}");
@@ -11,24 +11,51 @@ const parse = (x) => {
 };
 const cache = new WeakMap();
 export function recommendationCatalog(db) {
-  const generation = db
-    .prepare("SELECT group_concat(revision,':') generation FROM (SELECT revision FROM game_projection_revision_work WHERE domain IN ('identity','recommendations') ORDER BY domain)")
-    .get()?.generation;
-  const previous = cache.get(db);
-  if (
-    !db.isTransaction && previous &&
-    previous.generation === generation &&
-    previous.until > Date.now()
-  )
-    return previous.games;
+  return catalogSnapshot(db, games=>games);
+}
+function catalogSnapshot(db,read){
+  const own=!db.isTransaction;
+  if(own){
+    publicGameSlugs(db);
+    db.exec('BEGIN');
+  }
+  try{
+    const generation=db.prepare("SELECT group_concat(revision,':') generation FROM (SELECT revision FROM game_projection_revision_work WHERE domain IN ('identity','recommendations') ORDER BY domain)").get().generation;
+    const previous=own && cache.get(db);
+    const entry=previous && previous.generation===generation && previous.until>Date.now()
+      ?previous:buildCatalog(db,generation);
+    const result=read(entry.games);
+    if(own){
+      db.exec('COMMIT');
+      cache.set(db,entry);
+    }
+    return result;
+  }finally{if(own && db.isTransaction)db.exec('ROLLBACK');}
+}
+function eligible(m,p){
+  return !m.parentId && !m.versionParent &&
+    !["DLC / Addon","Expansion","Bundle","Pack"].includes(m.type) && !p.recommendation?.excluded;
+}
+function image(row,p){
+  return p.cover || (row.cover_id ? "https://images.igdb.com/igdb/image/upload/t_cover_big/"+row.cover_id+".jpg":"");
+}
+export function recommendationById(db,id){
+  if(!Number.isSafeInteger(id))return null;
+  const row=db.prepare(`SELECT g.id,g.name,g.cover_id,g.metadata,p.value profile
+    FROM games g LEFT JOIN settings p ON p.key='game_profile:'||g.id WHERE g.id=?`).get(id);
+  if(!row)return null;
+  const p=parse(row.profile),m={...parse(row.metadata),...p.metadata};
+  return eligible(m,p)?{id,name:p.name||row.name,image:image(row,p),traits:[...(m.genres||[]),...(m.themes||[])]}:null;
+}
+function buildCatalog(db,generation){
   const now = Date.now();
   let until = Infinity;
   const rows = db
     .prepare(
-      `SELECT g.id,g.igdb_id,g.name,g.cover_id,g.metadata,p.value profile,t.value translation,b.value duration,pr.value price FROM games g LEFT JOIN settings p ON p.key='game_profile:'||g.id LEFT JOIN settings t ON t.key='game_tr:'||g.id LEFT JOIN settings b ON b.key='game_time_to_beat:'||g.id LEFT JOIN settings pr ON pr.key='game_price:'||g.id ORDER BY g.id`,
+      `SELECT g.id,g.igdb_id,g.name,g.cover_id,g.metadata,p.value profile,b.value duration,pr.value price FROM games g LEFT JOIN settings p ON p.key='game_profile:'||g.id LEFT JOIN settings b ON b.key='game_time_to_beat:'||g.id LEFT JOIN settings pr ON pr.key='game_price:'||g.id ORDER BY g.id`,
     )
     .iterate();
-  const nextSlug = gameSlugger(),
+  const slugs = publicGameSlugs(db),
     managed = new Map();
   for (const r of db
     .prepare(
@@ -39,21 +66,13 @@ export function recommendationCatalog(db) {
     list.push(r);
     managed.set(r.game_id, list);
   }
-  const translated = translationEnabled(db);
+
   const games = [];
   for (const row of rows) {
-    const slug = nextSlug(row);
-    const source = parse(row.metadata),
-      tr = parse(row.translation);
-    const p = parse(row.profile),
-      m = p.metadata ? { ...source, ...p.metadata } : source;
-    if (
-      m.parentId ||
-      m.versionParent ||
-      ["DLC / Addon", "Expansion", "Bundle", "Pack"].includes(m.type) ||
-      p.recommendation?.excluded
-    )
-      continue;
+    const source=parse(row.metadata),p=parse(row.profile);
+    const m=p.metadata?{...source,...p.metadata}:source;
+    if(!eligible(m,p))continue;
+    const slug=slugs.get(row.id);
     const overrides = managed.get(row.id) || [];
     const releases = (m.releaseDates || [])
       .filter(
@@ -97,26 +116,8 @@ export function recommendationCatalog(db) {
       id: row.id,
       name: p.name || row.name,
       href: "/oyun/" + slug,
-      image:
-        p.cover ||
-        (row.cover_id
-          ? "https://images.igdb.com/igdb/image/upload/t_cover_big/" +
-            row.cover_id +
-            ".jpg"
-          : ""),
-      summary:
-        p.summary ||
-        (translated &&
-        tr.done &&
-        tr.hash ===
-          translationHash({
-            name: row.name,
-            summary: source.summary,
-            storyline: source.storyline,
-          })
-          ? tr.summary
-          : "") ||
-        "",
+      image:image(row,p),
+      summary:p.summary||"",
       genres: m.genres || [],
       traits: [...(m.genres || []), ...(m.themes || [])],
       modes: m.gameModes || [],
@@ -130,6 +131,25 @@ export function recommendationCatalog(db) {
       score: Number(m.userScore || m.criticScore || 0),
     });
   }
-  if (!db.isTransaction) cache.set(db, { generation, until, games });
-  return games;
+  return {generation,until,games};
+}
+
+// Load long translations and validate their source hashes only for winners.
+// These are copies made by rank(), never the shared catalog objects.
+export function recommendationsFor(db,input,options={}){
+  return catalogSnapshot(db,catalog=>{
+    const result=recommendBoth(catalog,input,options);
+    if(!translationEnabled(db))return result;
+    const read=db.prepare(`SELECT g.name,g.metadata,t.value translation FROM games g
+      JOIN settings t ON t.key='game_tr:'||g.id WHERE g.id=?`);
+    for(const game of [...result.games,...result.upcoming]){
+      if(game.summary)continue;
+      const row=read.get(game.id);
+      if(!row)continue;
+      const tr=parse(row.translation), source=parse(row.metadata);
+      if(tr.done && tr.hash===translationHash({name:row.name,summary:source.summary,storyline:source.storyline}))
+        game.summary=tr.summary||"";
+    }
+    return result;
+  });
 }

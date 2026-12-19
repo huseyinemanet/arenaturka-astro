@@ -1,8 +1,7 @@
 import assert from 'node:assert/strict';
 import {db} from '../src/lib/db.mjs';
 import {advisorCovers, publicGames, catalogPage, gameBySlug, similarGames} from '../src/lib/games/profiles.mjs';
-import {recommendationCatalog} from '../src/lib/games/recommendation-catalog.mjs';
-import {recommend} from '../src/lib/games/recommendations.mjs';
+import {recommendationCatalog,recommendationsFor,recommendationById} from '../src/lib/games/recommendation-catalog.mjs';
 import {calendar} from '../src/lib/games/calendar.mjs';
 
 assert.equal(process.env.ARENA_ISOLATED_RELEASE, '1');
@@ -39,7 +38,9 @@ assert.deepEqual(first.games.map(g=>g.slug), games.slice(0,48).map(g=>g.slug));
 const cover = game => game.cover || game.cover_id;
 assert.deepEqual(images.map(cover), games.filter(cover).slice(0,3).map(cover));
 const catalog = measure('advisor', () => recommendationCatalog(db));
-measure('rank', () => [recommend(catalog), recommend(catalog, {}, {upcoming:true, limit:3})]);
+if(catalog.length)assert.equal(recommendationById(db,catalog[0].id)?.id,catalog[0].id);
+const result=measure('rank', () => recommendationsFor(db,{}));
+assert.ok(result.games.length<=7 && result.upcoming.length<=3);
 measure('filtered', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?tur=Action'),'',0,'cards'));
 measure('search', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?q=Grand'),'',0,'cards'));
 console.log('PASS catalog memory and matching cover order');
