@@ -1,14 +1,19 @@
 import {publicProjection} from './projection-cache.mjs';
+import {calendarOptions} from './calendar-summary.mjs';
 import {genres,modes} from './taxonomy.mjs';
 
 export const searchKey = value => value.toLocaleLowerCase('tr-TR').replaceAll('ı','i');
 
 // One copy of the public filter fields per game across all platforms.
 // The index has no member IDs, follow lists, search terms or request keys.
-export function calendarIndex(db){
-  return publicProjection(db,'calendar','filters',()=>{
+export function filterOptions(db){
+  return publicProjection(db,'calendar','filter-options',()=>calendarOptions(db));
+}
+export function calendarIndex(db,from){
+  return publicProjection(db,'calendar','filters:'+from,()=>{
+    const revision=db.prepare("SELECT revision FROM game_projection_revision WHERE domain='calendar'").get().revision;
     const games=new Map();
-    const options=[new Set(),new Set()];
+
     const rows=db.prepare(`SELECT g.id, g.name, json_extract(p.value,'$.name') title,
       coalesce(json_extract(p.value,'$.price.free'),json_extract(price.value,'$.free')) free,
       json_extract(g.metadata,'$.genres','$.gameModes','$.turkishSupport') traits,
@@ -16,8 +21,8 @@ export function calendarIndex(db){
       FROM games g
       LEFT JOIN settings p ON p.key='game_profile:'||g.id
       LEFT JOIN settings price ON price.key='game_price:'||g.id
-      WHERE EXISTS (SELECT 1 FROM game_releases r WHERE r.game_id=g.id
-                    AND r.hidden=0 AND r.state<>'canceled')`).iterate();
+      WHERE g.id IN (SELECT game_id FROM game_releases
+                     WHERE period>=? AND hidden=0 AND state<>'canceled')`).iterate(from);
     for(const row of rows){
       const [tags,play,languages]=JSON.parse(row.traits);
       const edit=JSON.parse(row.edits||'{}');
@@ -28,8 +33,6 @@ export function calendarIndex(db){
         modes:(edit.gameModes||play||[]).map(t=>modes[t]||t),
         tr:edit.turkishSupport||languages||[],
       };
-      for(const tag of game.genres)options[0].add(tag);
-      for(const mode of game.modes)options[1].add(mode);
       games.set(row.id,game);
     }
     const releases=[];
@@ -39,9 +42,9 @@ export function calendarIndex(db){
         coalesce(f.n,0) followers,coalesce(a.n,0) articles
       FROM game_releases r JOIN games g ON g.id=r.game_id
       LEFT JOIN followers f ON f.game_id=r.game_id LEFT JOIN articles a ON a.game_id=r.game_id
-      WHERE r.hidden=0 AND r.state<>'canceled' ORDER BY r.period,r.pinned DESC,g.name,r.id`).iterate();
+      WHERE r.period>=? AND r.hidden=0 AND r.state<>'canceled' ORDER BY r.period,r.pinned DESC,g.name,r.id`).iterate(from);
     for(const r of entries)releases.push({...r,game:games.get(r.game_id)});
-    return {releases, options:options.map(values=>[...values].sort((a,b)=>a.localeCompare(b,'tr')).map(x=>[x,x]))};
+    return {revision,from,releases};
   });
 }
 

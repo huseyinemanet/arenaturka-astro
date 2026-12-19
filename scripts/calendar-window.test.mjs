@@ -167,3 +167,22 @@ test('public SSR pagination keeps 24 initial cards, then 60 and the remaining ro
     await renderer.close();
   }
 });
+
+test('filtered current windows keep historical filter options and deep links without loading past cards',()=>{
+  db.exec('BEGIN');
+  try{
+    game.run(300,300,'Historic',JSON.stringify({genres:['Historic only']}));
+    add.run(300,'PC','2001-01-05','main','planned',0,0);
+    const current=calendar(db,url('?platform=PC'),'',0,'cards');
+    assert.ok(current.options[0].some(([name])=>name==='Historic only'));
+    assert.ok(!current.list.some(r=>r.game_id===300));
+    const past=calendar(db,url('?platform=PC&tarih=2001-01-01'),'',0,'cards');
+    assert.deepEqual(past.slice.pageRows.map(r=>r.title),['Historic']);
+    const year=today().slice(0,4);
+    const january=url('?platform=PC&tarih='+year+'-01-01');
+    const full=calendar(db,january);
+    const limited=calendar(db,january,'',0,'cards');
+    const start=monday(year+'-01-01');
+    for(let i=0;i<42;i++)assert.equal(limited.counts.get(shift(start,i)),full.counts.get(shift(start,i)));
+  }finally{db.exec('ROLLBACK');}
+});

@@ -152,3 +152,7 @@ HTML karakterleri, Türkçe metin, kod örnekleri ve bağlantılar aynı görün
 ### Ne Oynasam sonuçları
 
 - Tek bir oyun seçildiğinde yalnız o kaydın uygunluğu ve özellikleri okunur. Oynanabilir ve yaklaşan öneriler aynı zaman ve platform seçimiyle hesaplanır. Seçilen platformlar arasında zaten oynanabilen bir oyun yaklaşanlara da eklenmez. Editör özeti ve doğrulanmış çeviri önceliği korunur.
+
+### Güncel takvim filtreleri
+
+- Güncel ve gelecekteki dönemlerde önceki yılın başından itibaren çıkışlar dizine eklenir. Tarih seçimi, ocak ızgarası, sonraki çıkış bağlantısı ve yan listeler korunur. Filtre seçenekleri bütün dönemlerden gelir. Eski dönemler, kişisel takvim, ertelenen ve tarihi belirsiz oyunlar geniş kapsamı kullanır.

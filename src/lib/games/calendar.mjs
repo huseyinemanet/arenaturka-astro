@@ -1,5 +1,5 @@
-import {calendarIndex,searchKey,sidebarGroups} from './calendar-index.mjs';
-import { calendarOptions, sidebarIds } from './calendar-summary.mjs';
+import {calendarIndex,filterOptions,searchKey,sidebarGroups} from './calendar-index.mjs';
+import { sidebarIds } from './calendar-summary.mjs';
 import { publicGameSlugs } from './profiles.mjs';
 import { publicProjection } from './projection-cache.mjs';
 import { genres, modes } from './taxonomy.mjs';
@@ -90,6 +90,9 @@ export function calendarSlice(sorted,q,anchor,range,now,section,personal){
 }
 /** @param {boolean|'cards'} [page] */
 export function calendar(db, url, path = '', member = 0, page = false) {
+  return readCalendar(db,url,path,member,page,undefined);
+}
+function readCalendar(db,url,path,member,page,prepared) {
   const q = url.searchParams,
     now = today(),
     [section, month, ...extra] = path.split('/');
@@ -143,18 +146,26 @@ export function calendar(db, url, path = '', member = 0, page = false) {
   const shared=!member && !search && !q.has('ucretsiz') && Object.values(filters).every(values=>!values.length);
   const windowed=page && shared && section!=='ertelenenler' && range!=='unknown';
   const compact=page==='cards' && !windowed;
+  // One shared lower bound covers the entire current year, the January
+  // grid, recent releases and all future sidebar entries. Historical,
+  // delayed, imprecise and personal views can require earlier records.
+  const floor=String(Number(now.slice(0,4))-1);
+  const from=!member && section!=='ertelenenler' && range!=='unknown' &&
+    start.slice(0,4)>floor && anchor.slice(0,4)>floor ? floor : '';
   // Warm only public data, then recheck revisions inside a single snapshot.
   if(compact && !db.isTransaction){
     publicGameSlugs(db);
-    calendarIndex(db);
+    filterOptions(db);
+    const ready=calendarIndex(db,from);
     db.exec('BEGIN');
     try{
-      const result=calendar(db,url,path,member,page);
+      const revision=db.prepare("SELECT revision FROM game_projection_revision WHERE domain='calendar'").get().revision;
+      const result=readCalendar(db,url,path,member,page,ready.revision===revision?ready:undefined);
       db.exec('COMMIT');
       return result;
     }finally{if(db.isTransaction)db.exec('ROLLBACK');}
   }
-  const index=compact?calendarIndex(db):null;
+  const index=compact?(prepared?.from===from?prepared:calendarIndex(db,from)):null;
   const follows = member
     ? new Set(
         db
@@ -166,11 +177,12 @@ export function calendar(db, url, path = '', member = 0, page = false) {
   let summary;
   if(windowed){
     publicGameSlugs(db);
+    filterOptions(db);
     summary=publicProjection(db,'calendar','sidebar:'+now,()=>{
       const [popular,featured]=sidebarIds(db,now);
       const rows=projectedReleases(db,'AND r.id IN (SELECT value FROM json_each(?))',[JSON.stringify([...popular,...featured])]);
       const byId=new Map(rows.map(r=>[r.id,r]));
-      return {options:calendarOptions(db),popular:popular.map(id=>byId.get(id)),featured:featured.map(id=>byId.get(id))};
+      return {options:filterOptions(db),popular:popular.map(id=>byId.get(id)),featured:featured.map(id=>byId.get(id))};
     });
   }
   const all = index ? index.releases : windowed ? windowRows(db,anchor,start,end,range) : projectedReleases(db);
@@ -223,7 +235,7 @@ export function calendar(db, url, path = '', member = 0, page = false) {
     const rows=readReleases(db,'AND r.id IN (SELECT value FROM json_each(?))',[JSON.stringify(ids)]);
     const byId=new Map(rows.map(r=>[r.id,r]));
     const detail=r=>({...byId.get(r.id),ports:r.ports});
-    summary={options:index.options,popular:popular.map(detail),featured:featured.map(detail),
+    summary={options:filterOptions(db),popular:popular.map(detail),featured:featured.map(detail),
       slice:{...slice,pageRows:slice.pageRows.map(detail)}};
     if(member){
       const tags=new Set(list.flatMap(r=>r.game.genres));
