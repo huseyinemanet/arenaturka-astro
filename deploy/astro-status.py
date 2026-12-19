@@ -178,13 +178,20 @@ def collect():
     for service, label in [('nginx', 'Nginx'), ('docker', 'Docker')]:
         code, _ = command('systemctl', 'is-active', '--quiet', service)
         checks.append({'label': label, 'state': 'ok' if code == 0 else 'error', 'detail': 'Çalışıyor' if code == 0 else 'Çalışmıyor veya okunamadı'})
-    code, output = command('docker', 'inspect', '--format', '{{json .State}}', 'arenaturka-astro-web-1')
+    services = [('web', 'Astro uygulaması')]
     try:
-        state = json.loads(output) if code == 0 else {}
-        healthy = state.get('Running') and state.get('Health', {}).get('Status', 'healthy') == 'healthy'
-        checks.append({'label': 'Astro uygulaması', 'state': 'ok' if healthy else 'error', 'detail': 'Çalışıyor' if healthy else 'Çalışmıyor veya sağlıksız'})
-    except (ValueError, TypeError):
-        checks.append({'label': 'Astro uygulaması', 'state': 'unknown', 'detail': 'Durum okunamadı'})
+        if 'ARENA_LAYOUT=seo' in (APP / 'deploy/runtime.env').read_text().splitlines():
+            services.append(('seo', 'SEO veri toplama'))
+    except OSError:
+        checks.append({'label': 'Servis yapılandırması', 'state': 'unknown', 'detail': 'Durum okunamadı'})
+    for role, label in services:
+        code, output = command('docker', 'inspect', '--format', '{{json .State}}', f'arenaturka-astro-{role}-1')
+        try:
+            state = json.loads(output) if code == 0 else {}
+            healthy = state.get('Running') and state.get('Health', {}).get('Status') == 'healthy'
+            checks.append({'label': label, 'state': 'ok' if healthy else 'error', 'detail': 'Çalışıyor' if healthy else 'Çalışmıyor veya sağlıksız'})
+        except (ValueError, TypeError):
+            checks.append({'label': label, 'state': 'unknown', 'detail': 'Durum okunamadı'})
     try:
         with urllib.request.urlopen('http://127.0.0.1:14321/', timeout=5) as response:
             ok = response.status == 200

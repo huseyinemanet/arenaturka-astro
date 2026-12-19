@@ -166,18 +166,29 @@ def reviewed_commit(root, expected_commit=None):
     return commit
 
 
-def runtime_image(root):
+SEO = 'arenaturka-astro-seo-1'
+WEB_LIMIT = {'all': '1536m', 'seo': '1376m'}
+
+
+def runtime_config(root):
     content = (root / 'deploy/runtime.env').read_text()
-    match = re.fullmatch(r'ARENA_RUNTIME_IMAGE=([A-Za-z0-9_./:@-]+)\n?', content)
-    if not match:
-        raise RuntimeError('Invalid deployment runtime image reference')
-    return match[1]
+    match = re.fullmatch(r'ARENA_RUNTIME_IMAGE=([A-Za-z0-9_./:@-]+)(?:\nARENA_LAYOUT=(all|seo)\nARENA_WEB_MEMORY=(\d+m))?\n?', content)
+    if not match or (match[2] and match[3] != WEB_LIMIT[match[2]]):
+        raise RuntimeError('Invalid deployment runtime configuration')
+    return match[1], match[2] or 'all'
 
 
-def write_runtime_image(root, image):
+def runtime_image(root):
+    return runtime_config(root)[0]
+
+
+def write_runtime_image(root, image, layout='all'):
     if not re.fullmatch(r'[A-Za-z0-9_./:@-]+', image):
         raise RuntimeError('Invalid image reference')
-    atomic_write(root / 'deploy/runtime.env', 'ARENA_RUNTIME_IMAGE=' + image + '\n')
+    config = f'ARENA_RUNTIME_IMAGE={image}\n'
+    if layout != 'all':
+        config += f'ARENA_LAYOUT={layout}\nARENA_WEB_MEMORY={WEB_LIMIT[layout]}\n'
+    atomic_write(root / 'deploy/runtime.env', config)
 
 
 def atomic_write(path, content):
@@ -187,13 +198,36 @@ def atomic_write(path, content):
     os.replace(temporary, path)
 
 
-def compose_up(root):
-    # Compose validates the build-secret environment even with --no-build.
-    env = dict(os.environ, NUCLEO_LICENSE_KEY='unused-with-no-build')
+def compose_command(root, *args):
+    image, layout = runtime_config(root)
+    env = dict(os.environ, NUCLEO_LICENSE_KEY='unused-with-no-build',
+               ARENA_RUNTIME_IMAGE=image, ARENA_LAYOUT=layout, ARENA_WEB_MEMORY=WEB_LIMIT[layout])
     subprocess.run(['docker', 'compose', '--env-file', str(root / 'deploy/runtime.env'),
-                    '-f', str(root / 'compose.yaml'),
-                    'up', '-d', '--no-build', '--no-deps', 'web'],
-                   cwd=root, env=env, check=True)
+                    '-f', str(root / 'compose.yaml'), *args], cwd=root, env=env, check=True)
+
+
+def stop_separate_workers(root):
+    if runtime_config(root)[1] == 'seo':
+        compose_command(root, 'stop', '-t', '30', 'seo')
+        compose_command(root, 'rm', '-f', 'seo')
+
+
+def compose_up(root):
+    compose_command(root, 'up', '-d', '--no-build', '--no-deps', 'web')
+    image, layout = runtime_config(root)
+    if layout == 'seo':
+        # Web owns migration. Never start the reader before web is ready.
+        ready('http://127.0.0.1:14321')
+        ready_runtime(CONTAINER)
+        compose_command(root, 'up', '-d', '--no-build', '--no-deps', 'seo')
+        verify_seo(inspect('image', image)['Id'])
+
+
+def verify_seo(expected):
+    info = inspect('container', SEO)
+    if info['Image'] != expected or not info['State']['Running']:
+        raise RuntimeError('Unexpected SEO runtime')
+    ready_runtime(SEO)
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -1210,9 +1244,10 @@ def isolated_session(data, name):
     return token, csrf, admin_id
 
 
-def start_isolated_container(image, data, name):
+def start_isolated_container(image, data, name, layout="all"):
     # Match the Compose runtime limit for full-library worker checks.
-    command('docker', 'run', '-d', '--name', name, '--memory', '1536m',
+    command('docker', 'run', '-d', '--name', name, '--memory', WEB_LIMIT[layout],
+            '-e', 'ARENA_LAYOUT=' + layout,
             '--read-only', '--cap-drop', 'ALL', '--security-opt', 'no-new-privileges:true',
             '--pids-limit', '128', '--tmpfs', '/tmp:rw,noexec,nosuid,size=64m,mode=1777',
             '-p', '127.0.0.1::4321', '-v', str(data) + ':/data',
@@ -1226,6 +1261,39 @@ def stop_isolated_container(name):
     # Graceful shutdown avoids leaving a live worker lease for the old image.
     subprocess.run(['docker', 'stop', '-t', '12', name], stdout=subprocess.DEVNULL, check=False)
     subprocess.run(['docker', 'rm', '-f', name], stdout=subprocess.DEVNULL, check=False)
+
+
+def isolated_seo_gate(image, data):
+    if not data.resolve().is_relative_to(Path('/run/arenaturka_release')) or not data.name.startswith('arena-release-'):
+        raise RuntimeError('SEO failure test requires isolated release data')
+    web = 'arenaturka-release-check-' + secrets.token_hex(5)
+    seo = web + '-seo'
+    try:
+        base = start_isolated_container(image, data, web, 'seo')
+        ready(base)
+        ready_runtime(web)
+        command('docker', 'exec', web, 'node', 'scripts/check-seo-isolation.mjs', 'web')
+        before = inspect('container', web)['State']['StartedAt']
+        command('docker', 'run', '-d', '--init', '--name', seo, '--memory', '160m',
+                '--network', 'none', '--read-only', '--cap-drop', 'ALL',
+                '--security-opt', 'no-new-privileges:true', '--pids-limit', '32',
+                '--tmpfs', '/tmp:rw,noexec,nosuid,size=8m,mode=1777',
+                '-v', str(data) + ':/data', '-e', 'ARENA_SCHEMA_PREPARED=1',
+                '-e', 'ARENA_ROLE=seo', '-e', 'SERVER_BACKUPS=off', '-e', 'SITE_ENV=production',
+                '-e', 'PUBLIC_SITE_URL=https://arenaturka.com', image, 'node', 'scripts/opportunity-worker.mjs')
+        ready_runtime(seo)
+        command('docker', 'exec', seo, 'node', 'scripts/check-seo-isolation.mjs', 'seo')
+        command('docker', 'kill', seo)
+        smoke(base)
+        ready_runtime(web)
+        command('docker', 'start', seo)
+        ready_runtime(seo)
+        if inspect('container', web)['State']['StartedAt'] != before:
+            raise RuntimeError('SEO crash restarted web')
+        print('PASS isolated SEO failure, continued HTTP and restored worker', flush=True)
+    finally:
+        stop_isolated_container(seo)
+        stop_isolated_container(web)
 
 
 def isolated_media_gate(image, data, previous=False):
@@ -1442,6 +1510,8 @@ def isolated_verify(image, previous, root, wait_for_unit_tests=None):
             # Same upgraded database, same auth/write/worker checks, immutable old ID.
             isolated_runtime(previous, data, core_tests=False, fixtures=fixtures, skip_media=True)
             lap('previous-image-runtime-gates (media gate excluded)')
+            isolated_seo_gate(image, data)
+            lap('seo-isolation-and-restart')
             for checked in (data, media_data):
                 command('docker', 'run', '--rm', '-v', str(checked) + ':/data', image,
                         'node', 'scripts/migrate.mjs', '--check')
@@ -1481,19 +1551,22 @@ def cleanup(current, previous):
     print('Build cache cleanup: ' + (output.splitlines()[-1] if output else 'complete'), flush=True)
 
 
-def switch(root, old_compose, new_image, new_id, old_id, verify):
+def switch(root, old_compose, new_image, new_id, old_id, verify, layout="all"):
     # Runtime image selection is deliberately outside the versioned source tree.
     if (root / 'compose.yaml').read_text() != old_compose:
         raise RuntimeError('Compose changed before switch')
-    write_runtime_image(root, new_image)
+    previous_layout = runtime_config(root)[1]
     try:
+        stop_separate_workers(root)
+        write_runtime_image(root, new_image, layout)
         compose_up(root)
         if inspect('container', CONTAINER)['Image'] != new_id:
             raise RuntimeError('Compose did not start the candidate image')
         verify()
     except BaseException:
         # Pin rollback to the immutable image ID, even if its old tag was moved.
-        write_runtime_image(root, old_id)
+        stop_separate_workers(root)
+        write_runtime_image(root, old_id, previous_layout)
         compose_up(root)
         ready('http://127.0.0.1:14321')
         if inspect('container', CONTAINER)['Image'] != old_id:
@@ -1570,6 +1643,10 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
         raise RuntimeError('Compose must use the ignored runtime image selector')
     if inspect('image', runtime_image(root))['Id'] != previous:
         raise RuntimeError('Compose and running image disagree')
+    if runtime_config(root)[1] == 'seo':
+        verify_seo(previous)
+    elif command('docker', 'ps', '-aq', '--filter', 'name=^/' + SEO + '$'):
+        raise RuntimeError('Unexpected existing SEO container')
     expected = fingerprint(root)
     validate_dockerfiles(root)
     attestation_problem = verify_attestation(root, commit, expected)
@@ -1635,6 +1712,9 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
             smoke('http://127.0.0.1:14321')
             smoke('https://arenaturka.com')
             ready_runtime(CONTAINER)
+            verify_seo(candidate['Id'])
+            command('docker', 'exec', CONTAINER, 'node', 'scripts/check-seo-isolation.mjs', 'web')
+            command('docker', 'exec', SEO, 'node', 'scripts/check-seo-isolation.mjs', 'seo')
             command('docker', 'exec', CONTAINER, 'node', 'scripts/migrate.mjs', '--check', stream=True)
             if (root / 'data/arena.sqlite').stat().st_ino != data_inode:
                 raise RuntimeError('Production database file was replaced')
@@ -1646,13 +1726,13 @@ def deploy(root, secret, expected_commit=None, inherited_fd=None):
                     raise RuntimeError('Production SQLite check failed')
 
         lap('concurrency-recheck')
-        switch(root, compose, image, candidate['Id'], previous, verify)
+        switch(root, compose, image, candidate['Id'], previous, verify, layout='seo')
         lap('switch-and-production-verification')
         # State contains image IDs and source hashes only, never DB or secrets.
         state = {'current': candidate['Id'], 'current_tag': image, 'previous': previous,
                  'previous_tag': initial['Config']['Image'], 'source_commit': commit,
                  'release_gates': 'attested-before-build' if attested else 'in-image-build',
-                 'gates': ['patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'member-role-boundaries', 'post-likes-persistence-and-login', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'newsroom-draft-endpoint', 'comment-moderation-and-restoration', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'iyzico-callback-proxy', 'content-opportunities-auth-and-conflicts', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
+                 'layout': 'seo', 'gates': ['seo-isolation-and-restart', 'patched-node-runtime', 'os-security-scan', 'npm-security-scan', 'admin-elevation-and-expiry', 'member-role-boundaries', 'post-likes-persistence-and-login', 'hardened-candidate-runtime', 'full-test-suite', 'typecheck', 'production-build', 'release-unit-tests', 'isolated-runtime', 'background-worker', 'schema-upgrade', 'previous-image-compatibility', 'content-conflicts-and-history', 'newsroom-draft-endpoint', 'comment-moderation-and-restoration', 'media-conflicts-history-and-undo', 'mail-atomic-capacity-and-recovery', 'contact-form-security-and-delivery', 'partnership-workflow-and-publication', 'iyzico-callback-proxy', 'content-opportunities-auth-and-conflicts', 'member-identity-conflicts-and-audit', 'password-capacity-load-and-recovery', 'database-contention-and-recovery', 'media-albums-and-previous-image', 'cache-invalidation-public-and-admin'],
                  'schema_migrations': migration_summary, 'runtime_versions': runtime, 'os_security': os_scan,
                  'source_hashes': expected}
         audit_path = root / 'data/security-audit.json'

@@ -53,7 +53,38 @@ services:
       ARENA_HTML_CACHE_WAIT_MS: ${ARENA_HTML_CACHE_WAIT_MS:-1500}
       SITE_ENV: production
       PUBLIC_SITE_URL: https://arenaturka.com
-    mem_limit: 1536m
+      ARENA_LAYOUT: ${ARENA_LAYOUT:-all}
+    mem_limit: ${ARENA_WEB_MEMORY:-1536m}
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+  seo:
+    profiles: ["split"]
+    image: ${ARENA_RUNTIME_IMAGE:?Use --env-file deploy/runtime.env}
+    command: ["node", "scripts/opportunity-worker.mjs"]
+    restart: unless-stopped
+    init: true
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 32
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=8m,mode=1777
+    volumes:
+      - ./data:/data
+    env_file:
+      - path: .ga4.env
+        required: false
+    environment:
+      ARENA_SCHEMA_PREPARED: "1"
+      ARENA_ROLE: seo
+      SERVER_BACKUPS: "off"
+      SITE_ENV: production
+      PUBLIC_SITE_URL: https://arenaturka.com
+    mem_limit: 160m
+    cpu_shares: 256
     logging:
       driver: json-file
       options:

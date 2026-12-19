@@ -91,6 +91,39 @@ class ReleaseSafetyTests(unittest.TestCase):
             self.assertEqual((root / 'compose.yaml').read_text(), compose)
             self.assertEqual(database.read_bytes(), b'current live database placeholder')
 
+    def test_seo_cutover_rolls_back_layout_before_combined_worker_returns(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'deploy').mkdir()
+            (root / 'compose.yaml').write_text('unchanged')
+            release.write_runtime_image(root, 'previous')
+            actions = []
+            def compose(path, *args):
+                actions.append((release.runtime_config(path), args[0], args[-1]))
+            with patch.object(release, 'compose_command', side_effect=compose), \
+                    patch.object(release, 'ready'), patch.object(release, 'ready_runtime'), \
+                    patch.object(release, 'inspect', return_value={'Image':'old', 'Id':'new'}), \
+                    patch.object(release, 'verify_seo', side_effect=RuntimeError('SEO failure')):
+                with self.assertRaisesRegex(RuntimeError, 'SEO failure'):
+                    release.switch(root, 'unchanged', 'candidate', 'new', 'old', lambda: None, 'seo')
+            self.assertEqual(actions, [
+                (('candidate','seo'),'up','web'), (('candidate','seo'),'up','seo'),
+                (('candidate','seo'),'stop','seo'), (('candidate','seo'),'rm','seo'),
+                (('old','all'),'up','web')])
+            self.assertEqual(release.runtime_config(root), ('old','all'))
+
+    def test_isolation_gate_refuses_production_and_invalid_memory(self):
+        with self.assertRaises(RuntimeError):
+            release.isolated_seo_gate('candidate', Path('/opt/arenaturka-astro/data'))
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / 'deploy').mkdir()
+            release.write_runtime_image(root, 'candidate', 'seo')
+            path = root / 'deploy/runtime.env'
+            path.write_text(path.read_text().replace('1376m','1536m'))
+            with self.assertRaises(RuntimeError):
+                release.runtime_config(root)
+
     def test_source_fingerprint_detects_modified_added_and_removed_files(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

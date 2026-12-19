@@ -109,3 +109,7 @@ Bu tablo 17 Aralık 2026 tarihinde incelenen kaynaklara dayanır. Kesin değerle
 
 - Herkese açık takvim ilk açılışta en fazla 24 oyun kartı gösterir. Daha fazla düğmesi ve betiksiz sayfa bağlantısı sıradaki en fazla 60 oyunu getirir. Dönem toplamı, bugün başlangıcı, filtre seçenekleri ve yan listeler ilk 24 oyunla sınırlandırılmaz. Kişisel takvimin sayfa boyutu korunur.
 - Filtresiz tarih görünümünde yalnız seçilen dönem ve küçük takvim için gereken çıkış ayrıntıları hazırlanır. Boş bir dönemde sonraki çıkış bağlantısı, dönem dışındaki oyunlara da ulaşır.
+
+## 19 Aralık 2026 servis ayrımı
+
+- Teknik sağlık ekranında ayrı çalışan SEO veri toplama servisi kendi satırında gösterilir. SEO kesintisi web sitesinin sağlık durumunu değiştirmez. Mevcut durum stilleri korunur.

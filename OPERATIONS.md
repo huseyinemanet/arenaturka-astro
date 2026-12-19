@@ -6,13 +6,13 @@ Independent external availability monitoring is configured in UptimeRobot (five-
 HTTPS checks, down/recovery email to hsynemanet@gmail.com). See
 docs/EXTERNAL_MONITORING.md for the existing monitor, verified delivery and limits.
 
-The shared web/worker container has a 1536 MiB memory ceiling on the 4 GiB host. Keep the isolated release runtime ceiling aligned in deploy/release.py. This is a ceiling, not reserved memory; retain host headroom for Nginx, builds and RAM-only backup staging. Check cgroup memory events, swap activity and host available memory when investigating pressure, not only Docker's working-set display.
+The combined web/worker budget has a 1536 MiB memory ceiling on the 4 GiB host. Keep the isolated release runtime ceiling aligned in deploy/release.py. This is a ceiling, not reserved memory; retain host headroom for Nginx, builds and RAM-only backup staging. Check cgroup memory events, swap activity and host available memory when investigating pressure, not only Docker's working-set display.
 
 Before previous-image runtime compatibility checks, the candidate must finish the copied catalog scan and due game matches within ten minutes. This additional read-only gate waits for real worker commits; it never changes queue state or production data. Failed or stalled catalog work blocks release. Existing old-image queue deadlines and compatibility checks remain unchanged.
 
 Use one compose.yaml. Both builds and runtime require SITE_ENV=production and PUBLIC_SITE_URL=https://arenaturka.com. Every release uses the two-stage Dockerfile and starts from node:24.23.0-bookworm-slim, runs npm ci and npm run verify:release (full tests, typecheck, production build). Dockerfile.release is the same independent build for compatibility. Never use a previous application image as FROM or package a prebuilt dist into a previous release. Build cache may reuse identical inputs; it must never extend a release image chain.
 
-Before deployment, fetch canonical origin in both Git checkouts and compare main, the working trees and running image revision. Preserve concurrent edits in Git; never copy a source snapshot over production. Only fast-forward a clean production checkout to reviewed origin/main and verify source hashes. Build outside the active application directory, test with an isolated SQLite copy, then recreate only the web service. Keep the current and one previous Astro image. Remove temporary packages, build directories and obsolete overrides after verification. Do not accumulate per-change Compose override files.
+Before deployment, fetch canonical origin in both Git checkouts and compare main, the working trees and running image revision. Preserve concurrent edits in Git; never copy a source snapshot over production. Only fast-forward a clean production checkout to reviewed origin/main and verify source hashes. Build outside the active application directory, test with an isolated SQLite copy, then replace web and the selected standalone workers. Keep the current and one previous Astro image. Remove temporary packages, build directories and obsolete overrides after verification. Do not accumulate per-change Compose override files.
 
 Keep .google-oauth.env, .cloudinary.env, and .r2.env private. R2 object credentials belong only in .r2.env; the startup supervisor passes them to the web process and excludes them from every worker. The existing Google OAuth redirect URI remains https://arenaturka.com/index.php?action=googleoauth;sa=callback and is handled by Astro. New registration is enabled through settings.member_registration_enabled. Members use Google or verified email/password; .member-mail.env supplies Brevo SMTP and a stable MEMBER_MAIL_QUEUE_KEY. Keep that queue key unchanged when rotating SMTP credentials. Public content is indexable; admin, API, authentication and search surfaces remain noindex.
 
@@ -265,3 +265,16 @@ The matching index holds only detector fields. Keep the previous-image gate.
 Anonymous SSR cache misses share per-process token buckets (8/s with four
 in flight for game pages, 5/s with two in flight for advisor requests).
 Review 429s alongside upstream latency before changing those budgets.
+
+## SEO isolation
+
+Use release.py for all transitions. A legacy image-only runtime.env selects the combined supervisor.
+The seo layout assigns 1376 MiB to web with its remaining workers and 160 MiB to the standalone
+collector. The split profile is explicitly targeted by release.py. Do not manually scale workers.
+The old collector stops before replacement. Web migrates first. SEO verifies the prepared schema,
+has no published port and receives only the analytics env file. Verify local heartbeats in both
+containers and the shared reporting timestamp. The installed status collector must match this checkout.
+The candidate must survive isolated collector termination and recovery in addition to the complete
+combined and previous-image gates. Rollback stops the candidate collector before restoring both
+the previous layout and immutable image, retaining the same data. Monitor restarts, memory events,
+HTTP latency, job backlog and SEO heartbeat for 24 hours before separating background work.
