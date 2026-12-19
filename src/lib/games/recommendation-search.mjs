@@ -46,19 +46,22 @@ function typoDistance(words, nameWords) {
 export function searchRecommendations(db, query) {
   const q = normalize(query.slice(0, 160));
   if (q.length < 2) return [];
-  const index = publicProjection(db, 'identity', 'recommendation-search', () =>
-    db.prepare(`SELECT g.id,g.name,g.cover_id,g.metadata,p.value profile
-      FROM games g LEFT JOIN settings p ON p.key='game_profile:'||g.id ORDER BY g.id`).all().flatMap(row => {
+  const index = publicProjection(db, 'identity', 'recommendation-search', () => {
+    const entries=[];
+    for(const row of db.prepare(`SELECT g.id,g.name,g.cover_id,g.metadata,p.value profile
+      FROM games g LEFT JOIN settings p ON p.key='game_profile:'||g.id ORDER BY g.id`).iterate()){
       const p = parse(row.profile);
       const m = { ...parse(row.metadata), ...p.metadata };
-      if (m.parentId || m.versionParent || ['DLC / Addon','Expansion','Bundle','Pack'].includes(m.type) || p.recommendation?.excluded) return [];
+      if (m.parentId || m.versionParent || ['DLC / Addon','Expansion','Bundle','Pack'].includes(m.type) || p.recommendation?.excluded) continue;
       const name = p.name || row.name;
-      return [{ id: row.id, name,
+      entries.push({ id: row.id, name,
         image: p.cover || (row.cover_id ? 'https://images.igdb.com/igdb/image/upload/t_cover_big/'+row.cover_id+'.jpg' : ''),
         traits: [...(m.genres || []), ...(m.themes || [])],
         normalized: normalize(name),
-        initials: normalize(name).split(/\s+/).map(w => w[0]).join('') }];
-    }));
+        initials: normalize(name).split(/\s+/).map(w => w[0]).join('') });
+    }
+    return entries;
+  });
   const compact = q.replaceAll(' ', '');
   const words = q.split(' ');
   const matches = [];

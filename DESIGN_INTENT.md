@@ -156,3 +156,7 @@ HTML karakterleri, Türkçe metin, kod örnekleri ve bağlantılar aynı görün
 ### Güncel takvim filtreleri
 
 - Güncel ve gelecekteki dönemlerde önceki yılın başından itibaren çıkışlar dizine eklenir. Tarih seçimi, ocak ızgarası, sonraki çıkış bağlantısı ve yan listeler korunur. Filtre seçenekleri bütün dönemlerden gelir. Eski dönemler, kişisel takvim, ertelenen ve tarihi belirsiz oyunlar geniş kapsamı kullanır.
+
+### Oyun önerilerinin ayrı süreçte hesaplanması
+
+- Benzer oyunlar, oyun araması ve öneri sıralaması salt okunur ayrı bir süreçte çalışır. Tercihler ortak önbellekte saklanmaz. Oyun sayfası öneri servisi kullanılamadığında ana içerikle açılır. Öneri API'si geçici yoğunlukta yeniden deneme yanıtı verir. Sonuç sırası ve kart görünümü korunur.

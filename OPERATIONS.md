@@ -337,3 +337,14 @@ The isolated release catalog gate compares first, middle and last directory
 cards with the legacy order and checks card detail limits. CATALOG warm uses
 twenty serial calls after initial loading. Compare only similar data sizes
 and hosts. Use separate HTTP load tests for user-facing latency and saturation.
+
+## Game reads
+
+Each production web slot starts one scripts/game-reader.mjs child through the
+server middleware. The process has a read-only connection, no service credentials
+and a 192 MiB old-space cap within the existing web container. Only eight requests
+including the active one are admitted. Reads expire after 12 seconds. A stalled
+active computation terminates the reader. The next request after process exit
+starts a fresh child. There is no synchronous web fallback. The existing public
+game rate limits remain in place. Validate response parity, a distinct process,
+cancellation and recovery on disposable data only.

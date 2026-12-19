@@ -1,3 +1,4 @@
+import {gameReader} from './lib/games/read-client.mjs';
 import {admitGame} from './lib/games/capacity.mjs';
 import {isStaff,routeAllowed,principalRole,permissionDenied,staffHome} from './lib/roles.mjs';
 import {withHtmlCache,clearHtmlCache} from './lib/html-cache-runtime.mjs';
@@ -91,6 +92,8 @@ async function maintenanceResponse(context){
  const headers=new Headers(page.headers);headers.delete('content-length');
  return new Response(request.method==='HEAD'?null:html,{status:page.status,headers});
 }
+if(process.env.ARENA_GAME_READS==='1')gameReader.start();
+
 export const onRequest=defineMiddleware(async(context,next)=>withRequestPerformance(context.url.pathname,async()=>{
  if(context.isPrerendered&&context.url.pathname.startsWith('/tema/font-layout/'))return next();
  const response=securityHeaders(await withDatabaseRequest(context.request,()=>withErrorLogging(context,async()=>{

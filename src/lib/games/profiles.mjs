@@ -181,7 +181,7 @@ function overlap(left,right){
 // Index only matching traits. Games with identical lists share a normalized
 // set. The full profile and current article counts are read for winners only.
 const dimensions=['genres','themes','franchises','perspectives','gameModes'];
-function similarityIndex(db){
+export function similarityIndex(db){
  return publicProjection(db,'identity','similarity',()=>{
   const index=new Map(),sets=new Map();
   const paths=dimensions.map(key=>"'$."+key+"'").join(',');

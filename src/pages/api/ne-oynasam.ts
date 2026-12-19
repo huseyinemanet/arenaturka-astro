@@ -1,7 +1,5 @@
 import type { APIRoute } from "astro";
-import { db } from "../../lib/db.mjs";
-import { recommendationById, recommendationsFor } from "../../lib/games/recommendation-catalog.mjs";
-import { searchRecommendations } from "../../lib/games/recommendation-search.mjs";
+import { gameReader } from "../../lib/games/read-client.mjs";
 const respond = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
@@ -11,12 +9,20 @@ const respond = (data: unknown, status = 200) =>
       "X-Robots-Tag": "noindex",
     },
   });
-export const GET: APIRoute = ({ url }) => {
+export const GET: APIRoute = ({ url, request }) => {
   if (url.search.length > 20000)
     return respond({ error: "Çok fazla tercih gönderildi." }, 400);
-  if (url.searchParams.has("q")) return respond({ games: searchRecommendations(db, url.searchParams.get("q") || "") });
+  const read = async (op:string,input:unknown) => {
+    try { return respond(await gameReader.read(op,input,request.signal)); }
+    catch {
+      const response=respond({error:"Öneriler şu anda hazırlanıyor. Birkaç saniye sonra tekrar dene."},503);
+      response.headers.set('Retry-After','3');
+      return response;
+    }
+  };
+  if (url.searchParams.has("q")) return read('search',(url.searchParams.get("q")||'').slice(0,160));
   if (url.searchParams.has("id"))
-    return respond({ game: recommendationById(db,Number(url.searchParams.get("id"))) });
+    return read('id',Number(url.searchParams.get("id")));
   let p;
   try {
     p = JSON.parse(url.searchParams.get("p") || "{}");
@@ -25,5 +31,5 @@ export const GET: APIRoute = ({ url }) => {
   } catch {
     return respond({ error: "Tercihler okunamadı." }, 400);
   }
-  return respond(recommendationsFor(db,p,{surprise:url.searchParams.get("mode")==="surprise"}));
+  return read('recommend',{preferences:p,surprise:url.searchParams.get("mode")==="surprise"});
 };

@@ -6,9 +6,10 @@ import { mkdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import {migrate,verifyMigrations} from './schema-migrations.mjs';
 export const DATA_DIR = resolve(process.env.DATA_DIR || './data');
-mkdirSync(DATA_DIR,{recursive:true});
-export const db=instrumentDatabase(new DatabaseSync(resolve(DATA_DIR,'arena.sqlite')));
-db.exec('PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0;');
+const reader=process.env.ARENA_GAME_READER==='1';
+if(!reader)mkdirSync(DATA_DIR,{recursive:true});
+export const db=instrumentDatabase(new DatabaseSync(resolve(DATA_DIR,'arena.sqlite'),{readOnly:reader}));
+db.exec(reader?'PRAGMA query_only=ON; PRAGMA busy_timeout=0;':'PRAGMA journal_mode=WAL; PRAGMA foreign_keys=ON; PRAGMA busy_timeout=0;');
 try{if(process.env.ARENA_SCHEMA_PREPARED==='1')verifyMigrations(db);else await migrate(db);}catch(error){db.close();throw error;}
 /**
  * The caller owns the SQL projection; assertions are confined to this driver boundary.

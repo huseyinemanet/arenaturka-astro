@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {createGameReader} from '../src/lib/games/read-client.mjs';
 import {db} from '../src/lib/db.mjs';
 import {advisorCovers, publicGames, catalogPage, gameBySlug, similarGames} from '../src/lib/games/profiles.mjs';
 import {recommendationCatalog,recommendationsFor,recommendationById} from '../src/lib/games/recommendation-catalog.mjs';
@@ -75,5 +76,17 @@ warm('search',()=>{
   const data=calendar(db,searchUrl,'',0,'cards');
   assert.ok(data.slice.pageRows.length<=24 && data.featured.length<=4 && data.popular.length<=5);
 });
+const reader=createGameReader({timeout:20000});
+try{
+  const isolated=await reader.read('recommend',{preferences:{}});
+  assert.notEqual(reader.status().pid,process.pid);
+  assert.ok(isolated.games.length<=7 && isolated.upcoming.length<=3);
+  if(first.games.length){
+    const id=first.games[0].id;
+    const similar=await reader.read('similar',id);
+    assert.ok(similar.length<=5 && !similar.some(g=>g.id===id));
+  }
+  console.log('PASS isolated game reader');
+}finally{reader.close();}
 console.log('PASS catalog memory and matching cover order');
 db.close();
