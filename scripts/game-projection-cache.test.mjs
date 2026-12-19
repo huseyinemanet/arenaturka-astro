@@ -104,3 +104,11 @@ test('unchanged public data does not force a catalog-sized refill when a minute 
  assert.equal(publicGames(db),games);
  assert.equal(releaseList(db)[0],release);
 });
+
+test('large nested release lists cannot displace small cached calendar windows',()=>{
+ const small=publicProjection(db,'calendar','small',()=>[1]);
+ let loads=0;
+ const large=()=>publicProjection(db,'calendar','oversize',()=>({releases:Array(100001),version:++loads}));
+ assert.notEqual(large().version,large().version);
+ assert.equal(publicProjection(db,'calendar','small',()=>[2]),small);
+});

@@ -30,8 +30,12 @@ export function publicProjection(db, domain, key, load) {
     if (snapshot !== state.revision) {
       domains.set(domain, state = { revision: snapshot, entries: new Map() });
     }
-    const size = item => Array.isArray(item) ? item.length : item instanceof Map ? item.size : 1;
+    const size = item => Array.isArray(item) ? item.length : item instanceof Map ? item.size :
+      (item?.releases?.length ?? item?.games?.length ?? 1);
     const rows = size(value);
+    // Oversized feeds must not evict every useful window or stay resident.
+    // Keep the shared ID-to-slug index available across nested snapshots.
+    if(rows>100000 && domain!=='slugs')return value;
     // Limit both key count and retained rows (many broad filtered feeds must
     // not multiply the whole catalog's memory use).
     while (state.entries.size && (state.entries.size >= 32 ||

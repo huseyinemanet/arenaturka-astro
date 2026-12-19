@@ -29,3 +29,11 @@ Mandatory `database-contention-and-recovery` runs in the disposable candidate co
 Rollback changes only the image and retains current data. The previous image reads the unchanged schema and records but retains its old synchronous lock-wait policy. No production fault injection or server backups are created by these tests.
 
 Release capacity unit tests run sequentially in disposable candidate-image containers before the full isolated web/worker runtime starts. They use synthetic temporary data with no live data mount or network. Deadlines and assertions are unchanged; the real HTTP capacity, process isolation and contention/recovery gates still run on the complete candidate runtime.
+
+The authenticated capacity response includes writes.timing with the last 512
+completed, timed out, cancelled or failed admitted operations in this process.
+waitMs measures elapsed time outside synchronous attempts, including queue,
+backoff and scheduling delays. attemptMs sums authorization and callback time
+across attempts. Neither metric directly measures SQLite lock ownership.
+Reports contain sample count and p50, p95 and max in ms only, with no labels,
+statements, input values or account identifiers. Restart resets the samples.

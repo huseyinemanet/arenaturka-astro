@@ -91,3 +91,19 @@ test('Error logging never waits for SQLite in the HTTP response; bounded overflo
  }finally{writer.close();}
 });
 test.after(async()=>{await flushErrorLogs();databaseWrites.close();db.close();rmSync(data,{recursive:true,force:true});});
+
+test('write timing reports only numeric wait and attempt samples including retries',async()=>{
+ const gate=createDatabaseAdmission();
+ let calls=0;
+ assert.equal(gate.status().timing.samples,0);
+ await gate.run(()=>{if(!calls++)throw busy();return 'private-value';});
+ const report=gate.status().timing;
+ assert.equal(calls,2);
+ assert.equal(report.samples,1);
+ assert.ok(report.waitMs.p95>=10);
+ assert.ok(report.attemptMs.max>=0);
+ assert.equal(JSON.stringify(report).includes('private-value'),false);
+ report.waitMs.max=-1;
+ assert.ok(gate.status().timing.waitMs.max>0);
+ gate.close();
+});
