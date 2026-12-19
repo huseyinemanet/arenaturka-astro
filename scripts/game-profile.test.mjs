@@ -31,6 +31,18 @@ test('Advisor returns only three covers in catalog order and honors editorial ch
  }finally{db.exec('ROLLBACK');}
  compare();
 });
+test('prepared directory preserves coverage order, collisions, profile and recommendations',async()=>{
+ const {advanceDirectory}=await import('../src/lib/games/directory.mjs');
+ const snapshot=()=>[catalogPage(db,1),gameBySlug(db,'half-life-22'),similarGames(db,gameBySlug(db,'half-life'))];
+ const expected=snapshot();
+ while(advanceDirectory(db,2))assert.deepEqual(snapshot(),expected);
+ db.exec('BEGIN');
+ try {
+  run("UPDATE games SET cover_id='fresh' WHERE id=2");
+  assert.equal(catalogPage(db,1).games.find(g=>g.id===2).cover_id,'fresh');
+ }finally{db.exec('ROLLBACK');}
+ assert.deepEqual(snapshot(),expected);
+});
 test('catalog profiles are public without visible articles and keep unique slugs',()=>{
  const games=publicGames(db);
  assert.deepEqual(games.map(g=>g.name),['Half Life','Half-Life','Hiç haber yok','Portal']);

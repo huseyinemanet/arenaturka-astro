@@ -348,3 +348,7 @@ active computation terminates the reader. The next request after process exit
 starts a fresh child. There is no synchronous web fallback. The existing public
 game rate limits remain in place. Validate response parity, a distinct process,
 cancellation and recovery on disposable data only.
+
+### Oyun dizini (şema 37)
+
+Arka plan çalışanı oyun adreslerini 256 kayıtlık gruplarda hazırlar. İlerlemeyi salt okunur olarak `SELECT next_id, (SELECT count(*) FROM game_directory) FROM game_directory_work` ile izleyin. NULL tamamlanmış dizini gösterir. Oyun adı veya kimliği değişince SQLite tetikleyicileri etkilenen ilk kayıttan itibaren yeniden hesaplamayı başlatır. Kesintide işlem son kayıtlı noktadan sürer. Önceki uygulama imajına dönerken tabloları ve tetikleyicileri koruyun.

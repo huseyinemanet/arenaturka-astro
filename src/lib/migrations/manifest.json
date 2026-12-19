@@ -216,6 +216,12 @@
       "name": "0036-game-work-isolation.mjs",
       "checksum": "a21413cfbef198937493e54c737ad810609b033d2c9225e8ab333a0000ea21f6",
       "minimumReaderVersion": 25
+    },
+    {
+      "version": 37,
+      "name": "0037-game-directory.mjs",
+      "checksum": "79c14971d1af60b03e1a5c1d9e742ef1fcfac588e4f51c06f35afc9cd53dad04",
+      "minimumReaderVersion": 25
     }
   ]
 }

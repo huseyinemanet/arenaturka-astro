@@ -41,6 +41,8 @@ try{
       retainedMiB:Math.round(heapUsed/1048576),maxRssMiB:Math.round(process.resourceUsage().maxRSS/1024)}));
     return value;
   }
+  const {advanceDirectory}=await import('../src/lib/games/directory.mjs');
+  measure('background-index',()=>{while(advanceDirectory(db)){}});
   const first=measure('cold',()=>catalogPage(db,1));
   assert.equal(first.total,size);
   assert.equal(first.games.length,48);

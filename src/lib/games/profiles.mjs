@@ -1,3 +1,4 @@
+import {directoryReady,directoryRows,indexedSlugs} from './directory.mjs';
 import {slugify} from '../core.mjs';
 import {publicProjection} from './projection-cache.mjs';
 import {all,cardSelect} from '../db.mjs';
@@ -39,7 +40,7 @@ export function gameSlugs(rows){
  return slugs;
 }
 export function gameSlugById(db,id){
- return publicGameSlugs(db).get(id);
+ return readSnapshot(db,()=>cardSlugs(db).get(id));
 }
 export const publicGameSlugs=db=>publicProjection(db,'slugs','all',()=>gameSlugs(db.prepare('SELECT id,igdb_id,name FROM games ORDER BY id').iterate()));
 function hydrate(row,profile_record,slug){
@@ -98,7 +99,7 @@ function byAddress(slugs){
 
 function readSnapshot(db,read){
  if(db.isTransaction)return read();
- publicGameSlugs(db);
+ if(!directoryReady(db))publicGameSlugs(db);
  db.exec('BEGIN');
  try{
   const result=read();
@@ -112,14 +113,15 @@ function readSnapshot(db,read){
 export const catalogPageSize=48;
 export function catalogPage(db,requested){
  const number=Number.isSafeInteger(requested)&&requested>0?requested:1;
- if(!db.isTransaction)publicGameSlugs(db);
+ if(!db.isTransaction && !directoryReady(db))publicGameSlugs(db);
  return publicProjection(db,'catalog','page:'+number,()=>{
-  const total=Number(db.prepare('SELECT count(*) n FROM games').get().n);
+  const ready=directoryReady(db);
+  const total=Number(db.prepare(ready?'SELECT count(*) n FROM game_directory':'SELECT count(*) n FROM games').get().n);
   const page=Math.min(number,Math.max(1,Math.ceil(total/catalogPageSize)));
-  const slugs=publicGameSlugs(db);
+  const slugs=ready?indexedSlugs(db):publicGameSlugs(db);
   // Resolve editorial overrides only for the selected page. Source names
   // determine the order, including games with no matching articles.
-  const rows=db.prepare(`${coverage}, selected AS MATERIALIZED (
+  const rows=ready?directoryRows(db,coverage,catalogPageSize,(page-1)*catalogPageSize):db.prepare(`${coverage}, selected AS MATERIALIZED (
     SELECT g.id,g.name,g.cover_id,coalesce(c.n,0) count,c.latest_at
     FROM games g LEFT JOIN coverage c ON c.game_id=g.id
     ${coverageOrder} LIMIT ? OFFSET ?)
@@ -150,11 +152,13 @@ function selectedProfiles(db,ids,slugs){
  }
  return ids.flatMap(id=>games.has(id)?[games.get(id)]:[]);
 }
-export const profilesById=(db,ids)=>readSnapshot(db,()=>selectedProfiles(db,ids,publicGameSlugs(db)));
+const cardSlugs=db=>directoryReady(db)?indexedSlugs(db):publicGameSlugs(db);
+export const profilesById=(db,ids)=>readSnapshot(db,()=>selectedProfiles(db,ids,cardSlugs(db)));
 export function gameBySlug(db,slug){
  return readSnapshot(db,()=>{
-  const slugs=publicGameSlugs(db);
-  const id=byAddress(slugs).get(slug);
+  const ready=directoryReady(db);
+  const slugs=ready?indexedSlugs(db):publicGameSlugs(db);
+  const id=ready?db.prepare('SELECT game_id FROM game_directory WHERE slug=?').get(slug)?.game_id:byAddress(slugs).get(slug);
   return id===undefined?null:selectedProfiles(db,[id],slugs)[0]??null;
  });
 }
@@ -249,6 +253,6 @@ export function similarGames(db,game,limit=6){
    recommendations.push(other);
    for(const name of series)seriesCounts.set(name,(seriesCounts.get(name)||0)+1);
   }
-  return selectedProfiles(db,recommendations.map(row=>row.id),publicGameSlugs(db));
+  return selectedProfiles(db,recommendations.map(row=>row.id),cardSlugs(db));
  });
 }

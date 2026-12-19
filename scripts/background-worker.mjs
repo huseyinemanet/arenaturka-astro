@@ -1,3 +1,4 @@
+import { advanceDirectory } from '../src/lib/games/directory.mjs';
 import { gamePause } from './game-pressure.mjs';
 import { scheduleGames } from '../src/lib/games/worker.mjs';
 import { indexNowTick } from '../src/lib/indexnow.mjs';
@@ -26,7 +27,8 @@ while (!stopping) {
       nextSchedule = Date.now() + gamePause();
     }
     await indexNowTick(jobs.db);
-    await pause(worked ? 25 : Math.min(500, Math.max(25, nextSchedule - Date.now())));
+    const indexing=advanceDirectory(jobs.db);
+    await pause(indexing ? gamePause() : worked ? 25 : Math.min(500, Math.max(25, nextSchedule - Date.now())));
   } catch {
     console.error('Background worker temporarily unavailable');
     await pause(1000);

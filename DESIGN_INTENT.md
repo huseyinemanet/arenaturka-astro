@@ -160,3 +160,7 @@ HTML karakterleri, Türkçe metin, kod örnekleri ve bağlantılar aynı görün
 ### Oyun önerilerinin ayrı süreçte hesaplanması
 
 - Benzer oyunlar, oyun araması ve öneri sıralaması salt okunur ayrı bir süreçte çalışır. Tercihler ortak önbellekte saklanmaz. Oyun sayfası öneri servisi kullanılamadığında ana içerikle açılır. Öneri API'si geçici yoğunlukta yeniden deneme yanıtı verir. Sonuç sırası ve kart görünümü korunur.
+
+### Oyun dizini ve kalıcı adresler
+
+- Liste önce görünür yazı sayısı ve güncelliğe, sonra kaynak adına ve kimliğe göre sıralanır. Adres çakışmalarında eski kimlik sırası korunur. Arka planda hazırlanan dizin eksikken okuyucu mevcut hesaplamayı kullanır. Kısmi sonuç gösterilmez.
