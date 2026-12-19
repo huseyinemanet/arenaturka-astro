@@ -19,7 +19,12 @@ export function loadArticleDiscussion(post:PostWithAuthor,page:number,{includeTa
  const comments=all<CommentEntry>("SELECT * FROM comment_entries WHERE post_id=? AND status='approved' ORDER BY created_at,id LIMIT 30 OFFSET ?",post.id,(page-1)*30);
  const related=loadArticleRecommendations(post);
  const since=Math.floor(Date.now()/1000)-30*86400;
- const talking=includeTalking?all<PostCard & {recent_comments:number}>(cardSelect.replace(" FROM posts p",",(SELECT COUNT(*) FROM comment_entries rc WHERE rc.post_id=p.id AND rc.status='approved' AND rc.created_at>=?) recent_comments FROM posts p")+" WHERE p.status='published' AND p.id!=? AND EXISTS(SELECT 1 FROM comment_entries rc WHERE rc.post_id=p.id AND rc.status='approved' AND rc.created_at>=?) ORDER BY recent_comments DESC,(SELECT MAX(created_at) FROM comment_entries rc WHERE rc.post_id=p.id AND rc.status='approved') DESC,p.id DESC LIMIT 5",since,post.id,since):[];
+ const talking=includeTalking?all<PostCard & {recent_comments:number}>(
+  cardSelect.replace(" FROM posts p",",rc.n recent_comments FROM posts p")+`
+  JOIN (SELECT post_id,COUNT(*) n,MAX(created_at) latest
+        FROM comment_entries WHERE status='approved' AND created_at>=? GROUP BY post_id) rc ON rc.post_id=p.id
+  WHERE p.status='published' AND p.id!=?
+  ORDER BY rc.n DESC,rc.latest DESC,p.id DESC LIMIT 5`,since,post.id):[];
  const next=all<PostCard>(cardSelect+" WHERE p.status='published' AND (p.created_at<? OR (p.created_at=? AND p.id<?)) ORDER BY p.created_at DESC,p.id DESC LIMIT 1",post.created_at,post.created_at,post.id)[0];
  return {comments,related,talking,next};
 }
@@ -29,9 +34,14 @@ export function loadArticleRecommendations(post:PostWithAuthor,random:()=>number
  if(siteSetting('related_enabled')!=='1')return [];
  const limit=Number(siteSetting('related_count'));
  const candidates=all<{id:number;category_id:number;shared_tags:number}>(`
-  SELECT p.id,p.category_id,
-   (SELECT COUNT(*) FROM post_tags candidate JOIN post_tags current ON current.tag_id=candidate.tag_id WHERE candidate.post_id=p.id AND current.post_id=?) shared_tags
-  FROM posts p WHERE p.status='published' AND p.id!=?
+  WITH overlap AS MATERIALIZED (
+    SELECT candidate.post_id,COUNT(*) AS matches
+    FROM post_tags current JOIN post_tags candidate ON candidate.tag_id=current.tag_id
+    WHERE current.post_id=? GROUP BY candidate.post_id
+  )
+  SELECT p.id,p.category_id,coalesce(o.matches,0) AS shared_tags
+  FROM posts p LEFT JOIN overlap o ON o.post_id=p.id
+  WHERE p.status='published' AND p.id!=?
   ORDER BY (shared_tags>0) DESC,shared_tags DESC,(p.category_id=?) DESC,p.created_at DESC,p.id DESC LIMIT 30`,post.id,post.id,post.category_id);
  for(let i=candidates.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[candidates[i],candidates[j]]=[candidates[j],candidates[i]];}
  const selected=candidates.sort((a,b)=>b.shared_tags-a.shared_tags||Number(b.category_id===post.category_id)-Number(a.category_id===post.category_id)).slice(0,limit);

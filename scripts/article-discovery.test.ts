@@ -82,3 +82,14 @@ test('Reading settings bound recommendation count, hide the section and configur
   await renderer.close();
  }
 });
+
+test('multiple matching tags outrank category and unrelated recent posts',()=>{
+ db.exec('BEGIN');
+ try{
+  run("INSERT INTO tags(id,name,normalized,letter,source_usage_count,created_at) VALUES(2,'New','new','N',0,1)");
+  run('INSERT INTO post_tags(post_id,tag_id) VALUES(1,2),(2,2),(3,2),(5,2)');
+  const cards=loadArticleRecommendations(loadArticlePost('fixture-1')!,()=>0);
+  assert.deepEqual(cards.slice(0,2).map(p=>[p.id,p.recommendation_reason]),[[2,'Ortak etiket'],[3,'Ortak etiket']]);
+  assert.ok(!cards.some(p=>p.id===1||p.id===5));
+ }finally{db.exec('ROLLBACK');}
+});

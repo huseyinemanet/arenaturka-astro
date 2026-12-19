@@ -70,7 +70,7 @@ const handleRequest:MiddlewareHandler=async(context,next)=>{
     if(!valid)throw new AdminAuthorizationError();
   };
   const response=await measureAsync('ssr',()=>protectedAdmin?withDatabaseAuthorization(authorize,next)
-    :!admin&&!member&&['GET','HEAD'].includes(request.method)?admitGame(url.pathname,next):next());
+    :!admin&&!member&&['GET','HEAD'].includes(request.method)?admitGame(url.pathname,next,request.signal):next());
   if(!response.headers.has('X-Robots-Tag'))response.headers.set('X-Robots-Tag',robotsForPage(url.pathname,response.status,url.searchParams.has('preview')));
   response.headers.set('X-Content-Type-Options','nosniff');
   if(url.pathname.startsWith('/auth/google'))response.headers.set('Referrer-Policy','no-referrer');

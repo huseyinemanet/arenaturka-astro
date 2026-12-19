@@ -164,3 +164,7 @@ HTML karakterleri, Türkçe metin, kod örnekleri ve bağlantılar aynı görün
 ### Oyun dizini ve kalıcı adresler
 
 - Liste önce görünür yazı sayısı ve güncelliğe, sonra kaynak adına ve kimliğe göre sıralanır. Adres çakışmalarında eski kimlik sırası korunur. Arka planda hazırlanan dizin eksikken okuyucu mevcut hesaplamayı kullanır. Kısmi sonuç gösterilmez.
+
+### Eşzamanlı haber ve oyun okumaları
+
+- Anonim oyun sayfaları, aynı anda gelen haberlerin işlenmesine öncelik verir. Oyun sayfalarının öncelik nedeniyle beklemesi 120 ms ile sınırlıdır. API çağrıları bağımsız çalışır. Üyelerin kişisel içerikleri, oturumlar ve önbellek kuralları korunur. İlgili yazılarda ortak etiket sayısı, kategori önceliği ve eşit adaylar arasındaki rastgele seçim değişmez.

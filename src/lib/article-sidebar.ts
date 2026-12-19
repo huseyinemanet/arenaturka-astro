@@ -43,13 +43,18 @@ export function loadArticleSidebar(post:PostWithAuthor):ArticleSidebar{
  const usableTopic=topic&&topic.count>0?topic:undefined;
  const weights=tags.map(t=>({id:t.id,weight:broadTags.has(t.normalized)?1:10+1/(1+t.count)}));
  const weightSql=weights.length?'CASE candidate.tag_id '+weights.map(()=> 'WHEN ? THEN ?').join(' ')+' ELSE 0 END':'0';
- const ranked=all<{id:number;shared:number;primary_match:number;category_match:number}>(`SELECT p.id,
- COALESCE((SELECT SUM(${weightSql}) FROM post_tags candidate WHERE candidate.post_id=p.id),0) shared,
- EXISTS(SELECT 1 FROM post_tags pt WHERE pt.post_id=p.id AND pt.tag_id=?) primary_match,
+ const ranked=all<{id:number;shared:number;primary_match:number;category_match:number}>(`
+ WITH overlap AS MATERIALIZED (
+   SELECT candidate.post_id,SUM(${weightSql}) shared,MAX(candidate.tag_id=?) primary_match
+   FROM post_tags current JOIN post_tags candidate ON current.tag_id=candidate.tag_id
+   WHERE current.post_id=? GROUP BY candidate.post_id
+ )
+ SELECT p.id,coalesce(o.shared,0) shared,coalesce(o.primary_match,0) primary_match,
  (p.category_id=?) category_match
- FROM posts p WHERE p.status='published' AND p.id!=?
+ FROM posts p LEFT JOIN overlap o ON o.post_id=p.id
+ WHERE p.status='published' AND p.id!=?
  ORDER BY primary_match DESC,shared DESC,category_match DESC,p.created_at DESC,p.id DESC LIMIT 3`,
- ...weights.flatMap(t=>[t.id,t.weight]),usableTopic?.id??-1,post.category_id,post.id);
+ ...weights.flatMap(t=>[t.id,t.weight]),usableTopic?.id??-1,post.id,post.category_id,post.id);
  const hydrate=(ids:number[])=>{
   if(!ids.length)return [];
   const rows=all<PostCard>(cardSelect+` WHERE p.status='published' AND p.id IN (${ids.map(()=>'?').join(',')})`,...ids);

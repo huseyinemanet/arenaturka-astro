@@ -352,3 +352,7 @@ cancellation and recovery on disposable data only.
 ### Oyun dizini (şema 37)
 
 Arka plan çalışanı oyun adreslerini 256 kayıtlık gruplarda hazırlar. İlerlemeyi salt okunur olarak `SELECT next_id, (SELECT count(*) FROM game_directory) FROM game_directory_work` ile izleyin. NULL tamamlanmış dizini gösterir. Oyun adı veya kimliği değişince SQLite tetikleyicileri etkilenen ilk kayıttan itibaren yeniden hesaplamayı başlatır. Kesintide işlem son kayıtlı noktadan sürer. Önceki uygulama imajına dönerken tabloları ve tetikleyicileri koruyun.
+
+### Haber ve oyun isteklerini birlikte ölçmek
+
+Üretim derlemesinden sonra güncel şemada, dizini hazır, yayımlanmış bir yazı ve oyunlar içeren çevrimdışı kopyayla `node scripts/benchmark-game-contention.mjs KOPYA.sqlite 150` çalıştırın. Test geçici bir veritabanı ve yerel HTTP sunucusu kullanır. İlk beş tur ısınmadır. Kontrol ve karma gruplar aynı aralıkta, dönüşümlü sırayla ölçülür. Karma grupta liste, takvim araması ve iki öneri çağrısı haberle birlikte gönderilir. HTTP hataları testi durdurur. Haber p95 artış hedefi en fazla %10. Oyun uçlarının p95 değerlerini de önceki sürümle karşılaştırın.
