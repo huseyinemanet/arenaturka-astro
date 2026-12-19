@@ -144,3 +144,7 @@ HTML karakterleri, Türkçe metin, kod örnekleri ve bağlantılar aynı görün
 
 - Oyunlar sayfasında mevcut 48 kart, sayfa bağlantıları ve sıralama korunur. Editörün başlığı ve kapağı kartta görünür. Çakışan oyun adresleri kaynak ad ve kimlik sırasıyla üretilmeye devam eder.
 - Tek oyun ve yönetim önizlemesi yalnız istenen profilleri okur. Benzer oyunlar aynı puanlama ve seri sınırını korur. Eşleştirme dizininde tam profil yerine yalnız karşılaştırılan özellikler tutulur.
+
+### Filtreli ve kişisel takvim
+
+- Filtreli, ertelenen ve tarihi belirsiz görünümlerde kart ayrıntıları yalnız gösterilecek satırlar ve yan listeler için hazırlanır. Toplamlar, küçük takvim, sonraki çıkış, platform birleştirmesi ve filtre seçenekleri önceki kapsamlarını korur. Kişisel listeler ve öneriler kullanıcıya özel kalır.

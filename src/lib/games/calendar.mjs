@@ -1,3 +1,4 @@
+import {calendarIndex,searchKey,sidebarGroups} from './calendar-index.mjs';
 import { calendarOptions, sidebarIds } from './calendar-summary.mjs';
 import { publicGameSlugs } from './profiles.mjs';
 import { publicProjection } from './projection-cache.mjs';
@@ -19,6 +20,11 @@ function projectedReleases(db, where = '', args = []) {
   // below checks its revision inside the same snapshot as the release rows.
   publicGameSlugs(db);
   const items = publicProjection(db, 'calendar', JSON.stringify([where,args]), () => {
+    return readReleases(db,where,args);
+  });
+  return items;
+}
+function readReleases(db,where,args){
   const rows = db
     .prepare(
       `SELECT r.id,r.game_id,r.platform,r.period,r.kind,r.state,r.pinned,r.region,g.name,g.cover_id,
@@ -52,9 +58,6 @@ function projectedReleases(db, where = '', args = []) {
     };
   });
   return items;
-  });
-  // Widget callers sort their results; do not let them reorder shared data.
-  return items;
 }
 const defaultGroups=new WeakMap();
 export function releaseList(db, where = '', args = []) {
@@ -74,8 +77,18 @@ function windowRows(db,anchor,start,end,range) {
     [from,end,grid,to]);
 }
 
-// Public SSR only. Other consumers, personal data and arbitrary filters
-// keep the complete result contract. Never key shared data by raw URLs.
+// SSR uses bounded card details. Other consumers retain the full list contract.
+export function calendarSlice(sorted,q,anchor,range,now,section,personal){
+  const activeIndex=sorted.findIndex(r=>r.period.length===10 && r.period>=now);
+  const initial=range==='month' && anchor.slice(0,7)===now.slice(0,7) && !q.has('tarih') && !section && activeIndex>0?activeIndex:0;
+  const requested=Number(q.get('sayfa'));
+  const offset=q.has('sayfa') && Number.isSafeInteger(requested) && requested>=0 && requested<sorted.length
+    ?requested:q.has('tarih') && range==='month'
+      ?Math.max(0,sorted.findIndex(r=>r.period.length===10 && r.period>=anchor)):initial;
+  const pageSize=personal || (offset>0 && q.has('sayfa'))?60:24;
+  return {offset,pageSize,pageRows:sorted.slice(offset,offset+pageSize)};
+}
+/** @param {boolean|'cards'} [page] */
 export function calendar(db, url, path = '', member = 0, page = false) {
   const q = url.searchParams,
     now = today(),
@@ -126,6 +139,22 @@ export function calendar(db, url, path = '', member = 0, page = false) {
     tip: selected('tip'),
   };
   const matches = (k, items) => !filters[k].length || filters[k].some((v) => items.includes(v));
+  const search = (q.get('q') || '').trim().slice(0, 100).toLocaleLowerCase('tr-TR').replaceAll('ı', 'i');
+  const shared=!member && !search && !q.has('ucretsiz') && Object.values(filters).every(values=>!values.length);
+  const windowed=page && shared && section!=='ertelenenler' && range!=='unknown';
+  const compact=page==='cards' && !windowed;
+  // Warm only public data, then recheck revisions inside a single snapshot.
+  if(compact && !db.isTransaction){
+    publicGameSlugs(db);
+    calendarIndex(db);
+    db.exec('BEGIN');
+    try{
+      const result=calendar(db,url,path,member,page);
+      db.exec('COMMIT');
+      return result;
+    }finally{if(db.isTransaction)db.exec('ROLLBACK');}
+  }
+  const index=compact?calendarIndex(db):null;
   const follows = member
     ? new Set(
         db
@@ -134,9 +163,6 @@ export function calendar(db, url, path = '', member = 0, page = false) {
           .map((r) => r.game_id),
       )
     : null;
-  const search = (q.get('q') || '').trim().slice(0, 100).toLocaleLowerCase('tr-TR').replaceAll('ı', 'i');
-  const shared=!member && !search && !q.has('ucretsiz') && Object.values(filters).every(values=>!values.length);
-  const windowed=page && shared && section!=='ertelenenler' && range!=='unknown';
   let summary;
   if(windowed){
     publicGameSlugs(db);
@@ -147,23 +173,20 @@ export function calendar(db, url, path = '', member = 0, page = false) {
       return {options:calendarOptions(db),popular:popular.map(id=>byId.get(id)),featured:featured.map(id=>byId.get(id))};
     });
   }
-  const all = windowed ? windowRows(db,anchor,start,end,range) : projectedReleases(db);
-  let grouped=shared ? defaultGroups.get(all) : null;
+  const all = index ? index.releases : windowed ? windowRows(db,anchor,start,end,range) : projectedReleases(db);
+  let grouped=shared && !compact ? defaultGroups.get(all) : null;
   if(!grouped){
-    const pool = all.filter(
-      (r) =>
-        (!follows || follows.has(r.game_id)) &&
-        (!search || r.title.toLocaleLowerCase('tr-TR').replaceAll('ı', 'i').includes(search)) &&
-        matches('platform', [r.platform]) &&
-        matches('tur', r.genres) &&
-        matches('dil', r.tr.length ? [...r.tr, 'tr'] : []) &&
-        matches('mod', r.modes) &&
-        matches('tip', [r.kind]) &&
-        (filters.tip.length || !['dlc', 'expansion'].includes(r.kind)) &&
-        (!q.has('ucretsiz') || r.free),
-    );
     const groups = new Map();
-    for (const r of pool) {
+    for (const r of all) {
+      const g=index?r.game:r;
+      if((follows && !follows.has(r.game_id)) ||
+        (search && !(index?g.search:searchKey(g.title)).includes(search)) ||
+        (filters.platform.length && !filters.platform.includes(r.platform)) ||
+        !matches('tur',g.genres) ||
+        !matches('dil',g.tr.length?[...g.tr,'tr']:[]) ||
+        !matches('mod',g.modes) ||
+        (filters.tip.length?!filters.tip.includes(r.kind):['dlc','expansion'].includes(r.kind)) ||
+        (q.has('ucretsiz') && !g.free))continue;
       const key = [r.game_id, r.period, r.kind, r.state].join('/');
       if (!groups.has(key)) groups.set(key, { ...r, ports: [] });
       const ports = groups.get(key).ports;
@@ -173,7 +196,7 @@ export function calendar(db, url, path = '', member = 0, page = false) {
     const counts = new Map();
     for (const r of list) counts.set(r.period, (counts.get(r.period) || 0) + 1);
     grouped={list,counts};
-    if(shared)defaultGroups.set(all,grouped);
+    if(shared && !compact)defaultGroups.set(all,grouped);
   }
   const {list,counts}=grouped;
   const visible = list.filter((r) =>
@@ -192,6 +215,29 @@ export function calendar(db, url, path = '', member = 0, page = false) {
   const nextPeriod=windowed && !sorted.length ? db.prepare(`SELECT period FROM game_releases
     WHERE period>=? AND length(period)=10 AND hidden=0 AND state<>'canceled'
       AND kind NOT IN ('dlc','expansion') ORDER BY period LIMIT 1`).get(end)?.period : null;
+  if(index){
+    const slice=calendarSlice(sorted,q,anchor,range,now,section,Boolean(member));
+    const {popular,featured}=sidebarGroups(list,now);
+    const ids=[...new Set([...popular,...featured,...slice.pageRows].map(r=>r.id))];
+    // Never put member-specific IDs or arbitrary searches into shared cache keys.
+    const rows=readReleases(db,'AND r.id IN (SELECT value FROM json_each(?))',[JSON.stringify(ids)]);
+    const byId=new Map(rows.map(r=>[r.id,r]));
+    const detail=r=>({...byId.get(r.id),ports:r.ports});
+    summary={options:index.options,popular:popular.map(detail),featured:featured.map(detail),
+      slice:{...slice,pageRows:slice.pageRows.map(detail)}};
+    if(member){
+      const tags=new Set(list.flatMap(r=>r.game.genres));
+      const ports=new Set(list.map(r=>r.platform));
+      const suggestions=new Map();
+      const slugs=publicGameSlugs(db);
+      for(const r of all){
+        if(follows.has(r.game_id)||r.period<now||!ports.has(r.platform)||!r.game.genres.some(t=>tags.has(t)))continue;
+        if(suggestions.size<5||suggestions.has(r.game_id))suggestions.set(r.game_id,
+          {href:'/oyun/'+slugs.get(r.game_id),title:r.game.title,platform:r.platform});
+      }
+      summary.suggestions=[...suggestions.values()];
+    }
+  }
   const title =
     (year
       ? label(focus.slice(0, month ? 7 : 4)) + ' '
@@ -211,7 +257,7 @@ export function calendar(db, url, path = '', member = 0, page = false) {
     nextPeriod,
     counts: new Map(counts),
     list: list.slice(),
-    all: all.slice(),
+    all: index ? [] : all.slice(),
     sorted,
     title: section === 'ertelenenler' ? 'Ertelenen Oyunlar' : title,
     section,

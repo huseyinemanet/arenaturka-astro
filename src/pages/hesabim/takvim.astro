@@ -17,7 +17,7 @@ Astro.response.headers.set('Referrer-Policy', 'no-referrer');
 const { prefs, ids } = personal(db, m.member_id)!;
 const url = new URL(Astro.url);
 if (prefs.platform && !url.search) url.searchParams.set('platform', prefs.platform);
-const data = calendar(db, url, '', m.member_id)!;
+const data = calendar(db, url, '', m.member_id, 'cards')!;
 const notifications = db
   .prepare('SELECT * FROM game_notifications WHERE member_id=? ORDER BY id DESC LIMIT 50')
   .all(m.member_id);
@@ -27,21 +27,7 @@ const games = db
     `SELECT g.id,g.name,g.cover_id,json_extract(p.value,'$.cover') cover FROM games g JOIN game_follows f ON f.game_id=g.id LEFT JOIN settings p ON p.key='game_profile:'||g.id WHERE member_id=? ORDER BY f.created DESC`,
   )
   .all(m.member_id);
-const tags = new Set(data.list.flatMap((r: any) => r.genres));
-const ports = new Set(data.list.map((r: any) => r.platform));
-const suggestions = [
-  ...new Map(
-    data.all
-      .filter(
-        (r: any) =>
-          !ids.includes(r.game_id) &&
-          r.period >= today() &&
-          ports.has(r.platform) &&
-          r.genres.some((g: string) => tags.has(g)),
-      )
-      .map((r: any) => [r.game_id, r]),
-  ).values(),
-].slice(0, 5);
+const suggestions = data.suggestions;
 ---
 
 <Site title="Çıkış Takvimim · ArenaTurka">

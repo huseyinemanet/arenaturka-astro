@@ -4,7 +4,7 @@ import Calendar from '../../components/Calendar.astro';
 import { db } from '../../lib/db.mjs';
 import { config } from '../../lib/games/releases.mjs';
 import { calendar } from '../../lib/games/calendar.mjs';
-const data = config(db).visible && calendar(db, Astro.url, Astro.params.path, 0, true);
+const data = config(db).visible && calendar(db, Astro.url, Astro.params.path, 0, 'cards');
 if (!data) return new Response('Bulunamadı', { status: 404 });
 Astro.response.headers.set('Cache-Control', 'private, no-store');
 if (data.sorted.length < 3 || Astro.url.search) Astro.response.headers.set('X-Robots-Tag', 'noindex,follow');

@@ -25,7 +25,7 @@ console.log('CATALOG rows', JSON.stringify(db.prepare(
   'SELECT (SELECT count(*) FROM games) games, (SELECT count(*) FROM game_releases) releases'
 ).get()));
 const images = measure('advisor-covers', () => advisorCovers(db));
-measure('month', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?donem=month&tarih=2026-12-20'),'',0,true));
+measure('month', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?donem=month&tarih=2026-12-20'),'',0,'cards'));
 const first = measure('directory', () => catalogPage(db,1));
 if(first.games.length){
   const profile = measure('profile', () => gameBySlug(db,first.games[0].slug));
@@ -40,7 +40,7 @@ const cover = game => game.cover || game.cover_id;
 assert.deepEqual(images.map(cover), games.filter(cover).slice(0,3).map(cover));
 const catalog = measure('advisor', () => recommendationCatalog(db));
 measure('rank', () => [recommend(catalog), recommend(catalog, {}, {upcoming:true, limit:3})]);
-measure('filtered', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?tur=Action'),'',0,true));
-measure('search', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?q=Grand'),'',0,true));
+measure('filtered', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?tur=Action'),'',0,'cards'));
+measure('search', () => calendar(db,new URL('https://arenaturka.com/oyun-cikis-takvimi?q=Grand'),'',0,'cards'));
 console.log('PASS catalog memory and matching cover order');
 db.close();

@@ -115,11 +115,21 @@ try {
   const path = '/oyun-cikis-takvimi';
   assert.equal((await call(path)).status, 404);
   run('UPDATE game_release_sync SET visible=1');
-  for (const p of [path, path + '/pc', '/oyun/example', '/', '/oyunlar']) {
+  for (const p of [path, path + '/pc', path + '?q=Example', '/oyun/example', '/', '/oyunlar']) {
     const res = await call(p);
     assert.equal(res.status, 200, p);
-    assert.match(await res.text(), /oyun-cikis-takvimi/);
+    const html=await res.text();
+    if(p==='/' || p==='/oyunlar'){
+      // The Dec 17 layout removed the weekly widget from the news home.
+      assert.doesNotMatch(html,/class="rc-widget rc-weekly"/,p);
+      if(p==='/oyunlar')assert.match(html,/href="\/oyun\/example"/,p);
+    }else{
+      assert.match(html,/oyun-cikis-takvimi/,p);
+      assert.match(html,/Example/,p);
+    }
   }
+  // Separate the two anonymous batches under the real eight-per-second budget.
+  await new Promise(resolve=>setTimeout(resolve,1050));
   const download = await call('/api/takvim?ics=1');
   assert.equal(download.status, 200);
   const event = (await download.text()).replaceAll('\r\n ', '');
@@ -140,7 +150,7 @@ try {
   const token = db.prepare('SELECT token FROM game_release_reminders').get().token;
   const feed = '/api/takvim?abonelik=' + token;
   assert.match(await (await call(feed)).text(), /BEGIN:VEVENT/);
-  await post({ csrf, op: 'revoke' });
+  assert.equal((await post({ csrf, op: 'revoke' })).status,200);
   assert.equal((await call(feed)).status, 404);
   const editor = '/admin/cikis-takvimi',
     adminCookie = 'arena_admin=' + admin;

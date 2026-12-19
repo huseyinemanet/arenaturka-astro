@@ -8,7 +8,7 @@ import { astroRenderer } from './helpers/render-astro.mjs';
 const dir = mkdtempSync(join(tmpdir(), 'arena-calendar-window-'));
 process.env.DATA_DIR = dir;
 const { db } = await import('../src/lib/db.mjs');
-const { calendar, monday } = await import('../src/lib/games/calendar.mjs');
+const { calendar, calendarSlice, monday } = await import('../src/lib/games/calendar.mjs');
 const { today, shift } = await import('../src/lib/games/releases.mjs');
 after(() => {
   db.close();
@@ -98,6 +98,33 @@ test('public date windows preserve result order, grid counts, sidebars and globa
       ),
     );
   }
+});
+test('bounded detail rows preserve filters, grouping, sidebars and member isolation',()=>{
+  db.exec(`INSERT INTO game_follows VALUES(1,1,1);
+    INSERT INTO settings VALUES('game_profile:1','{"name":"İzmir","price":{"free":true},"metadata":{"turkishSupport":["ui"]}}')`);
+  try{
+    for(const [query,path,member] of [
+      ['?q=izmir','',0],['?dil=tr&ucretsiz=1','',0],['?platform=PS5','',0],
+      ['?platform=PC&sayfa=24&tarih=2032-12-01','',0],['?donem=unknown','',0],
+      ['?tip=dlc','',0],['?tur=Macera','',0],['','ertelenenler',0],
+      ['?tarih=2032-12-01','',1],['?tarih=2032-12-01','',2],
+      ['?q=Orbit&tarih=2032-12-01','',0],
+    ]){
+      const request=url(query);
+      const full=calendar(db,request,path,member);
+      const fast=calendar(db,request,path,member,'cards');
+      const expected=calendarSlice(full.sorted,request.searchParams,full.anchor,full.range,full.now,full.section,!!member);
+      assert.deepEqual(fast.slice,expected);
+      assert.deepEqual(fast.counts,full.counts);
+      assert.deepEqual(fast.sorted.map(r=>r.id),full.sorted.map(r=>r.id));
+      assert.deepEqual(fast.featured,full.list.filter(r=>r.period>full.now && r.period.length===10)
+        .sort((a,b)=>b.pinned-a.pinned||b.articles-a.articles).slice(0,4));
+      assert.deepEqual(fast.popular,[...new Map(full.list.filter(r=>r.period>=full.now && r.state!=='released' && r.followers)
+        .map(r=>[r.game_id,r])).values()].sort((a,b)=>b.followers-a.followers).slice(0,5));
+      if(member===2)assert.deepEqual(fast.suggestions,[]);
+      if(member===1)assert.ok(fast.suggestions.length && fast.suggestions.every(g=>g.title!=='İzmir'));
+    }
+  }finally{db.exec("DELETE FROM settings WHERE key='game_profile:1'; DELETE FROM game_follows WHERE game_id=1");}
 });
 test('outside-window entries stay out of the monthly detail query but remain discoverable', () => {
   const empty = page('?tarih=2001-01-01');

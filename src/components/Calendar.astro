@@ -11,7 +11,7 @@ import ArticleSidebar from './native/ArticleSidebar.astro';
 import type { PostCard } from '../lib/db-types';
 import '../styles/game-directory.css';
 import { label, root, platforms, kinds, shift, day } from '../lib/games/releases.mjs';
-import { langs, monday, monthShift, ranges } from '../lib/games/calendar.mjs';
+import { calendarSlice, langs, monday, monthShift, ranges } from '../lib/games/calendar.mjs';
 import { google } from '../lib/games/follows.mjs';
 import { db, all as query, cardSelect } from '../lib/db.mjs';
 import ReleaseClient from './ReleaseClient.astro';
@@ -62,24 +62,7 @@ const fieldsets: [string, string, string[][]][] = [
   ['mod', 'Oyun modu', data.options?.[1] ?? options('modes')],
 ];
 // Keep the current day at the top even with scripting disabled.
-const activeIndex = sorted.findIndex((r: any) => r.period.length === 10 && r.period >= now);
-const initial =
-  range === 'month' && anchor.slice(0, 7) === now.slice(0, 7) && !q.has('tarih') && !section && activeIndex > 0
-    ? activeIndex
-    : 0;
-const requested = Number(q.get('sayfa'));
-const offset =
-  q.has('sayfa') && Number.isSafeInteger(requested) && requested >= 0 && requested < sorted.length
-    ? requested
-    : q.has('tarih') && range === 'month'
-      ? Math.max(
-          0,
-          sorted.findIndex((r: any) => r.period.length === 10 && r.period >= anchor),
-        )
-      : initial;
-// Keep subsequent batches large without shipping sixty cards on first paint.
-const pageSize = personal || (offset > 0 && q.has('sayfa')) ? 60 : 24,
-  pageRows = sorted.slice(offset, offset + pageSize);
+const {offset,pageSize,pageRows}=data.slice ?? calendarSlice(sorted,q,anchor,range,now,section,personal);
 const byDate = new Map<string, any[]>();
 for (const r of pageRows) {
   if (!byDate.has(r.period)) byDate.set(r.period, []);
