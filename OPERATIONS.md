@@ -320,6 +320,8 @@ The full Trivy record stays in deploy/os-security-scan.json. Only selected field
 
 SVGO 4.1.0 uses a scoped css-what 8.1.0 override on Node 26.15.1. Recheck it when upgrading SVGO. Remove it once upstream resolves a patched version itself and repeat the selector, SVG and npm audit checks.
 
+The same scoped override pins css-select 7.0.0 (23 December 2026). SVGO 4.1.0 declares css-select 6, whose domutils 3.x carries high-severity advisories that block the npm release gate. SVGO supplies its own selector adapter. Remove the override once SVGO depends on a fixed css-select, then repeat the selector, SVG and npm audit checks.
+
 Catalog timings exclude the explicit garbage collections around each step. Compare
 row counts and step order before comparing runs. The advisor step builds its input,
 rank scores both result sets, and search reuses the filtered calendar data when

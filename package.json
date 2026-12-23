@@ -20,14 +20,14 @@
     "dev:local": "python3 scripts/sync-local-data.py --start"
   },
   "dependencies": {
-    "@astrojs/node": "11.2.1",
-    "@astrojs/react": "7.1.10",
+    "@astrojs/node": "11.2.2",
+    "@astrojs/react": "7.1.11",
     "@base-ui/react": "^1.10.0",
     "@google-analytics/data": "7.4.1",
     "@radix-ui/react-slot": "^1.5.4",
     "@tailwindcss/vite": "^4.3.5",
-    "@tanstack/react-table": "9.3.1",
-    "astro": "7.5.2",
+    "@tanstack/react-table": "9.3.7",
+    "astro": "7.5.3",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "date-fns": "^4.4.0",
@@ -61,6 +61,7 @@
   },
   "overrides": {
     "svgo": {
+      "css-select": "7.0.0",
       "css-what": "8.1.0"
     }
   }

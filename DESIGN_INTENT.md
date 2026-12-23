@@ -180,3 +180,7 @@ HTML karakterleri, Türkçe metin, kod örnekleri ve bağlantılar aynı görün
 ### Yoğun okuma sırasında yönetim kaydı
 
 - Yazma sırası boşsa yetkili ilk kayıt, yeni bir web isteği işlenmeden önce başlar. Bekleyen kayıtların sırası korunur. Her denemede süre, iptal ve yetki tekrar kontrol edilir. Başarısız bir işlem kullanıcıya başarılı gösterilmez.
+
+## 23 Aralık 2026 bağımlılık bakımı
+
+Astro 7.5.3, Node ve React bağdaştırıcıları ile TanStack Table 9.3.7 bakım güncellemeleridir. SVG iyileştirme zincirinde güvenlik yaması için css-select 7 kullanılır. Arayüz, veri şeması ve kullanıcı akışları değiştirilmez.
